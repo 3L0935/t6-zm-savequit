@@ -71,6 +71,7 @@ States: `none` → `pending` → `committed` → destroyed.
 | **Game over** of the run (final death, match ended), any round | the save for that map is **destroyed** (see 4.1) |
 | Player downed, then revived (Quick Revive, self-revive) | nothing happens to the save |
 | Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
+| Voluntary end of the match (exfill-style exit), if T6 has one | treated exactly like a game over: save destroyed |
 | "New game without saving" | no write, no delete; an existing save stays as is |
 
 Consequences that must not be "fixed" later:
@@ -113,6 +114,32 @@ window; v1 does not try to defeat it.
 A lightweight index (map key, round, timestamp, schema version, character) so
 the frontend can list saves without loading each one. The index is derived
 state: it must be rebuildable by scanning the saves.
+
+### 5.1 Storage is bounded, and "no delete" does not make it grow
+
+The key is the map, so the number of files is bounded by the number of map
+identifiers the game has seen, not by the number of runs:
+
+- one `save` file per map, one transient `pending` file for the map being
+  replaced, so at most `2 × maps` files exist at any instant;
+- a run does not create a new file, it rewrites its map's file;
+- a game over does not create a tombstone file, it **rewrites the existing
+  file** with a dead marker, so a dead save never costs more space than a live
+  one;
+- the tombstone is written as a **zero-byte or header-only file**, so a dead
+  save converges to the smallest possible footprint.
+
+Order of magnitude: a save is a few hundred bytes to ~2 KB of text; a hundred
+distinct maps is well under 1 MB. There is no scenario where a player ends up
+with 40 000 files unless we key saves by run or by timestamp, and we do not.
+
+Pruning policy (decided, not open): when the index exceeds **N = 64 live
+saves**, the oldest are tombstoned on write. Tombstoning is a write, so it
+works without a delete primitive. Orphan saves whose map is no longer installed
+are tombstoned the same way, on the next launch.
+
+A real `unlink` (actually freeing the file) stays a native-only optional
+cleanup, never a v1 dependency.
 
 ## 6. Non-goals for v1
 
