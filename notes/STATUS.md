@@ -79,6 +79,30 @@ after 20:15 with the automatic fallback disabled: if the quota has not returned
 they re-block instead of switching to deepseek, because these deliverables are
 evidence work.
 
+
+## Persistence: the write half is PROVEN on PC (2026-10-29)
+
+The probe ran on Plutonium PC. After one solo map and a quit,
+`players/mods/probe/plutonium_zm.cfg` contains:
+
+```
+seta t6sq_probe_a "early"
+seta t6sq_probe_b "late"
+```
+
+Both markers, including the late one, so all three steps work from GSC:
+`cmdexec` -> `Cbuf_AddText`, `seta` setting the archive bit, `writeconfig`
+flushing to disk. The 1,022-byte per-command cap remains.
+
+**Structural bonus:** Plutonium gives every mod its own player directory —
+`players/mods/<modname>/` with its own `plutonium_zm.cfg`, bindings, stats and
+leaderboards. That is the namespace for our saves: isolated per mod, no
+pollution of the global player config.
+
+Still to prove: the read side across a relaunch (probe v2 reads
+`t6sq_probe_a` with `getdvar` and writes the result into `t6sq_read`), then the
+same on the port.
+
 ## Nuance added after the last static pass
 
 "Readers only" was too strong. `G_LoadLevelState` can reach
