@@ -53,9 +53,11 @@ phone test.
 2. Prove the resume injection point: before the spawner, not on `start_of_round`.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
 4. Ship compiled bytecode in the build.
-5. Menu: the route is settled (Lua LUI + stock `CoD.ListBox`, `.menu` assets are
-   not buildable for T6 by OAT). What is left is a runtime validation in the
-   Android frontend, not a feasibility question anymore.
+5. Menu: superseded by `docs/SPEC-v1.md` §3.1. The Lua LUI route is dead on the
+   phone (no frontend Lua loading from loose files), so the panel is drawn in
+   game from GSC. What is left is not a feasibility question but two unproven
+   input facts: directional navigation from GSC, and whether script time/HUD
+   survive the native pause menu. Owner: research task on the GSC input surface.
 
 ## Board state after the Codex quota stop (2026-10-29, 16:00)
 
