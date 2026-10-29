@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Differential test for the E3 input probe's edge machine.
+
+The state machine that runs in game is tools/probe/input/_sq_input_edges.gsc.
+This test executes that source through tools/lib/gsc_offline.js and compares it
+to the Python reference in tools/lib/input_edges.py over fixed sample series.
+It does not prove T6 runtime behavior: it proves that the deployed logic is the
+tested logic and that it degrades consistently at the edges (first sample,
+release tail, repeated presses).
+"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
+import input_edges
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SERIES = {
+    'idle': [0] * 8,
+    'single_tap': [0, 0, 1, 0, 0],
+    'hold': [0] + [1] * 20 + [0, 0, 0],
+    'one_frame_tap': [0, 1, 0],
+    'held_at_open': [1, 1, 1, 0, 0],
+    'held_at_open_idle': [1] * 6,
+    'double_tap': [0, 1, 0, 0, 1, 0, 0],
+    'hold_with_tail': [0] + [1] * 5 + [0, 0, 0, 0],
+    'alternating': [0, 1] * 6,
+    'stuck_true': [1] * 30,
+}
+
+
+class EdgeMachineTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.node = subprocess.Popen(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    text=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.node.stdin.close()
+        cls.node.wait(timeout=10)
+        cls.node.stdout.close()
+        if cls.node.returncode:
+            raise AssertionError('GSC offline runner failed')
+
+    def gsc(self, series):
+        self.node.stdin.write(json.dumps({'op': 'edges', 'series': {'slot': series}}) + '\n')
+        self.node.stdin.flush()
+        line = self.node.stdout.readline()
+        self.assertTrue(line, 'offline runner exited')
+        return json.loads(line)['result']['slot']
+
+    def test_reference_matches_gsc_source(self):
+        for name, series in SERIES.items():
+            with self.subTest(series=name):
+                self.assertEqual(self.gsc(series), input_edges.run(series))
+
+    def test_first_sample_is_state_not_press(self):
+        # A button already held when the panel opens is an initial state: it
+        # must not count as a press, only its release is an edge.
+        result = input_edges.run(SERIES['held_at_open'])
+        self.assertEqual(result['events'][0], {'index': 0, 'event': 'init'})
+        self.assertEqual(result['stats'][2], 0)
+        self.assertEqual(result['events'][1], {'index': 3, 'event': 'up'})
+
+    def test_tap_and_hold_are_distinguishable(self):
+        tap = input_edges.run(SERIES['one_frame_tap'])
+        hold = input_edges.run(SERIES['hold'])
+        self.assertEqual(tap['stats'][4], 1)
+        self.assertEqual(hold['stats'][4], 20)
+        self.assertLess(tap['stats'][5], hold['stats'][5])
+
+    def test_release_keeps_run_length(self):
+        result = input_edges.run(SERIES['hold_with_tail'])
+        self.assertEqual(result['stats'][6], 5)
+
+    def test_probe_never_calls_printline(self):
+        source = (ROOT / 'tools/probe/input/zzz_sq_input.gsc').read_text()
+        self.assertNotRegex(source, r'\bPrintLine\s*\(')
+        self.assertIn('logprint', source)
+        self.assertIn('freezecontrols', source)
+        for builtin in ('usebuttonpressed', 'meleebuttonpressed', 'adsbuttonpressed'):
+            self.assertIn(builtin, source)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

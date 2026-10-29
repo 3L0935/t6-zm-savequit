@@ -408,6 +408,10 @@ project-owned dvar bank. None of them proves persistence.
 
 ### E3 — Can a HUD panel be navigated with gameplay buttons?
 
+> Runtime result (PC) and the Android runbook: [`input-probes.md`](input-probes.md).
+> Short version: the three buttons stay readable under `freezecontrols(1)`
+> in gameplay, so the one-bit fallback is viable; the panel is not a menu.
+
 - Deploy: a hudelem panel with three rows and a highlight, `freezecontrols(true)`
   on entry, a debounced reader for `usebuttonpressed()` /
   `meleebuttonpressed()` / `adsbuttonpressed()` (the body OR-s two consecutive

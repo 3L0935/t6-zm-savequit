@@ -1,0 +1,66 @@
+# E3 probe, PC, Plutonium t6zm.exe, map zm_buried, run 2026-10-30 00:00-00:02
+# source: storage/t6/raw/scripts/zm/zzz_sq_input.gsc + _sq_input_edges.gsc (loose raw scripts)
+# filter: grep SQIN console.log (console.log is truncated at every match start)
+SQIN INIT use value=0 frame=0 t=3500
+SQIN INIT melee value=0 frame=0 t=3500
+SQIN INIT ads value=0 frame=0 t=3500
+SQIN BOOT map=zm_buried t=3500 frame=0
+SQIN PHASE FROZEN frame=0 t=3500 health=5000 downed=0
+SQIN GRID t=4000
+SQIN GRID t=4050
+SQIN GRID t=4100
+SQIN GRID t=4150
+SQIN GRID t=4200
+SQIN GRID t=4250
+SQIN GRID t=4300
+SQIN GRID t=4350
+SQIN GRID t=4400
+SQIN GRID t=4450
+SQIN GRID t=4500
+SQIN GRID t=4550
+SQIN GRID t=4600
+SQIN GRID t=4650
+SQIN GRID t=4700
+SQIN GRID t=4750
+SQIN GRID t=4800
+SQIN GRID t=4850
+SQIN GRID t=4900
+SQIN GRID t=4950
+SQIN DOWN ads n=1 frame=410 t=24050
+SQIN UP ads n=1 run=2 frame=412 t=24150
+SQIN DOWN ads n=2 frame=434 t=25250
+SQIN DOWN melee n=1 frame=460 t=26550
+SQIN UP melee n=1 run=3 frame=464 t=26700
+SQIN DOWN melee n=2 frame=478 t=27400
+SQIN DOWN use n=1 frame=552 t=31100
+SQIN UP use n=1 run=2 frame=554 t=31200
+SQIN DOWN use n=2 frame=560 t=31500
+SQIN PHASE OPEN frame=700 t=38500 health=5000 downed=0
+SQIN UP melee n=2 run=337 frame=814 t=44250
+SQIN UP use n=2 run=257 frame=816 t=44350
+SQIN UP ads n=2 run=385 frame=820 t=44500
+SQIN DOWN melee n=3 frame=824 t=44700
+SQIN DOWN use n=3 frame=828 t=44950
+SQIN UP melee n=3 run=6 frame=830 t=45000
+SQIN UP use n=3 run=5 frame=834 t=45200
+SQIN DOWN ads n=3 frame=834 t=45250
+SQIN DOWN melee n=4 frame=834 t=45250
+SQIN UP melee n=4 run=5 frame=840 t=45500
+SQIN DOWN use n=4 frame=842 t=45650
+SQIN UP ads n=3 run=9 frame=844 t=45700
+SQIN DOWN ads n=4 frame=854 t=46200
+SQIN UP use n=4 run=22 frame=864 t=46750
+SQIN DOWN melee n=5 frame=868 t=46950
+SQIN UP melee n=5 run=16 frame=884 t=47750
+SQIN UP ads n=4 run=32 frame=886 t=47800
+SQIN PHASE DONE frame=1400 t=73500 health=5000 downed=0
+SQIN SUM use down=4 up=4 true_samples=286 max_run=257 last_run=22
+SQIN SUM melee down=5 up=5 true_samples=367 max_run=337 last_run=16
+SQIN SUM ads down=4 up=4 true_samples=428 max_run=385 last_run=32
+
+# operator key marks (epoch ms, xdotool), same run
+1793314917544 down-E
+1793314926561 space-skip
+1793314934598 up-E
+1793314936116 down-Q
+1793314938078 done

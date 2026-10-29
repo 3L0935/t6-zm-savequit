@@ -207,3 +207,26 @@ standalone ZIP. Tests exercise filesystem lifecycles, not engine acceptance.
 Real PC config was read and copied only; its original hash stayed unchanged.
 Android phone application and gameplay acceptance remain open; next experiments
 are in the owned report. No game launch, profile write or dependency changes.
+
+## 2026-10-30 — E3 input probe, PC runtime (forge, 1245b280)
+
+Probe: `tools/probe/input/zzz_sq_input.gsc` + `_sq_input_edges.gsc` (loose raw
+scripts), state machine tested offline by `tools/test_input_probe`. Owned
+report: research/input-probes.md. No native patch, no config key, no menu hook.
+
+Runtime, PC, Plutonium, `zm_buried` solo: all three gameplay-button builtins
+(`usebuttonpressed` = `+activate`/E, `meleebuttonpressed` = Q,
+`adsbuttonpressed` = right mouse) report edges **inside** the
+`freezecontrols(1)` window, and the hudelem panel stays drawn with the held row
+highlighted (two screenshots in research/evidence/). Sample period is one 50 ms
+server frame. Android (E3 and E2) not executed: prepared as a runbook in the
+report.
+
+Two probe bugs found by running it: `waittillframeend` in a tight loop freezes
+the PC server (`level.time` stuck at 550 ms), and T6 copies arrays across a call
+boundary so the state machine must store its result back.
+
+Verification: `tools/test_input_probe` 5/5, `tools/test_roundtrip` 38/38,
+`tools/build_mod.sh --compile-gsc` zero warnings, `tools/test_build_mod.sh`
+PASS. Probe scripts removed from the PC install after capture (redeploy command
+in the report); the game still holds them in its running process.
