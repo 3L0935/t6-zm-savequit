@@ -5,11 +5,12 @@ The GSC storage library implements the Python protocol in
 `_savequit_capture.gsc` and the Saved Games panel in `_savequit_index.gsc`,
 `_savequit_panel.gsc`, `_savequit_input.gsc` and `_savequit_hud.gsc`; both are
 tested offline. Nothing installs them in a match: there is no round hook, no map
-replay and nothing opens the panel. Its two integration points (the map-start
-intent question and the in-world Saved Games entry, SPEC §3.3/§3.5) belong to the
-integration task. The pause menu is not a surface: it is LUI and no script runs
-while the server frame is paused. `main.gsc` remains inert: this is not a
-playable release. Android runtime acceptance is still required.
+replay and nothing opens the panel. Its integration points (the map-start intent
+question, the in-world Saved Games entry, and per SPEC §3.5 the interception of
+the native pause Quit) belong to the integration task: the library is callable
+and never hooks the compiled `.menu` asset, and no script runs while the server
+frame is paused (`research/gsc-input-and-pause.md`). `main.gsc` remains inert:
+this is not a playable release. Android runtime acceptance is still required.
 
 ## Build and offline checks
 
