@@ -4,7 +4,9 @@ Research + mod project: add a **Save & Quit** to Call of Duty: Black Ops II Zomb
 (Plutonium T6 client, PC build), with portability to the Android port
 (T6Requiem), in **solo only** for now.
 
-Inspired by BO3 Zombies, which has a native Save & Quit (resume at the same round).
+Inspired by BO3 Zombies, where Save & Quit ships as a mod (UEM, BO3 Reforged).
+
+Full product spec: `docs/SPEC-v1.md`. Short version below.
 
 ## Scope of v1
 
@@ -17,7 +19,12 @@ Save, at the inter-round boundary, then restore on load:
 
 Load = resume the same map at the **start of the round that was saved**.
 
-Out of scope for v1: co-op, Grief, grief/turned, custom maps (unless free).
+Slots: **one save per map** (modded maps included), listed in a diegetic
+`Saved Games` menu in the Zombies frontend. Launching a map that already has a
+save asks three ways: resume it, start fresh and replace it at the end of
+round 1, or start fresh without saving.
+
+Out of scope for v1: co-op, Grief, turned, custom maps (unless free).
 
 ## Layout
 
