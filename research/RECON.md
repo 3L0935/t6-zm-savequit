@@ -150,6 +150,20 @@ plus UEM's `zm_mod.rar` which contains a single stale `zm_mod.ff` (190 MB,
 bytecode inside the fastfile. Reading the implementation therefore requires a
 T7 `.ff` unpack + GSC decompile, which is a side quest, not the main line.
 
+Exact local evidence, inspected 2026-10-29:
+
+| Workshop item | Installed title | `zm_mod.ff` mtime | SHA-256 |
+|---|---|---|---|
+| `2942053577` | UEM Public v1.3.4 Build-001 | `2026-10-09 22:36:17 +0200` | `d1857aee6dbd16ae141c7de92f931a18bd490a46e7f4e95a3e146590489e639c` |
+| `3667377161` | Reforged Public 0.0.6-001 | `2026-10-09 22:24:58 +0200` | `93737870d052b67e3265e6453e5e01612efba098318919731960af79c8ac4b50` |
+| `3694474709` | Reforged Beta-0.0.6-001 | `2026-10-09 22:24:56 +0200` | `7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030` |
+
+The installed `workshop.json` for Beta `3694474709` explicitly advertises
+match Save & Quit; UEM's inspected public text advertises cloud persistence of
+player progression. Neither package provides a source-level persistence
+primitive, file path, or Save & Quit field schema. See `research/bo3-savequit.md`
+for URLs and the experiments required to prove those implementation details.
+
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a

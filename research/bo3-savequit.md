@@ -1,167 +1,87 @@
-# BO3 Zombies Save & Quit: public evidence
+# BO3 Zombies Save & Quit: two Sphynx mod dossiers
 
-Research date: 2026-10-29.
+Research date: 2026-10-29. This is prior art, not a T6 specification. Retail BO3 Zombies did not supply this feature: Activision calls BO6 Solo Zombies save/load a first for Zombies. **Confidence: High** (publisher statement, retail context). Source: [Activision BO6 guide](https://www.callofduty.com/guides/blackops6/getting-started/call-of-duty-guides-blackops6-multiplayer-guide-cod-101-read-this-first?f0deS9=QpYyk).
 
-## Scope and correction of the premise
+The README's “inspired by BO3 Zombies ... UEM, BO3 Reforged” is accurate only as modded-BO3 provenance. The examined UEM release proves persistent progression, not an active-match resume; the match Save & Quit evidence is Reforged Beta. **Confidence: High.**
 
-**Retail Black Ops III Zombies is not a Save & Quit reference.** Activision
-described BO6's Solo Zombies save/load capability as available "for the first
-time in Zombies". That is primary-source evidence that this feature was not a
-retail BO3 Zombies feature. **Confidence: High.**
+## 1. Acquisition, version, and authorship
 
-Source: [Activision, *Black Ops 6 Multiplayer Guide — COD 101* (section
-"Pause, Save, and Come Back")](https://www.callofduty.com/guides/blackops6/getting-started/call-of-duty-guides-blackops6-multiplayer-guide-cod-101-read-this-first?f0deS9=QpYyk).
+### Dossier A: Ultimate Experience Mod (UEM)
 
-The useful public BO3 prior art is **BO3 Reforged**, a third-party mod whose
-Save & Quit implementation is explicitly described as beta / under active
-development. It is not evidence of retail BO3 engine behaviour. Unless a claim
-below is labelled retail BO3, it concerns the public statements of that mod.
+| Item | Evidence and conclusion |
+| --- | --- |
+| Canonical item and author | [Workshop 2942053577](https://steamcommunity.com/sharedfiles/filedetails/?id=2942053577), titled *Ultimate Experience Mod [Public v1.3.4 Build-001]* locally. The credit list identifies **Sphynx** as “Mod Developer”; a Workshop discussion labels Sphynx developer. **Confidence: High.** Sources: [credit list](https://uem.wiki.gg/wiki/Creditlist), [Workshop discussion](https://steamcommunity.com/workshop/filedetails/discussion/2942053577/3815165632070518924/). |
+| Exact examined version | Local Steam item 2942053577, examined 2026-10-29: Public v1.3.4 Build-001; zm_mod.ff mtime 2026-10-09 22:36:17 +0200, SHA-256 d1857aee6dbd16ae141c7de92f931a18bd490a46e7f4e95a3e146590489e639c. **Confidence: High.** Host evidence: [RECON.md](RECON.md). |
+| Acquisition / readability | The installed package has compiled T7 fastfiles and assets, not .gsc. Its zm_mod.rar contains only one stale zm_mod.ff; a basic strings pass exposed no GSC identifiers. No public source archive, standalone Save & Quit extraction, or source fork was located. **Confidence: High** for the package inventory; it does not prove source never existed. |
+| What is actually persistent | UEM says player level/progression is saved between games/devices and publishes cloud-backed lifetime statistics. This is account progression, not evidence that an active map run can resume. **Confidence: High.** Source: [UEM site](https://ultimate-experience-mod.com/). |
+| “IO Saving Method” lead | UEM credits **Kingslayer Kyle** for “Lua Help, Pioneer of Lua Huds, IO Saving Method, Encryption Method.” It is a persistence lead, but does not expose a primitive, signature, path, or prove use by Reforged Save & Quit. **Confidence: Medium** (first-party credit, unseen implementation). Source: [credit list](https://uem.wiki.gg/wiki/Creditlist). |
 
-Sources:
+### Dossier B: BO3 Reforged
 
-- [BO3 Reforged project page](https://reforgedmod.com/)
-- [BO3 Reforged beta Workshop description](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161&l=hungarian)
+| Item | Evidence and conclusion |
+| --- | --- |
+| Required public item and author | [Workshop 3667377161](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161), *BO3 Reforged Mod [Public 0.0.6-001]*, names **Sphynx** in its change notes. It contains “Save & Quit Slots.” **Confidence: High.** Source: [change notes](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161). |
+| Exact examined public version | Local 3667377161, examined 2026-10-29: Public 0.0.6-001; zm_mod.ff mtime 2026-10-09 22:24:58 +0200, SHA-256 93737870d052b67e3265e6453e5e01612efba098318919731960af79c8ac4b50. **Confidence: High.** [RECON.md](RECON.md). |
+| Beta carrying advertised match Save & Quit | Local 3694474709, Beta-0.0.6-001, examined 2026-10-29; zm_mod.ff SHA-256 7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030. Its description explicitly promises continuation of an active game; the public description calls Save & Quit Beta-only until ready. **Confidence: High.** Sources: [Beta 3694474709](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709), [public 3667377161](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161). |
+| Acquisition / readability | Both local Reforged packages contain compiled .ff/.xpak assets and no .gsc; inspected zm_mod.ff files have the T7 TAff0000 header. No standalone extraction or source fork was found. The code was not decompiled. **Confidence: High** for this acquisition status. |
 
-## Snapshot timing and resume staging
+## 2. Entry/menu and framework
 
-BO3 Reforged says a player can save an active run and later select that save
-from a Save & Quit entry in the map-selection menu. Its project page says the
-player may play to any round before choosing to save, rather than stating an
-inter-round-only restriction. **Confidence: Medium** (first-party mod claim,
-not independently reproduced).
+Reforged change notes identify **Save & Quit Slots**. They say Player and Mutator preset slots open with O, but do not identify the active-run save entry, its function, or a script filename. **Confidence: High** for this documented gap. Source: [change notes](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161).
 
-Source: [BO3 Reforged project page](https://reforgedmod.com/).
+In five lines, Reforged is a standalone multi-fastfile overhaul. Its published surface includes security/performance work, mutator and per-player settings, menus, map-specific settings, and compatibility. Local packages include frontend/Zombies fastfiles, UEM/config.cfg, and T7Overcharged assets. Save & Quit therefore sits inside a framework, not an inspectable isolated GSC module. **Confidence: Medium** (feature list plus package layout; no call graph). Sources: [Beta description](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709), [RECON.md](RECON.md).
 
-The public documentation says the save is selected from map selection and the
-match resumes with restored state. It does **not** specify whether loading
-begins at a round boundary, whether the player is respawned before restoration,
-or the ordering of map/quest and player-state reapplication. **Confidence:
-High for this documentation gap.**
+## 3. Serialized-field matrix
 
-Sources: [BO3 Reforged project page](https://reforgedmod.com/), [BO3 Reforged
-beta Workshop description](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161&l=hungarian).
+“Restored” is only an author claim, not a proven byte-level schema.
 
-For contrast only, the official BO6 design permits a Solo save at any time
-when the player is at full health and not downed, dead, or exfilling; it later
-loads that save to continue. This is **not** proof of BO3/Reforged timing, but
-is a documented modern design constraint worth testing for T6. **Confidence:
-High.**
+| Requested field | UEM 2942053577 | Reforged evidence | Conclusion |
+| --- | --- | --- | --- |
+| Points, kills, downs, headshots, round | UEM lists many **lifetime** stats, including kills, headshots, downs, and points, but not a resumed match. | “Player progression” and “match state” have no individual scoreboard list. | **Unverified** for match Save & Quit. |
+| Two slots, weapon identity, clip/reserve | No active-run claim. | “Weapons” only; no count, attachments, Pack-a-Punch, clip, or reserve detail. | **Unverified** beyond a broad weapons claim. |
+| Equipment | No active-run claim. | “Equipment” is explicitly listed. | **Medium** that some equipment restores; exact fields **Unverified**. |
+| Perks | Custom perks, but no active-run restore claim. | “Perks” is listed; a 3 March change note says “Save and Quit now saves Perk Change.” | **Medium** that perk changes are handled; exact list/order/effects **Unverified**. |
+| Craftables, doors, power | UEM records door-related XP, not restoration. | No enumerated field. | **Unverified**. |
+| Wonder-weapon quest step | No claim. | Beta says EE restoration is incomplete per map; notes add Nacht EE saving for “Barrels/Buttons/Samantha.” | **Medium** for named Nacht work; **Unverified** for generic quests. |
 
-Source: [Activision, *BO6 Zombies: Terminus launch-map intel*](https://www.callofduty.com/blog/2024/08/call-of-duty-black-ops-6-zombies-deep-dive-terminus-map-intel).
+UEM source: [UEM site](https://ultimate-experience-mod.com/). Reforged broad fields/EE caveat: [Beta description](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709). Perk/Nacht details: [change notes](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161).
 
-## Scoreboard and round
+## 4. Persistence: the decision-relevant gap
 
-The Reforged beta description only promises restoration of "player
-progression", "match state", and unspecified "additional gameplay
-information". It does not enumerate points, kills, downs, headshots, the
-current round, or a scoreboard object. Therefore none of those individual
-fields can be claimed as saved from public evidence. **Confidence: High for
-the absence of enumeration; Low for any inference about implementation.**
+No inspected public material gives a GSC write primitive, signature, path, dvar, engine slot, format, or read-back operation for Reforged Save & Quit. Compiled fastfiles cannot substantiate such a claim without unpack/decompile or runtime trace. **Confidence: High.** Sources: [RECON.md](RECON.md), [Beta description](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709).
 
-Source: [BO3 Reforged beta Workshop description](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161&l=hungarian).
+UEM’s “cloud” wording and credited “IO Saving Method” must not be converted into a claim of FileWrite, Lua IO, or archived dvars on T6. **Confidence: High.** Sources: [UEM site](https://ultimate-experience-mod.com/), [credit list](https://uem.wiki.gg/wiki/Creditlist).
 
-## Weapons, ammunition, and equipment
+## 5. Resume choreography
 
-Reforged explicitly lists weapons and equipment among the major match parts it
-can restore, and its project page says loading restores weapons, perks,
-equipment, and player position. **Confidence: Medium** (author statement for a
-beta feature).
+Reforged Beta promises continuation and says survival/high-round play has the strongest support. It does not publish snapshot timing, inter-round status, map-load staging, spawn order, restoration order, omitted state, or a mechanism that forces the round number. **Confidence: High** for both promise and omission. Source: [Beta description](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709).
 
-Sources: [BO3 Reforged project page](https://reforgedmod.com/), [BO3 Reforged
-beta Workshop description](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161&l=hungarian).
+The named Nacht EE work supports an explicit per-map layer, not a generic resume order. **Confidence: Medium.** Source: [change notes](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161).
 
-The public sources do not say whether this covers exactly two weapon slots,
-weapon identity/attachments/camo/Pack-a-Punch state, magazine ammunition,
-reserve ammunition, grenades, shields, or individual equipment cooldowns.
+## 6. Limitations
 
-## Perks
+The author says Beta features can vary between maps and retain unfinished edge cases; not every EE step may restore. **Confidence: High.** Source: [Beta description](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709).
 
-The Reforged project page expressly lists perks as restored. A published
-Workshop changelog also records a Save & Quit change described as saving a
-perk change, which is corroborating evidence that perk state is part of the
-feature and has had implementation defects. **Confidence: Medium.**
+The public page advertises compatible Treyarch and supported custom maps, but that is not proof that Save & Quit works on every custom map. A user report there describes a custom-map clientuimodel capacity error; it evidences a framework/map limit, not a Save & Quit defect. **Confidence: Medium.** Source: [public Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161).
 
-Sources: [BO3 Reforged project page](https://reforgedmod.com/), [BO3 Reforged
-Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161).
-
-The number/order of perks, temporary perk effects, and what happens after a
-perk change during an active save are not specified beyond that changelog note.
-
-## Craftables, doors, and power
-
-No public Reforged source located for this research enumerates craftables,
-door purchases/open states, power switches, Pack-a-Punch configuration, or
-map-specific buildable state as saved fields. The broad term "match state" is
-insufficient to turn any of those into a verified field. **Confidence: High
-for the gap; no implementation conclusion.**
-
-Source: [BO3 Reforged beta Workshop description](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161&l=hungarian).
-
-## Wonder-weapon quest and Easter Egg state
-
-Reforged says Easter Egg state support is still being expanded and may not
-restore every Easter Egg step on every supported map. It says normal survival
-and high-round play currently have the strongest support. **Confidence:
-Medium.**
-
-Source: [BO3 Reforged beta Workshop description](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161&l=hungarian).
-
-One map-specific data point exists: a Reforged Workshop changelog says it
-added Nacht der Untoten Easter Egg saving for "Barrels/Buttons/Samantha".
-This shows that quest state is treated as per-map explicit work, not as a
-proven generic restore mechanism. **Confidence: Medium.**
-
-Source: [BO3 Reforged Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161).
-
-No source located establishes that a wonder-weapon quest step, its parts, its
-upgrade state, or its scripted actors are saved generically across BO3 maps.
-
-## Consequence for the T6 v1 design
-
-Public BO3 evidence supports only a conservative reference: a usable resume
-needs at least player weapons, perks, equipment, position, and some match
-state, while quest state needs map-specific treatment. It does **not** justify
-claiming that a correct T6 save must reproduce an undisclosed BO3 retail
-schema, because no retail BO3 Zombies Save & Quit schema exists.
-
-For T6 v1, the project scope remains the independently specified inter-round,
-solo snapshot. Keep each field in the T6 schema justified by T6 evidence and
-round-trip tests, rather than copying undocumented Reforged behaviour.
+No located source establishes Save & Quit co-op semantics, GobbleGum capture or restore, or an array bound. The change notes mention a GobbleGum UI change next to Save & Quit work but do not link them. **Confidence: High** for the absence of linkage. Source: [change notes](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161).
 
 ## Unverified
 
-The following requested claims have no adequate public source and must not be
-implemented as facts:
+| Question | Experiment that settles it |
+| --- | --- |
+| Exact persistence primitive/signature/path/read-back | With author authorisation, unpack 3694474709/zm_mod.ff using a T7 tool, decompile only its script bytecode, and trace the save-menu handler to write/load calls. Record arguments, path/dvar, format and failure path. |
+| Scoreboard, both weapons, ammunition, equipment, perks | In an authorised Beta test, equip distinct upgraded weapons with unequal clip/reserve values; change every listed stat/item; save/load; compare HUD and weapon inspection. |
+| Doors, power, craftables | Save after one door, power activation, and a completed buildable; after resume test prompts, collision, powered devices and world objects, per map. |
+| Quest/wonder-weapon stages | Save each milestone on each map; test parts, actors, triggers, quest UI and reward weapon after load. Do not generalise Nacht. |
+| Timing/round forcing | Frame-capture save/load with a round counter and stateful interaction; measure map-ready, first control, spawn, restoration and round banner. |
+| Co-op | Test host save/resume with original and replacement clients; record ownership, inventories, scoreboards and host migration. |
+| Custom maps | Repeat the protocol on a declared-supported and independent custom map; preserve clientfield/fastfile errors. |
+| GobbleGums | Consume active and inactive GobbleGums before saving; inspect inventory, effects, cooldown and queue after load. |
+| Array bounds | Test 0/1/max/max+1 saves while varying weapons, perks, buildables and quest entities; preserve logs and package hashes. |
 
-| Claim | Why unverified | Experiment that resolves it |
-| --- | --- | --- |
-| Exact scoreboard fields: points, kills, downs, headshots, current round | Reforged publishes only broad labels. | With an authorised Reforged beta test installation, record every HUD/scoreboard value, save at a known state, load it, and compare a before/after capture. Repeat after a down and a headshot. |
-| Two slots, weapon identity/upgrades/attachments, clip and reserve ammo | "Weapons" is the only public granularity. | Equip distinct upgraded weapons with deliberately different clip/reserve counts, save/load, and record the HUD plus weapon inspection before/after. |
-| Exact equipment and craftable schema | "Equipment" is not decomposed; craftables are not mentioned. | Save/load with each equipment item and one completed map buildable; compare inventory, world object state, and interaction prompts. |
-| Doors and power | Neither is enumerated. | Buy one door and activate power, save/load, then test traversal, prompts, and powered devices. |
-| Resume choreography: round start, spawn, and reapplication ordering | Documentation says only map-selection load and restored position. | Capture a save/load video with a zombie counter and a stateful world interaction. Time first player control, spawn location, round banner, and state transitions frame-by-frame. |
-| Generic wonder-weapon quest restoration | Vendor says Easter Egg support remains incomplete and map-specific. | On each target map, save at each quest milestone and validate all relevant triggers, parts, actors, and progression after resume. |
+## Queries and source assessment
 
-## Queries used
+Queries used: “Save & Quit” “Black Ops III” Zombies; “BO3 Reforged” “Save & Quit” sphynx; “IO Saving Method” sphynx “Ultimate Experience Mod”; and targeted Workshop-ID searches for 2942053577 and 3667377161.
 
-- `"Save & Quit" "Black Ops III" Zombies`
-- `"Save and Quit" "Black Ops 3" Zombies points weapons`
-- `site:callofduty.com Black Ops 3 Zombies "Save & Quit"`
-- `site:reddit.com/r/CODZombies "Save and Quit" "Black Ops 3"`
-- `"Black Ops 3" "Save and Quit" zombies mod`
-- `"BO3 Reforged" "Save and Quit"`
-- `site:callofduty.com/blog Black Ops 6 Zombies Save and Quit save file`
-- `"BO3 Reforged" easter egg save progress`
-
-## Source assessment and archive check
-
-- Activision pages are primary publisher documentation and are used only for
-  their stated BO6/retail-Zombies claims.
-- Reforged's site, Workshop description, and changelog are primary statements
-  by the mod author, but beta claims have not been independently reproduced;
-  they receive Medium confidence.
-- Search-result snippets, Reddit, and videos were treated as leads only, not
-  as support for field-level claims.
-- No high-value source used here was dead or returned 404, so an Internet
-  Archive replay was not needed. No screenshots were captured: each relevant
-  claim is textual and has a stable page URL.
+Workshop descriptions/change notes and project sites are first-party claims: High confidence for advertised behaviour, never code-level proof. Local package inventory is reproducible host evidence in research/RECON.md. The UEM credit page was browser-blocked; its indexed text was used only for the explicit credit lead, so it is Medium confidence. No cited page needed archive replay, and no screenshots were needed because the evidence is textual.
