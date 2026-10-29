@@ -644,3 +644,46 @@ Whether the guest ever sets the pause byte; hud rendering under the paused splas
 command delivery while paused; the PC (stripped) pause gate; which stock menu emits
 which response string; old-UI rendering on the phone. Three ordered runtime
 experiments are in the owning document.
+
+## 16. Native Quit-hook feasibility, both targets (2026-10-29)
+
+[native-pause-hook.md](native-pause-hook.md) owns the v2 question: cost of
+intercepting the pause menu's Quit on PC i386 and on the guest aarch64. No patch
+was applied and no game file was written.
+
+- **`CG_CloseInGameMenu_ClientHook` is not the Quit handler.** Guest
+  `0x101d118` emits the LUI event `close_all_ingame_menus` (rodata `0x17716a8`)
+  with key `controller` (`0x1771578`); its only caller is `CG_DeployServerCommand`
+  (`0x5d1678`, site `0x5d1fd0`). PC emits the same event inline at `0x404659`
+  and `0x5d2b4d` (literal VA `0xc40cd8`, two references in the exe).
+- **The button chain is Lua.** `ui_mp/t6/hud/class.lua` (menu
+  `ingameClassMenu`, title `MPUI_PAUSE_MENU`, sha256 `8fa4bcf2…`) → `EndGamePopup`
+  (`endgamepopup.lua`, sha256 `223520f1…`) → `Engine.SendMenuResponse(controller,"popup_leavegame","endround")`,
+  `Engine.UpdateStatsForQuit`, `Engine.Exec(controller,"disconnect")`. Guest
+  bindings `0x1091cd4` / `0x106b6ac` / `0x10818a8`; the PC binding table at
+  `0x4d8470…0x4da1xx` (`push func; push name; call 0x97e290`) gives
+  `0x96fe30` / `0x978590` / `0x96d560`. `SendMenuResponse` only queues the
+  console line `cmd mr %i %i %s`, which `Cmd_MenuResponse_f 0xa1f818` delivers
+  to GSC as the stock `"endround"` branch.
+- **The pause gate is `SV_Frame`, not the `svs+0x2fc` byte.** `SV_Frame
+  0xf7af58` calls `SV_CheckPaused 0xf78fd0` (which derives the `sv_paused` dvar
+  from `cl_paused`), then `SV_WaitServer 0xf7d6a8` instead of `SV_FrameInternal
+  0x51f514`. `G_RunFrame 0xa40438` has exactly one caller, `SV_RunFrame
+  0xf7cbf0`, itself only called from the server thread lambda `0x526e48`. The
+  `svs+0x2fc` byte has no setter (single writer: `SV_Shutdown`, clearing it).
+- **GSC can already quit**: `cmdexec` (`scrpluto_cmdExec 0x90b82c`) is
+  `Cbuf_AddText(0, …)`, the same buffer `Engine.Exec` uses, so a mod can push
+  `disconnect` itself after writing the save — no new builtin is needed for any
+  variant.
+- Cost: 1 patch site per target for "save then stock quit", 3 for "save and go
+  straight to the menu"; 4–48 B overwritten plus ~0.6 KB of cave, and on Android
+  it means repacking and re-signing the APK. Verdict: feasible with reservations,
+  test the `endgamepopup.lua` mod override first. Three ordered experiments in the
+  owning document.
+
+### Unverified
+
+PC pause gate (`sv_paused` absent from the exe), PC `CL_Disconnect` address, the
+`disconnect` console handler on both targets, HKS call order in `FinishEndGame`,
+cross-thread `Scr_NotifyLevel`, and whether the phone loads a mod copy of
+`ui_mp/t6/hud/endgamepopup.lua`. No runtime test ran.
