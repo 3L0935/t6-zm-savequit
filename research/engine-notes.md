@@ -27,9 +27,16 @@ Evidence files in this directory's `evidence/` subdirectory:
 - `guest-pluto-builtins.json`: separate guest extension table, server and client
   handlers and arities.
 - `guest-client-fields.json`, `guest-entity-fields.json`: field descriptors.
-- `pc-builtin-candidates.json`: name + builtin ID + argument-count matches.
-  **Candidates**, not a proven one-to-one function matching result: a signature
-  can occur in both server and client tables.
+- `pc-builtin-candidates.json`: historical signature-join candidates, superseded
+  for table inventory by `pc-builtins.json` / `pc-builtins.tsv` and the independent
+  resolver bodies in `pc-resolvers.asm` (2,069 rows, 1,516 server).
+- `guest-reader-audit.asm`, `pc-reader-audit.asm`, `guest-reader-graph.json`:
+  complete selected native bodies and bounded direct-edge evidence.
+- `pluto-cmdexec-audit.asm`, `persistence-artifact-audit.json`,
+  `bo3-reference-attempt.txt`: runtime-module candidate, its linkage limitation,
+  PC verifier-string search and the actual BO3 extraction failure.
+- `script-extraction-audit.json`: core script provenance/export offsets and
+  the preparatory stock-map extraction inventory and reported failures.
 - `rea-weapon-state.json`: retained REA/Ghidra dossier from a 464-byte slice of
   `G_SaveWeaponState`, mapped at `0x74b350`. Evidence ID
   `ev_1d3d0e002eb617540f6c029db747f9a03219e1111c5670ec2ca15b06c196f586`.
@@ -38,10 +45,15 @@ Evidence files in this directory's `evidence/` subdirectory:
   freshly checked against ELF bytes `[0x74b350,0x74b520)`. Its empty caller list
   applies only to the slice, not to the whole ELF.
 
-A new whole-ELF REA `analyze_function` attempt hit the MCP client's 300-second
+In the first iteration, a whole-ELF REA `analyze_function` attempt hit the
+MCP client's 300-second
 limit. It returned no function Evidence; no negative conclusion below relies
 on that timeout. The session was closed. A further whole-program attempt needs
 `mcp_servers.REA.tool_timeout_sec` longer than startup plus query/cleanup time.
+In this second iteration REA tools were absent from the active catalog;
+`rea doctor --client codex --json` (CLI 6.8.0) reported missing registration
+in mission `2701b983-ec86-4d0f-ae0b-ba46f149cc03`. No configuration was changed.
+New evidence uses ordinary offline tools and has no invented REA Evidence ID.
 
 ### Reproducing the tables
 
@@ -51,6 +63,9 @@ Run from the repo root, with Python 3, `nm`, `llvm-objdump`, and `objdump`:
 python research/evidence/extract_guest_tables.py
 python research/evidence/extract_pc_candidates.py
 python research/evidence/capture_engine_evidence.py
+python research/evidence/audit_pc_tables.py
+python research/evidence/capture_reader_audit.py
+python research/evidence/capture_persistence_limits.py
 ```
 
 The guest tables are BSS symbols, initialized from an embedded data image.
@@ -149,8 +164,16 @@ Evidence: disassemblies; REA Evidence ID above corroborates the guest copy only.
 selected data from `cg+0x480a8` into `cg+0x80b60` and calls
 `CG_ExtractTransPlayerState` (`0x37b254`) with source `cg+0x480a8` and destination
 `cg+0x80b7c`. These are in-memory client snapshots, not savegame writers or a
-complete inventory serialization. PC addresses for the two CG helpers remain
-unmatched. Evidence: full guest bodies.
+complete inventory serialization. PC behavior matches are now established
+independently: `CG_SaveWeaponState`
+corresponds to `0x7e1bc0..0x7e1cab`, copying all 25 floats in the same source /
+destination pairs; `CG_SavePlayerState` corresponds to
+`0x6a8750..0x6a87a7`, with the same `cg+0x480a8` source and
+`cg+0x80b60` / `cg+0x80b7c` destinations. Its call at `0x6a879e` reaches
+`0x6fb800`, the behavior match for `CG_ExtractTransPlayerState`.
+These are inferred PC function identities, not PC debug symbols. Neither CG
+snapshot body calls a disk or MemoryFile routine. Evidence: complete bodies in
+`guest-reader-audit.asm` and `pc-reader-audit.asm`.
 
 ### Native level versus script level; craftables and map quests
 
@@ -168,13 +191,43 @@ Thus script object fields cannot be assigned stable native `level+offset`
 addresses merely from their textual names. This is a structural inference from
 those bodies, not a recovered per-map schema.
 
-**No per-map craftable/quest schema is established by this report.** TranZit,
-Die Rise, Mob of the Dead, Buried and Origins each remain unresolved. Their
-script fields, entity identities, notifications and dependencies must be
-inventoried from their map fastfiles. The native readers/struct offsets above
-cannot prove those semantic field names. See the concrete experiment below.
+The scope was explicitly split by the orchestrator on this review iteration:
+**“Cartographier les conventions des maps BO2 stock”** owns the per-map doors,
+power, buildables and quest inventory. This report supplies the native layout
+and the following generic PC script evidence; it does **not** complete that
+other task or establish per-map/mobile parity.
 
-## 2. Savegame reader and missing writer
+The core FFs were re-extracted because the earlier ignored artifacts had been
+removed: **209 scripts, zero errors**. `script-extraction-audit.json` retains
+FF/tool hashes, original script hashes and bytecode export offsets. The relevant
+PC scripts from `patch_zm.ff` are:
+
+| Script / raw SHA-256 | Function / raw bytecode offset | Observed owner and transition |
+|---|---|---|
+| `_zm_buildables.gsc`, `d6aac0b96a0c9b6d90ac09dc3b4a05fcec7cfc3ae5d29e8b30cb0c445c6f78c3` | `init 0x2c84` | initializes `level.buildablepickups`, `buildables_built`, `buildable_stubs`, `buildable_piece_count`; invokes map callback `level.init_buildables` when defined |
+| same | `player_set_buildable_piece 0x3b78` | writes `player.current_buildable_pieces[slot] = piece` |
+| same | `buildable_set_piece_built 0x5400` | matches piece model/name, then sets `buildable.pieces[i].built = 1` |
+| same | `player_finish_buildable 0x5a34` | sets `buildable.built`, `buildable.stub.built`, and `level.buildables_built[buildable.buildable_name]` to 1; notifies `built` and `<name>_built` |
+| same | `stub_unbuild_buildable 0x6c20`, `player_explode_buildable 0x6dd4` | resets those built fields and each piece's built state before optional respawn/drop behavior |
+| `_zm_hackables_doors.gsc`, `71b5b3e991bcd0d5f9a0b493e642d9217abd0058804f84c7a08045ba2662e3ef` | `hack_doors 0x3d4`, `door_hack 0x524` | installs door callback; hack notifies `door_hacked` / `kill_door_think`, removes hackable objects, invokes the activation callback, then sets `self.door._door_open = 1` |
+
+These are VM-owned fields, **not fixed native offsets**. Their script names,
+owners, callbacks and dependencies belong in the save schema; restoring one
+built flag alone does not recreate the object graph or its effects.
+
+A preparatory map extraction was also executed, not merely proposed: base and
+patch zones for TranZit, Die Rise, Mob, Buried and Origins yielded **683 actual
+script assets** under ignored `artifacts/map-scripts/`. The manifest reports
+nine issues: five inventory differences are comma-prefixed reference-only names
+listed by OAT but not materialized as script assets; four gsc-tool invocations
+failed on two Origins `.gsh` extension inputs. The extract logs themselves report
+zero OAT errors. Exact zone hashes, missing reference names and failures are in
+`script-extraction-audit.json`. No complete map-state inventory is claimed from
+this preparatory extraction. The dedicated task must resolve reference assets,
+normalize those two CLI input extensions, and trace the per-map writers. No
+Android script acceptance/runtime experiment was performed.
+
+## 2. Savegame readers and bounded writer audit
 
 The guest provides real reader bodies:
 
@@ -205,9 +258,69 @@ references through save-field descriptors; emit entity-specific data and
 links; and provide durable commit/load orchestration. This requirement list is
 an inference from the named reader calls, not an implemented format specification.
 It is substantially broader than the inter-round script-state save requested
-for v1. No PC full-reader/writer parity is claimed from shared error strings.
+for v1. The PC reader parity established below comes from bodies, not shared strings.
 
-## 3. Builtins registered for the zombies guest
+### PC reader graph and the remaining verifier boundary
+
+The following PC identities are **behavior matches**, not recovered symbols.
+`pc-reader-audit.asm` contains the bounded bodies and call-site bytes.
+
+| Guest symbol / address | PC entry / observed evidence |
+|---|---|
+| `ReadEntity 0x4b65c0` | `0x839e00`: reads `0x31c` bytes at `0x839e10..0x839e16`, applies entity save-field table `0xc6a4d8`, handles entity type 6/14 extras, then disconnected links through `0x532ea0` |
+| `G_LoadLevelState 0x744b5c` | `0x83a2b0`: reads native level fields, loops entity IDs (`0x83a460 → 0x839e00`), later reads clients with stride/size `0x57f8` at `0x83a80b..0x83a834` and client save-field table `0xc6a6a0` |
+| `G_LoadMainState 0x745d04` | `0x83aa20`: segment selection through `0x6c7e40`, VM setup/preload sequence `0x6c8780` then `0x5f2070`, weapon reader `0x8387f0`, score reader `0x671220`, then level (`0x83ac3e → 0x83a2b0`) and BGS-state reader `0x838df0` |
+| `G_LoadGame 0xa56d08` | load orchestration at `0x6ab3a0`: main-state call `0x6ab40e → 0x83aa20`, entity post-load work, and entity/client strides passed at `0x6ab465..0x6ab472`; its PC caller passes additional arguments, so identical signature is **not** claimed |
+| `MemFile_ReadData 0xddaef0` | `0x553ec0`: reads compressed/uncompressed input into caller destination and advances stream positions |
+| guest segment selection is inlined within `G_LoadMainState 0x745d04` | PC helper `0x6c7e40`: sets the selected segment at `MemoryFile+0x14` and resets offset/buffer counters |
+
+The PC native level base is `0x2338780`: the first destinations at
+`0x83a2c1..0x83a309` correspond to guest level offsets `+0xc`, `+0x794`,
+`+0x7a4`, `+0x1234`, `+0x39bc`; the next `0x28`-byte range is `+0x3000`.
+This recovers the same ranges without naming their gameplay meaning.
+
+**Still unresolved:** PC identities for `G_PreLoadGame` and `VerifySaveGame`.
+The experiment was executed: all three PC preload error strings were located
+at `0xbdd511`, `0xbe2f59`, `0xc36f41`; a whole-file search found zero absolute
+32-bit pointers to their starts. `persistence-artifact-audit.json` retains the
+literal strings, file offsets and zero-result scope. This is not a complete
+xref analysis: computed or relative references can escape that search. It does
+not establish that the verifier is absent, inlined, or equivalent. Guest
+`G_PreLoadGame → VerifySaveGame` is directly proven by `0xa5725c`; its caller
+is `G_InitGame` at `0xa3e6f8`. A PC entry address for the verifier is **not
+fabricated** from these strings.
+
+### Writer audit: why “readers only” is too strong
+
+`capture_reader_audit.py` decodes all direct AArch64 `BL` and `B`-immediate
+edges in the ELF `.text`, using symbol extents as owners. The retained
+`guest-reader-graph.json` gives incoming/outgoing sites and shortest direct
+paths to the two MemoryFile writers and `FS_WriteFile`.
+
+A real path to a writer **exists**:
+
+`G_LoadMainState --0x746440--> G_LoadLevelState --0x745c4c-->
+XAnimLoadAnimTree --0xff62d4--> XAnimLoadAnimInfo --0x59f2cc-->
+MemFile_WriteDataInternal 0xddb3c4`.
+
+The last call is gated by `MemoryFile+0x28` and buffer-size checks in
+`XAnimLoadAnimInfo`; the static path does not establish that a normal load takes
+that branch. There is one direct caller of `MemFile_WriteDataInternal`; both
+direct calls to `MemFile_WriteDataFlushInternal` are inside it. No direct path
+from the selected readers to `FS_WriteFile 0x8e2534` was found. Indirect calls,
+callbacks and inlined stores are outside this graph, so neither result is a
+proof of writer absence. `ReadEntity` has no direct path to those three sinks.
+
+The PC audit independently follows MemoryFile reads, segment selection,
+entity/client descriptors and load orchestration above. It has **not** recovered
+a complete PC write graph or a PC MemoryFile-write equivalent. Therefore the
+cross-build answer is: **a complete zombies save writer has not been identified;
+its absence is unverified**. Existing MemoryFile write code and client snapshots
+must not be presented as a working savegame slot. A compatible writer would
+need the format/order, reference remapping and durable orchestration described
+above; implementing one is not justified by the current script-route evidence.
+
+## 3. Builtins registered in the guest and PC executable
 
 The complete name/address inventory is `evidence/guest-server-builtins.tsv`;
 client rows remain explicitly labeled in `guest-builtins.json`. A normal
@@ -232,6 +345,44 @@ VAs. Resolver bodies prove which server tables are searched:
 resolver `0x90be6c`. This establishes resolver reachability, not that all methods
 are valid on a player or in every mode. Counts are table rows, including
 aliases/duplicate names, not distinct usable functions.
+
+### Independent PC table inventory
+
+`audit_pc_tables.py` reads the PE32 section mapping and the exact table extents
+used by the following PC resolver bodies. It does **not** select rows by joining
+guest names/IDs. Each row keeps its six raw words, name and handler in
+`pc-builtins.json` and TSV. Resolver names below are behavioral identities.
+
+| Table | PC base | Rows | Resolver |
+|---|---:|---:|---:|
+| server functions | `0xd42bc8` | 334 | `0x4ad040` |
+| common functions | `0xc6acc8` | 220 | `0x4eb070` |
+| actor methods | `0xc7cc70` | 109 | `0x50ff70` |
+| script entity methods | `0xc6ca90` | 22 | `0x65df60` |
+| common methods | `0xc6c168` | 95 | `0x473d00` |
+| HUD methods | `0xc6a0e8` | 29 | `0x495250` |
+| player methods | `0xc68218` | 278 | `0x6f2db0` |
+| built-in entity methods | `0xd44b18` | 286 | `0x85a440` |
+| vehicle methods | `0xc6d0b0` | 114 | `0x628ca0` |
+| helicopter methods | `0xc6aa00` | 29 | `0x5fec20` |
+| client functions | `0xd3b038` | 250 | `0x666590` |
+| client project functions | `0xd3c838` | 91 | `0x670190` |
+| client methods | `0xc62c90` | 166 | `0x539c40` |
+| client project methods | `0xc63ca8` | 46 | `0x4a3a50` |
+
+For example, `0x4ad050` loads the server name pointer, `0x4ad081` advances
+24 bytes, and `0x4ad085` bounds the table at `0x1f50` bytes; a hit returns
+the handler at row `+0x10` (`0x4ad0e5`). A miss calls common resolver
+`0x4eb070` at `0x4ad09d`; the on-disk common resolver returns zero on a miss.
+Method dispatcher `0x486120` calls all eight class resolvers at
+`0x48613e..0x4861a9`. Thus the listed native tables are reachable in the
+on-disk executable; class restrictions still apply. Later runtime patches
+can extend/replace that surface and are not excluded by its return-zero path.
+
+Both server inventories contain 1,516 rows. Complete PC client rows are included
+too, so the `setsaveddvar`/file-IO conclusions no longer depend on ambiguous
+server/client signature joins. Neither static inventory proves which runtime
+patches are active in a launched game.
 
 Selected helpers (guest server table rows; full symbol names in TSV):
 
@@ -267,13 +418,13 @@ existence of a native primitive. No candidate has been tested through restart.
 |---|---|---|
 | GSC `openfile`/`closefile` | **No usable IO**: both `0x3941cc` | **No usable IO in exe tables**: both `0xa30d90` |
 | GSC `fprintln`/`fprintfields`/`freadln` | **No**: all `0x3941cc` | **No in exe tables**: all `0xa30d90` |
-| GSC `writefile`, `writeline`, `FileWrite`, JSON save helper | **No registration found** in extracted server/client/extension tables; no handler | **No matching registration established**; runtime extension modules not inventoried |
+| GSC `writefile`, `writeline`, `FileWrite`, JSON save helper | **No registration found** in extracted server/client/extension tables; no handler | **No registration in the 2,069 native rows**; runtime T6 extension coverage remains partial |
 | Arbitrary native engine FS write | **Yes, native only**: `FS_WriteFile 0x8e2534`; not exposed by the above stubs | Not mapped in this pass; no script handler established |
 | Plain GSC `setdvar` as guaranteed restart persistence | **No guarantee**: `GScr_SetDvar 0x79a120` | **No guarantee**: server handler `0x83ce80` |
 | CSC `setsaveddvar` as an arbitrary new save slot | **No**: `CScr_SetSavedDvar 0x68d334` requires existing dvar and flag `0x1000` | **No**: client handler `0x7be970`, same existence/flag gates |
 | `setlocalprofilevar` as an arbitrary key-value slot | **No unrestricted slot**: handler `0xa5c268` calls schema/key lookup via `GamerProfile_SetVariableFromString_Internal 0x74d808` | **No unrestricted slot established**: handler `0x6a68e0` validates name via `0x605800` before setter `0x4b56f0` |
 | Archive flag and config writer in engine | **Yes**: `Dvar_SetA_f 0x9aa708`, `Com_WriteConfig_f 0x8faa90`, `Com_WriteConfigToFile 0x664bc0` | **Yes**: `seta 0x409dc0`, `writeconfig 0x49ea70` (behavior/registration matches) |
-| Script → command buffer → archive/config chain | **Yes, static path**: extension `cmdexec` server wrapper `0x90b9bc` → `scrpluto_cmdExec 0x90b82c` → `Cbuf_AddText 0x8d6094` | **Not established**: no `cmdexec` token in this on-disk executable; runtime Plutonium module needed |
+| Script → command buffer → archive/config chain | **Yes, static path**: extension `cmdexec` server wrapper `0x90b9bc` → `scrpluto_cmdExec 0x90b82c` → `Cbuf_AddText 0x8d6094` | **Unverified for T6 ZM**: bootstrapper registration `0x12b3c064`, candidate handler `0x12b39f30`; linkage boundary below |
 | Full zombies savegame / save-slot builtin | **No identified handler** in the inventoried registrations | **No identified handler**; complete absence cannot be certified in stripped code |
 
 The guest IO stub is `Recorder_GotoTime_f 0x3941cc`: exactly `nop; ret`.
@@ -312,41 +463,119 @@ other archived dvars and is not proven atomic. The exact BO3 mod primitive has
 not been recovered by this investigation, so equivalence to that implementation
 is not asserted.
 
+### Runtime Plutonium module: observed registration, unresolved T6 binding
+
+The actual local candidate module was inspected read-only:
+`.../Plutonium/bin/plutonium-bootstrapper-win32.exe`, PE32, 19,154,736 bytes,
+SHA-256 `684e8844ec6a7451e13a68afcf12a23436404a63ed6f1b4099cf3329205c257c`.
+All module VAs in this subsection belong to **that module**, not `t6zm.exe`.
+Its `.main` code is readable; the presence of `.themida` is not treated as a
+reason to abandon static inspection.
+
+At `0x12b3c01f..0x12b3c04e`, code constructs the seven-byte name `cmdexec`
+from string `0x12749c04`. It passes handler `0x12b39f30` and flag 0 to
+registrar `0x12b39ba0` at `0x12b3c064`. The registrar stores name/ID/handler
+in the vector at `0x1270d110`; population routine `0x12b3a180` copies the
+registered IDs/handlers into dispatch arrays. This is a real registration,
+stronger evidence than finding the name in strings.
+
+The candidate handler checks argument count 1 at `0x12b39f5a..0x12b39f63`,
+reads the string via the pointer at `0x124086d0`, appends newline when needed,
+and invokes command sink pointer `0x1245d898` at `0x12b3a0dd` with local-client
+argument 0. However that sink is initialized at `0x12a102ce..0x12a102e2`
+using selector `0x12a11a30`, which compares the six-byte `IW5 MP` string
+(`0x1273697c`) against memory at `0x801ea8` and selects `0x457c90` or
+`0x545680`. Those are **not established T6 command-buffer addresses**; at those
+locations in the hashed T6 executable the instructions are not matching command
+entry points. No module-to-T6 resolver hook or mode binding for this candidate
+has been proven. Therefore `cmdexec available on T6 ZM` remains **unverified**,
+not a positive answer derived from a multi-game bootstrapper's registration.
+
+This is a focused candidate audit, **not a complete bootstrapper extension
+inventory**. In particular no T6-bound arbitrary file-write or save-slot
+handler has been established. The exact next step is to identify the T6
+component's resolver-hook installation and indirect pointer assignments before
+running a persistence probe. A restart test was not run: the mission and
+orchestrator explicitly keep the game/prefix read-only and forbid game launch.
+`pluto-cmdexec-audit.asm` preserves the registration, registrar, candidate body,
+dispatch population and sink selector.
+
+### BO3 reference: actual artifact attempt and blocker
+
+The installed BO3 Reforged beta reference was examined at
+`/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff`.
+Its SHA-256 is `7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030`;
+header bytes `[0,16)` are `54416666303030305102000000010000` (`TAff0000`).
+OAT Unlinker v0.34.0 was actually invoked with `--list` on that file and exited
+1: `Could not create factory for zone 'zm_mod'`. Command, tool/input hashes,
+exit code and full diagnostic are retained in `bo3-reference-attempt.txt`.
+This local T6 extraction route does not decode the reference T7 FF.
+
+**Primitive identified: no. Equivalent established: no.** This is a tooling
+limit, not evidence that the BO3 mod has no primitive. A T7-capable FF unpacker
+and GSC disassembler are needed to locate the actual save function/import and
+output path; neither a file writer nor profile slot is inferred from the mod's
+title or compiled inventory. The T6 IO stubs and guest command/config path are
+established independently, not asserted equivalent to an unknown BO3 function.
+
 ## Unverified
 
-Next three concrete experiments, in order:
+Revised task boundary (orchestrator decision, 2026-10-29): this is a static
+research delivery, not feature acceptance. Follow-up owners are task `82f59812`
+for per-map state, `24c748a7` for PC/runtime script surface, `58b0bbde` for the
+BO3 primitive, and `c5d53663` for feasibility and implementation planning.
 
-1. **Durability and PC script reachability:** in an explicitly planned solo test,
-   use a compiled guest probe to queue `seta sq_probe <short nonce>` and
-   `writeconfig sq_probe.cfg`, allow the command buffer to drain, quit and
-   relaunch, explicitly load the config and compare the nonce through a dvar
-   read. Record actual path/content, flush ordering, controlled interruption
-   behavior and size limits. Repeat on PC after inspecting the runtime
-   Plutonium extension resolver for a real `cmdexec`/IO handler. Use a dedicated
-   config; do not treat this report as authorization to modify the installation.
-2. **Map semantics:** extract and decompile the stock map fastfiles for TranZit,
-   Die Rise, Mob of the Dead, Buried and Origins with the established OAT/GSC
-   chain. For each, list every craftable/quest field and writer, owning entity,
-   dependencies and initialization notifications. Compare each field across
-   builds before claiming mobile parity. Native `level` offsets are not a
-   substitute for this inventory.
-3. **Remaining native parity:** map the PC save-reader entry points from the
-   exact error-string references, trace `ReadEntity`/client save-field tables,
-   and map the two CG snapshot functions. Compare reader section order and
-   descriptor sizes with the guest. A full writer-absence claim requires this
-   bounded call/data graph audit; symbol-name absence is insufficient. Increase
-   the REA client deadline before whole-program work, or keep using bounded
-   slices with explicit loss of callers/global references.
+The original broad checklist remains **partially answered**; the revised static
+scope keeps the following boundaries explicit:
 
-Task accounting: scoreboard, held/ammo/perk/offhand layouts and file-IO stubs
-have independent PC evidence; server builtin enumeration is complete for the
-listed guest tables. Full struct semantics, per-map quest schemas, PC native
-save-reader parity, runtime extension coverage and restart durability remain
-partial/unresolved. No native patch or mod implementation was produced.
+- CG snapshot / entity / level / main reader PC matches and the native PC
+  builtin tables are now established. PC preload/verifier identities, a full
+  PC write graph and complete runtime extension coverage are unresolved.
+- The generic PC buildable/door VM fields are sourced. The per-map inventory
+  belongs to **“Cartographier les conventions des maps BO2 stock”**; neither
+  that inventory nor Android parity is completed by this report.
+- The six native entity descriptor PC matches and complete script-managed perk /
+  equipment effects are not recovered; the offset tables cover the stated native
+  subset only. Map/script analysis must recover the additional semantic state.
+- No restart durability, atomicity, output path or payload bounds were measured.
+- The BO3 reference's persistence function/import and file format remain unknown.
 
-Verification performed before delivery: all three evidence scripts executed;
-Python syntax checks passed; regenerated TSV has 1,516 unique entries and no
-unknown handler symbol; all five IO names resolve to the expected stub in both
-inventories; raw stub opcodes, both target hashes, REA slice hash and the four
-scoreboard descriptors were checked. `git diff --check` passed. These are
-offline extraction checks, not gameplay or durability validation.
+Next three concrete experiments, with acceptance criteria:
+
+1. **Close the PC binding boundary offline:** identify the bootstrapper's T6
+   component and its hook of native resolvers `0x4ad040` / `0x486120`, then
+   record the final T6 handlers for command execution, file IO and profile
+   candidates. Separately start at the proven `G_LoadMainState` caller
+   `0x6ab3a0` and its initialization caller `0x67ef97`, and follow control/data
+   flow to the preload/checksum path. Accept a PC verifier match only with the
+   header checks and call sites; accept writer absence only as a bounded audit
+   of identified read/write sinks, including indirect dispatch.
+2. **Resolve BO3 reference tooling:** use an existing T7-capable FF extractor
+   (OAT 0.34.0 failure is retained), extract the hashed beta reference's scripts,
+   disassemble the Save & Quit function and its imports, and record the exact
+   persistence primitive/output path. Compare that primitive against the
+   extracted T6 handlers, rather than against guessed API names.
+3. **Durability after static reachability is proven and a test is explicitly
+   authorized:** in isolated solo profiles, queue `seta sq_probe <nonce>` and
+   `writeconfig sq_probe.cfg`, drain commands, quit/relaunch, explicitly reload
+   the dedicated config and compare the nonce. Record file path/content,
+   flush/interruption behavior and size bounds. Repeat PC and Android separately.
+   This report does not authorize writes to the game/prefix/storage.
+
+Verification for this iteration: Python syntax checks passed; scripts and native
+captures were regenerated;
+2,069 independently extracted PC rows include 1,516 server rows; both CG helpers
+and the mapped reader bodies retain instruction bytes. An independent comparison
+checked all 25 CG weapon-snapshot source/destination pairs; all five IO names
+resolve to the expected stub in both server and client tables on both builds.
+The guest graph preserves
+its positive MemoryFile-write path and does not mislabel it as a full savegame
+writer. Original game/FF inputs stayed read-only. Offline extraction and static
+analysis do not validate gameplay, restart durability, or unobserved runtime hooks.
+
+Estimated effort for the three follow-ups (planning estimates, not measurements):
+(1) one focused offline native-analysis session, with duration dependent on
+indirect dispatch recovery; (2) one tooling session followed by one targeted
+script-analysis session once a T7 extractor is available; (3) two controlled
+launch/restart cycles per target plus interruption/size cases. The delegated
+map task can reuse the retained extraction instead of paying for it again.
