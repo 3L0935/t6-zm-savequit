@@ -578,3 +578,16 @@ No game/profile writes or new native engine findings occurred.
 The source-level runner and compiler do not prove T6 VM execution or Android
 acceptance. Capture/replay hooks remain absent, and physical config flush
 atomicity is not established. The owned report lists three runtime experiments.
+
+## Android initial-round hold, 2026-10-29
+
+Town solo runtime: custom `initial_round_wait_func` enters at 2050 ms, startup
+flag waiter returns at 3850 ms while held; release at 27450 ms sees no axis
+actors. Assigning round 10 yields HUD 10 and sampled actor health 1045, but
+speed=1 and spawn delay=2 remain from round-1 initialization. Remaining spawn
+budget observed at its notification is 32, not an exact initial-total sample.
+Evidence, scope, reproduction and next experiments:
+[round-gate-android.md](round-gate-android.md),
+[evidence/android-gate/markers.log](evidence/android-gate/markers.log).
+This proves a Town callback hold, not interception of the startup flag producer
+or exact/full Android resume acceptance.

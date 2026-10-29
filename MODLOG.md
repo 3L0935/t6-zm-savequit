@@ -179,3 +179,20 @@ PASS. Corrected GSC path separators and offline function-definition detection
 before this verification. No dependency install, deployment, game launch or
 push. Open: actual T6/Android VM checks, restart/flush durability and capture/
 restore integration. The owned report gives the next three runtime experiments.
+
+
+# Android round gate probe
+
+2026-10-29: scoped mission, data/GSC route. Observe startup flag and install a
+chained synchronous initial_round_wait_func; hold 20 seconds, then set round 10.
+No native changes. Phone config and existing probes backed up under ignored
+artifacts/android-gate/backup before the planned solo test. Existing probes are
+left intact. Only a new loose bytecode script is installed; remove it after test.
+See research/round-gate-android.md for results and limitations.
+
+Runtime result: two Android Town launches confirmed the callback hold, startup
+flag reachability, round-10 HUD and actor health 1045. Second run measured
+remaining budget 32, speed 1 and delay 2: round assignment alone is incomplete.
+Probe removed, config restored with matching SHA-256. Fresh probe build passed
+with zero OAT warnings/errors; git diff --check passed. Exact total budget,
+actor movement and cross-map coverage remain open in the research report.
