@@ -1,5 +1,5 @@
 """Offline ELF32/AArch64 guest initialization reconstruction; never execute target."""
-import struct, pathlib, hashlib, json
+import struct, pathlib, hashlib, json, csv, subprocess
 p=pathlib.Path('/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf'); b=p.read_bytes()
 u=lambda data,off=0:struct.unpack_from('<I',data,off)[0]
 assert b[:6]==b'\x7fELF\x01\x01'
@@ -49,3 +49,21 @@ for base,size,label in [(0x17e1090,0x8c,'pluto_functions'),(0x17e1120,0x12c,'plu
   pl.append(dict(table=label,entry=hex(base+off),name=string(vs[0]),server_handler=hex(vs[1]),client_handler=hex(vs[2]),min_args=vs[3],max_args=vs[4]))
 pathlib.Path('research/evidence/guest-pluto-builtins.json').write_text(json.dumps(pl,indent=2)+'\n')
 print('TOTAL',len(r+extra),'PLUTO',pl)
+for base,size,stride,label in [(0x1e95888,0xc4,28,'entity'),(0x1ebb640,0x6a0,32,'client')]:
+ fields=[]
+ for off in range(0,size,stride):
+  vs=struct.unpack_from('<'+'I'*(stride//4),mem,base+off)
+  fields.append(dict(entry=hex(base+off),name=string(vs[0]) if vs[0] else '',offset=hex(vs[2]),words=[hex(x) for x in vs]))
+ pathlib.Path('research/evidence/guest-'+label+'-fields.json').write_text(json.dumps(fields,indent=2)+'\n')
+symbols={}
+for line in subprocess.check_output(['nm','-S','-C',str(p)],text=True).splitlines():
+ parts=line.split(' ',3)
+ if len(parts)==4 and parts[2].lower()=='t':symbols.setdefault(int(parts[0],16),parts[3])
+with pathlib.Path('research/evidence/guest-server-builtins.tsv').open('w') as f:
+ writer=csv.writer(f,delimiter='\t',lineterminator='\n')
+ writer.writerow(['table','entry','name','handler','handler_symbol','builtin_id','min_args','max_args','flags'])
+ for row in r+extra:
+  if row['table'].startswith('client'):continue
+  vs=row['words']
+  writer.writerow([row['table'],row['entry'],row['name'],row['handler'],
+   symbols.get(int(row['handler'],16),'UNKNOWN'),vs[1],vs[2],vs[3],vs[5]])

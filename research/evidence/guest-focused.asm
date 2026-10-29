@@ -319,6 +319,402 @@ Disassembly of section .text:
 
 Disassembly of section .text:
 
+009166ec <GetVariable(int, unsigned int, unsigned int)>:
+  9166ec: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
+  9166f0: 910003fd     	mov	x29, sp
+  9166f4: b9001fe0     	str	w0, [sp, #0x1c]
+  9166f8: b9001be1     	str	w1, [sp, #0x18]
+  9166fc: b90017e2     	str	w2, [sp, #0x14]
+  916700: b0007f41     	adrp	x1, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  916704: b946f421     	ldr	w1, [x1, #0x6f4]
+  916708: b9401fe0     	ldr	w0, [sp, #0x1c]
+  91670c: 53175800     	lsl	w0, w0, #9
+  916710: 11040000     	add	w0, w0, #0x100
+  916714: 93407c00     	sxtw	x0, w0
+  916718: b8606820     	ldr	w0, [x1, x0]
+  91671c: b9002be0     	str	w0, [sp, #0x28]
+  916720: b9401be0     	ldr	w0, [sp, #0x18]
+  916724: 53103c01     	lsl	w1, w0, #16
+  916728: b94017e0     	ldr	w0, [sp, #0x14]
+  91672c: 53087c00     	lsr	w0, w0, #8
+  916730: 2a000020     	orr	w0, w1, w0
+  916734: b90027e0     	str	w0, [sp, #0x24]
+  916738: b9401be1     	ldr	w1, [sp, #0x18]
+  91673c: 52800ca0     	mov	w0, #0x65               // =101
+  916740: 1b007c21     	mul	w1, w1, w0
+  916744: b94017e0     	ldr	w0, [sp, #0x14]
+  916748: 0b000020     	add	w0, w1, w0
+  91674c: 12003800     	and	w0, w0, #0x7fff
+  916750: 531f7800     	lsl	w0, w0, #1
+  916754: b9402be1     	ldr	w1, [sp, #0x28]
+  916758: 0b000020     	add	w0, w1, w0
+  91675c: 2a0003e0     	mov	w0, w0
+  916760: b94027e2     	ldr	w2, [sp, #0x24]
+  916764: 2a0003e1     	mov	w1, w0
+  916768: b9401fe0     	ldr	w0, [sp, #0x1c]
+  91676c: 97f7d786     	bl	0x70c584 <FindVariableIndexInternal2(int, unsigned short*, unsigned int)>
+  916770: 79005fe0     	strh	w0, [sp, #0x2e]
+  916774: 79405fe0     	ldrh	w0, [sp, #0x2e]
+  916778: 7100001f     	cmp	w0, #0x0
+  91677c: 54000241     	b.ne	0x9167c4 <GetVariable(int, unsigned int, unsigned int)+0xd8>
+  916780: b9401be1     	ldr	w1, [sp, #0x18]
+  916784: 52800ca0     	mov	w0, #0x65               // =101
+  916788: 1b007c21     	mul	w1, w1, w0
+  91678c: b94017e0     	ldr	w0, [sp, #0x14]
+  916790: 0b000020     	add	w0, w1, w0
+  916794: 12003800     	and	w0, w0, #0x7fff
+  916798: 531f7800     	lsl	w0, w0, #1
+  91679c: b9402be1     	ldr	w1, [sp, #0x28]
+  9167a0: 0b000020     	add	w0, w1, w0
+  9167a4: 2a0003e0     	mov	w0, w0
+  9167a8: b94027e4     	ldr	w4, [sp, #0x24]
+  9167ac: 2a0003e3     	mov	w3, w0
+  9167b0: b94017e2     	ldr	w2, [sp, #0x14]
+  9167b4: b9401be1     	ldr	w1, [sp, #0x18]
+  9167b8: b9401fe0     	ldr	w0, [sp, #0x1c]
+  9167bc: 97f92926     	bl	0x760c54 <GetNewVariableIndexInternal2(int, unsigned int, unsigned int, unsigned short*, unsigned int)>
+  9167c0: 79005fe0     	strh	w0, [sp, #0x2e]
+  9167c4: 79405fe0     	ldrh	w0, [sp, #0x2e]
+  9167c8: a8c37bfd     	ldp	x29, x30, [sp], #0x30
+  9167cc: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+004cfb50 <Scr_GetDvar(int, VariableValue*)>:
+  4cfb50: a9ba7bfd     	stp	x29, x30, [sp, #-0x60]!
+  4cfb54: 910003fd     	mov	x29, sp
+  4cfb58: b9001fe0     	str	w0, [sp, #0x1c]
+  4cfb5c: b9001be1     	str	w1, [sp, #0x18]
+  4cfb60: b9401be0     	ldr	w0, [sp, #0x18]
+  4cfb64: b9400000     	ldr	w0, [x0]
+  4cfb68: b9005be0     	str	w0, [sp, #0x58]
+  4cfb6c: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfb70: 71001c1f     	cmp	w0, #0x7
+  4cfb74: 54000541     	b.ne	0x4cfc1c <Scr_GetDvar(int, VariableValue*)+0xcc>
+  4cfb78: d503201f     	nop
+  4cfb7c: 14000002     	b	0x4cfb84 <Scr_GetDvar(int, VariableValue*)+0x34>
+  4cfb80: d503201f     	nop
+  4cfb84: b9401be0     	ldr	w0, [sp, #0x18]
+  4cfb88: b9400400     	ldr	w0, [x0, #0x4]
+  4cfb8c: b9005be0     	str	w0, [sp, #0x58]
+  4cfb90: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfb94: 940879a7     	bl	0x6ee230 <Dvar_FindMalleableVar(int)>
+  4cfb98: b90053e0     	str	w0, [sp, #0x50]
+  4cfb9c: b94053e0     	ldr	w0, [sp, #0x50]
+  4cfba0: 7100001f     	cmp	w0, #0x0
+  4cfba4: 54000d80     	b.eq	0x4cfd54 <Scr_GetDvar(int, VariableValue*)+0x204>
+  4cfba8: b94053e0     	ldr	w0, [sp, #0x50]
+  4cfbac: 11006000     	add	w0, w0, #0x18
+  4cfbb0: 2a0003e0     	mov	w0, w0
+  4cfbb4: 11002000     	add	w0, w0, #0x8
+  4cfbb8: 2a0003e0     	mov	w0, w0
+  4cfbbc: f9400000     	ldr	x0, [x0]
+  4cfbc0: d360fc01     	lsr	x1, x0, #32
+  4cfbc4: 9100a3e0     	add	x0, sp, #0x28
+  4cfbc8: 11003000     	add	w0, w0, #0xc
+  4cfbcc: 2a0003e0     	mov	w0, w0
+  4cfbd0: b9000001     	str	w1, [x0]
+  4cfbd4: b94053e0     	ldr	w0, [sp, #0x50]
+  4cfbd8: 11006000     	add	w0, w0, #0x18
+  4cfbdc: 2a0003e1     	mov	w1, w0
+  4cfbe0: 9100e3e0     	add	x0, sp, #0x38
+  4cfbe4: 97f946f0     	bl	0x3217a4 <ghidra_bytes<12>::ghidra_bytes(unsigned char const (&) [12])>
+  4cfbe8: 9100a3e0     	add	x0, sp, #0x28
+  4cfbec: 2a0003e0     	mov	w0, w0
+  4cfbf0: aa0003e1     	mov	x1, x0
+  4cfbf4: 9100e3e0     	add	x0, sp, #0x38
+  4cfbf8: f9400002     	ldr	x2, [x0]
+  4cfbfc: b9400800     	ldr	w0, [x0, #0x8]
+  4cfc00: f9000022     	str	x2, [x1]
+  4cfc04: b9000820     	str	w0, [x1, #0x8]
+  4cfc08: a9428be1     	ldp	x1, x2, [sp, #0x28]
+  4cfc0c: b94053e0     	ldr	w0, [sp, #0x50]
+  4cfc10: 9408897b     	bl	0x6f21fc <Dvar_ValueToString(dvar_t*, DvarValue)>
+  4cfc14: b9005fe0     	str	w0, [sp, #0x5c]
+  4cfc18: 14000052     	b	0x4cfd60 <Scr_GetDvar(int, VariableValue*)+0x210>
+  4cfc1c: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfc20: 7100141f     	cmp	w0, #0x5
+  4cfc24: 540003a0     	b.eq	0x4cfc98 <Scr_GetDvar(int, VariableValue*)+0x148>
+  4cfc28: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfc2c: 7100081f     	cmp	w0, #0x2
+  4cfc30: 54000340     	b.eq	0x4cfc98 <Scr_GetDvar(int, VariableValue*)+0x148>
+  4cfc34: 9000a1a1     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  4cfc38: b9437421     	ldr	w1, [x1, #0x374]
+  4cfc3c: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfc40: 531e7400     	lsl	w0, w0, #2
+  4cfc44: 93407c00     	sxtw	x0, w0
+  4cfc48: b8606820     	ldr	w0, [x1, x0]
+  4cfc4c: 2a0003e1     	mov	w1, w0
+  4cfc50: f00066a0     	adrp	x0, 0x11a6000 <NAN+0x3e8>
+  4cfc54: 113c8000     	add	w0, w0, #0xf20
+  4cfc58: 94285864     	bl	0xee5de8 <va(char*, ...)>
+  4cfc5c: b9005fe0     	str	w0, [sp, #0x5c]
+  4cfc60: b9405fe1     	ldr	w1, [sp, #0x5c]
+  4cfc64: b9401fe0     	ldr	w0, [sp, #0x1c]
+  4cfc68: 94002d57     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  4cfc6c: d000a1a1     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  4cfc70: b94c0c21     	ldr	w1, [x1, #0xc0c]
+  4cfc74: b9401fe2     	ldr	w2, [sp, #0x1c]
+  4cfc78: 52885500     	mov	w0, #0x42a8             // =17064
+  4cfc7c: 1b007c40     	mul	w0, w2, w0
+  4cfc80: 11004000     	add	w0, w0, #0x10
+  4cfc84: 93407c00     	sxtw	x0, w0
+  4cfc88: 8b000020     	add	x0, x1, x0
+  4cfc8c: 3900181f     	strb	wzr, [x0, #0x6]
+  4cfc90: b9401fe0     	ldr	w0, [sp, #0x1c]
+  4cfc94: 97fff8d7     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  4cfc98: b9401be0     	ldr	w0, [sp, #0x18]
+  4cfc9c: b9400000     	ldr	w0, [x0]
+  4cfca0: b9005be0     	str	w0, [sp, #0x58]
+  4cfca4: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfca8: 71001c1f     	cmp	w0, #0x7
+  4cfcac: 54fff6a0     	b.eq	0x4cfb80 <Scr_GetDvar(int, VariableValue*)+0x30>
+  4cfcb0: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfcb4: 7100141f     	cmp	w0, #0x5
+  4cfcb8: 54fff640     	b.eq	0x4cfb80 <Scr_GetDvar(int, VariableValue*)+0x30>
+  4cfcbc: b9401be0     	ldr	w0, [sp, #0x18]
+  4cfcc0: 11001000     	add	w0, w0, #0x4
+  4cfcc4: 2a0003e0     	mov	w0, w0
+  4cfcc8: b9400000     	ldr	w0, [x0]
+  4cfccc: b9005be0     	str	w0, [sp, #0x58]
+  4cfcd0: b9405be0     	ldr	w0, [sp, #0x58]
+  4cfcd4: 7100001f     	cmp	w0, #0x0
+  4cfcd8: 540002c0     	b.eq	0x4cfd30 <Scr_GetDvar(int, VariableValue*)+0x1e0>
+  4cfcdc: 9000a1a0     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  4cfce0: b945d800     	ldr	w0, [x0, #0x5d8]
+  4cfce4: b9400002     	ldr	w2, [x0]
+  4cfce8: b9405be1     	ldr	w1, [sp, #0x58]
+  4cfcec: 2a0103e0     	mov	w0, w1
+  4cfcf0: 531f7800     	lsl	w0, w0, #1
+  4cfcf4: 0b010000     	add	w0, w0, w1
+  4cfcf8: 531d7000     	lsl	w0, w0, #3
+  4cfcfc: 11001000     	add	w0, w0, #0x4
+  4cfd00: 2a0203e1     	mov	w1, w2
+  4cfd04: 0b010000     	add	w0, w0, w1
+  4cfd08: b9005fe0     	str	w0, [sp, #0x5c]
+  4cfd0c: b9405fe0     	ldr	w0, [sp, #0x5c]
+  4cfd10: 7100001f     	cmp	w0, #0x0
+  4cfd14: 540000e0     	b.eq	0x4cfd30 <Scr_GetDvar(int, VariableValue*)+0x1e0>
+  4cfd18: b9405fe0     	ldr	w0, [sp, #0x5c]
+  4cfd1c: 39c00000     	ldrsb	w0, [x0]
+  4cfd20: 7100001f     	cmp	w0, #0x0
+  4cfd24: 54000060     	b.eq	0x4cfd30 <Scr_GetDvar(int, VariableValue*)+0x1e0>
+  4cfd28: 52800020     	mov	w0, #0x1                // =1
+  4cfd2c: 14000002     	b	0x4cfd34 <Scr_GetDvar(int, VariableValue*)+0x1e4>
+  4cfd30: 52800000     	mov	w0, #0x0                // =0
+  4cfd34: 12000000     	and	w0, w0, #0x1
+  4cfd38: 7100001f     	cmp	w0, #0x0
+  4cfd3c: 540000c0     	b.eq	0x4cfd54 <Scr_GetDvar(int, VariableValue*)+0x204>
+  4cfd40: 52800001     	mov	w1, #0x0                // =0
+  4cfd44: b9405fe0     	ldr	w0, [sp, #0x5c]
+  4cfd48: 940fa3eb     	bl	0x8b8cf4 <Com_HashString(char*, int)>
+  4cfd4c: b9005be0     	str	w0, [sp, #0x58]
+  4cfd50: 17ffff90     	b	0x4cfb90 <Scr_GetDvar(int, VariableValue*)+0x40>
+  4cfd54: f00066a0     	adrp	x0, 0x11a6000 <NAN+0x3e8>
+  4cfd58: 113c6000     	add	w0, w0, #0xf18
+  4cfd5c: b9005fe0     	str	w0, [sp, #0x5c]
+  4cfd60: b9401be1     	ldr	w1, [sp, #0x18]
+  4cfd64: b9401fe0     	ldr	w0, [sp, #0x1c]
+  4cfd68: 97fb1191     	bl	0x3943ac <RemoveRefToValue(int, VariableValue*)>
+  4cfd6c: b9401be0     	ldr	w0, [sp, #0x18]
+  4cfd70: 52800041     	mov	w1, #0x2                // =2
+  4cfd74: b9000001     	str	w1, [x0]
+  4cfd78: b9405fe0     	ldr	w0, [sp, #0x5c]
+  4cfd7c: b90057e0     	str	w0, [sp, #0x54]
+  4cfd80: b94057e0     	ldr	w0, [sp, #0x54]
+  4cfd84: 39400000     	ldrb	w0, [x0]
+  4cfd88: 39013fe0     	strb	w0, [sp, #0x4f]
+  4cfd8c: b94057e0     	ldr	w0, [sp, #0x54]
+  4cfd90: 11000400     	add	w0, w0, #0x1
+  4cfd94: b90057e0     	str	w0, [sp, #0x54]
+  4cfd98: 39c13fe0     	ldrsb	w0, [sp, #0x4f]
+  4cfd9c: 7100001f     	cmp	w0, #0x0
+  4cfda0: 54ffff01     	b.ne	0x4cfd80 <Scr_GetDvar(int, VariableValue*)+0x230>
+  4cfda4: b9405fe0     	ldr	w0, [sp, #0x5c]
+  4cfda8: 4b0003e0     	neg	w0, w0
+  4cfdac: 2a0003e1     	mov	w1, w0
+  4cfdb0: b94057e0     	ldr	w0, [sp, #0x54]
+  4cfdb4: 0b010000     	add	w0, w0, w1
+  4cfdb8: 2a0003e0     	mov	w0, w0
+  4cfdbc: 2a0003e2     	mov	w2, w0
+  4cfdc0: 52800001     	mov	w1, #0x0                // =0
+  4cfdc4: b9405fe0     	ldr	w0, [sp, #0x5c]
+  4cfdc8: 94110a63     	bl	0x912754 <SL_GetStringOfSize(char*, unsigned int, unsigned int)>
+  4cfdcc: b9004be0     	str	w0, [sp, #0x48]
+  4cfdd0: b9401be0     	ldr	w0, [sp, #0x18]
+  4cfdd4: b9404be1     	ldr	w1, [sp, #0x48]
+  4cfdd8: b9000401     	str	w1, [x0, #0x4]
+  4cfddc: d503201f     	nop
+  4cfde0: a8c67bfd     	ldp	x29, x30, [sp], #0x60
+  4cfde4: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+008e2534 <FS_WriteFile(char*, void*, int)>:
+  8e2534: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
+  8e2538: 910003fd     	mov	x29, sp
+  8e253c: b9001fe0     	str	w0, [sp, #0x1c]
+  8e2540: b9001be1     	str	w1, [sp, #0x18]
+  8e2544: b90017e2     	str	w2, [sp, #0x14]
+  8e2548: 52800002     	mov	w2, #0x0                // =0
+  8e254c: 90008121     	adrp	x1, 0x1906000 <_GLOBAL_OFFSET_TABLE_+0x9a98>
+  8e2550: b945c021     	ldr	w1, [x1, #0x5c0]
+  8e2554: b9401fe0     	ldr	w0, [sp, #0x1c]
+  8e2558: 97f8c473     	bl	0x713724 <FS_FOpenFileWriteToDirForThread(char*, char*, int)>
+  8e255c: b9002fe0     	str	w0, [sp, #0x2c]
+  8e2560: b9402fe0     	ldr	w0, [sp, #0x2c]
+  8e2564: 7100001f     	cmp	w0, #0x0
+  8e2568: 54000101     	b.ne	0x8e2588 <FS_WriteFile(char*, void*, int)+0x54>
+  8e256c: b9401fe2     	ldr	w2, [sp, #0x1c]
+  8e2570: d00047a0     	adrp	x0, 0x11d8000 <NAN+0x1c0>
+  8e2574: 111ae001     	add	w1, w0, #0x6b8
+  8e2578: 528001e0     	mov	w0, #0xf                // =15
+  8e257c: 9400581a     	bl	0x8f85e4 <Com_Printf(int, char*, ...)>
+  8e2580: 52800000     	mov	w0, #0x0                // =0
+  8e2584: 14000011     	b	0x8e25c8 <FS_WriteFile(char*, void*, int)+0x94>
+  8e2588: b9402fe2     	ldr	w2, [sp, #0x2c]
+  8e258c: b94017e1     	ldr	w1, [sp, #0x14]
+  8e2590: b9401be0     	ldr	w0, [sp, #0x18]
+  8e2594: 97ffff94     	bl	0x8e23e4 <FS_Write(void*, int, int)>
+  8e2598: b9002be0     	str	w0, [sp, #0x28]
+  8e259c: b9402fe0     	ldr	w0, [sp, #0x2c]
+  8e25a0: 97fff1b0     	bl	0x8dec60 <FS_FCloseFile(int)>
+  8e25a4: b9402be1     	ldr	w1, [sp, #0x28]
+  8e25a8: b94017e0     	ldr	w0, [sp, #0x14]
+  8e25ac: 6b00003f     	cmp	w1, w0
+  8e25b0: 54000061     	b.ne	0x8e25bc <FS_WriteFile(char*, void*, int)+0x88>
+  8e25b4: 52800020     	mov	w0, #0x1                // =1
+  8e25b8: 14000004     	b	0x8e25c8 <FS_WriteFile(char*, void*, int)+0x94>
+  8e25bc: b9401fe0     	ldr	w0, [sp, #0x1c]
+  8e25c0: 97fff038     	bl	0x8de6a0 <FS_Delete(char*)>
+  8e25c4: 52800000     	mov	w0, #0x0                // =0
+  8e25c8: a8c37bfd     	ldp	x29, x30, [sp], #0x30
+  8e25cc: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+009162f8 <FindVariable(int, unsigned int, unsigned int)>:
+  9162f8: d100c3ff     	sub	sp, sp, #0x30
+  9162fc: b9000fe0     	str	w0, [sp, #0xc]
+  916300: b9000be1     	str	w1, [sp, #0x8]
+  916304: b90007e2     	str	w2, [sp, #0x4]
+  916308: b0007f41     	adrp	x1, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  91630c: b946f421     	ldr	w1, [x1, #0x6f4]
+  916310: b9400fe0     	ldr	w0, [sp, #0xc]
+  916314: 53175800     	lsl	w0, w0, #9
+  916318: 11040000     	add	w0, w0, #0x100
+  91631c: 93407c00     	sxtw	x0, w0
+  916320: b8606820     	ldr	w0, [x1, x0]
+  916324: b90027e0     	str	w0, [sp, #0x24]
+  916328: b9400be1     	ldr	w1, [sp, #0x8]
+  91632c: 52800ca0     	mov	w0, #0x65               // =101
+  916330: 1b007c21     	mul	w1, w1, w0
+  916334: b94007e0     	ldr	w0, [sp, #0x4]
+  916338: 0b000020     	add	w0, w1, w0
+  91633c: 12003800     	and	w0, w0, #0x7fff
+  916340: 531f7800     	lsl	w0, w0, #1
+  916344: b94027e1     	ldr	w1, [sp, #0x24]
+  916348: 0b000020     	add	w0, w1, w0
+  91634c: 2a0003e0     	mov	w0, w0
+  916350: 79400000     	ldrh	w0, [x0]
+  916354: 790047e0     	strh	w0, [sp, #0x22]
+  916358: 794047e0     	ldrh	w0, [sp, #0x22]
+  91635c: 7100001f     	cmp	w0, #0x0
+  916360: 54000061     	b.ne	0x91636c <FindVariable(int, unsigned int, unsigned int)+0x74>
+  916364: 52800000     	mov	w0, #0x0                // =0
+  916368: 1400004c     	b	0x916498 <FindVariable(int, unsigned int, unsigned int)+0x1a0>
+  91636c: b9400be0     	ldr	w0, [sp, #0x8]
+  916370: 53103c01     	lsl	w1, w0, #16
+  916374: b94007e0     	ldr	w0, [sp, #0x4]
+  916378: 53087c00     	lsr	w0, w0, #8
+  91637c: 2a000020     	orr	w0, w1, w0
+  916380: b9001fe0     	str	w0, [sp, #0x1c]
+  916384: b0007f41     	adrp	x1, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  916388: b946f421     	ldr	w1, [x1, #0x6f4]
+  91638c: b9400fe0     	ldr	w0, [sp, #0xc]
+  916390: 53175800     	lsl	w0, w0, #9
+  916394: 11060000     	add	w0, w0, #0x180
+  916398: 93407c00     	sxtw	x0, w0
+  91639c: b8606821     	ldr	w1, [x1, x0]
+  9163a0: 794047e0     	ldrh	w0, [sp, #0x22]
+  9163a4: 531c6c00     	lsl	w0, w0, #4
+  9163a8: 0b010000     	add	w0, w0, w1
+  9163ac: b9002be0     	str	w0, [sp, #0x28]
+  9163b0: b9402be0     	ldr	w0, [sp, #0x28]
+  9163b4: b9400800     	ldr	w0, [x0, #0x8]
+  9163b8: b9401fe1     	ldr	w1, [sp, #0x1c]
+  9163bc: 6b00003f     	cmp	w1, w0
+  9163c0: 540006a0     	b.eq	0x916494 <FindVariable(int, unsigned int, unsigned int)+0x19c>
+  9163c4: b9402be0     	ldr	w0, [sp, #0x28]
+  9163c8: 79400800     	ldrh	w0, [x0, #0x4]
+  9163cc: 79005fe0     	strh	w0, [sp, #0x2e]
+  9163d0: 79405fe0     	ldrh	w0, [sp, #0x2e]
+  9163d4: 7100001f     	cmp	w0, #0x0
+  9163d8: 54000061     	b.ne	0x9163e4 <FindVariable(int, unsigned int, unsigned int)+0xec>
+  9163dc: 52800000     	mov	w0, #0x0                // =0
+  9163e0: 1400002e     	b	0x916498 <FindVariable(int, unsigned int, unsigned int)+0x1a0>
+  9163e4: b0007f41     	adrp	x1, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  9163e8: b946f421     	ldr	w1, [x1, #0x6f4]
+  9163ec: b9400fe0     	ldr	w0, [sp, #0xc]
+  9163f0: 53175800     	lsl	w0, w0, #9
+  9163f4: 11060000     	add	w0, w0, #0x180
+  9163f8: 93407c00     	sxtw	x0, w0
+  9163fc: b8606821     	ldr	w1, [x1, x0]
+  916400: 79405fe0     	ldrh	w0, [sp, #0x2e]
+  916404: 531c6c00     	lsl	w0, w0, #4
+  916408: 0b010000     	add	w0, w0, w1
+  91640c: b9001be0     	str	w0, [sp, #0x18]
+  916410: b9401be0     	ldr	w0, [sp, #0x18]
+  916414: b9400800     	ldr	w0, [x0, #0x8]
+  916418: b9401fe1     	ldr	w1, [sp, #0x1c]
+  91641c: 6b00003f     	cmp	w1, w0
+  916420: 540000e0     	b.eq	0x91643c <FindVariable(int, unsigned int, unsigned int)+0x144>
+  916424: b9401be0     	ldr	w0, [sp, #0x18]
+  916428: 79400800     	ldrh	w0, [x0, #0x4]
+  91642c: 79005fe0     	strh	w0, [sp, #0x2e]
+  916430: b9401be0     	ldr	w0, [sp, #0x18]
+  916434: b9002be0     	str	w0, [sp, #0x28]
+  916438: 17ffffe6     	b	0x9163d0 <FindVariable(int, unsigned int, unsigned int)+0xd8>
+  91643c: d503201f     	nop
+  916440: b9401be0     	ldr	w0, [sp, #0x18]
+  916444: 79400801     	ldrh	w1, [x0, #0x4]
+  916448: b9402be0     	ldr	w0, [sp, #0x28]
+  91644c: 79000801     	strh	w1, [x0, #0x4]
+  916450: b9401be0     	ldr	w0, [sp, #0x18]
+  916454: 794047e1     	ldrh	w1, [sp, #0x22]
+  916458: 79000801     	strh	w1, [x0, #0x4]
+  91645c: b9400be1     	ldr	w1, [sp, #0x8]
+  916460: 52800ca0     	mov	w0, #0x65               // =101
+  916464: 1b007c21     	mul	w1, w1, w0
+  916468: b94007e0     	ldr	w0, [sp, #0x4]
+  91646c: 0b000020     	add	w0, w1, w0
+  916470: 12003800     	and	w0, w0, #0x7fff
+  916474: 531f7800     	lsl	w0, w0, #1
+  916478: b94027e1     	ldr	w1, [sp, #0x24]
+  91647c: 0b000020     	add	w0, w1, w0
+  916480: 2a0003e0     	mov	w0, w0
+  916484: 79405fe1     	ldrh	w1, [sp, #0x2e]
+  916488: 79000001     	strh	w1, [x0]
+  91648c: 79405fe0     	ldrh	w0, [sp, #0x2e]
+  916490: 14000002     	b	0x916498 <FindVariable(int, unsigned int, unsigned int)+0x1a0>
+  916494: 794047e0     	ldrh	w0, [sp, #0x22]
+  916498: 9100c3ff     	add	sp, sp, #0x30
+  91649c: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
 0079a120 <GScr_SetDvar()>:
   79a120: d12103ff     	sub	sp, sp, #0x840
   79a124: a9007bfd     	stp	x29, x30, [sp]
@@ -831,6 +1227,291 @@ Disassembly of section .text:
 
 Disassembly of section .text:
 
+004d0b7c <Scr_GetDvarInt(int, VariableValue*)>:
+  4d0b7c: a9bb7bfd     	stp	x29, x30, [sp, #-0x50]!
+  4d0b80: 910003fd     	mov	x29, sp
+  4d0b84: f9000bf3     	str	x19, [sp, #0x10]
+  4d0b88: b9002fe0     	str	w0, [sp, #0x2c]
+  4d0b8c: b9002be1     	str	w1, [sp, #0x28]
+  4d0b90: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0b94: b9400000     	ldr	w0, [x0]
+  4d0b98: b9004be0     	str	w0, [sp, #0x48]
+  4d0b9c: b9404be0     	ldr	w0, [sp, #0x48]
+  4d0ba0: 71001c1f     	cmp	w0, #0x7
+  4d0ba4: 540009e0     	b.eq	0x4d0ce0 <Scr_GetDvarInt(int, VariableValue*)+0x164>
+  4d0ba8: b9404be0     	ldr	w0, [sp, #0x48]
+  4d0bac: 7100141f     	cmp	w0, #0x5
+  4d0bb0: 540003a0     	b.eq	0x4d0c24 <Scr_GetDvarInt(int, VariableValue*)+0xa8>
+  4d0bb4: b9404be0     	ldr	w0, [sp, #0x48]
+  4d0bb8: 7100081f     	cmp	w0, #0x2
+  4d0bbc: 54000340     	b.eq	0x4d0c24 <Scr_GetDvarInt(int, VariableValue*)+0xa8>
+  4d0bc0: f000a181     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  4d0bc4: b9437421     	ldr	w1, [x1, #0x374]
+  4d0bc8: b9404be0     	ldr	w0, [sp, #0x48]
+  4d0bcc: 531e7400     	lsl	w0, w0, #2
+  4d0bd0: 93407c00     	sxtw	x0, w0
+  4d0bd4: b8606820     	ldr	w0, [x1, x0]
+  4d0bd8: 2a0003e1     	mov	w1, w0
+  4d0bdc: d00066a0     	adrp	x0, 0x11a6000 <NAN+0x3e8>
+  4d0be0: 113c8000     	add	w0, w0, #0xf20
+  4d0be4: 94285481     	bl	0xee5de8 <va(char*, ...)>
+  4d0be8: b9004fe0     	str	w0, [sp, #0x4c]
+  4d0bec: b9404fe1     	ldr	w1, [sp, #0x4c]
+  4d0bf0: b9402fe0     	ldr	w0, [sp, #0x2c]
+  4d0bf4: 94002974     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  4d0bf8: b000a1a1     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  4d0bfc: b94c0c21     	ldr	w1, [x1, #0xc0c]
+  4d0c00: b9402fe2     	ldr	w2, [sp, #0x2c]
+  4d0c04: 52885500     	mov	w0, #0x42a8             // =17064
+  4d0c08: 1b007c40     	mul	w0, w2, w0
+  4d0c0c: 11004000     	add	w0, w0, #0x10
+  4d0c10: 93407c00     	sxtw	x0, w0
+  4d0c14: 8b000020     	add	x0, x1, x0
+  4d0c18: 3900181f     	strb	wzr, [x0, #0x6]
+  4d0c1c: b9402fe0     	ldr	w0, [sp, #0x2c]
+  4d0c20: 97fff4f4     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  4d0c24: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0c28: b9400000     	ldr	w0, [x0]
+  4d0c2c: b9004be0     	str	w0, [sp, #0x48]
+  4d0c30: b9404be0     	ldr	w0, [sp, #0x48]
+  4d0c34: 71001c1f     	cmp	w0, #0x7
+  4d0c38: 54000540     	b.eq	0x4d0ce0 <Scr_GetDvarInt(int, VariableValue*)+0x164>
+  4d0c3c: b9404be0     	ldr	w0, [sp, #0x48]
+  4d0c40: 7100141f     	cmp	w0, #0x5
+  4d0c44: 540004e0     	b.eq	0x4d0ce0 <Scr_GetDvarInt(int, VariableValue*)+0x164>
+  4d0c48: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0c4c: 11001000     	add	w0, w0, #0x4
+  4d0c50: 2a0003e0     	mov	w0, w0
+  4d0c54: b9400000     	ldr	w0, [x0]
+  4d0c58: b9004be0     	str	w0, [sp, #0x48]
+  4d0c5c: b9404be0     	ldr	w0, [sp, #0x48]
+  4d0c60: 7100001f     	cmp	w0, #0x0
+  4d0c64: 54000061     	b.ne	0x4d0c70 <Scr_GetDvarInt(int, VariableValue*)+0xf4>
+  4d0c68: b9004fff     	str	wzr, [sp, #0x4c]
+  4d0c6c: 1400000d     	b	0x4d0ca0 <Scr_GetDvarInt(int, VariableValue*)+0x124>
+  4d0c70: f000a180     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  4d0c74: b945d800     	ldr	w0, [x0, #0x5d8]
+  4d0c78: b9400002     	ldr	w2, [x0]
+  4d0c7c: b9404be1     	ldr	w1, [sp, #0x48]
+  4d0c80: 2a0103e0     	mov	w0, w1
+  4d0c84: 531f7800     	lsl	w0, w0, #1
+  4d0c88: 0b010000     	add	w0, w0, w1
+  4d0c8c: 531d7000     	lsl	w0, w0, #3
+  4d0c90: 11001000     	add	w0, w0, #0x4
+  4d0c94: 2a0203e1     	mov	w1, w2
+  4d0c98: 0b010000     	add	w0, w0, w1
+  4d0c9c: b9004fe0     	str	w0, [sp, #0x4c]
+  4d0ca0: b9404fe0     	ldr	w0, [sp, #0x4c]
+  4d0ca4: 942a68ef     	bl	0xf6b060 <SV_Archived_Dvar_GetVariantString(char*)>
+  4d0ca8: b9004fe0     	str	w0, [sp, #0x4c]
+  4d0cac: b9404fe0     	ldr	w0, [sp, #0x4c]
+  4d0cb0: 941c59f7     	bl	0xbe748c <atoi(char*)>
+  4d0cb4: b9004be0     	str	w0, [sp, #0x48]
+  4d0cb8: b9402be1     	ldr	w1, [sp, #0x28]
+  4d0cbc: b9402fe0     	ldr	w0, [sp, #0x2c]
+  4d0cc0: 97fb0dbb     	bl	0x3943ac <RemoveRefToValue(int, VariableValue*)>
+  4d0cc4: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0cc8: b9404be1     	ldr	w1, [sp, #0x48]
+  4d0ccc: b9000401     	str	w1, [x0, #0x4]
+  4d0cd0: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0cd4: 528000e1     	mov	w1, #0x7                // =7
+  4d0cd8: b9000001     	str	w1, [x0]
+  4d0cdc: 14000047     	b	0x4d0df8 <Scr_GetDvarInt(int, VariableValue*)+0x27c>
+  4d0ce0: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0ce4: b9400400     	ldr	w0, [x0, #0x4]
+  4d0ce8: 94087552     	bl	0x6ee230 <Dvar_FindMalleableVar(int)>
+  4d0cec: b90047e0     	str	w0, [sp, #0x44]
+  4d0cf0: b94047e0     	ldr	w0, [sp, #0x44]
+  4d0cf4: 7100001f     	cmp	w0, #0x0
+  4d0cf8: 540000e1     	b.ne	0x4d0d14 <Scr_GetDvarInt(int, VariableValue*)+0x198>
+  4d0cfc: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0d00: b900041f     	str	wzr, [x0, #0x4]
+  4d0d04: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0d08: 528000e1     	mov	w1, #0x7                // =7
+  4d0d0c: b9000001     	str	w1, [x0]
+  4d0d10: 1400003a     	b	0x4d0df8 <Scr_GetDvarInt(int, VariableValue*)+0x27c>
+  4d0d14: b94047e0     	ldr	w0, [sp, #0x44]
+  4d0d18: b9401000     	ldr	w0, [x0, #0x10]
+  4d0d1c: b90043e0     	str	w0, [sp, #0x40]
+  4d0d20: b94043e0     	ldr	w0, [sp, #0x40]
+  4d0d24: 7100181f     	cmp	w0, #0x6
+  4d0d28: 54000540     	b.eq	0x4d0dd0 <Scr_GetDvarInt(int, VariableValue*)+0x254>
+  4d0d2c: b94043e0     	ldr	w0, [sp, #0x40]
+  4d0d30: 71001c1f     	cmp	w0, #0x7
+  4d0d34: 540004e0     	b.eq	0x4d0dd0 <Scr_GetDvarInt(int, VariableValue*)+0x254>
+  4d0d38: b94043e0     	ldr	w0, [sp, #0x40]
+  4d0d3c: 7100041f     	cmp	w0, #0x1
+  4d0d40: 540001a1     	b.ne	0x4d0d74 <Scr_GetDvarInt(int, VariableValue*)+0x1f8>
+  4d0d44: b94047e0     	ldr	w0, [sp, #0x44]
+  4d0d48: 39406000     	ldrb	w0, [x0, #0x18]
+  4d0d4c: 3900ffe0     	strb	w0, [sp, #0x3f]
+  4d0d50: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0d54: 528000e1     	mov	w1, #0x7                // =7
+  4d0d58: b9000001     	str	w1, [x0]
+  4d0d5c: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0d60: 11001000     	add	w0, w0, #0x4
+  4d0d64: 2a0003e0     	mov	w0, w0
+  4d0d68: 3940ffe1     	ldrb	w1, [sp, #0x3f]
+  4d0d6c: b9000001     	str	w1, [x0]
+  4d0d70: 14000022     	b	0x4d0df8 <Scr_GetDvarInt(int, VariableValue*)+0x27c>
+  4d0d74: b94043e0     	ldr	w0, [sp, #0x40]
+  4d0d78: 7100081f     	cmp	w0, #0x2
+  4d0d7c: 54000141     	b.ne	0x4d0da4 <Scr_GetDvarInt(int, VariableValue*)+0x228>
+  4d0d80: b94047e0     	ldr	w0, [sp, #0x44]
+  4d0d84: bd40181f     	ldr	s31, [x0, #0x18]
+  4d0d88: 5ea1bbff     	fcvtzs	s31, s31
+  4d0d8c: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0d90: bd00041f     	str	s31, [x0, #0x4]
+  4d0d94: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0d98: 528000e1     	mov	w1, #0x7                // =7
+  4d0d9c: b9000001     	str	w1, [x0]
+  4d0da0: 14000016     	b	0x4d0df8 <Scr_GetDvarInt(int, VariableValue*)+0x27c>
+  4d0da4: b94047e0     	ldr	w0, [sp, #0x44]
+  4d0da8: b9401800     	ldr	w0, [x0, #0x18]
+  4d0dac: 941c59b8     	bl	0xbe748c <atoi(char*)>
+  4d0db0: b9004be0     	str	w0, [sp, #0x48]
+  4d0db4: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0db8: b9404be1     	ldr	w1, [sp, #0x48]
+  4d0dbc: b9000401     	str	w1, [x0, #0x4]
+  4d0dc0: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0dc4: 528000e1     	mov	w1, #0x7                // =7
+  4d0dc8: b9000001     	str	w1, [x0]
+  4d0dcc: 1400000b     	b	0x4d0df8 <Scr_GetDvarInt(int, VariableValue*)+0x27c>
+  4d0dd0: b94047e0     	ldr	w0, [sp, #0x44]
+  4d0dd4: 11006000     	add	w0, w0, #0x18
+  4d0dd8: 2a0003e0     	mov	w0, w0
+  4d0ddc: b9402bf3     	ldr	w19, [sp, #0x28]
+  4d0de0: 94001438     	bl	0x4d5ec0 <VariableUnion ghidra_bitcast<VariableUnion, int>(int const&)>
+  4d0de4: b9000660     	str	w0, [x19, #0x4]
+  4d0de8: b9402be0     	ldr	w0, [sp, #0x28]
+  4d0dec: 528000e1     	mov	w1, #0x7                // =7
+  4d0df0: b9000001     	str	w1, [x0]
+  4d0df4: d503201f     	nop
+  4d0df8: f9400bf3     	ldr	x19, [sp, #0x10]
+  4d0dfc: a8c57bfd     	ldp	x29, x30, [sp], #0x50
+  4d0e00: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+00923274 <Scr_InitSystem(int)>:
+  923274: a9bb7bfd     	stp	x29, x30, [sp, #-0x50]!
+  923278: 910003fd     	mov	x29, sp
+  92327c: f9000bf3     	str	x19, [sp, #0x10]
+  923280: b9002fe0     	str	w0, [sp, #0x2c]
+  923284: 9100d3e0     	add	x0, sp, #0x34
+  923288: 2a0003e1     	mov	w1, w0
+  92328c: b9402fe0     	ldr	w0, [sp, #0x2c]
+  923290: 97ebc674     	bl	0x414c60 <AllocVariable(int, unsigned int*)>
+  923294: b9004fe0     	str	w0, [sp, #0x4c]
+  923298: b9404fe0     	ldr	w0, [sp, #0x4c]
+  92329c: 52800241     	mov	w1, #0x12               // =18
+  9232a0: b9000401     	str	w1, [x0, #0x4]
+  9232a4: b9404fe0     	ldr	w0, [sp, #0x4c]
+  9232a8: 7900001f     	strh	wzr, [x0]
+  9232ac: b94037e3     	ldr	w3, [sp, #0x34]
+  9232b0: f0007ec1     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  9232b4: b9478c21     	ldr	w1, [x1, #0x78c]
+  9232b8: b9402fe2     	ldr	w2, [sp, #0x2c]
+  9232bc: 52800a80     	mov	w0, #0x54               // =84
+  9232c0: 1b007c40     	mul	w0, w2, w0
+  9232c4: 11004000     	add	w0, w0, #0x10
+  9232c8: 93407c00     	sxtw	x0, w0
+  9232cc: 8b000020     	add	x0, x1, x0
+  9232d0: b9000403     	str	w3, [x0, #0x4]
+  9232d4: 9100d3e0     	add	x0, sp, #0x34
+  9232d8: 2a0003e1     	mov	w1, w0
+  9232dc: b9402fe0     	ldr	w0, [sp, #0x2c]
+  9232e0: 97ebc660     	bl	0x414c60 <AllocVariable(int, unsigned int*)>
+  9232e4: b9004fe0     	str	w0, [sp, #0x4c]
+  9232e8: b9004bff     	str	wzr, [sp, #0x48]
+  9232ec: 910123e0     	add	x0, sp, #0x48
+  9232f0: 97e7ca82     	bl	0x315cf8 <unnamed_type_u ghidra_bitcast<unnamed_type_u, int>(int const&)>
+  9232f4: a90387e0     	stp	x0, x1, [sp, #0x38]
+  9232f8: b9404ff3     	ldr	w19, [sp, #0x4c]
+  9232fc: 9100e3e0     	add	x0, sp, #0x38
+  923300: 97e7ca89     	bl	0x315d24 <unnamed_type_u__alt12 ghidra_bitcast<unnamed_type_u__alt12, unnamed_type_u>(unnamed_type_u const&)>
+  923304: b9000260     	str	w0, [x19]
+  923308: b9404fe0     	ldr	w0, [sp, #0x4c]
+  92330c: 528002a1     	mov	w1, #0x15               // =21
+  923310: b9000401     	str	w1, [x0, #0x4]
+  923314: b94037e3     	ldr	w3, [sp, #0x34]
+  923318: f0007ec1     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  92331c: b9478c21     	ldr	w1, [x1, #0x78c]
+  923320: b9402fe2     	ldr	w2, [sp, #0x2c]
+  923324: 52800a80     	mov	w0, #0x54               // =84
+  923328: 1b007c40     	mul	w0, w2, w0
+  92332c: 11004000     	add	w0, w0, #0x10
+  923330: 93407c00     	sxtw	x0, w0
+  923334: 8b000020     	add	x0, x1, x0
+  923338: b9000803     	str	w3, [x0, #0x8]
+  92333c: 9100d3e0     	add	x0, sp, #0x34
+  923340: 2a0003e1     	mov	w1, w0
+  923344: b9402fe0     	ldr	w0, [sp, #0x2c]
+  923348: 97ebc646     	bl	0x414c60 <AllocVariable(int, unsigned int*)>
+  92334c: b9004fe0     	str	w0, [sp, #0x4c]
+  923350: b9404fe0     	ldr	w0, [sp, #0x4c]
+  923354: 52800241     	mov	w1, #0x12               // =18
+  923358: b9000401     	str	w1, [x0, #0x4]
+  92335c: b9404fe0     	ldr	w0, [sp, #0x4c]
+  923360: 7900001f     	strh	wzr, [x0]
+  923364: b94037e3     	ldr	w3, [sp, #0x34]
+  923368: f0007ec1     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  92336c: b9478c21     	ldr	w1, [x1, #0x78c]
+  923370: b9402fe2     	ldr	w2, [sp, #0x2c]
+  923374: 52800a80     	mov	w0, #0x54               // =84
+  923378: 1b007c40     	mul	w0, w2, w0
+  92337c: 11004000     	add	w0, w0, #0x10
+  923380: 93407c00     	sxtw	x0, w0
+  923384: 8b000020     	add	x0, x1, x0
+  923388: b9000c03     	str	w3, [x0, #0xc]
+  92338c: 9100d3e0     	add	x0, sp, #0x34
+  923390: 2a0003e1     	mov	w1, w0
+  923394: b9402fe0     	ldr	w0, [sp, #0x2c]
+  923398: 97ebc632     	bl	0x414c60 <AllocVariable(int, unsigned int*)>
+  92339c: b9004fe0     	str	w0, [sp, #0x4c]
+  9233a0: b9404fe0     	ldr	w0, [sp, #0x4c]
+  9233a4: 52800241     	mov	w1, #0x12               // =18
+  9233a8: b9000401     	str	w1, [x0, #0x4]
+  9233ac: b9404fe0     	ldr	w0, [sp, #0x4c]
+  9233b0: 7900001f     	strh	wzr, [x0]
+  9233b4: b94037e3     	ldr	w3, [sp, #0x34]
+  9233b8: f0007ec1     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  9233bc: b9478c21     	ldr	w1, [x1, #0x78c]
+  9233c0: b9402fe2     	ldr	w2, [sp, #0x2c]
+  9233c4: 52800a80     	mov	w0, #0x54               // =84
+  9233c8: 1b007c40     	mul	w0, w2, w0
+  9233cc: 11008000     	add	w0, w0, #0x20
+  9233d0: 93407c00     	sxtw	x0, w0
+  9233d4: 8b000020     	add	x0, x1, x0
+  9233d8: b9000403     	str	w3, [x0, #0x4]
+  9233dc: f0007ec1     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  9233e0: b9478c21     	ldr	w1, [x1, #0x78c]
+  9233e4: b9402fe2     	ldr	w2, [sp, #0x2c]
+  9233e8: 52800a80     	mov	w0, #0x54               // =84
+  9233ec: 1b007c40     	mul	w0, w2, w0
+  9233f0: 11004000     	add	w0, w0, #0x10
+  9233f4: 93407c00     	sxtw	x0, w0
+  9233f8: b820683f     	str	wzr, [x1, x0]
+  9233fc: d0007ec1     	adrp	x1, 0x18fd000 <_GLOBAL_OFFSET_TABLE_+0xa98>
+  923400: b94c3021     	ldr	w1, [x1, #0xc30]
+  923404: b9402fe0     	ldr	w0, [sp, #0x2c]
+  923408: 531e7400     	lsl	w0, w0, #2
+  92340c: 93407c00     	sxtw	x0, w0
+  923410: 12800002     	mov	w2, #-0x1               // =-1
+  923414: b8206822     	str	w2, [x1, x0]
+  923418: d503201f     	nop
+  92341c: f9400bf3     	ldr	x19, [sp, #0x10]
+  923420: a8c57bfd     	ldp	x29, x30, [sp], #0x50
+  923424: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
 0056ed3c <VerifySaveGame(SaveGame*, SaveHeader*)>:
   56ed3c: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
   56ed40: 910003fd     	mov	x29, sp
@@ -898,6 +1579,151 @@ Disassembly of section .text:
   56ee38: d503201f     	nop
   56ee3c: a8c37bfd     	ldp	x29, x30, [sp], #0x30
   56ee40: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+001db2d4 <Actor_GetMethod(char**, int*, int*)>:
+  1db2d4: d100c3ff     	sub	sp, sp, #0x30
+  1db2d8: b9000fe0     	str	w0, [sp, #0xc]
+  1db2dc: b9000be1     	str	w1, [sp, #0x8]
+  1db2e0: b90007e2     	str	w2, [sp, #0x4]
+  1db2e4: b9001fff     	str	wzr, [sp, #0x1c]
+  1db2e8: b90023ff     	str	wzr, [sp, #0x20]
+  1db2ec: f000b901     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  1db2f0: b94e9821     	ldr	w1, [x1, #0xe98]
+  1db2f4: b94023e0     	ldr	w0, [sp, #0x20]
+  1db2f8: 0b000020     	add	w0, w1, w0
+  1db2fc: 2a0003e0     	mov	w0, w0
+  1db300: b9400000     	ldr	w0, [x0]
+  1db304: b90027e0     	str	w0, [sp, #0x24]
+  1db308: b9400fe0     	ldr	w0, [sp, #0xc]
+  1db30c: b9400000     	ldr	w0, [x0]
+  1db310: b9002fe0     	str	w0, [sp, #0x2c]
+  1db314: b9402fe0     	ldr	w0, [sp, #0x2c]
+  1db318: 39400000     	ldrb	w0, [x0]
+  1db31c: 39006be0     	strb	w0, [sp, #0x1a]
+  1db320: b94027e0     	ldr	w0, [sp, #0x24]
+  1db324: 39400000     	ldrb	w0, [x0]
+  1db328: 39406be1     	ldrb	w1, [sp, #0x1a]
+  1db32c: 6b00003f     	cmp	w1, w0
+  1db330: 1a9f27e0     	cset	w0, lo
+  1db334: 39006fe0     	strb	w0, [sp, #0x1b]
+  1db338: b94027e0     	ldr	w0, [sp, #0x24]
+  1db33c: 39400000     	ldrb	w0, [x0]
+  1db340: 39406be1     	ldrb	w1, [sp, #0x1a]
+  1db344: 6b00003f     	cmp	w1, w0
+  1db348: 54000160     	b.eq	0x1db374 <Actor_GetMethod(char**, int*, int*)+0xa0>
+  1db34c: d503201f     	nop
+  1db350: 14000002     	b	0x1db358 <Actor_GetMethod(char**, int*, int*)+0x84>
+  1db354: d503201f     	nop
+  1db358: 39406fe1     	ldrb	w1, [sp, #0x1b]
+  1db35c: 39406fe0     	ldrb	w0, [sp, #0x1b]
+  1db360: 0b000020     	add	w0, w1, w0
+  1db364: 52800021     	mov	w1, #0x1                // =1
+  1db368: 4b000020     	sub	w0, w1, w0
+  1db36c: b9002be0     	str	w0, [sp, #0x28]
+  1db370: 14000022     	b	0x1db3f8 <Actor_GetMethod(char**, int*, int*)+0x124>
+  1db374: 39406be0     	ldrb	w0, [sp, #0x1a]
+  1db378: 7100001f     	cmp	w0, #0x0
+  1db37c: 540003a0     	b.eq	0x1db3f0 <Actor_GetMethod(char**, int*, int*)+0x11c>
+  1db380: b9402fe0     	ldr	w0, [sp, #0x2c]
+  1db384: 39400400     	ldrb	w0, [x0, #0x1]
+  1db388: 39006be0     	strb	w0, [sp, #0x1a]
+  1db38c: b94027e0     	ldr	w0, [sp, #0x24]
+  1db390: 11000400     	add	w0, w0, #0x1
+  1db394: 2a0003e0     	mov	w0, w0
+  1db398: 39400000     	ldrb	w0, [x0]
+  1db39c: 39406be1     	ldrb	w1, [sp, #0x1a]
+  1db3a0: 6b00003f     	cmp	w1, w0
+  1db3a4: 1a9f27e0     	cset	w0, lo
+  1db3a8: 39006fe0     	strb	w0, [sp, #0x1b]
+  1db3ac: b94027e0     	ldr	w0, [sp, #0x24]
+  1db3b0: 11000400     	add	w0, w0, #0x1
+  1db3b4: 2a0003e0     	mov	w0, w0
+  1db3b8: 39400000     	ldrb	w0, [x0]
+  1db3bc: 39406be1     	ldrb	w1, [sp, #0x1a]
+  1db3c0: 6b00003f     	cmp	w1, w0
+  1db3c4: 54fffc81     	b.ne	0x1db354 <Actor_GetMethod(char**, int*, int*)+0x80>
+  1db3c8: b9402fe0     	ldr	w0, [sp, #0x2c]
+  1db3cc: 11000800     	add	w0, w0, #0x2
+  1db3d0: b9002fe0     	str	w0, [sp, #0x2c]
+  1db3d4: b94027e0     	ldr	w0, [sp, #0x24]
+  1db3d8: 11000800     	add	w0, w0, #0x2
+  1db3dc: b90027e0     	str	w0, [sp, #0x24]
+  1db3e0: 39406be0     	ldrb	w0, [sp, #0x1a]
+  1db3e4: 7100001f     	cmp	w0, #0x0
+  1db3e8: 54fff961     	b.ne	0x1db314 <Actor_GetMethod(char**, int*, int*)+0x40>
+  1db3ec: 14000002     	b	0x1db3f4 <Actor_GetMethod(char**, int*, int*)+0x120>
+  1db3f0: d503201f     	nop
+  1db3f4: b9002bff     	str	wzr, [sp, #0x28]
+  1db3f8: b9402be0     	ldr	w0, [sp, #0x28]
+  1db3fc: 7100001f     	cmp	w0, #0x0
+  1db400: 54000661     	b.ne	0x1db4cc <Actor_GetMethod(char**, int*, int*)+0x1f8>
+  1db404: f000b902     	adrp	x2, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  1db408: b94e9842     	ldr	w2, [x2, #0xe98]
+  1db40c: b9401fe1     	ldr	w1, [sp, #0x1c]
+  1db410: 2a0103e0     	mov	w0, w1
+  1db414: 531f7800     	lsl	w0, w0, #1
+  1db418: 0b010000     	add	w0, w0, w1
+  1db41c: 531d7000     	lsl	w0, w0, #3
+  1db420: 93407c00     	sxtw	x0, w0
+  1db424: 8b000040     	add	x0, x2, x0
+  1db428: b9400800     	ldr	w0, [x0, #0x8]
+  1db42c: b9002be0     	str	w0, [sp, #0x28]
+  1db430: f000b902     	adrp	x2, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  1db434: b94e9842     	ldr	w2, [x2, #0xe98]
+  1db438: b9401fe1     	ldr	w1, [sp, #0x1c]
+  1db43c: 2a0103e0     	mov	w0, w1
+  1db440: 531f7800     	lsl	w0, w0, #1
+  1db444: 0b010000     	add	w0, w0, w1
+  1db448: 531d7000     	lsl	w0, w0, #3
+  1db44c: 93407c00     	sxtw	x0, w0
+  1db450: b8606841     	ldr	w1, [x2, x0]
+  1db454: b9400fe0     	ldr	w0, [sp, #0xc]
+  1db458: b9000001     	str	w1, [x0]
+  1db45c: b9400be0     	ldr	w0, [sp, #0x8]
+  1db460: b9402be1     	ldr	w1, [sp, #0x28]
+  1db464: b9000001     	str	w1, [x0]
+  1db468: f000b902     	adrp	x2, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  1db46c: b94e9842     	ldr	w2, [x2, #0xe98]
+  1db470: b9401fe1     	ldr	w1, [sp, #0x1c]
+  1db474: 2a0103e0     	mov	w0, w1
+  1db478: 531f7800     	lsl	w0, w0, #1
+  1db47c: 0b010000     	add	w0, w0, w1
+  1db480: 531d7000     	lsl	w0, w0, #3
+  1db484: 11004000     	add	w0, w0, #0x10
+  1db488: 93407c00     	sxtw	x0, w0
+  1db48c: b8606840     	ldr	w0, [x2, x0]
+  1db490: b90017e0     	str	w0, [sp, #0x14]
+  1db494: f000b902     	adrp	x2, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  1db498: b94e9842     	ldr	w2, [x2, #0xe98]
+  1db49c: b9401fe1     	ldr	w1, [sp, #0x1c]
+  1db4a0: 2a0103e0     	mov	w0, w1
+  1db4a4: 531f7800     	lsl	w0, w0, #1
+  1db4a8: 0b010000     	add	w0, w0, w1
+  1db4ac: 531d7000     	lsl	w0, w0, #3
+  1db4b0: 93407c00     	sxtw	x0, w0
+  1db4b4: 8b000040     	add	x0, x2, x0
+  1db4b8: b9400c01     	ldr	w1, [x0, #0xc]
+  1db4bc: b94007e0     	ldr	w0, [sp, #0x4]
+  1db4c0: b9000001     	str	w1, [x0]
+  1db4c4: b94017e0     	ldr	w0, [sp, #0x14]
+  1db4c8: 1400000b     	b	0x1db4f4 <Actor_GetMethod(char**, int*, int*)+0x220>
+  1db4cc: b94023e0     	ldr	w0, [sp, #0x20]
+  1db4d0: 11006000     	add	w0, w0, #0x18
+  1db4d4: b90023e0     	str	w0, [sp, #0x20]
+  1db4d8: b9401fe0     	ldr	w0, [sp, #0x1c]
+  1db4dc: 11000400     	add	w0, w0, #0x1
+  1db4e0: b9001fe0     	str	w0, [sp, #0x1c]
+  1db4e4: b94023e0     	ldr	w0, [sp, #0x20]
+  1db4e8: 7128dc1f     	cmp	w0, #0xa37
+  1db4ec: 54fff009     	b.ls	0x1db2ec <Actor_GetMethod(char**, int*, int*)+0x18>
+  1db4f0: d2800000     	mov	x0, #0x0                // =0
+  1db4f4: 9100c3ff     	add	sp, sp, #0x30
+  1db4f8: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
@@ -3484,6 +4310,527 @@ Disassembly of section .text:
 
 Disassembly of section .text:
 
+00a14118 <Player_GetMethod(char**, int*, int*)>:
+  a14118: d10103ff     	sub	sp, sp, #0x40
+  a1411c: b9000fe0     	str	w0, [sp, #0xc]
+  a14120: b9000be1     	str	w1, [sp, #0x8]
+  a14124: b90007e2     	str	w2, [sp, #0x4]
+  a14128: b9002fff     	str	wzr, [sp, #0x2c]
+  a1412c: b90033ff     	str	wzr, [sp, #0x30]
+  a14130: f0007741     	adrp	x1, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a14134: b94d7021     	ldr	w1, [x1, #0xd70]
+  a14138: b94033e0     	ldr	w0, [sp, #0x30]
+  a1413c: 0b000020     	add	w0, w1, w0
+  a14140: 2a0003e0     	mov	w0, w0
+  a14144: b9400000     	ldr	w0, [x0]
+  a14148: b90037e0     	str	w0, [sp, #0x34]
+  a1414c: b9400fe0     	ldr	w0, [sp, #0xc]
+  a14150: b9400000     	ldr	w0, [x0]
+  a14154: b9003fe0     	str	w0, [sp, #0x3c]
+  a14158: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a1415c: 39400000     	ldrb	w0, [x0]
+  a14160: 39008fe0     	strb	w0, [sp, #0x23]
+  a14164: b94037e0     	ldr	w0, [sp, #0x34]
+  a14168: 39400000     	ldrb	w0, [x0]
+  a1416c: 39408fe1     	ldrb	w1, [sp, #0x23]
+  a14170: 6b00003f     	cmp	w1, w0
+  a14174: 1a9f27e0     	cset	w0, lo
+  a14178: 3900afe0     	strb	w0, [sp, #0x2b]
+  a1417c: b94037e0     	ldr	w0, [sp, #0x34]
+  a14180: 39400000     	ldrb	w0, [x0]
+  a14184: 39408fe1     	ldrb	w1, [sp, #0x23]
+  a14188: 6b00003f     	cmp	w1, w0
+  a1418c: 54000160     	b.eq	0xa141b8 <Player_GetMethod(char**, int*, int*)+0xa0>
+  a14190: d503201f     	nop
+  a14194: 14000002     	b	0xa1419c <Player_GetMethod(char**, int*, int*)+0x84>
+  a14198: d503201f     	nop
+  a1419c: 3940afe1     	ldrb	w1, [sp, #0x2b]
+  a141a0: 3940afe0     	ldrb	w0, [sp, #0x2b]
+  a141a4: 0b000020     	add	w0, w1, w0
+  a141a8: 52800021     	mov	w1, #0x1                // =1
+  a141ac: 4b000020     	sub	w0, w1, w0
+  a141b0: b9003be0     	str	w0, [sp, #0x38]
+  a141b4: 14000022     	b	0xa1423c <Player_GetMethod(char**, int*, int*)+0x124>
+  a141b8: 39408fe0     	ldrb	w0, [sp, #0x23]
+  a141bc: 7100001f     	cmp	w0, #0x0
+  a141c0: 540003a0     	b.eq	0xa14234 <Player_GetMethod(char**, int*, int*)+0x11c>
+  a141c4: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a141c8: 39400400     	ldrb	w0, [x0, #0x1]
+  a141cc: 39008fe0     	strb	w0, [sp, #0x23]
+  a141d0: b94037e0     	ldr	w0, [sp, #0x34]
+  a141d4: 11000400     	add	w0, w0, #0x1
+  a141d8: 2a0003e0     	mov	w0, w0
+  a141dc: 39400000     	ldrb	w0, [x0]
+  a141e0: 39408fe1     	ldrb	w1, [sp, #0x23]
+  a141e4: 6b00003f     	cmp	w1, w0
+  a141e8: 1a9f27e0     	cset	w0, lo
+  a141ec: 3900afe0     	strb	w0, [sp, #0x2b]
+  a141f0: b94037e0     	ldr	w0, [sp, #0x34]
+  a141f4: 11000400     	add	w0, w0, #0x1
+  a141f8: 2a0003e0     	mov	w0, w0
+  a141fc: 39400000     	ldrb	w0, [x0]
+  a14200: 39408fe1     	ldrb	w1, [sp, #0x23]
+  a14204: 6b00003f     	cmp	w1, w0
+  a14208: 54fffc81     	b.ne	0xa14198 <Player_GetMethod(char**, int*, int*)+0x80>
+  a1420c: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a14210: 11000800     	add	w0, w0, #0x2
+  a14214: b9003fe0     	str	w0, [sp, #0x3c]
+  a14218: b94037e0     	ldr	w0, [sp, #0x34]
+  a1421c: 11000800     	add	w0, w0, #0x2
+  a14220: b90037e0     	str	w0, [sp, #0x34]
+  a14224: 39408fe0     	ldrb	w0, [sp, #0x23]
+  a14228: 7100001f     	cmp	w0, #0x0
+  a1422c: 54fff961     	b.ne	0xa14158 <Player_GetMethod(char**, int*, int*)+0x40>
+  a14230: 14000002     	b	0xa14238 <Player_GetMethod(char**, int*, int*)+0x120>
+  a14234: d503201f     	nop
+  a14238: b9003bff     	str	wzr, [sp, #0x38]
+  a1423c: b9403be0     	ldr	w0, [sp, #0x38]
+  a14240: 7100001f     	cmp	w0, #0x0
+  a14244: 54000661     	b.ne	0xa14310 <Player_GetMethod(char**, int*, int*)+0x1f8>
+  a14248: f0007742     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a1424c: b94d7042     	ldr	w2, [x2, #0xd70]
+  a14250: b9402fe1     	ldr	w1, [sp, #0x2c]
+  a14254: 2a0103e0     	mov	w0, w1
+  a14258: 531f7800     	lsl	w0, w0, #1
+  a1425c: 0b010000     	add	w0, w0, w1
+  a14260: 531d7000     	lsl	w0, w0, #3
+  a14264: 93407c00     	sxtw	x0, w0
+  a14268: 8b000040     	add	x0, x2, x0
+  a1426c: b9400800     	ldr	w0, [x0, #0x8]
+  a14270: b9003be0     	str	w0, [sp, #0x38]
+  a14274: f0007742     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a14278: b94d7042     	ldr	w2, [x2, #0xd70]
+  a1427c: b9402fe1     	ldr	w1, [sp, #0x2c]
+  a14280: 2a0103e0     	mov	w0, w1
+  a14284: 531f7800     	lsl	w0, w0, #1
+  a14288: 0b010000     	add	w0, w0, w1
+  a1428c: 531d7000     	lsl	w0, w0, #3
+  a14290: 93407c00     	sxtw	x0, w0
+  a14294: b8606841     	ldr	w1, [x2, x0]
+  a14298: b9400fe0     	ldr	w0, [sp, #0xc]
+  a1429c: b9000001     	str	w1, [x0]
+  a142a0: b9400be0     	ldr	w0, [sp, #0x8]
+  a142a4: b9403be1     	ldr	w1, [sp, #0x38]
+  a142a8: b9000001     	str	w1, [x0]
+  a142ac: f0007742     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a142b0: b94d7042     	ldr	w2, [x2, #0xd70]
+  a142b4: b9402fe1     	ldr	w1, [sp, #0x2c]
+  a142b8: 2a0103e0     	mov	w0, w1
+  a142bc: 531f7800     	lsl	w0, w0, #1
+  a142c0: 0b010000     	add	w0, w0, w1
+  a142c4: 531d7000     	lsl	w0, w0, #3
+  a142c8: 11004000     	add	w0, w0, #0x10
+  a142cc: 93407c00     	sxtw	x0, w0
+  a142d0: b8606840     	ldr	w0, [x2, x0]
+  a142d4: b90017e0     	str	w0, [sp, #0x14]
+  a142d8: f0007742     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a142dc: b94d7042     	ldr	w2, [x2, #0xd70]
+  a142e0: b9402fe1     	ldr	w1, [sp, #0x2c]
+  a142e4: 2a0103e0     	mov	w0, w1
+  a142e8: 531f7800     	lsl	w0, w0, #1
+  a142ec: 0b010000     	add	w0, w0, w1
+  a142f0: 531d7000     	lsl	w0, w0, #3
+  a142f4: 93407c00     	sxtw	x0, w0
+  a142f8: 8b000040     	add	x0, x2, x0
+  a142fc: b9400c01     	ldr	w1, [x0, #0xc]
+  a14300: b94007e0     	ldr	w0, [sp, #0x4]
+  a14304: b9000001     	str	w1, [x0]
+  a14308: b94017e0     	ldr	w0, [sp, #0x14]
+  a1430c: 14000047     	b	0xa14428 <Player_GetMethod(char**, int*, int*)+0x310>
+  a14310: b94033e0     	ldr	w0, [sp, #0x30]
+  a14314: 11006000     	add	w0, w0, #0x18
+  a14318: b90033e0     	str	w0, [sp, #0x30]
+  a1431c: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a14320: 11000400     	add	w0, w0, #0x1
+  a14324: b9002fe0     	str	w0, [sp, #0x2c]
+  a14328: b94033e1     	ldr	w1, [sp, #0x30]
+  a1432c: 528341e0     	mov	w0, #0x1a0f             // =6671
+  a14330: 6b00003f     	cmp	w1, w0
+  a14334: 54ffefe9     	b.ls	0xa14130 <Player_GetMethod(char**, int*, int*)+0x18>
+  a14338: b9400fe0     	ldr	w0, [sp, #0xc]
+  a1433c: 7100001f     	cmp	w0, #0x0
+  a14340: 54000720     	b.eq	0xa14424 <Player_GetMethod(char**, int*, int*)+0x30c>
+  a14344: b9400fe0     	ldr	w0, [sp, #0xc]
+  a14348: b9400000     	ldr	w0, [x0]
+  a1434c: f100001f     	cmp	x0, #0x0
+  a14350: 540006a0     	b.eq	0xa14424 <Player_GetMethod(char**, int*, int*)+0x30c>
+  a14354: d0003ea0     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a14358: 1112e000     	add	w0, w0, #0x4b8
+  a1435c: b9001fe0     	str	w0, [sp, #0x1c]
+  a14360: b9400fe0     	ldr	w0, [sp, #0xc]
+  a14364: b9400000     	ldr	w0, [x0]
+  a14368: b9001be0     	str	w0, [sp, #0x18]
+  a1436c: b90027ff     	str	wzr, [sp, #0x24]
+  a14370: 14000004     	b	0xa14380 <Player_GetMethod(char**, int*, int*)+0x268>
+  a14374: b94027e0     	ldr	w0, [sp, #0x24]
+  a14378: 11000400     	add	w0, w0, #0x1
+  a1437c: b90027e0     	str	w0, [sp, #0x24]
+  a14380: b94027e0     	ldr	w0, [sp, #0x24]
+  a14384: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a14388: 0b000020     	add	w0, w1, w0
+  a1438c: 2a0003e0     	mov	w0, w0
+  a14390: 39c00000     	ldrsb	w0, [x0]
+  a14394: 7100001f     	cmp	w0, #0x0
+  a14398: 540001a0     	b.eq	0xa143cc <Player_GetMethod(char**, int*, int*)+0x2b4>
+  a1439c: b94027e0     	ldr	w0, [sp, #0x24]
+  a143a0: b9401be1     	ldr	w1, [sp, #0x18]
+  a143a4: 0b000020     	add	w0, w1, w0
+  a143a8: 2a0003e0     	mov	w0, w0
+  a143ac: 39c00001     	ldrsb	w1, [x0]
+  a143b0: b94027e0     	ldr	w0, [sp, #0x24]
+  a143b4: b9401fe2     	ldr	w2, [sp, #0x1c]
+  a143b8: 0b000040     	add	w0, w2, w0
+  a143bc: 2a0003e0     	mov	w0, w0
+  a143c0: 39c00000     	ldrsb	w0, [x0]
+  a143c4: 6b00003f     	cmp	w1, w0
+  a143c8: 54fffd60     	b.eq	0xa14374 <Player_GetMethod(char**, int*, int*)+0x25c>
+  a143cc: b94027e0     	ldr	w0, [sp, #0x24]
+  a143d0: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a143d4: 0b000020     	add	w0, w1, w0
+  a143d8: 2a0003e0     	mov	w0, w0
+  a143dc: 39c00000     	ldrsb	w0, [x0]
+  a143e0: 7100001f     	cmp	w0, #0x0
+  a143e4: 54000201     	b.ne	0xa14424 <Player_GetMethod(char**, int*, int*)+0x30c>
+  a143e8: b94027e0     	ldr	w0, [sp, #0x24]
+  a143ec: b9401be1     	ldr	w1, [sp, #0x18]
+  a143f0: 0b000020     	add	w0, w1, w0
+  a143f4: 2a0003e0     	mov	w0, w0
+  a143f8: 39c00000     	ldrsb	w0, [x0]
+  a143fc: 7100001f     	cmp	w0, #0x0
+  a14400: 54000121     	b.ne	0xa14424 <Player_GetMethod(char**, int*, int*)+0x30c>
+  a14404: b9400be0     	ldr	w0, [sp, #0x8]
+  a14408: b900001f     	str	wzr, [x0]
+  a1440c: b94007e0     	ldr	w0, [sp, #0x4]
+  a14410: b900001f     	str	wzr, [x0]
+  a14414: 90000000     	adrp	x0, 0xa14000 <LastStandPossible(gentity_t*)+0x1c8>
+  a14418: 1103d000     	add	w0, w0, #0xf4
+  a1441c: 2a0003e0     	mov	w0, w0
+  a14420: 14000002     	b	0xa14428 <Player_GetMethod(char**, int*, int*)+0x310>
+  a14424: d2800000     	mov	x0, #0x0                // =0
+  a14428: 910103ff     	add	sp, sp, #0x40
+  a1442c: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+004d0928 <Scr_GetDvarFloat(int, VariableValue*)>:
+  4d0928: a9bb7bfd     	stp	x29, x30, [sp, #-0x50]!
+  4d092c: 910003fd     	mov	x29, sp
+  4d0930: b9001fe0     	str	w0, [sp, #0x1c]
+  4d0934: b9001be1     	str	w1, [sp, #0x18]
+  4d0938: b9401be0     	ldr	w0, [sp, #0x18]
+  4d093c: b9003fe0     	str	w0, [sp, #0x3c]
+  4d0940: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0944: b9400000     	ldr	w0, [x0]
+  4d0948: b9003be0     	str	w0, [sp, #0x38]
+  4d094c: b9403be0     	ldr	w0, [sp, #0x38]
+  4d0950: 71001c1f     	cmp	w0, #0x7
+  4d0954: 54000920     	b.eq	0x4d0a78 <Scr_GetDvarFloat(int, VariableValue*)+0x150>
+  4d0958: b9403be0     	ldr	w0, [sp, #0x38]
+  4d095c: 7100141f     	cmp	w0, #0x5
+  4d0960: 540003a0     	b.eq	0x4d09d4 <Scr_GetDvarFloat(int, VariableValue*)+0xac>
+  4d0964: b9403be0     	ldr	w0, [sp, #0x38]
+  4d0968: 7100081f     	cmp	w0, #0x2
+  4d096c: 54000340     	b.eq	0x4d09d4 <Scr_GetDvarFloat(int, VariableValue*)+0xac>
+  4d0970: f000a181     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  4d0974: b9437421     	ldr	w1, [x1, #0x374]
+  4d0978: b9403be0     	ldr	w0, [sp, #0x38]
+  4d097c: 531e7400     	lsl	w0, w0, #2
+  4d0980: 93407c00     	sxtw	x0, w0
+  4d0984: b8606820     	ldr	w0, [x1, x0]
+  4d0988: 2a0003e1     	mov	w1, w0
+  4d098c: d00066a0     	adrp	x0, 0x11a6000 <NAN+0x3e8>
+  4d0990: 113c8000     	add	w0, w0, #0xf20
+  4d0994: 94285515     	bl	0xee5de8 <va(char*, ...)>
+  4d0998: b9004fe0     	str	w0, [sp, #0x4c]
+  4d099c: b9404fe1     	ldr	w1, [sp, #0x4c]
+  4d09a0: b9401fe0     	ldr	w0, [sp, #0x1c]
+  4d09a4: 94002a08     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  4d09a8: b000a1a1     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  4d09ac: b94c0c21     	ldr	w1, [x1, #0xc0c]
+  4d09b0: b9401fe2     	ldr	w2, [sp, #0x1c]
+  4d09b4: 52885500     	mov	w0, #0x42a8             // =17064
+  4d09b8: 1b007c40     	mul	w0, w2, w0
+  4d09bc: 11004000     	add	w0, w0, #0x10
+  4d09c0: 93407c00     	sxtw	x0, w0
+  4d09c4: 8b000020     	add	x0, x1, x0
+  4d09c8: 3900181f     	strb	wzr, [x0, #0x6]
+  4d09cc: b9401fe0     	ldr	w0, [sp, #0x1c]
+  4d09d0: 97fff588     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  4d09d4: b9401be0     	ldr	w0, [sp, #0x18]
+  4d09d8: b9400000     	ldr	w0, [x0]
+  4d09dc: b9003be0     	str	w0, [sp, #0x38]
+  4d09e0: b9403be0     	ldr	w0, [sp, #0x38]
+  4d09e4: 71001c1f     	cmp	w0, #0x7
+  4d09e8: 54000480     	b.eq	0x4d0a78 <Scr_GetDvarFloat(int, VariableValue*)+0x150>
+  4d09ec: b9403be0     	ldr	w0, [sp, #0x38]
+  4d09f0: 7100141f     	cmp	w0, #0x5
+  4d09f4: 54000420     	b.eq	0x4d0a78 <Scr_GetDvarFloat(int, VariableValue*)+0x150>
+  4d09f8: b9401be0     	ldr	w0, [sp, #0x18]
+  4d09fc: 11001000     	add	w0, w0, #0x4
+  4d0a00: 2a0003e0     	mov	w0, w0
+  4d0a04: b9400000     	ldr	w0, [x0]
+  4d0a08: b9003be0     	str	w0, [sp, #0x38]
+  4d0a0c: b9403be0     	ldr	w0, [sp, #0x38]
+  4d0a10: 7100001f     	cmp	w0, #0x0
+  4d0a14: 54000061     	b.ne	0x4d0a20 <Scr_GetDvarFloat(int, VariableValue*)+0xf8>
+  4d0a18: b9004fff     	str	wzr, [sp, #0x4c]
+  4d0a1c: 1400000d     	b	0x4d0a50 <Scr_GetDvarFloat(int, VariableValue*)+0x128>
+  4d0a20: f000a180     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  4d0a24: b945d800     	ldr	w0, [x0, #0x5d8]
+  4d0a28: b9400002     	ldr	w2, [x0]
+  4d0a2c: b9403be1     	ldr	w1, [sp, #0x38]
+  4d0a30: 2a0103e0     	mov	w0, w1
+  4d0a34: 531f7800     	lsl	w0, w0, #1
+  4d0a38: 0b010000     	add	w0, w0, w1
+  4d0a3c: 531d7000     	lsl	w0, w0, #3
+  4d0a40: 11001000     	add	w0, w0, #0x4
+  4d0a44: 2a0203e1     	mov	w1, w2
+  4d0a48: 0b010000     	add	w0, w0, w1
+  4d0a4c: b9004fe0     	str	w0, [sp, #0x4c]
+  4d0a50: b9404fe0     	ldr	w0, [sp, #0x4c]
+  4d0a54: 942a6983     	bl	0xf6b060 <SV_Archived_Dvar_GetVariantString(char*)>
+  4d0a58: b9004fe0     	str	w0, [sp, #0x4c]
+  4d0a5c: b9404fe0     	ldr	w0, [sp, #0x4c]
+  4d0a60: 941c5a50     	bl	0xbe73a0 <atof(char*)>
+  4d0a64: fd0023e0     	str	d0, [sp, #0x40]
+  4d0a68: b9401be1     	ldr	w1, [sp, #0x18]
+  4d0a6c: b9401fe0     	ldr	w0, [sp, #0x1c]
+  4d0a70: 97fb0e4f     	bl	0x3943ac <RemoveRefToValue(int, VariableValue*)>
+  4d0a74: 14000033     	b	0x4d0b40 <Scr_GetDvarFloat(int, VariableValue*)+0x218>
+  4d0a78: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0a7c: b9400400     	ldr	w0, [x0, #0x4]
+  4d0a80: 940875ec     	bl	0x6ee230 <Dvar_FindMalleableVar(int)>
+  4d0a84: b90037e0     	str	w0, [sp, #0x34]
+  4d0a88: b94037e0     	ldr	w0, [sp, #0x34]
+  4d0a8c: 7100001f     	cmp	w0, #0x0
+  4d0a90: 540000e1     	b.ne	0x4d0aac <Scr_GetDvarFloat(int, VariableValue*)+0x184>
+  4d0a94: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0a98: 528000c1     	mov	w1, #0x6                // =6
+  4d0a9c: b9000001     	str	w1, [x0]
+  4d0aa0: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0aa4: b900041f     	str	wzr, [x0, #0x4]
+  4d0aa8: 14000033     	b	0x4d0b74 <Scr_GetDvarFloat(int, VariableValue*)+0x24c>
+  4d0aac: b94037e0     	ldr	w0, [sp, #0x34]
+  4d0ab0: b9401000     	ldr	w0, [x0, #0x10]
+  4d0ab4: 7100081f     	cmp	w0, #0x2
+  4d0ab8: 540001a1     	b.ne	0x4d0aec <Scr_GetDvarFloat(int, VariableValue*)+0x1c4>
+  4d0abc: b94037e0     	ldr	w0, [sp, #0x34]
+  4d0ac0: 11006000     	add	w0, w0, #0x18
+  4d0ac4: 2a0003e0     	mov	w0, w0
+  4d0ac8: 940014fe     	bl	0x4d5ec0 <VariableUnion ghidra_bitcast<VariableUnion, int>(int const&)>
+  4d0acc: b9002be0     	str	w0, [sp, #0x28]
+  4d0ad0: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0ad4: 528000c1     	mov	w1, #0x6                // =6
+  4d0ad8: b9000001     	str	w1, [x0]
+  4d0adc: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0ae0: b9402be1     	ldr	w1, [sp, #0x28]
+  4d0ae4: b9000401     	str	w1, [x0, #0x4]
+  4d0ae8: 14000023     	b	0x4d0b74 <Scr_GetDvarFloat(int, VariableValue*)+0x24c>
+  4d0aec: b94037e0     	ldr	w0, [sp, #0x34]
+  4d0af0: b9401000     	ldr	w0, [x0, #0x10]
+  4d0af4: 7100181f     	cmp	w0, #0x6
+  4d0af8: 540001c1     	b.ne	0x4d0b30 <Scr_GetDvarFloat(int, VariableValue*)+0x208>
+  4d0afc: b94037e0     	ldr	w0, [sp, #0x34]
+  4d0b00: b9401800     	ldr	w0, [x0, #0x18]
+  4d0b04: b9003be0     	str	w0, [sp, #0x38]
+  4d0b08: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0b0c: 528000c1     	mov	w1, #0x6                // =6
+  4d0b10: b9000001     	str	w1, [x0]
+  4d0b14: b9401be0     	ldr	w0, [sp, #0x18]
+  4d0b18: 11001000     	add	w0, w0, #0x4
+  4d0b1c: 2a0003e0     	mov	w0, w0
+  4d0b20: bd403bff     	ldr	s31, [sp, #0x38]
+  4d0b24: 5e21dbff     	scvtf	s31, s31
+  4d0b28: bd00001f     	str	s31, [x0]
+  4d0b2c: 14000012     	b	0x4d0b74 <Scr_GetDvarFloat(int, VariableValue*)+0x24c>
+  4d0b30: b94037e0     	ldr	w0, [sp, #0x34]
+  4d0b34: b9401800     	ldr	w0, [x0, #0x18]
+  4d0b38: 941c5a1a     	bl	0xbe73a0 <atof(char*)>
+  4d0b3c: fd0023e0     	str	d0, [sp, #0x40]
+  4d0b40: fd4023ff     	ldr	d31, [sp, #0x40]
+  4d0b44: 1e6243ff     	fcvt	s31, d31
+  4d0b48: bd0033ff     	str	s31, [sp, #0x30]
+  4d0b4c: 9100c3e0     	add	x0, sp, #0x30
+  4d0b50: 940014d1     	bl	0x4d5e94 <VariableValue* ghidra_bitcast<VariableValue*, float>(float const&)>
+  4d0b54: b9001be0     	str	w0, [sp, #0x18]
+  4d0b58: b9403fe0     	ldr	w0, [sp, #0x3c]
+  4d0b5c: 528000c1     	mov	w1, #0x6                // =6
+  4d0b60: b9000001     	str	w1, [x0]
+  4d0b64: b9403fe0     	ldr	w0, [sp, #0x3c]
+  4d0b68: b9401be1     	ldr	w1, [sp, #0x18]
+  4d0b6c: b9000401     	str	w1, [x0, #0x4]
+  4d0b70: d503201f     	nop
+  4d0b74: a8c57bfd     	ldp	x29, x30, [sp], #0x50
+  4d0b78: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+005b6ad0 <BuiltIn_GetMethod(char**, int*, int*, int*)>:
+  5b6ad0: d100c3ff     	sub	sp, sp, #0x30
+  5b6ad4: b9000fe0     	str	w0, [sp, #0xc]
+  5b6ad8: b9000be1     	str	w1, [sp, #0x8]
+  5b6adc: b90007e2     	str	w2, [sp, #0x4]
+  5b6ae0: b90003e3     	str	w3, [sp]
+  5b6ae4: b9001fff     	str	wzr, [sp, #0x1c]
+  5b6ae8: b90023ff     	str	wzr, [sp, #0x20]
+  5b6aec: d0009a61     	adrp	x1, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  5b6af0: b9444c21     	ldr	w1, [x1, #0x44c]
+  5b6af4: b94023e0     	ldr	w0, [sp, #0x20]
+  5b6af8: 0b000020     	add	w0, w1, w0
+  5b6afc: 2a0003e0     	mov	w0, w0
+  5b6b00: b9400000     	ldr	w0, [x0]
+  5b6b04: b90027e0     	str	w0, [sp, #0x24]
+  5b6b08: b9400fe0     	ldr	w0, [sp, #0xc]
+  5b6b0c: b9400000     	ldr	w0, [x0]
+  5b6b10: b9002fe0     	str	w0, [sp, #0x2c]
+  5b6b14: b9402fe0     	ldr	w0, [sp, #0x2c]
+  5b6b18: 39400000     	ldrb	w0, [x0]
+  5b6b1c: 39006be0     	strb	w0, [sp, #0x1a]
+  5b6b20: b94027e0     	ldr	w0, [sp, #0x24]
+  5b6b24: 39400000     	ldrb	w0, [x0]
+  5b6b28: 39406be1     	ldrb	w1, [sp, #0x1a]
+  5b6b2c: 6b00003f     	cmp	w1, w0
+  5b6b30: 1a9f27e0     	cset	w0, lo
+  5b6b34: 39006fe0     	strb	w0, [sp, #0x1b]
+  5b6b38: b94027e0     	ldr	w0, [sp, #0x24]
+  5b6b3c: 39400000     	ldrb	w0, [x0]
+  5b6b40: 39406be1     	ldrb	w1, [sp, #0x1a]
+  5b6b44: 6b00003f     	cmp	w1, w0
+  5b6b48: 54000160     	b.eq	0x5b6b74 <BuiltIn_GetMethod(char**, int*, int*, int*)+0xa4>
+  5b6b4c: d503201f     	nop
+  5b6b50: 14000002     	b	0x5b6b58 <BuiltIn_GetMethod(char**, int*, int*, int*)+0x88>
+  5b6b54: d503201f     	nop
+  5b6b58: 39406fe1     	ldrb	w1, [sp, #0x1b]
+  5b6b5c: 39406fe0     	ldrb	w0, [sp, #0x1b]
+  5b6b60: 0b000020     	add	w0, w1, w0
+  5b6b64: 52800021     	mov	w1, #0x1                // =1
+  5b6b68: 4b000020     	sub	w0, w1, w0
+  5b6b6c: b9002be0     	str	w0, [sp, #0x28]
+  5b6b70: 14000022     	b	0x5b6bf8 <BuiltIn_GetMethod(char**, int*, int*, int*)+0x128>
+  5b6b74: 39406be0     	ldrb	w0, [sp, #0x1a]
+  5b6b78: 7100001f     	cmp	w0, #0x0
+  5b6b7c: 540003a0     	b.eq	0x5b6bf0 <BuiltIn_GetMethod(char**, int*, int*, int*)+0x120>
+  5b6b80: b9402fe0     	ldr	w0, [sp, #0x2c]
+  5b6b84: 39400400     	ldrb	w0, [x0, #0x1]
+  5b6b88: 39006be0     	strb	w0, [sp, #0x1a]
+  5b6b8c: b94027e0     	ldr	w0, [sp, #0x24]
+  5b6b90: 11000400     	add	w0, w0, #0x1
+  5b6b94: 2a0003e0     	mov	w0, w0
+  5b6b98: 39400000     	ldrb	w0, [x0]
+  5b6b9c: 39406be1     	ldrb	w1, [sp, #0x1a]
+  5b6ba0: 6b00003f     	cmp	w1, w0
+  5b6ba4: 1a9f27e0     	cset	w0, lo
+  5b6ba8: 39006fe0     	strb	w0, [sp, #0x1b]
+  5b6bac: b94027e0     	ldr	w0, [sp, #0x24]
+  5b6bb0: 11000400     	add	w0, w0, #0x1
+  5b6bb4: 2a0003e0     	mov	w0, w0
+  5b6bb8: 39400000     	ldrb	w0, [x0]
+  5b6bbc: 39406be1     	ldrb	w1, [sp, #0x1a]
+  5b6bc0: 6b00003f     	cmp	w1, w0
+  5b6bc4: 54fffc81     	b.ne	0x5b6b54 <BuiltIn_GetMethod(char**, int*, int*, int*)+0x84>
+  5b6bc8: b9402fe0     	ldr	w0, [sp, #0x2c]
+  5b6bcc: 11000800     	add	w0, w0, #0x2
+  5b6bd0: b9002fe0     	str	w0, [sp, #0x2c]
+  5b6bd4: b94027e0     	ldr	w0, [sp, #0x24]
+  5b6bd8: 11000800     	add	w0, w0, #0x2
+  5b6bdc: b90027e0     	str	w0, [sp, #0x24]
+  5b6be0: 39406be0     	ldrb	w0, [sp, #0x1a]
+  5b6be4: 7100001f     	cmp	w0, #0x0
+  5b6be8: 54fff961     	b.ne	0x5b6b14 <BuiltIn_GetMethod(char**, int*, int*, int*)+0x44>
+  5b6bec: 14000002     	b	0x5b6bf4 <BuiltIn_GetMethod(char**, int*, int*, int*)+0x124>
+  5b6bf0: d503201f     	nop
+  5b6bf4: b9002bff     	str	wzr, [sp, #0x28]
+  5b6bf8: b9402be0     	ldr	w0, [sp, #0x28]
+  5b6bfc: 7100001f     	cmp	w0, #0x0
+  5b6c00: 54000801     	b.ne	0x5b6d00 <BuiltIn_GetMethod(char**, int*, int*, int*)+0x230>
+  5b6c04: d0009a62     	adrp	x2, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  5b6c08: b9444c42     	ldr	w2, [x2, #0x44c]
+  5b6c0c: b9401fe1     	ldr	w1, [sp, #0x1c]
+  5b6c10: 2a0103e0     	mov	w0, w1
+  5b6c14: 531f7800     	lsl	w0, w0, #1
+  5b6c18: 0b010000     	add	w0, w0, w1
+  5b6c1c: 531d7000     	lsl	w0, w0, #3
+  5b6c20: 11004000     	add	w0, w0, #0x10
+  5b6c24: 93407c00     	sxtw	x0, w0
+  5b6c28: 8b000040     	add	x0, x2, x0
+  5b6c2c: b9400400     	ldr	w0, [x0, #0x4]
+  5b6c30: b9002be0     	str	w0, [sp, #0x28]
+  5b6c34: d0009a62     	adrp	x2, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  5b6c38: b9444c42     	ldr	w2, [x2, #0x44c]
+  5b6c3c: b9401fe1     	ldr	w1, [sp, #0x1c]
+  5b6c40: 2a0103e0     	mov	w0, w1
+  5b6c44: 531f7800     	lsl	w0, w0, #1
+  5b6c48: 0b010000     	add	w0, w0, w1
+  5b6c4c: 531d7000     	lsl	w0, w0, #3
+  5b6c50: 93407c00     	sxtw	x0, w0
+  5b6c54: b8606841     	ldr	w1, [x2, x0]
+  5b6c58: b9400fe0     	ldr	w0, [sp, #0xc]
+  5b6c5c: b9000001     	str	w1, [x0]
+  5b6c60: b9400be0     	ldr	w0, [sp, #0x8]
+  5b6c64: b9402be1     	ldr	w1, [sp, #0x28]
+  5b6c68: b9000001     	str	w1, [x0]
+  5b6c6c: d0009a62     	adrp	x2, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  5b6c70: b9444c42     	ldr	w2, [x2, #0x44c]
+  5b6c74: b9401fe1     	ldr	w1, [sp, #0x1c]
+  5b6c78: 2a0103e0     	mov	w0, w1
+  5b6c7c: 531f7800     	lsl	w0, w0, #1
+  5b6c80: 0b010000     	add	w0, w0, w1
+  5b6c84: 531d7000     	lsl	w0, w0, #3
+  5b6c88: 93407c00     	sxtw	x0, w0
+  5b6c8c: 8b000040     	add	x0, x2, x0
+  5b6c90: b9400801     	ldr	w1, [x0, #0x8]
+  5b6c94: b94007e0     	ldr	w0, [sp, #0x4]
+  5b6c98: b9000001     	str	w1, [x0]
+  5b6c9c: d0009a62     	adrp	x2, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  5b6ca0: b9444c42     	ldr	w2, [x2, #0x44c]
+  5b6ca4: b9401fe1     	ldr	w1, [sp, #0x1c]
+  5b6ca8: 2a0103e0     	mov	w0, w1
+  5b6cac: 531f7800     	lsl	w0, w0, #1
+  5b6cb0: 0b010000     	add	w0, w0, w1
+  5b6cb4: 531d7000     	lsl	w0, w0, #3
+  5b6cb8: 11004000     	add	w0, w0, #0x10
+  5b6cbc: 93407c00     	sxtw	x0, w0
+  5b6cc0: b8606840     	ldr	w0, [x2, x0]
+  5b6cc4: b90017e0     	str	w0, [sp, #0x14]
+  5b6cc8: d0009a62     	adrp	x2, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  5b6ccc: b9444c42     	ldr	w2, [x2, #0x44c]
+  5b6cd0: b9401fe1     	ldr	w1, [sp, #0x1c]
+  5b6cd4: 2a0103e0     	mov	w0, w1
+  5b6cd8: 531f7800     	lsl	w0, w0, #1
+  5b6cdc: 0b010000     	add	w0, w0, w1
+  5b6ce0: 531d7000     	lsl	w0, w0, #3
+  5b6ce4: 93407c00     	sxtw	x0, w0
+  5b6ce8: 8b000040     	add	x0, x2, x0
+  5b6cec: b9400c01     	ldr	w1, [x0, #0xc]
+  5b6cf0: b94003e0     	ldr	w0, [sp]
+  5b6cf4: b9000001     	str	w1, [x0]
+  5b6cf8: b94017e0     	ldr	w0, [sp, #0x14]
+  5b6cfc: 1400000c     	b	0x5b6d2c <BuiltIn_GetMethod(char**, int*, int*, int*)+0x25c>
+  5b6d00: b94023e0     	ldr	w0, [sp, #0x20]
+  5b6d04: 11006000     	add	w0, w0, #0x18
+  5b6d08: b90023e0     	str	w0, [sp, #0x20]
+  5b6d0c: b9401fe0     	ldr	w0, [sp, #0x1c]
+  5b6d10: 11000400     	add	w0, w0, #0x1
+  5b6d14: b9001fe0     	str	w0, [sp, #0x1c]
+  5b6d18: b94023e1     	ldr	w1, [sp, #0x20]
+  5b6d1c: 528359e0     	mov	w0, #0x1acf             // =6863
+  5b6d20: 6b00003f     	cmp	w1, w0
+  5b6d24: 54ffee49     	b.ls	0x5b6aec <BuiltIn_GetMethod(char**, int*, int*, int*)+0x1c>
+  5b6d28: d2800000     	mov	x0, #0x0                // =0
+  5b6d2c: 9100c3ff     	add	sp, sp, #0x30
+  5b6d30: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
 0068d334 <CScr_SetSavedDvar()>:
   68d334: d110c3ff     	sub	sp, sp, #0x430
   68d338: a9007bfd     	stp	x29, x30, [sp]
@@ -4022,6 +5369,151 @@ Disassembly of section .text:
   74b514: d503201f     	nop
   74b518: 910043ff     	add	sp, sp, #0x10
   74b51c: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+00a2b58c <HudElem_GetMethod(char**, int*, int*)>:
+  a2b58c: d100c3ff     	sub	sp, sp, #0x30
+  a2b590: b9000fe0     	str	w0, [sp, #0xc]
+  a2b594: b9000be1     	str	w1, [sp, #0x8]
+  a2b598: b90007e2     	str	w2, [sp, #0x4]
+  a2b59c: b9001fff     	str	wzr, [sp, #0x1c]
+  a2b5a0: b90023ff     	str	wzr, [sp, #0x20]
+  a2b5a4: 900076c1     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a2b5a8: b943d421     	ldr	w1, [x1, #0x3d4]
+  a2b5ac: b94023e0     	ldr	w0, [sp, #0x20]
+  a2b5b0: 0b000020     	add	w0, w1, w0
+  a2b5b4: 2a0003e0     	mov	w0, w0
+  a2b5b8: b9400000     	ldr	w0, [x0]
+  a2b5bc: b90027e0     	str	w0, [sp, #0x24]
+  a2b5c0: b9400fe0     	ldr	w0, [sp, #0xc]
+  a2b5c4: b9400000     	ldr	w0, [x0]
+  a2b5c8: b9002fe0     	str	w0, [sp, #0x2c]
+  a2b5cc: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a2b5d0: 39400000     	ldrb	w0, [x0]
+  a2b5d4: 39006be0     	strb	w0, [sp, #0x1a]
+  a2b5d8: b94027e0     	ldr	w0, [sp, #0x24]
+  a2b5dc: 39400000     	ldrb	w0, [x0]
+  a2b5e0: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a2b5e4: 6b00003f     	cmp	w1, w0
+  a2b5e8: 1a9f27e0     	cset	w0, lo
+  a2b5ec: 39006fe0     	strb	w0, [sp, #0x1b]
+  a2b5f0: b94027e0     	ldr	w0, [sp, #0x24]
+  a2b5f4: 39400000     	ldrb	w0, [x0]
+  a2b5f8: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a2b5fc: 6b00003f     	cmp	w1, w0
+  a2b600: 54000160     	b.eq	0xa2b62c <HudElem_GetMethod(char**, int*, int*)+0xa0>
+  a2b604: d503201f     	nop
+  a2b608: 14000002     	b	0xa2b610 <HudElem_GetMethod(char**, int*, int*)+0x84>
+  a2b60c: d503201f     	nop
+  a2b610: 39406fe1     	ldrb	w1, [sp, #0x1b]
+  a2b614: 39406fe0     	ldrb	w0, [sp, #0x1b]
+  a2b618: 0b000020     	add	w0, w1, w0
+  a2b61c: 52800021     	mov	w1, #0x1                // =1
+  a2b620: 4b000020     	sub	w0, w1, w0
+  a2b624: b9002be0     	str	w0, [sp, #0x28]
+  a2b628: 14000022     	b	0xa2b6b0 <HudElem_GetMethod(char**, int*, int*)+0x124>
+  a2b62c: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a2b630: 7100001f     	cmp	w0, #0x0
+  a2b634: 540003a0     	b.eq	0xa2b6a8 <HudElem_GetMethod(char**, int*, int*)+0x11c>
+  a2b638: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a2b63c: 39400400     	ldrb	w0, [x0, #0x1]
+  a2b640: 39006be0     	strb	w0, [sp, #0x1a]
+  a2b644: b94027e0     	ldr	w0, [sp, #0x24]
+  a2b648: 11000400     	add	w0, w0, #0x1
+  a2b64c: 2a0003e0     	mov	w0, w0
+  a2b650: 39400000     	ldrb	w0, [x0]
+  a2b654: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a2b658: 6b00003f     	cmp	w1, w0
+  a2b65c: 1a9f27e0     	cset	w0, lo
+  a2b660: 39006fe0     	strb	w0, [sp, #0x1b]
+  a2b664: b94027e0     	ldr	w0, [sp, #0x24]
+  a2b668: 11000400     	add	w0, w0, #0x1
+  a2b66c: 2a0003e0     	mov	w0, w0
+  a2b670: 39400000     	ldrb	w0, [x0]
+  a2b674: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a2b678: 6b00003f     	cmp	w1, w0
+  a2b67c: 54fffc81     	b.ne	0xa2b60c <HudElem_GetMethod(char**, int*, int*)+0x80>
+  a2b680: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a2b684: 11000800     	add	w0, w0, #0x2
+  a2b688: b9002fe0     	str	w0, [sp, #0x2c]
+  a2b68c: b94027e0     	ldr	w0, [sp, #0x24]
+  a2b690: 11000800     	add	w0, w0, #0x2
+  a2b694: b90027e0     	str	w0, [sp, #0x24]
+  a2b698: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a2b69c: 7100001f     	cmp	w0, #0x0
+  a2b6a0: 54fff961     	b.ne	0xa2b5cc <HudElem_GetMethod(char**, int*, int*)+0x40>
+  a2b6a4: 14000002     	b	0xa2b6ac <HudElem_GetMethod(char**, int*, int*)+0x120>
+  a2b6a8: d503201f     	nop
+  a2b6ac: b9002bff     	str	wzr, [sp, #0x28]
+  a2b6b0: b9402be0     	ldr	w0, [sp, #0x28]
+  a2b6b4: 7100001f     	cmp	w0, #0x0
+  a2b6b8: 54000661     	b.ne	0xa2b784 <HudElem_GetMethod(char**, int*, int*)+0x1f8>
+  a2b6bc: 900076c2     	adrp	x2, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a2b6c0: b943d442     	ldr	w2, [x2, #0x3d4]
+  a2b6c4: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a2b6c8: 2a0103e0     	mov	w0, w1
+  a2b6cc: 531f7800     	lsl	w0, w0, #1
+  a2b6d0: 0b010000     	add	w0, w0, w1
+  a2b6d4: 531d7000     	lsl	w0, w0, #3
+  a2b6d8: 93407c00     	sxtw	x0, w0
+  a2b6dc: 8b000040     	add	x0, x2, x0
+  a2b6e0: b9400800     	ldr	w0, [x0, #0x8]
+  a2b6e4: b9002be0     	str	w0, [sp, #0x28]
+  a2b6e8: 900076c2     	adrp	x2, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a2b6ec: b943d442     	ldr	w2, [x2, #0x3d4]
+  a2b6f0: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a2b6f4: 2a0103e0     	mov	w0, w1
+  a2b6f8: 531f7800     	lsl	w0, w0, #1
+  a2b6fc: 0b010000     	add	w0, w0, w1
+  a2b700: 531d7000     	lsl	w0, w0, #3
+  a2b704: 93407c00     	sxtw	x0, w0
+  a2b708: b8606841     	ldr	w1, [x2, x0]
+  a2b70c: b9400fe0     	ldr	w0, [sp, #0xc]
+  a2b710: b9000001     	str	w1, [x0]
+  a2b714: b9400be0     	ldr	w0, [sp, #0x8]
+  a2b718: b9402be1     	ldr	w1, [sp, #0x28]
+  a2b71c: b9000001     	str	w1, [x0]
+  a2b720: 900076c2     	adrp	x2, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a2b724: b943d442     	ldr	w2, [x2, #0x3d4]
+  a2b728: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a2b72c: 2a0103e0     	mov	w0, w1
+  a2b730: 531f7800     	lsl	w0, w0, #1
+  a2b734: 0b010000     	add	w0, w0, w1
+  a2b738: 531d7000     	lsl	w0, w0, #3
+  a2b73c: 11004000     	add	w0, w0, #0x10
+  a2b740: 93407c00     	sxtw	x0, w0
+  a2b744: b8606840     	ldr	w0, [x2, x0]
+  a2b748: b90017e0     	str	w0, [sp, #0x14]
+  a2b74c: 900076c2     	adrp	x2, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a2b750: b943d442     	ldr	w2, [x2, #0x3d4]
+  a2b754: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a2b758: 2a0103e0     	mov	w0, w1
+  a2b75c: 531f7800     	lsl	w0, w0, #1
+  a2b760: 0b010000     	add	w0, w0, w1
+  a2b764: 531d7000     	lsl	w0, w0, #3
+  a2b768: 93407c00     	sxtw	x0, w0
+  a2b76c: 8b000040     	add	x0, x2, x0
+  a2b770: b9400c01     	ldr	w1, [x0, #0xc]
+  a2b774: b94007e0     	ldr	w0, [sp, #0x4]
+  a2b778: b9000001     	str	w1, [x0]
+  a2b77c: b94017e0     	ldr	w0, [sp, #0x14]
+  a2b780: 1400000b     	b	0xa2b7ac <HudElem_GetMethod(char**, int*, int*)+0x220>
+  a2b784: b94023e0     	ldr	w0, [sp, #0x20]
+  a2b788: 11006000     	add	w0, w0, #0x18
+  a2b78c: b90023e0     	str	w0, [sp, #0x20]
+  a2b790: b9401fe0     	ldr	w0, [sp, #0x1c]
+  a2b794: 11000400     	add	w0, w0, #0x1
+  a2b798: b9001fe0     	str	w0, [sp, #0x1c]
+  a2b79c: b94023e0     	ldr	w0, [sp, #0x20]
+  a2b7a0: 710adc1f     	cmp	w0, #0x2b7
+  a2b7a4: 54fff009     	b.ls	0xa2b5a4 <HudElem_GetMethod(char**, int*, int*)+0x18>
+  a2b7a8: d2800000     	mov	x0, #0x0                // =0
+  a2b7ac: 9100c3ff     	add	sp, sp, #0x30
+  a2b7b0: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
@@ -4667,6 +6159,293 @@ Disassembly of section .text:
 
 Disassembly of section .text:
 
+00a7368c <Scr_GetEntityField(int, int)>:
+  a7368c: a9bc7bfd     	stp	x29, x30, [sp, #-0x40]!
+  a73690: 910003fd     	mov	x29, sp
+  a73694: b9001fe0     	str	w0, [sp, #0x1c]
+  a73698: b9001be1     	str	w1, [sp, #0x18]
+  a7369c: b9401be0     	ldr	w0, [sp, #0x18]
+  a736a0: 12130800     	and	w0, w0, #0xe000
+  a736a4: b90033e0     	str	w0, [sp, #0x30]
+  a736a8: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a736ac: 52806380     	mov	w0, #0x31c              // =796
+  a736b0: 1b007c21     	mul	w1, w1, w0
+  a736b4: 90007480     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a736b8: b947d400     	ldr	w0, [x0, #0x7d4]
+  a736bc: 0b000020     	add	w0, w1, w0
+  a736c0: b90037e0     	str	w0, [sp, #0x34]
+  a736c4: b94033e0     	ldr	w0, [sp, #0x30]
+  a736c8: 7140101f     	cmp	w0, #0x4, lsl #12       // =0x4000
+  a736cc: 540002e1     	b.ne	0xa73728 <Scr_GetEntityField(int, int)+0x9c>
+  a736d0: 90007481     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a736d4: b947d421     	ldr	w1, [x1, #0x7d4]
+  a736d8: b9401fe2     	ldr	w2, [sp, #0x1c]
+  a736dc: 52806380     	mov	w0, #0x31c              // =796
+  a736e0: 1b007c40     	mul	w0, w2, w0
+  a736e4: 11054000     	add	w0, w0, #0x150
+  a736e8: 93407c00     	sxtw	x0, w0
+  a736ec: 8b000020     	add	x0, x1, x0
+  a736f0: b9400800     	ldr	w0, [x0, #0x8]
+  a736f4: b90037e0     	str	w0, [sp, #0x34]
+  a736f8: b94037e0     	ldr	w0, [sp, #0x34]
+  a736fc: 7100001f     	cmp	w0, #0x0
+  a73700: 54001e40     	b.eq	0xa73ac8 <Scr_GetEntityField(int, int)+0x43c>
+  a73704: b9401be0     	ldr	w0, [sp, #0x18]
+  a73708: 12107001     	and	w1, w0, #0xffff1fff
+  a7370c: 52800380     	mov	w0, #0x1c               // =28
+  a73710: 1b007c21     	mul	w1, w1, w0
+  a73714: b0007440     	adrp	x0, 0x18fc000 <LUI_UIElementMethods_S7INIT_fallback+0x3e8>
+  a73718: b9488400     	ldr	w0, [x0, #0x884]
+  a7371c: 0b000020     	add	w0, w1, w0
+  a73720: b9003fe0     	str	w0, [sp, #0x3c]
+  a73724: 140000d0     	b	0xa73a64 <Scr_GetEntityField(int, int)+0x3d8>
+  a73728: b94033e0     	ldr	w0, [sp, #0x30]
+  a7372c: 7140081f     	cmp	w0, #0x2, lsl #12       // =0x2000
+  a73730: 54001700     	b.eq	0xa73a10 <Scr_GetEntityField(int, int)+0x384>
+  a73734: b94033e0     	ldr	w0, [sp, #0x30]
+  a73738: 7140181f     	cmp	w0, #0x6, lsl #12       // =0x6000
+  a7373c: 54000f00     	b.eq	0xa7391c <Scr_GetEntityField(int, int)+0x290>
+  a73740: b94033e0     	ldr	w0, [sp, #0x30]
+  a73744: 7140201f     	cmp	w0, #0x8, lsl #12       // =0x8000
+  a73748: 54000b61     	b.ne	0xa738b4 <Scr_GetEntityField(int, int)+0x228>
+  a7374c: 90007481     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a73750: b947d421     	ldr	w1, [x1, #0x7d4]
+  a73754: b9401fe2     	ldr	w2, [sp, #0x1c]
+  a73758: 52806380     	mov	w0, #0x31c              // =796
+  a7375c: 1b007c40     	mul	w0, w2, w0
+  a73760: 11034000     	add	w0, w0, #0xd0
+  a73764: 93407c00     	sxtw	x0, w0
+  a73768: 8b000020     	add	x0, x1, x0
+  a7376c: 79401000     	ldrh	w0, [x0, #0x8]
+  a73770: 79005fe0     	strh	w0, [sp, #0x2e]
+  a73774: 79c05fe0     	ldrsh	w0, [sp, #0x2e]
+  a73778: 7100381f     	cmp	w0, #0xe
+  a7377c: 54000140     	b.eq	0xa737a4 <Scr_GetEntityField(int, int)+0x118>
+  a73780: 79c05fe0     	ldrsh	w0, [sp, #0x2e]
+  a73784: 7100301f     	cmp	w0, #0xc
+  a73788: 540000e0     	b.eq	0xa737a4 <Scr_GetEntityField(int, int)+0x118>
+  a7378c: 79c05fe0     	ldrsh	w0, [sp, #0x2e]
+  a73790: 7100341f     	cmp	w0, #0xd
+  a73794: 54000080     	b.eq	0xa737a4 <Scr_GetEntityField(int, int)+0x118>
+  a73798: 79c05fe0     	ldrsh	w0, [sp, #0x2e]
+  a7379c: 71003c1f     	cmp	w0, #0xf
+  a737a0: 54001981     	b.ne	0xa73ad0 <Scr_GetEntityField(int, int)+0x444>
+  a737a4: b9401be0     	ldr	w0, [sp, #0x18]
+  a737a8: 12107000     	and	w0, w0, #0xffff1fff
+  a737ac: b90033e0     	str	w0, [sp, #0x30]
+  a737b0: b94033e0     	ldr	w0, [sp, #0x30]
+  a737b4: 531b6801     	lsl	w1, w0, #5
+  a737b8: d0007480     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a737bc: b94bc000     	ldr	w0, [x0, #0xbc0]
+  a737c0: 0b000020     	add	w0, w1, w0
+  a737c4: b9003fe0     	str	w0, [sp, #0x3c]
+  a737c8: d0007481     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a737cc: b94bc021     	ldr	w1, [x1, #0xbc0]
+  a737d0: b94033e0     	ldr	w0, [sp, #0x30]
+  a737d4: 531b6800     	lsl	w0, w0, #5
+  a737d8: 11004000     	add	w0, w0, #0x10
+  a737dc: 93407c00     	sxtw	x0, w0
+  a737e0: 8b000020     	add	x0, x1, x0
+  a737e4: b9400c00     	ldr	w0, [x0, #0xc]
+  a737e8: b9003be0     	str	w0, [sp, #0x38]
+  a737ec: b9403be0     	ldr	w0, [sp, #0x38]
+  a737f0: 7100001f     	cmp	w0, #0x0
+  a737f4: 54001561     	b.ne	0xa73aa0 <Scr_GetEntityField(int, int)+0x414>
+  a737f8: 90007481     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a737fc: b947d421     	ldr	w1, [x1, #0x7d4]
+  a73800: b9401fe2     	ldr	w2, [sp, #0x1c]
+  a73804: 52806380     	mov	w0, #0x31c              // =796
+  a73808: 1b007c40     	mul	w0, w2, w0
+  a7380c: 11058000     	add	w0, w0, #0x160
+  a73810: 93407c00     	sxtw	x0, w0
+  a73814: 8b000020     	add	x0, x1, x0
+  a73818: b9400800     	ldr	w0, [x0, #0x8]
+  a7381c: f100001f     	cmp	x0, #0x0
+  a73820: 54001580     	b.eq	0xa73ad0 <Scr_GetEntityField(int, int)+0x444>
+  a73824: 90007481     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a73828: b947d421     	ldr	w1, [x1, #0x7d4]
+  a7382c: b9401fe2     	ldr	w2, [sp, #0x1c]
+  a73830: 52806380     	mov	w0, #0x31c              // =796
+  a73834: 1b007c40     	mul	w0, w2, w0
+  a73838: 11058000     	add	w0, w0, #0x160
+  a7383c: 93407c00     	sxtw	x0, w0
+  a73840: 8b000020     	add	x0, x1, x0
+  a73844: b9400805     	ldr	w5, [x0, #0x8]
+  a73848: d0007481     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a7384c: b94bc021     	ldr	w1, [x1, #0xbc0]
+  a73850: b94033e0     	ldr	w0, [sp, #0x30]
+  a73854: 531b6800     	lsl	w0, w0, #5
+  a73858: 11004000     	add	w0, w0, #0x10
+  a7385c: 93407c00     	sxtw	x0, w0
+  a73860: b8606824     	ldr	w4, [x1, x0]
+  a73864: d0007481     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a73868: b94bc021     	ldr	w1, [x1, #0xbc0]
+  a7386c: b94033e0     	ldr	w0, [sp, #0x30]
+  a73870: 531b6800     	lsl	w0, w0, #5
+  a73874: 93407c00     	sxtw	x0, w0
+  a73878: 8b000020     	add	x0, x1, x0
+  a7387c: b9400802     	ldr	w2, [x0, #0x8]
+  a73880: d0007481     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a73884: b94bc021     	ldr	w1, [x1, #0xbc0]
+  a73888: b94033e0     	ldr	w0, [sp, #0x30]
+  a7388c: 531b6800     	lsl	w0, w0, #5
+  a73890: 11004000     	add	w0, w0, #0x10
+  a73894: 93407c00     	sxtw	x0, w0
+  a73898: 8b000020     	add	x0, x1, x0
+  a7389c: b9400400     	ldr	w0, [x0, #0x4]
+  a738a0: 2a0003e3     	mov	w3, w0
+  a738a4: 2a0403e1     	mov	w1, w4
+  a738a8: 2a0503e0     	mov	w0, w5
+  a738ac: 97fffa31     	bl	0xa72170 <GScr_GetGenericField(unsigned char*, int, int, unsigned int)>
+  a738b0: 1400008d     	b	0xa73ae4 <Scr_GetEntityField(int, int)+0x458>
+  a738b4: b0007482     	adrp	x2, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  a738b8: b947cc42     	ldr	w2, [x2, #0x7cc]
+  a738bc: b9401be1     	ldr	w1, [sp, #0x18]
+  a738c0: 2a0103e0     	mov	w0, w1
+  a738c4: 531e7400     	lsl	w0, w0, #2
+  a738c8: 0b010000     	add	w0, w0, w1
+  a738cc: 531e7400     	lsl	w0, w0, #2
+  a738d0: 93407c00     	sxtw	x0, w0
+  a738d4: 8b000040     	add	x0, x2, x0
+  a738d8: b9400c04     	ldr	w4, [x0, #0xc]
+  a738dc: b0007482     	adrp	x2, 0x1904000 <_GLOBAL_OFFSET_TABLE_+0x7a98>
+  a738e0: b947cc42     	ldr	w2, [x2, #0x7cc]
+  a738e4: b9401be1     	ldr	w1, [sp, #0x18]
+  a738e8: 2a0103e0     	mov	w0, w1
+  a738ec: 531e7400     	lsl	w0, w0, #2
+  a738f0: 0b010000     	add	w0, w0, w1
+  a738f4: 531e7400     	lsl	w0, w0, #2
+  a738f8: 93407c00     	sxtw	x0, w0
+  a738fc: 8b000040     	add	x0, x2, x0
+  a73900: b9400400     	ldr	w0, [x0, #0x4]
+  a73904: 52800003     	mov	w3, #0x0                // =0
+  a73908: 2a0003e2     	mov	w2, w0
+  a7390c: 2a0403e1     	mov	w1, w4
+  a73910: b94037e0     	ldr	w0, [sp, #0x34]
+  a73914: 97dcccc4     	bl	0x1a6c24 <void GScr_GetGenericField<unsigned char*, int, int, int>(unsigned char*, int, int, int)>
+  a73918: 1400006e     	b	0xa73ad0 <Scr_GetEntityField(int, int)+0x444>
+  a7391c: 90007481     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a73920: b947d421     	ldr	w1, [x1, #0x7d4]
+  a73924: b9401fe2     	ldr	w2, [sp, #0x1c]
+  a73928: 52806380     	mov	w0, #0x31c              // =796
+  a7392c: 1b007c40     	mul	w0, w2, w0
+  a73930: 11054000     	add	w0, w0, #0x150
+  a73934: 93407c00     	sxtw	x0, w0
+  a73938: 8b000020     	add	x0, x1, x0
+  a7393c: b9400400     	ldr	w0, [x0, #0x4]
+  a73940: b90037e0     	str	w0, [sp, #0x34]
+  a73944: b94037e0     	ldr	w0, [sp, #0x34]
+  a73948: 7100001f     	cmp	w0, #0x0
+  a7394c: 54000c60     	b.eq	0xa73ad8 <Scr_GetEntityField(int, int)+0x44c>
+  a73950: b9401be0     	ldr	w0, [sp, #0x18]
+  a73954: 12107000     	and	w0, w0, #0xffff1fff
+  a73958: b90033e0     	str	w0, [sp, #0x30]
+  a7395c: b94033e0     	ldr	w0, [sp, #0x30]
+  a73960: 531b6801     	lsl	w1, w0, #5
+  a73964: d0007460     	adrp	x0, 0x1901000 <_GLOBAL_OFFSET_TABLE_+0x4a98>
+  a73968: b9499400     	ldr	w0, [x0, #0x994]
+  a7396c: 0b000020     	add	w0, w1, w0
+  a73970: b9003fe0     	str	w0, [sp, #0x3c]
+  a73974: d0007461     	adrp	x1, 0x1901000 <_GLOBAL_OFFSET_TABLE_+0x4a98>
+  a73978: b9499421     	ldr	w1, [x1, #0x994]
+  a7397c: b94033e0     	ldr	w0, [sp, #0x30]
+  a73980: 531b6800     	lsl	w0, w0, #5
+  a73984: 11004000     	add	w0, w0, #0x10
+  a73988: 93407c00     	sxtw	x0, w0
+  a7398c: 8b000020     	add	x0, x1, x0
+  a73990: b9400c00     	ldr	w0, [x0, #0xc]
+  a73994: b9003be0     	str	w0, [sp, #0x38]
+  a73998: b9403be0     	ldr	w0, [sp, #0x38]
+  a7399c: 7100001f     	cmp	w0, #0x0
+  a739a0: 54000841     	b.ne	0xa73aa8 <Scr_GetEntityField(int, int)+0x41c>
+  a739a4: d0007461     	adrp	x1, 0x1901000 <_GLOBAL_OFFSET_TABLE_+0x4a98>
+  a739a8: b9499421     	ldr	w1, [x1, #0x994]
+  a739ac: b94033e0     	ldr	w0, [sp, #0x30]
+  a739b0: 531b6800     	lsl	w0, w0, #5
+  a739b4: 11004000     	add	w0, w0, #0x10
+  a739b8: 93407c00     	sxtw	x0, w0
+  a739bc: b8606824     	ldr	w4, [x1, x0]
+  a739c0: d0007461     	adrp	x1, 0x1901000 <_GLOBAL_OFFSET_TABLE_+0x4a98>
+  a739c4: b9499421     	ldr	w1, [x1, #0x994]
+  a739c8: b94033e0     	ldr	w0, [sp, #0x30]
+  a739cc: 531b6800     	lsl	w0, w0, #5
+  a739d0: 93407c00     	sxtw	x0, w0
+  a739d4: 8b000020     	add	x0, x1, x0
+  a739d8: b9400802     	ldr	w2, [x0, #0x8]
+  a739dc: d0007461     	adrp	x1, 0x1901000 <_GLOBAL_OFFSET_TABLE_+0x4a98>
+  a739e0: b9499421     	ldr	w1, [x1, #0x994]
+  a739e4: b94033e0     	ldr	w0, [sp, #0x30]
+  a739e8: 531b6800     	lsl	w0, w0, #5
+  a739ec: 11004000     	add	w0, w0, #0x10
+  a739f0: 93407c00     	sxtw	x0, w0
+  a739f4: 8b000020     	add	x0, x1, x0
+  a739f8: b9400400     	ldr	w0, [x0, #0x4]
+  a739fc: 2a0003e3     	mov	w3, w0
+  a73a00: 2a0403e1     	mov	w1, w4
+  a73a04: b94037e0     	ldr	w0, [sp, #0x34]
+  a73a08: 97fff9da     	bl	0xa72170 <GScr_GetGenericField(unsigned char*, int, int, unsigned int)>
+  a73a0c: 14000036     	b	0xa73ae4 <Scr_GetEntityField(int, int)+0x458>
+  a73a10: 90007481     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a73a14: b947d421     	ldr	w1, [x1, #0x7d4]
+  a73a18: b9401fe2     	ldr	w2, [sp, #0x1c]
+  a73a1c: 52806380     	mov	w0, #0x31c              // =796
+  a73a20: 1b007c40     	mul	w0, w2, w0
+  a73a24: 11054000     	add	w0, w0, #0x150
+  a73a28: 93407c00     	sxtw	x0, w0
+  a73a2c: 8b000020     	add	x0, x1, x0
+  a73a30: b9400c00     	ldr	w0, [x0, #0xc]
+  a73a34: b90037e0     	str	w0, [sp, #0x34]
+  a73a38: b94037e0     	ldr	w0, [sp, #0x34]
+  a73a3c: 7100001f     	cmp	w0, #0x0
+  a73a40: 54000500     	b.eq	0xa73ae0 <Scr_GetEntityField(int, int)+0x454>
+  a73a44: b9401be0     	ldr	w0, [sp, #0x18]
+  a73a48: 12107001     	and	w1, w0, #0xffff1fff
+  a73a4c: 52800380     	mov	w0, #0x1c               // =28
+  a73a50: 1b007c21     	mul	w1, w1, w0
+  a73a54: 90007480     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a73a58: b9493800     	ldr	w0, [x0, #0x938]
+  a73a5c: 0b000020     	add	w0, w1, w0
+  a73a60: b9003fe0     	str	w0, [sp, #0x3c]
+  a73a64: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a73a68: b9401800     	ldr	w0, [x0, #0x18]
+  a73a6c: b9003be0     	str	w0, [sp, #0x38]
+  a73a70: b9403be0     	ldr	w0, [sp, #0x38]
+  a73a74: 7100001f     	cmp	w0, #0x0
+  a73a78: 540001c1     	b.ne	0xa73ab0 <Scr_GetEntityField(int, int)+0x424>
+  a73a7c: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a73a80: b9401001     	ldr	w1, [x0, #0x10]
+  a73a84: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a73a88: b9400800     	ldr	w0, [x0, #0x8]
+  a73a8c: 52800003     	mov	w3, #0x0                // =0
+  a73a90: 2a0003e2     	mov	w2, w0
+  a73a94: b94037e0     	ldr	w0, [sp, #0x34]
+  a73a98: 97dccc63     	bl	0x1a6c24 <void GScr_GetGenericField<unsigned char*, int, int, int>(unsigned char*, int, int, int)>
+  a73a9c: 14000012     	b	0xa73ae4 <Scr_GetEntityField(int, int)+0x458>
+  a73aa0: d503201f     	nop
+  a73aa4: 14000004     	b	0xa73ab4 <Scr_GetEntityField(int, int)+0x428>
+  a73aa8: d503201f     	nop
+  a73aac: 14000002     	b	0xa73ab4 <Scr_GetEntityField(int, int)+0x428>
+  a73ab0: d503201f     	nop
+  a73ab4: b9403be2     	ldr	w2, [sp, #0x38]
+  a73ab8: b9403fe1     	ldr	w1, [sp, #0x3c]
+  a73abc: b94037e0     	ldr	w0, [sp, #0x34]
+  a73ac0: d63f0040     	blr	x2
+  a73ac4: 14000008     	b	0xa73ae4 <Scr_GetEntityField(int, int)+0x458>
+  a73ac8: d503201f     	nop
+  a73acc: 14000006     	b	0xa73ae4 <Scr_GetEntityField(int, int)+0x458>
+  a73ad0: d503201f     	nop
+  a73ad4: 14000004     	b	0xa73ae4 <Scr_GetEntityField(int, int)+0x458>
+  a73ad8: d503201f     	nop
+  a73adc: 14000002     	b	0xa73ae4 <Scr_GetEntityField(int, int)+0x458>
+  a73ae0: d503201f     	nop
+  a73ae4: a8c47bfd     	ldp	x29, x30, [sp], #0x40
+  a73ae8: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
 00a73cd0 <Scr_GetObjectField(unsigned int, int, int)>:
   a73cd0: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
   a73cd4: 910003fd     	mov	x29, sp
@@ -5093,6 +6872,151 @@ Disassembly of section .text:
 003941cc <Recorder_GotoTime_f()>:
   3941cc: d503201f     	nop
   3941d0: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+00a6d968 <ScriptEnt_GetMethod(char**, int*, int*)>:
+  a6d968: d100c3ff     	sub	sp, sp, #0x30
+  a6d96c: b9000fe0     	str	w0, [sp, #0xc]
+  a6d970: b9000be1     	str	w1, [sp, #0x8]
+  a6d974: b90007e2     	str	w2, [sp, #0x4]
+  a6d978: b9001fff     	str	wzr, [sp, #0x1c]
+  a6d97c: b90023ff     	str	wzr, [sp, #0x20]
+  a6d980: b00074a1     	adrp	x1, 0x1902000 <_GLOBAL_OFFSET_TABLE_+0x5a98>
+  a6d984: b9416821     	ldr	w1, [x1, #0x168]
+  a6d988: b94023e0     	ldr	w0, [sp, #0x20]
+  a6d98c: 0b000020     	add	w0, w1, w0
+  a6d990: 2a0003e0     	mov	w0, w0
+  a6d994: b9400000     	ldr	w0, [x0]
+  a6d998: b90027e0     	str	w0, [sp, #0x24]
+  a6d99c: b9400fe0     	ldr	w0, [sp, #0xc]
+  a6d9a0: b9400000     	ldr	w0, [x0]
+  a6d9a4: b9002fe0     	str	w0, [sp, #0x2c]
+  a6d9a8: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a6d9ac: 39400000     	ldrb	w0, [x0]
+  a6d9b0: 39006be0     	strb	w0, [sp, #0x1a]
+  a6d9b4: b94027e0     	ldr	w0, [sp, #0x24]
+  a6d9b8: 39400000     	ldrb	w0, [x0]
+  a6d9bc: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a6d9c0: 6b00003f     	cmp	w1, w0
+  a6d9c4: 1a9f27e0     	cset	w0, lo
+  a6d9c8: 39006fe0     	strb	w0, [sp, #0x1b]
+  a6d9cc: b94027e0     	ldr	w0, [sp, #0x24]
+  a6d9d0: 39400000     	ldrb	w0, [x0]
+  a6d9d4: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a6d9d8: 6b00003f     	cmp	w1, w0
+  a6d9dc: 54000160     	b.eq	0xa6da08 <ScriptEnt_GetMethod(char**, int*, int*)+0xa0>
+  a6d9e0: d503201f     	nop
+  a6d9e4: 14000002     	b	0xa6d9ec <ScriptEnt_GetMethod(char**, int*, int*)+0x84>
+  a6d9e8: d503201f     	nop
+  a6d9ec: 39406fe1     	ldrb	w1, [sp, #0x1b]
+  a6d9f0: 39406fe0     	ldrb	w0, [sp, #0x1b]
+  a6d9f4: 0b000020     	add	w0, w1, w0
+  a6d9f8: 52800021     	mov	w1, #0x1                // =1
+  a6d9fc: 4b000020     	sub	w0, w1, w0
+  a6da00: b9002be0     	str	w0, [sp, #0x28]
+  a6da04: 14000022     	b	0xa6da8c <ScriptEnt_GetMethod(char**, int*, int*)+0x124>
+  a6da08: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a6da0c: 7100001f     	cmp	w0, #0x0
+  a6da10: 540003a0     	b.eq	0xa6da84 <ScriptEnt_GetMethod(char**, int*, int*)+0x11c>
+  a6da14: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a6da18: 39400400     	ldrb	w0, [x0, #0x1]
+  a6da1c: 39006be0     	strb	w0, [sp, #0x1a]
+  a6da20: b94027e0     	ldr	w0, [sp, #0x24]
+  a6da24: 11000400     	add	w0, w0, #0x1
+  a6da28: 2a0003e0     	mov	w0, w0
+  a6da2c: 39400000     	ldrb	w0, [x0]
+  a6da30: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a6da34: 6b00003f     	cmp	w1, w0
+  a6da38: 1a9f27e0     	cset	w0, lo
+  a6da3c: 39006fe0     	strb	w0, [sp, #0x1b]
+  a6da40: b94027e0     	ldr	w0, [sp, #0x24]
+  a6da44: 11000400     	add	w0, w0, #0x1
+  a6da48: 2a0003e0     	mov	w0, w0
+  a6da4c: 39400000     	ldrb	w0, [x0]
+  a6da50: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a6da54: 6b00003f     	cmp	w1, w0
+  a6da58: 54fffc81     	b.ne	0xa6d9e8 <ScriptEnt_GetMethod(char**, int*, int*)+0x80>
+  a6da5c: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a6da60: 11000800     	add	w0, w0, #0x2
+  a6da64: b9002fe0     	str	w0, [sp, #0x2c]
+  a6da68: b94027e0     	ldr	w0, [sp, #0x24]
+  a6da6c: 11000800     	add	w0, w0, #0x2
+  a6da70: b90027e0     	str	w0, [sp, #0x24]
+  a6da74: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a6da78: 7100001f     	cmp	w0, #0x0
+  a6da7c: 54fff961     	b.ne	0xa6d9a8 <ScriptEnt_GetMethod(char**, int*, int*)+0x40>
+  a6da80: 14000002     	b	0xa6da88 <ScriptEnt_GetMethod(char**, int*, int*)+0x120>
+  a6da84: d503201f     	nop
+  a6da88: b9002bff     	str	wzr, [sp, #0x28]
+  a6da8c: b9402be0     	ldr	w0, [sp, #0x28]
+  a6da90: 7100001f     	cmp	w0, #0x0
+  a6da94: 54000661     	b.ne	0xa6db60 <ScriptEnt_GetMethod(char**, int*, int*)+0x1f8>
+  a6da98: b00074a2     	adrp	x2, 0x1902000 <_GLOBAL_OFFSET_TABLE_+0x5a98>
+  a6da9c: b9416842     	ldr	w2, [x2, #0x168]
+  a6daa0: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a6daa4: 2a0103e0     	mov	w0, w1
+  a6daa8: 531f7800     	lsl	w0, w0, #1
+  a6daac: 0b010000     	add	w0, w0, w1
+  a6dab0: 531d7000     	lsl	w0, w0, #3
+  a6dab4: 93407c00     	sxtw	x0, w0
+  a6dab8: 8b000040     	add	x0, x2, x0
+  a6dabc: b9400800     	ldr	w0, [x0, #0x8]
+  a6dac0: b9002be0     	str	w0, [sp, #0x28]
+  a6dac4: b00074a2     	adrp	x2, 0x1902000 <_GLOBAL_OFFSET_TABLE_+0x5a98>
+  a6dac8: b9416842     	ldr	w2, [x2, #0x168]
+  a6dacc: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a6dad0: 2a0103e0     	mov	w0, w1
+  a6dad4: 531f7800     	lsl	w0, w0, #1
+  a6dad8: 0b010000     	add	w0, w0, w1
+  a6dadc: 531d7000     	lsl	w0, w0, #3
+  a6dae0: 93407c00     	sxtw	x0, w0
+  a6dae4: b8606841     	ldr	w1, [x2, x0]
+  a6dae8: b9400fe0     	ldr	w0, [sp, #0xc]
+  a6daec: b9000001     	str	w1, [x0]
+  a6daf0: b9400be0     	ldr	w0, [sp, #0x8]
+  a6daf4: b9402be1     	ldr	w1, [sp, #0x28]
+  a6daf8: b9000001     	str	w1, [x0]
+  a6dafc: b00074a2     	adrp	x2, 0x1902000 <_GLOBAL_OFFSET_TABLE_+0x5a98>
+  a6db00: b9416842     	ldr	w2, [x2, #0x168]
+  a6db04: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a6db08: 2a0103e0     	mov	w0, w1
+  a6db0c: 531f7800     	lsl	w0, w0, #1
+  a6db10: 0b010000     	add	w0, w0, w1
+  a6db14: 531d7000     	lsl	w0, w0, #3
+  a6db18: 11004000     	add	w0, w0, #0x10
+  a6db1c: 93407c00     	sxtw	x0, w0
+  a6db20: b8606840     	ldr	w0, [x2, x0]
+  a6db24: b90017e0     	str	w0, [sp, #0x14]
+  a6db28: b00074a2     	adrp	x2, 0x1902000 <_GLOBAL_OFFSET_TABLE_+0x5a98>
+  a6db2c: b9416842     	ldr	w2, [x2, #0x168]
+  a6db30: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a6db34: 2a0103e0     	mov	w0, w1
+  a6db38: 531f7800     	lsl	w0, w0, #1
+  a6db3c: 0b010000     	add	w0, w0, w1
+  a6db40: 531d7000     	lsl	w0, w0, #3
+  a6db44: 93407c00     	sxtw	x0, w0
+  a6db48: 8b000040     	add	x0, x2, x0
+  a6db4c: b9400c01     	ldr	w1, [x0, #0xc]
+  a6db50: b94007e0     	ldr	w0, [sp, #0x4]
+  a6db54: b9000001     	str	w1, [x0]
+  a6db58: b94017e0     	ldr	w0, [sp, #0x14]
+  a6db5c: 1400000b     	b	0xa6db88 <ScriptEnt_GetMethod(char**, int*, int*)+0x220>
+  a6db60: b94023e0     	ldr	w0, [sp, #0x20]
+  a6db64: 11006000     	add	w0, w0, #0x18
+  a6db68: b90023e0     	str	w0, [sp, #0x20]
+  a6db6c: b9401fe0     	ldr	w0, [sp, #0x1c]
+  a6db70: 11000400     	add	w0, w0, #0x1
+  a6db74: b9001fe0     	str	w0, [sp, #0x1c]
+  a6db78: b94023e0     	ldr	w0, [sp, #0x20]
+  a6db7c: 71083c1f     	cmp	w0, #0x20f
+  a6db80: 54fff009     	b.ls	0xa6d980 <ScriptEnt_GetMethod(char**, int*, int*)+0x18>
+  a6db84: d2800000     	mov	x0, #0x0                // =0
+  a6db88: 9100c3ff     	add	sp, sp, #0x30
+  a6db8c: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
@@ -5548,6 +7472,151 @@ Disassembly of section .text:
 
 Disassembly of section .text:
 
+00a59d7c <Helicopter_GetMethod(char**, int*, int*)>:
+  a59d7c: d100c3ff     	sub	sp, sp, #0x30
+  a59d80: b9000fe0     	str	w0, [sp, #0xc]
+  a59d84: b9000be1     	str	w1, [sp, #0x8]
+  a59d88: b90007e2     	str	w2, [sp, #0x4]
+  a59d8c: b9001fff     	str	wzr, [sp, #0x1c]
+  a59d90: b90023ff     	str	wzr, [sp, #0x20]
+  a59d94: 90007561     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a59d98: b942b821     	ldr	w1, [x1, #0x2b8]
+  a59d9c: b94023e0     	ldr	w0, [sp, #0x20]
+  a59da0: 0b000020     	add	w0, w1, w0
+  a59da4: 2a0003e0     	mov	w0, w0
+  a59da8: b9400000     	ldr	w0, [x0]
+  a59dac: b90027e0     	str	w0, [sp, #0x24]
+  a59db0: b9400fe0     	ldr	w0, [sp, #0xc]
+  a59db4: b9400000     	ldr	w0, [x0]
+  a59db8: b9002fe0     	str	w0, [sp, #0x2c]
+  a59dbc: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a59dc0: 39400000     	ldrb	w0, [x0]
+  a59dc4: 39006be0     	strb	w0, [sp, #0x1a]
+  a59dc8: b94027e0     	ldr	w0, [sp, #0x24]
+  a59dcc: 39400000     	ldrb	w0, [x0]
+  a59dd0: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a59dd4: 6b00003f     	cmp	w1, w0
+  a59dd8: 1a9f27e0     	cset	w0, lo
+  a59ddc: 39006fe0     	strb	w0, [sp, #0x1b]
+  a59de0: b94027e0     	ldr	w0, [sp, #0x24]
+  a59de4: 39400000     	ldrb	w0, [x0]
+  a59de8: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a59dec: 6b00003f     	cmp	w1, w0
+  a59df0: 54000160     	b.eq	0xa59e1c <Helicopter_GetMethod(char**, int*, int*)+0xa0>
+  a59df4: d503201f     	nop
+  a59df8: 14000002     	b	0xa59e00 <Helicopter_GetMethod(char**, int*, int*)+0x84>
+  a59dfc: d503201f     	nop
+  a59e00: 39406fe1     	ldrb	w1, [sp, #0x1b]
+  a59e04: 39406fe0     	ldrb	w0, [sp, #0x1b]
+  a59e08: 0b000020     	add	w0, w1, w0
+  a59e0c: 52800021     	mov	w1, #0x1                // =1
+  a59e10: 4b000020     	sub	w0, w1, w0
+  a59e14: b9002be0     	str	w0, [sp, #0x28]
+  a59e18: 14000022     	b	0xa59ea0 <Helicopter_GetMethod(char**, int*, int*)+0x124>
+  a59e1c: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a59e20: 7100001f     	cmp	w0, #0x0
+  a59e24: 540003a0     	b.eq	0xa59e98 <Helicopter_GetMethod(char**, int*, int*)+0x11c>
+  a59e28: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a59e2c: 39400400     	ldrb	w0, [x0, #0x1]
+  a59e30: 39006be0     	strb	w0, [sp, #0x1a]
+  a59e34: b94027e0     	ldr	w0, [sp, #0x24]
+  a59e38: 11000400     	add	w0, w0, #0x1
+  a59e3c: 2a0003e0     	mov	w0, w0
+  a59e40: 39400000     	ldrb	w0, [x0]
+  a59e44: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a59e48: 6b00003f     	cmp	w1, w0
+  a59e4c: 1a9f27e0     	cset	w0, lo
+  a59e50: 39006fe0     	strb	w0, [sp, #0x1b]
+  a59e54: b94027e0     	ldr	w0, [sp, #0x24]
+  a59e58: 11000400     	add	w0, w0, #0x1
+  a59e5c: 2a0003e0     	mov	w0, w0
+  a59e60: 39400000     	ldrb	w0, [x0]
+  a59e64: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a59e68: 6b00003f     	cmp	w1, w0
+  a59e6c: 54fffc81     	b.ne	0xa59dfc <Helicopter_GetMethod(char**, int*, int*)+0x80>
+  a59e70: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a59e74: 11000800     	add	w0, w0, #0x2
+  a59e78: b9002fe0     	str	w0, [sp, #0x2c]
+  a59e7c: b94027e0     	ldr	w0, [sp, #0x24]
+  a59e80: 11000800     	add	w0, w0, #0x2
+  a59e84: b90027e0     	str	w0, [sp, #0x24]
+  a59e88: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a59e8c: 7100001f     	cmp	w0, #0x0
+  a59e90: 54fff961     	b.ne	0xa59dbc <Helicopter_GetMethod(char**, int*, int*)+0x40>
+  a59e94: 14000002     	b	0xa59e9c <Helicopter_GetMethod(char**, int*, int*)+0x120>
+  a59e98: d503201f     	nop
+  a59e9c: b9002bff     	str	wzr, [sp, #0x28]
+  a59ea0: b9402be0     	ldr	w0, [sp, #0x28]
+  a59ea4: 7100001f     	cmp	w0, #0x0
+  a59ea8: 54000661     	b.ne	0xa59f74 <Helicopter_GetMethod(char**, int*, int*)+0x1f8>
+  a59eac: 90007562     	adrp	x2, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a59eb0: b942b842     	ldr	w2, [x2, #0x2b8]
+  a59eb4: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a59eb8: 2a0103e0     	mov	w0, w1
+  a59ebc: 531f7800     	lsl	w0, w0, #1
+  a59ec0: 0b010000     	add	w0, w0, w1
+  a59ec4: 531d7000     	lsl	w0, w0, #3
+  a59ec8: 93407c00     	sxtw	x0, w0
+  a59ecc: 8b000040     	add	x0, x2, x0
+  a59ed0: b9400800     	ldr	w0, [x0, #0x8]
+  a59ed4: b9002be0     	str	w0, [sp, #0x28]
+  a59ed8: 90007562     	adrp	x2, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a59edc: b942b842     	ldr	w2, [x2, #0x2b8]
+  a59ee0: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a59ee4: 2a0103e0     	mov	w0, w1
+  a59ee8: 531f7800     	lsl	w0, w0, #1
+  a59eec: 0b010000     	add	w0, w0, w1
+  a59ef0: 531d7000     	lsl	w0, w0, #3
+  a59ef4: 93407c00     	sxtw	x0, w0
+  a59ef8: b8606841     	ldr	w1, [x2, x0]
+  a59efc: b9400fe0     	ldr	w0, [sp, #0xc]
+  a59f00: b9000001     	str	w1, [x0]
+  a59f04: b9400be0     	ldr	w0, [sp, #0x8]
+  a59f08: b9402be1     	ldr	w1, [sp, #0x28]
+  a59f0c: b9000001     	str	w1, [x0]
+  a59f10: 90007562     	adrp	x2, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a59f14: b942b842     	ldr	w2, [x2, #0x2b8]
+  a59f18: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a59f1c: 2a0103e0     	mov	w0, w1
+  a59f20: 531f7800     	lsl	w0, w0, #1
+  a59f24: 0b010000     	add	w0, w0, w1
+  a59f28: 531d7000     	lsl	w0, w0, #3
+  a59f2c: 11004000     	add	w0, w0, #0x10
+  a59f30: 93407c00     	sxtw	x0, w0
+  a59f34: b8606840     	ldr	w0, [x2, x0]
+  a59f38: b90017e0     	str	w0, [sp, #0x14]
+  a59f3c: 90007562     	adrp	x2, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a59f40: b942b842     	ldr	w2, [x2, #0x2b8]
+  a59f44: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a59f48: 2a0103e0     	mov	w0, w1
+  a59f4c: 531f7800     	lsl	w0, w0, #1
+  a59f50: 0b010000     	add	w0, w0, w1
+  a59f54: 531d7000     	lsl	w0, w0, #3
+  a59f58: 93407c00     	sxtw	x0, w0
+  a59f5c: 8b000040     	add	x0, x2, x0
+  a59f60: b9400c01     	ldr	w1, [x0, #0xc]
+  a59f64: b94007e0     	ldr	w0, [sp, #0x4]
+  a59f68: b9000001     	str	w1, [x0]
+  a59f6c: b94017e0     	ldr	w0, [sp, #0x14]
+  a59f70: 1400000b     	b	0xa59f9c <Helicopter_GetMethod(char**, int*, int*)+0x220>
+  a59f74: b94023e0     	ldr	w0, [sp, #0x20]
+  a59f78: 11006000     	add	w0, w0, #0x18
+  a59f7c: b90023e0     	str	w0, [sp, #0x20]
+  a59f80: b9401fe0     	ldr	w0, [sp, #0x1c]
+  a59f84: 11000400     	add	w0, w0, #0x1
+  a59f88: b9001fe0     	str	w0, [sp, #0x1c]
+  a59f8c: b94023e0     	ldr	w0, [sp, #0x20]
+  a59f90: 710adc1f     	cmp	w0, #0x2b7
+  a59f94: 54fff009     	b.ls	0xa59d94 <Helicopter_GetMethod(char**, int*, int*)+0x18>
+  a59f98: d2800000     	mov	x0, #0x0                // =0
+  a59f9c: 9100c3ff     	add	sp, sp, #0x30
+  a59fa0: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
 00664bc0 <Com_WriteConfigToFile(char*)>:
   664bc0: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
   664bc4: 910003fd     	mov	x29, sp
@@ -5650,6 +7719,165 @@ Disassembly of section .text:
   641b08: d503201f     	nop
   641b0c: a8c37bfd     	ldp	x29, x30, [sp], #0x30
   641b10: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+00a5a1e0 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)>:
+  a5a1e0: d100c3ff     	sub	sp, sp, #0x30
+  a5a1e4: b9000fe0     	str	w0, [sp, #0xc]
+  a5a1e8: b9000be1     	str	w1, [sp, #0x8]
+  a5a1ec: b90007e2     	str	w2, [sp, #0x4]
+  a5a1f0: b90003e3     	str	w3, [sp]
+  a5a1f4: b9001fff     	str	wzr, [sp, #0x1c]
+  a5a1f8: b90023ff     	str	wzr, [sp, #0x20]
+  a5a1fc: b0007521     	adrp	x1, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a5a200: b9451821     	ldr	w1, [x1, #0x518]
+  a5a204: b94023e0     	ldr	w0, [sp, #0x20]
+  a5a208: 0b000020     	add	w0, w1, w0
+  a5a20c: 2a0003e0     	mov	w0, w0
+  a5a210: b9400000     	ldr	w0, [x0]
+  a5a214: b90027e0     	str	w0, [sp, #0x24]
+  a5a218: b9400fe0     	ldr	w0, [sp, #0xc]
+  a5a21c: b9400000     	ldr	w0, [x0]
+  a5a220: b9002fe0     	str	w0, [sp, #0x2c]
+  a5a224: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a5a228: 39400000     	ldrb	w0, [x0]
+  a5a22c: 39006be0     	strb	w0, [sp, #0x1a]
+  a5a230: b94027e0     	ldr	w0, [sp, #0x24]
+  a5a234: 39400000     	ldrb	w0, [x0]
+  a5a238: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a5a23c: 6b00003f     	cmp	w1, w0
+  a5a240: 1a9f27e0     	cset	w0, lo
+  a5a244: 39006fe0     	strb	w0, [sp, #0x1b]
+  a5a248: b94027e0     	ldr	w0, [sp, #0x24]
+  a5a24c: 39400000     	ldrb	w0, [x0]
+  a5a250: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a5a254: 6b00003f     	cmp	w1, w0
+  a5a258: 54000160     	b.eq	0xa5a284 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0xa4>
+  a5a25c: d503201f     	nop
+  a5a260: 14000002     	b	0xa5a268 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x88>
+  a5a264: d503201f     	nop
+  a5a268: 39406fe1     	ldrb	w1, [sp, #0x1b]
+  a5a26c: 39406fe0     	ldrb	w0, [sp, #0x1b]
+  a5a270: 0b000020     	add	w0, w1, w0
+  a5a274: 52800021     	mov	w1, #0x1                // =1
+  a5a278: 4b000020     	sub	w0, w1, w0
+  a5a27c: b9002be0     	str	w0, [sp, #0x28]
+  a5a280: 14000022     	b	0xa5a308 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x128>
+  a5a284: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a5a288: 7100001f     	cmp	w0, #0x0
+  a5a28c: 540003a0     	b.eq	0xa5a300 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x120>
+  a5a290: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a5a294: 39400400     	ldrb	w0, [x0, #0x1]
+  a5a298: 39006be0     	strb	w0, [sp, #0x1a]
+  a5a29c: b94027e0     	ldr	w0, [sp, #0x24]
+  a5a2a0: 11000400     	add	w0, w0, #0x1
+  a5a2a4: 2a0003e0     	mov	w0, w0
+  a5a2a8: 39400000     	ldrb	w0, [x0]
+  a5a2ac: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a5a2b0: 6b00003f     	cmp	w1, w0
+  a5a2b4: 1a9f27e0     	cset	w0, lo
+  a5a2b8: 39006fe0     	strb	w0, [sp, #0x1b]
+  a5a2bc: b94027e0     	ldr	w0, [sp, #0x24]
+  a5a2c0: 11000400     	add	w0, w0, #0x1
+  a5a2c4: 2a0003e0     	mov	w0, w0
+  a5a2c8: 39400000     	ldrb	w0, [x0]
+  a5a2cc: 39406be1     	ldrb	w1, [sp, #0x1a]
+  a5a2d0: 6b00003f     	cmp	w1, w0
+  a5a2d4: 54fffc81     	b.ne	0xa5a264 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x84>
+  a5a2d8: b9402fe0     	ldr	w0, [sp, #0x2c]
+  a5a2dc: 11000800     	add	w0, w0, #0x2
+  a5a2e0: b9002fe0     	str	w0, [sp, #0x2c]
+  a5a2e4: b94027e0     	ldr	w0, [sp, #0x24]
+  a5a2e8: 11000800     	add	w0, w0, #0x2
+  a5a2ec: b90027e0     	str	w0, [sp, #0x24]
+  a5a2f0: 39406be0     	ldrb	w0, [sp, #0x1a]
+  a5a2f4: 7100001f     	cmp	w0, #0x0
+  a5a2f8: 54fff961     	b.ne	0xa5a224 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x44>
+  a5a2fc: 14000002     	b	0xa5a304 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x124>
+  a5a300: d503201f     	nop
+  a5a304: b9002bff     	str	wzr, [sp, #0x28]
+  a5a308: b9402be0     	ldr	w0, [sp, #0x28]
+  a5a30c: 7100001f     	cmp	w0, #0x0
+  a5a310: 54000801     	b.ne	0xa5a410 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x230>
+  a5a314: b0007522     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a5a318: b9451842     	ldr	w2, [x2, #0x518]
+  a5a31c: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a5a320: 2a0103e0     	mov	w0, w1
+  a5a324: 531f7800     	lsl	w0, w0, #1
+  a5a328: 0b010000     	add	w0, w0, w1
+  a5a32c: 531d7000     	lsl	w0, w0, #3
+  a5a330: 11004000     	add	w0, w0, #0x10
+  a5a334: 93407c00     	sxtw	x0, w0
+  a5a338: 8b000040     	add	x0, x2, x0
+  a5a33c: b9400400     	ldr	w0, [x0, #0x4]
+  a5a340: b9002be0     	str	w0, [sp, #0x28]
+  a5a344: b0007522     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a5a348: b9451842     	ldr	w2, [x2, #0x518]
+  a5a34c: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a5a350: 2a0103e0     	mov	w0, w1
+  a5a354: 531f7800     	lsl	w0, w0, #1
+  a5a358: 0b010000     	add	w0, w0, w1
+  a5a35c: 531d7000     	lsl	w0, w0, #3
+  a5a360: 93407c00     	sxtw	x0, w0
+  a5a364: b8606841     	ldr	w1, [x2, x0]
+  a5a368: b9400fe0     	ldr	w0, [sp, #0xc]
+  a5a36c: b9000001     	str	w1, [x0]
+  a5a370: b9400be0     	ldr	w0, [sp, #0x8]
+  a5a374: b9402be1     	ldr	w1, [sp, #0x28]
+  a5a378: b9000001     	str	w1, [x0]
+  a5a37c: b0007522     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a5a380: b9451842     	ldr	w2, [x2, #0x518]
+  a5a384: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a5a388: 2a0103e0     	mov	w0, w1
+  a5a38c: 531f7800     	lsl	w0, w0, #1
+  a5a390: 0b010000     	add	w0, w0, w1
+  a5a394: 531d7000     	lsl	w0, w0, #3
+  a5a398: 93407c00     	sxtw	x0, w0
+  a5a39c: 8b000040     	add	x0, x2, x0
+  a5a3a0: b9400801     	ldr	w1, [x0, #0x8]
+  a5a3a4: b94007e0     	ldr	w0, [sp, #0x4]
+  a5a3a8: b9000001     	str	w1, [x0]
+  a5a3ac: b0007522     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a5a3b0: b9451842     	ldr	w2, [x2, #0x518]
+  a5a3b4: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a5a3b8: 2a0103e0     	mov	w0, w1
+  a5a3bc: 531f7800     	lsl	w0, w0, #1
+  a5a3c0: 0b010000     	add	w0, w0, w1
+  a5a3c4: 531d7000     	lsl	w0, w0, #3
+  a5a3c8: 11004000     	add	w0, w0, #0x10
+  a5a3cc: 93407c00     	sxtw	x0, w0
+  a5a3d0: b8606840     	ldr	w0, [x2, x0]
+  a5a3d4: b90017e0     	str	w0, [sp, #0x14]
+  a5a3d8: b0007522     	adrp	x2, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  a5a3dc: b9451842     	ldr	w2, [x2, #0x518]
+  a5a3e0: b9401fe1     	ldr	w1, [sp, #0x1c]
+  a5a3e4: 2a0103e0     	mov	w0, w1
+  a5a3e8: 531f7800     	lsl	w0, w0, #1
+  a5a3ec: 0b010000     	add	w0, w0, w1
+  a5a3f0: 531d7000     	lsl	w0, w0, #3
+  a5a3f4: 93407c00     	sxtw	x0, w0
+  a5a3f8: 8b000040     	add	x0, x2, x0
+  a5a3fc: b9400c01     	ldr	w1, [x0, #0xc]
+  a5a400: b94003e0     	ldr	w0, [sp]
+  a5a404: b9000001     	str	w1, [x0]
+  a5a408: b94017e0     	ldr	w0, [sp, #0x14]
+  a5a40c: 1400000b     	b	0xa5a438 <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x258>
+  a5a410: b94023e0     	ldr	w0, [sp, #0x20]
+  a5a414: 11006000     	add	w0, w0, #0x18
+  a5a418: b90023e0     	str	w0, [sp, #0x20]
+  a5a41c: b9401fe0     	ldr	w0, [sp, #0x1c]
+  a5a420: 11000400     	add	w0, w0, #0x1
+  a5a424: b9001fe0     	str	w0, [sp, #0x1c]
+  a5a428: b94023e0     	ldr	w0, [sp, #0x20]
+  a5a42c: 71239c1f     	cmp	w0, #0x8e7
+  a5a430: 54ffee69     	b.ls	0xa5a1fc <BuiltIn_GetCommonMethod(char**, int*, int*, int*)+0x1c>
+  a5a434: d2800000     	mov	x0, #0x0                // =0
+  a5a438: 9100c3ff     	add	sp, sp, #0x30
+  a5a43c: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
@@ -5773,6 +8001,261 @@ Disassembly of section .text:
 
 Disassembly of section .text:
 
+00ac1e10 <ScriptVehicle_GetMethod(char**, int*, int*)>:
+  ac1e10: d100c3ff     	sub	sp, sp, #0x30
+  ac1e14: b9000fe0     	str	w0, [sp, #0xc]
+  ac1e18: b9000be1     	str	w1, [sp, #0x8]
+  ac1e1c: b90007e2     	str	w2, [sp, #0x4]
+  ac1e20: b9001fff     	str	wzr, [sp, #0x1c]
+  ac1e24: b90023ff     	str	wzr, [sp, #0x20]
+  ac1e28: b0007221     	adrp	x1, 0x1906000 <_GLOBAL_OFFSET_TABLE_+0x9a98>
+  ac1e2c: b9498821     	ldr	w1, [x1, #0x988]
+  ac1e30: b94023e0     	ldr	w0, [sp, #0x20]
+  ac1e34: 0b000020     	add	w0, w1, w0
+  ac1e38: 2a0003e0     	mov	w0, w0
+  ac1e3c: b9400000     	ldr	w0, [x0]
+  ac1e40: b90027e0     	str	w0, [sp, #0x24]
+  ac1e44: b9400fe0     	ldr	w0, [sp, #0xc]
+  ac1e48: b9400000     	ldr	w0, [x0]
+  ac1e4c: b9002fe0     	str	w0, [sp, #0x2c]
+  ac1e50: b9402fe0     	ldr	w0, [sp, #0x2c]
+  ac1e54: 39400000     	ldrb	w0, [x0]
+  ac1e58: 39006be0     	strb	w0, [sp, #0x1a]
+  ac1e5c: b94027e0     	ldr	w0, [sp, #0x24]
+  ac1e60: 39400000     	ldrb	w0, [x0]
+  ac1e64: 39406be1     	ldrb	w1, [sp, #0x1a]
+  ac1e68: 6b00003f     	cmp	w1, w0
+  ac1e6c: 1a9f27e0     	cset	w0, lo
+  ac1e70: 39006fe0     	strb	w0, [sp, #0x1b]
+  ac1e74: b94027e0     	ldr	w0, [sp, #0x24]
+  ac1e78: 39400000     	ldrb	w0, [x0]
+  ac1e7c: 39406be1     	ldrb	w1, [sp, #0x1a]
+  ac1e80: 6b00003f     	cmp	w1, w0
+  ac1e84: 54000160     	b.eq	0xac1eb0 <ScriptVehicle_GetMethod(char**, int*, int*)+0xa0>
+  ac1e88: d503201f     	nop
+  ac1e8c: 14000002     	b	0xac1e94 <ScriptVehicle_GetMethod(char**, int*, int*)+0x84>
+  ac1e90: d503201f     	nop
+  ac1e94: 39406fe1     	ldrb	w1, [sp, #0x1b]
+  ac1e98: 39406fe0     	ldrb	w0, [sp, #0x1b]
+  ac1e9c: 0b000020     	add	w0, w1, w0
+  ac1ea0: 52800021     	mov	w1, #0x1                // =1
+  ac1ea4: 4b000020     	sub	w0, w1, w0
+  ac1ea8: b9002be0     	str	w0, [sp, #0x28]
+  ac1eac: 14000022     	b	0xac1f34 <ScriptVehicle_GetMethod(char**, int*, int*)+0x124>
+  ac1eb0: 39406be0     	ldrb	w0, [sp, #0x1a]
+  ac1eb4: 7100001f     	cmp	w0, #0x0
+  ac1eb8: 540003a0     	b.eq	0xac1f2c <ScriptVehicle_GetMethod(char**, int*, int*)+0x11c>
+  ac1ebc: b9402fe0     	ldr	w0, [sp, #0x2c]
+  ac1ec0: 39400400     	ldrb	w0, [x0, #0x1]
+  ac1ec4: 39006be0     	strb	w0, [sp, #0x1a]
+  ac1ec8: b94027e0     	ldr	w0, [sp, #0x24]
+  ac1ecc: 11000400     	add	w0, w0, #0x1
+  ac1ed0: 2a0003e0     	mov	w0, w0
+  ac1ed4: 39400000     	ldrb	w0, [x0]
+  ac1ed8: 39406be1     	ldrb	w1, [sp, #0x1a]
+  ac1edc: 6b00003f     	cmp	w1, w0
+  ac1ee0: 1a9f27e0     	cset	w0, lo
+  ac1ee4: 39006fe0     	strb	w0, [sp, #0x1b]
+  ac1ee8: b94027e0     	ldr	w0, [sp, #0x24]
+  ac1eec: 11000400     	add	w0, w0, #0x1
+  ac1ef0: 2a0003e0     	mov	w0, w0
+  ac1ef4: 39400000     	ldrb	w0, [x0]
+  ac1ef8: 39406be1     	ldrb	w1, [sp, #0x1a]
+  ac1efc: 6b00003f     	cmp	w1, w0
+  ac1f00: 54fffc81     	b.ne	0xac1e90 <ScriptVehicle_GetMethod(char**, int*, int*)+0x80>
+  ac1f04: b9402fe0     	ldr	w0, [sp, #0x2c]
+  ac1f08: 11000800     	add	w0, w0, #0x2
+  ac1f0c: b9002fe0     	str	w0, [sp, #0x2c]
+  ac1f10: b94027e0     	ldr	w0, [sp, #0x24]
+  ac1f14: 11000800     	add	w0, w0, #0x2
+  ac1f18: b90027e0     	str	w0, [sp, #0x24]
+  ac1f1c: 39406be0     	ldrb	w0, [sp, #0x1a]
+  ac1f20: 7100001f     	cmp	w0, #0x0
+  ac1f24: 54fff961     	b.ne	0xac1e50 <ScriptVehicle_GetMethod(char**, int*, int*)+0x40>
+  ac1f28: 14000002     	b	0xac1f30 <ScriptVehicle_GetMethod(char**, int*, int*)+0x120>
+  ac1f2c: d503201f     	nop
+  ac1f30: b9002bff     	str	wzr, [sp, #0x28]
+  ac1f34: b9402be0     	ldr	w0, [sp, #0x28]
+  ac1f38: 7100001f     	cmp	w0, #0x0
+  ac1f3c: 54000661     	b.ne	0xac2008 <ScriptVehicle_GetMethod(char**, int*, int*)+0x1f8>
+  ac1f40: b0007222     	adrp	x2, 0x1906000 <_GLOBAL_OFFSET_TABLE_+0x9a98>
+  ac1f44: b9498842     	ldr	w2, [x2, #0x988]
+  ac1f48: b9401fe1     	ldr	w1, [sp, #0x1c]
+  ac1f4c: 2a0103e0     	mov	w0, w1
+  ac1f50: 531f7800     	lsl	w0, w0, #1
+  ac1f54: 0b010000     	add	w0, w0, w1
+  ac1f58: 531d7000     	lsl	w0, w0, #3
+  ac1f5c: 93407c00     	sxtw	x0, w0
+  ac1f60: 8b000040     	add	x0, x2, x0
+  ac1f64: b9400800     	ldr	w0, [x0, #0x8]
+  ac1f68: b9002be0     	str	w0, [sp, #0x28]
+  ac1f6c: b0007222     	adrp	x2, 0x1906000 <_GLOBAL_OFFSET_TABLE_+0x9a98>
+  ac1f70: b9498842     	ldr	w2, [x2, #0x988]
+  ac1f74: b9401fe1     	ldr	w1, [sp, #0x1c]
+  ac1f78: 2a0103e0     	mov	w0, w1
+  ac1f7c: 531f7800     	lsl	w0, w0, #1
+  ac1f80: 0b010000     	add	w0, w0, w1
+  ac1f84: 531d7000     	lsl	w0, w0, #3
+  ac1f88: 93407c00     	sxtw	x0, w0
+  ac1f8c: b8606841     	ldr	w1, [x2, x0]
+  ac1f90: b9400fe0     	ldr	w0, [sp, #0xc]
+  ac1f94: b9000001     	str	w1, [x0]
+  ac1f98: b9400be0     	ldr	w0, [sp, #0x8]
+  ac1f9c: b9402be1     	ldr	w1, [sp, #0x28]
+  ac1fa0: b9000001     	str	w1, [x0]
+  ac1fa4: b0007222     	adrp	x2, 0x1906000 <_GLOBAL_OFFSET_TABLE_+0x9a98>
+  ac1fa8: b9498842     	ldr	w2, [x2, #0x988]
+  ac1fac: b9401fe1     	ldr	w1, [sp, #0x1c]
+  ac1fb0: 2a0103e0     	mov	w0, w1
+  ac1fb4: 531f7800     	lsl	w0, w0, #1
+  ac1fb8: 0b010000     	add	w0, w0, w1
+  ac1fbc: 531d7000     	lsl	w0, w0, #3
+  ac1fc0: 11004000     	add	w0, w0, #0x10
+  ac1fc4: 93407c00     	sxtw	x0, w0
+  ac1fc8: b8606840     	ldr	w0, [x2, x0]
+  ac1fcc: b90017e0     	str	w0, [sp, #0x14]
+  ac1fd0: b0007222     	adrp	x2, 0x1906000 <_GLOBAL_OFFSET_TABLE_+0x9a98>
+  ac1fd4: b9498842     	ldr	w2, [x2, #0x988]
+  ac1fd8: b9401fe1     	ldr	w1, [sp, #0x1c]
+  ac1fdc: 2a0103e0     	mov	w0, w1
+  ac1fe0: 531f7800     	lsl	w0, w0, #1
+  ac1fe4: 0b010000     	add	w0, w0, w1
+  ac1fe8: 531d7000     	lsl	w0, w0, #3
+  ac1fec: 93407c00     	sxtw	x0, w0
+  ac1ff0: 8b000040     	add	x0, x2, x0
+  ac1ff4: b9400c01     	ldr	w1, [x0, #0xc]
+  ac1ff8: b94007e0     	ldr	w0, [sp, #0x4]
+  ac1ffc: b9000001     	str	w1, [x0]
+  ac2000: b94017e0     	ldr	w0, [sp, #0x14]
+  ac2004: 1400000b     	b	0xac2030 <ScriptVehicle_GetMethod(char**, int*, int*)+0x220>
+  ac2008: b94023e0     	ldr	w0, [sp, #0x20]
+  ac200c: 11006000     	add	w0, w0, #0x18
+  ac2010: b90023e0     	str	w0, [sp, #0x20]
+  ac2014: b9401fe0     	ldr	w0, [sp, #0x1c]
+  ac2018: 11000400     	add	w0, w0, #0x1
+  ac201c: b9001fe0     	str	w0, [sp, #0x1c]
+  ac2020: b94023e0     	ldr	w0, [sp, #0x20]
+  ac2024: 712abc1f     	cmp	w0, #0xaaf
+  ac2028: 54fff009     	b.ls	0xac1e28 <ScriptVehicle_GetMethod(char**, int*, int*)+0x18>
+  ac202c: d2800000     	mov	x0, #0x0                // =0
+  ac2030: 9100c3ff     	add	sp, sp, #0x30
+  ac2034: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+0091c9f0 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)>:
+  91c9f0: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
+  91c9f4: 910003fd     	mov	x29, sp
+  91c9f8: b9001fe0     	str	w0, [sp, #0x1c]
+  91c9fc: b9001be1     	str	w1, [sp, #0x18]
+  91ca00: b90017e2     	str	w2, [sp, #0x14]
+  91ca04: f0007f01     	adrp	x1, 0x18ff000 <_GLOBAL_OFFSET_TABLE_+0x2a98>
+  91ca08: b946f421     	ldr	w1, [x1, #0x6f4]
+  91ca0c: b9401fe0     	ldr	w0, [sp, #0x1c]
+  91ca10: 53175800     	lsl	w0, w0, #9
+  91ca14: 93407c00     	sxtw	x0, w0
+  91ca18: b8606821     	ldr	w1, [x1, x0]
+  91ca1c: b9401be0     	ldr	w0, [sp, #0x18]
+  91ca20: 531d7000     	lsl	w0, w0, #3
+  91ca24: 0b010000     	add	w0, w0, w1
+  91ca28: 2a0003e0     	mov	w0, w0
+  91ca2c: b9400400     	ldr	w0, [x0, #0x4]
+  91ca30: b9002fe0     	str	w0, [sp, #0x2c]
+  91ca34: b9402fe0     	ldr	w0, [sp, #0x2c]
+  91ca38: 12001800     	and	w0, w0, #0x7f
+  91ca3c: b9002be0     	str	w0, [sp, #0x28]
+  91ca40: b9402be0     	ldr	w0, [sp, #0x28]
+  91ca44: 7100481f     	cmp	w0, #0x12
+  91ca48: 54000108     	b.hi	0x91ca68 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x78>
+  91ca4c: b94017e2     	ldr	w2, [sp, #0x14]
+  91ca50: b9401be1     	ldr	w1, [sp, #0x18]
+  91ca54: b9401fe0     	ldr	w0, [sp, #0x1c]
+  91ca58: 97ffe725     	bl	0x9166ec <GetVariable(int, unsigned int, unsigned int)>
+  91ca5c: 790047e0     	strh	w0, [sp, #0x22]
+  91ca60: 794047e0     	ldrh	w0, [sp, #0x22]
+  91ca64: 14000048     	b	0x91cb84 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x194>
+  91ca68: b9402be0     	ldr	w0, [sp, #0x28]
+  91ca6c: 7100501f     	cmp	w0, #0x14
+  91ca70: 54000380     	b.eq	0x91cae0 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0xf0>
+  91ca74: f0007f21     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  91ca78: b9437421     	ldr	w1, [x1, #0x374]
+  91ca7c: b9402be0     	ldr	w0, [sp, #0x28]
+  91ca80: 531e7400     	lsl	w0, w0, #2
+  91ca84: 93407c00     	sxtw	x0, w0
+  91ca88: b8606820     	ldr	w0, [x1, x0]
+  91ca8c: 2a0003e1     	mov	w1, w0
+  91ca90: f00045e0     	adrp	x0, 0x11db000 <NAN+0x70>
+  91ca94: 11184000     	add	w0, w0, #0x610
+  91ca98: 941724d4     	bl	0xee5de8 <va(char*, ...)>
+  91ca9c: b90027e0     	str	w0, [sp, #0x24]
+  91caa0: b94027e1     	ldr	w1, [sp, #0x24]
+  91caa4: b9401fe0     	ldr	w0, [sp, #0x1c]
+  91caa8: 97eef9c7     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  91caac: b0007f41     	adrp	x1, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  91cab0: b94c0c21     	ldr	w1, [x1, #0xc0c]
+  91cab4: b9401fe2     	ldr	w2, [sp, #0x1c]
+  91cab8: 52885500     	mov	w0, #0x42a8             // =17064
+  91cabc: 1b007c40     	mul	w0, w2, w0
+  91cac0: 11004000     	add	w0, w0, #0x10
+  91cac4: 93407c00     	sxtw	x0, w0
+  91cac8: 8b000020     	add	x0, x1, x0
+  91cacc: 3900181f     	strb	wzr, [x0, #0x6]
+  91cad0: b9401fe0     	ldr	w0, [sp, #0x1c]
+  91cad4: 97eec547     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  91cad8: 52800000     	mov	w0, #0x0                // =0
+  91cadc: 1400002a     	b	0x91cb84 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x194>
+  91cae0: b9402fe0     	ldr	w0, [sp, #0x2c]
+  91cae4: 12190000     	and	w0, w0, #0x80
+  91cae8: 7100001f     	cmp	w0, #0x0
+  91caec: 54000160     	b.eq	0x91cb18 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x128>
+  91caf0: b94017e2     	ldr	w2, [sp, #0x14]
+  91caf4: b9401be1     	ldr	w1, [sp, #0x18]
+  91caf8: b9401fe0     	ldr	w0, [sp, #0x1c]
+  91cafc: 97ffe5ff     	bl	0x9162f8 <FindVariable(int, unsigned int, unsigned int)>
+  91cb00: b9002fe0     	str	w0, [sp, #0x2c]
+  91cb04: b9402fe0     	ldr	w0, [sp, #0x2c]
+  91cb08: 7100001f     	cmp	w0, #0x0
+  91cb0c: 54000060     	b.eq	0x91cb18 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x128>
+  91cb10: 52800020     	mov	w0, #0x1                // =1
+  91cb14: 14000002     	b	0x91cb1c <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x12c>
+  91cb18: 52800000     	mov	w0, #0x0                // =0
+  91cb1c: 12000000     	and	w0, w0, #0x1
+  91cb20: 7100001f     	cmp	w0, #0x0
+  91cb24: 54000060     	b.eq	0x91cb30 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x140>
+  91cb28: b9402fe0     	ldr	w0, [sp, #0x2c]
+  91cb2c: 14000016     	b	0x91cb84 <Scr_GetVariableFieldIndex(int, unsigned int, unsigned int)+0x194>
+  91cb30: d0007f01     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  91cb34: b9478c21     	ldr	w1, [x1, #0x78c]
+  91cb38: b9401fe2     	ldr	w2, [sp, #0x1c]
+  91cb3c: 52800a80     	mov	w0, #0x54               // =84
+  91cb40: 1b007c40     	mul	w0, w2, w0
+  91cb44: 1100c000     	add	w0, w0, #0x30
+  91cb48: 93407c00     	sxtw	x0, w0
+  91cb4c: 8b000020     	add	x0, x1, x0
+  91cb50: b9401be1     	ldr	w1, [sp, #0x18]
+  91cb54: b9000801     	str	w1, [x0, #0x8]
+  91cb58: d0007f01     	adrp	x1, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  91cb5c: b9478c21     	ldr	w1, [x1, #0x78c]
+  91cb60: b9401fe2     	ldr	w2, [sp, #0x1c]
+  91cb64: 52800a80     	mov	w0, #0x54               // =84
+  91cb68: 1b007c40     	mul	w0, w2, w0
+  91cb6c: 1100c000     	add	w0, w0, #0x30
+  91cb70: 93407c00     	sxtw	x0, w0
+  91cb74: 8b000020     	add	x0, x1, x0
+  91cb78: b94017e1     	ldr	w1, [sp, #0x14]
+  91cb7c: b9000c01     	str	w1, [x0, #0xc]
+  91cb80: 52800000     	mov	w0, #0x0                // =0
+  91cb84: a8c37bfd     	ldp	x29, x30, [sp], #0x30
+  91cb88: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
 002dc2b8 <BG_GetViewmodelWeaponIndex(playerState_s*)>:
   2dc2b8: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
   2dc2bc: 910003fd     	mov	x29, sp
@@ -5832,6 +8315,148 @@ Disassembly of section .text:
   2dc394: d503201f     	nop
   2dc398: a8c37bfd     	ldp	x29, x30, [sp], #0x30
   2dc39c: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+0037b254 <CG_ExtractTransPlayerState(playerState_s*, transPlayerState_t*)>:
+  37b254: d10043ff     	sub	sp, sp, #0x10
+  37b258: b9000fe0     	str	w0, [sp, #0xc]
+  37b25c: b9000be1     	str	w1, [sp, #0x8]
+  37b260: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b264: b9401801     	ldr	w1, [x0, #0x18]
+  37b268: b9400be0     	ldr	w0, [sp, #0x8]
+  37b26c: b9000001     	str	w1, [x0]
+  37b270: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b274: b9422801     	ldr	w1, [x0, #0x228]
+  37b278: b9400be0     	ldr	w0, [sp, #0x8]
+  37b27c: b9000401     	str	w1, [x0, #0x4]
+  37b280: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b284: 79c2b001     	ldrsh	w1, [x0, #0x158]
+  37b288: b9400be0     	ldr	w0, [sp, #0x8]
+  37b28c: 79001001     	strh	w1, [x0, #0x8]
+  37b290: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b294: 11057000     	add	w0, w0, #0x15c
+  37b298: 2a0003e1     	mov	w1, w0
+  37b29c: b9400be0     	ldr	w0, [sp, #0x8]
+  37b2a0: 11003000     	add	w0, w0, #0xc
+  37b2a4: 2a0003e0     	mov	w0, w0
+  37b2a8: f9400021     	ldr	x1, [x1]
+  37b2ac: f9000001     	str	x1, [x0]
+  37b2b0: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b2b4: 11057000     	add	w0, w0, #0x15c
+  37b2b8: 2a0003e0     	mov	w0, w0
+  37b2bc: 11002000     	add	w0, w0, #0x8
+  37b2c0: 2a0003e1     	mov	w1, w0
+  37b2c4: b9400be0     	ldr	w0, [sp, #0x8]
+  37b2c8: 11003000     	add	w0, w0, #0xc
+  37b2cc: 2a0003e0     	mov	w0, w0
+  37b2d0: 11002000     	add	w0, w0, #0x8
+  37b2d4: 2a0003e0     	mov	w0, w0
+  37b2d8: f9400021     	ldr	x1, [x1]
+  37b2dc: f9000001     	str	x1, [x0]
+  37b2e0: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b2e4: 79c2f801     	ldrsh	w1, [x0, #0x17c]
+  37b2e8: b9400be0     	ldr	w0, [sp, #0x8]
+  37b2ec: 79003801     	strh	w1, [x0, #0x1c]
+  37b2f0: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b2f4: 11060000     	add	w0, w0, #0x180
+  37b2f8: 2a0003e1     	mov	w1, w0
+  37b2fc: b9400be0     	ldr	w0, [sp, #0x8]
+  37b300: 11008000     	add	w0, w0, #0x20
+  37b304: 2a0003e0     	mov	w0, w0
+  37b308: f9400021     	ldr	x1, [x1]
+  37b30c: f9000001     	str	x1, [x0]
+  37b310: b9400fe0     	ldr	w0, [sp, #0xc]
+  37b314: 11060000     	add	w0, w0, #0x180
+  37b318: 2a0003e0     	mov	w0, w0
+  37b31c: 11002000     	add	w0, w0, #0x8
+  37b320: 2a0003e1     	mov	w1, w0
+  37b324: b9400be0     	ldr	w0, [sp, #0x8]
+  37b328: 11008000     	add	w0, w0, #0x20
+  37b32c: 2a0003e0     	mov	w0, w0
+  37b330: 11002000     	add	w0, w0, #0x8
+  37b334: 2a0003e0     	mov	w0, w0
+  37b338: f9400021     	ldr	x1, [x1]
+  37b33c: f9000001     	str	x1, [x0]
+  37b340: d503201f     	nop
+  37b344: 910043ff     	add	sp, sp, #0x10
+  37b348: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+007856f8 <GScr_GetLocalProfileString()>:
+  7856f8: a9be7bfd     	stp	x29, x30, [sp, #-0x20]!
+  7856fc: 910003fd     	mov	x29, sp
+  785700: d0008be0     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  785704: b94b8800     	ldr	w0, [x0, #0xb88]
+  785708: b9400001     	ldr	w1, [x0]
+  78570c: d0008be2     	adrp	x2, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  785710: b94c3c42     	ldr	w2, [x2, #0xc3c]
+  785714: 2a0103e0     	mov	w0, w1
+  785718: 531f7800     	lsl	w0, w0, #1
+  78571c: 0b010000     	add	w0, w0, w1
+  785720: 531d7000     	lsl	w0, w0, #3
+  785724: 93407c00     	sxtw	x0, w0
+  785728: 8b000040     	add	x0, x2, x0
+  78572c: b9400401     	ldr	w1, [x0, #0x4]
+  785730: d0008be0     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  785734: b94b8800     	ldr	w0, [x0, #0xb88]
+  785738: b9400000     	ldr	w0, [x0]
+  78573c: 6b00003f     	cmp	w1, w0
+  785740: 540001e1     	b.ne	0x78577c <GScr_GetLocalProfileString()+0x84>
+  785744: d0008be0     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  785748: b94b8800     	ldr	w0, [x0, #0xb88]
+  78574c: b9400001     	ldr	w1, [x0]
+  785750: d0008be2     	adrp	x2, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  785754: b94c3c42     	ldr	w2, [x2, #0xc3c]
+  785758: 2a0103e0     	mov	w0, w1
+  78575c: 531f7800     	lsl	w0, w0, #1
+  785760: 0b010000     	add	w0, w0, w1
+  785764: 531d7000     	lsl	w0, w0, #3
+  785768: 93407c00     	sxtw	x0, w0
+  78576c: 8b000040     	add	x0, x2, x0
+  785770: b9400800     	ldr	w0, [x0, #0x8]
+  785774: b9001be0     	str	w0, [sp, #0x18]
+  785778: 14000003     	b	0x785784 <GScr_GetLocalProfileString()+0x8c>
+  78577c: 12800000     	mov	w0, #-0x1               // =-1
+  785780: b9001be0     	str	w0, [sp, #0x18]
+  785784: 52800001     	mov	w1, #0x0                // =0
+  785788: 52800000     	mov	w0, #0x0                // =0
+  78578c: 940670cb     	bl	0x921ab8 <Scr_GetConstString(int, unsigned int)>
+  785790: b90017e0     	str	w0, [sp, #0x14]
+  785794: b94017e0     	ldr	w0, [sp, #0x14]
+  785798: 7100001f     	cmp	w0, #0x0
+  78579c: 54000061     	b.ne	0x7857a8 <GScr_GetLocalProfileString()+0xb0>
+  7857a0: b9001fff     	str	wzr, [sp, #0x1c]
+  7857a4: 1400000d     	b	0x7857d8 <GScr_GetLocalProfileString()+0xe0>
+  7857a8: d0008be0     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  7857ac: b945d800     	ldr	w0, [x0, #0x5d8]
+  7857b0: b9400002     	ldr	w2, [x0]
+  7857b4: b94017e1     	ldr	w1, [sp, #0x14]
+  7857b8: 2a0103e0     	mov	w0, w1
+  7857bc: 531f7800     	lsl	w0, w0, #1
+  7857c0: 0b010000     	add	w0, w0, w1
+  7857c4: 531d7000     	lsl	w0, w0, #3
+  7857c8: 11001000     	add	w0, w0, #0x4
+  7857cc: 2a0203e1     	mov	w1, w2
+  7857d0: 0b010000     	add	w0, w0, w1
+  7857d4: b9001fe0     	str	w0, [sp, #0x1c]
+  7857d8: b9401be1     	ldr	w1, [sp, #0x18]
+  7857dc: b9401fe0     	ldr	w0, [sp, #0x1c]
+  7857e0: 940d1d05     	bl	0xaccbf4 <GamerProfile_GetString(char*, unsigned int)>
+  7857e4: b9001fe0     	str	w0, [sp, #0x1c]
+  7857e8: b9401fe1     	ldr	w1, [sp, #0x1c]
+  7857ec: 52800000     	mov	w0, #0x0                // =0
+  7857f0: 94066843     	bl	0x91f8fc <Scr_AddString(int, char*)>
+  7857f4: d503201f     	nop
+  7857f8: a8c27bfd     	ldp	x29, x30, [sp], #0x20
+  7857fc: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
@@ -5980,6 +8605,119 @@ Disassembly of section .text:
   870f8c: d503201f     	nop
   870f90: a8c47bfd     	ldp	x29, x30, [sp], #0x40
   870f94: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+00a167d4 <PlayerCmd_getCurrentOffhand(scr_entref_t)>:
+  a167d4: d110c3ff     	sub	sp, sp, #0x430
+  a167d8: a9007bfd     	stp	x29, x30, [sp]
+  a167dc: 910003fd     	mov	x29, sp
+  a167e0: f9000fe0     	str	x0, [sp, #0x18]
+  a167e4: 910063e0     	add	x0, sp, #0x18
+  a167e8: 2a0003e0     	mov	w0, w0
+  a167ec: b9400000     	ldr	w0, [x0]
+  a167f0: 53107c00     	lsr	w0, w0, #16
+  a167f4: 7100001f     	cmp	w0, #0x0
+  a167f8: 54000541     	b.ne	0xa168a0 <PlayerCmd_getCurrentOffhand(scr_entref_t)+0xcc>
+  a167fc: 910063e0     	add	x0, sp, #0x18
+  a16800: 2a0003e0     	mov	w0, w0
+  a16804: b9400000     	ldr	w0, [x0]
+  a16808: 12003c00     	and	w0, w0, #0xffff
+  a1680c: b9042be0     	str	w0, [sp, #0x428]
+  a16810: b9442be1     	ldr	w1, [sp, #0x428]
+  a16814: 52806380     	mov	w0, #0x31c              // =796
+  a16818: 1b007c21     	mul	w1, w1, w0
+  a1681c: b0007760     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a16820: b947d400     	ldr	w0, [x0, #0x7d4]
+  a16824: 0b000020     	add	w0, w1, w0
+  a16828: b9042fe0     	str	w0, [sp, #0x42c]
+  a1682c: b0007761     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a16830: b947d421     	ldr	w1, [x1, #0x7d4]
+  a16834: b9442be2     	ldr	w2, [sp, #0x428]
+  a16838: 52806380     	mov	w0, #0x31c              // =796
+  a1683c: 1b007c40     	mul	w0, w2, w0
+  a16840: 11054000     	add	w0, w0, #0x150
+  a16844: 93407c00     	sxtw	x0, w0
+  a16848: 8b000020     	add	x0, x1, x0
+  a1684c: b9400400     	ldr	w0, [x0, #0x4]
+  a16850: f100001f     	cmp	x0, #0x0
+  a16854: 54000421     	b.ne	0xa168d8 <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x104>
+  a16858: b9442be1     	ldr	w1, [sp, #0x428]
+  a1685c: 90003ea0     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a16860: 11136000     	add	w0, w0, #0x4d8
+  a16864: 94133d61     	bl	0xee5de8 <va(char*, ...)>
+  a16868: b90427e0     	str	w0, [sp, #0x424]
+  a1686c: 90007740     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a16870: b9478c00     	ldr	w0, [x0, #0x78c]
+  a16874: 12800001     	mov	w1, #-0x1               // =-1
+  a16878: b9000c01     	str	w1, [x0, #0xc]
+  a1687c: b94427e1     	ldr	w1, [sp, #0x424]
+  a16880: 52800000     	mov	w0, #0x0                // =0
+  a16884: 97eb1250     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a16888: f0007760     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a1688c: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a16890: 3900581f     	strb	wzr, [x0, #0x16]
+  a16894: 52800000     	mov	w0, #0x0                // =0
+  a16898: 97eaddd6     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a1689c: 1400000f     	b	0xa168d8 <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x104>
+  a168a0: 90007740     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a168a4: b9478c00     	ldr	w0, [x0, #0x78c]
+  a168a8: 12800001     	mov	w1, #-0x1               // =-1
+  a168ac: b9000c01     	str	w1, [x0, #0xc]
+  a168b0: 90003ea0     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a168b4: 1113e001     	add	w1, w0, #0x4f8
+  a168b8: 52800000     	mov	w0, #0x0                // =0
+  a168bc: 97eb1242     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a168c0: f0007760     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a168c4: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a168c8: 3900581f     	strb	wzr, [x0, #0x16]
+  a168cc: 52800000     	mov	w0, #0x0                // =0
+  a168d0: 97eaddc8     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a168d4: b9042fff     	str	wzr, [sp, #0x42c]
+  a168d8: b9442fe0     	ldr	w0, [sp, #0x42c]
+  a168dc: b9415400     	ldr	w0, [x0, #0x154]
+  a168e0: b90423e0     	str	w0, [sp, #0x420]
+  a168e4: b94423e0     	ldr	w0, [sp, #0x420]
+  a168e8: 91401000     	add	x0, x0, #0x4, lsl #12   // =0x4000
+  a168ec: b9541000     	ldr	w0, [x0, #0x1410]
+  a168f0: 7100001f     	cmp	w0, #0x0
+  a168f4: 540001a1     	b.ne	0xa16928 <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x154>
+  a168f8: b94423e0     	ldr	w0, [sp, #0x420]
+  a168fc: b941a400     	ldr	w0, [x0, #0x1a4]
+  a16900: 12001c00     	and	w0, w0, #0xff
+  a16904: b9042be0     	str	w0, [sp, #0x428]
+  a16908: b9442be0     	ldr	w0, [sp, #0x428]
+  a1690c: 7100001f     	cmp	w0, #0x0
+  a16910: 540000c0     	b.eq	0xa16928 <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x154>
+  a16914: b9442be0     	ldr	w0, [sp, #0x428]
+  a16918: 7103fc1f     	cmp	w0, #0xff
+  a1691c: 54000060     	b.eq	0xa16928 <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x154>
+  a16920: 52800020     	mov	w0, #0x1                // =1
+  a16924: 14000002     	b	0xa1692c <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x158>
+  a16928: 52800000     	mov	w0, #0x0                // =0
+  a1692c: 12000000     	and	w0, w0, #0x1
+  a16930: 7100001f     	cmp	w0, #0x0
+  a16934: 54000140     	b.eq	0xa1695c <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x188>
+  a16938: 910083e1     	add	x1, sp, #0x20
+  a1693c: b94423e0     	ldr	w0, [sp, #0x420]
+  a16940: b941a400     	ldr	w0, [x0, #0x1a4]
+  a16944: 97e31700     	bl	0x2dc544 <BG_GetWeaponName(Weapon, char*)>
+  a16948: b90427e0     	str	w0, [sp, #0x424]
+  a1694c: b94427e1     	ldr	w1, [sp, #0x424]
+  a16950: 52800000     	mov	w0, #0x0                // =0
+  a16954: 97fc23ea     	bl	0x91f8fc <Scr_AddString(int, char*)>
+  a16958: 14000006     	b	0xa16970 <PlayerCmd_getCurrentOffhand(scr_entref_t)+0x19c>
+  a1695c: 90003ea0     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a16960: 11142001     	add	w1, w0, #0x508
+  a16964: 52800000     	mov	w0, #0x0                // =0
+  a16968: 97fc23e5     	bl	0x91f8fc <Scr_AddString(int, char*)>
+  a1696c: d503201f     	nop
+  a16970: a9407bfd     	ldp	x29, x30, [sp]
+  a16974: 9110c3ff     	add	sp, sp, #0x430
+  a16978: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
@@ -6205,6 +8943,157 @@ Disassembly of section .text:
 
 Disassembly of section .text:
 
+00a1a084 <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)>:
+  a1a084: a9bc7bfd     	stp	x29, x30, [sp, #-0x40]!
+  a1a088: 910003fd     	mov	x29, sp
+  a1a08c: f9000fe0     	str	x0, [sp, #0x18]
+  a1a090: 910063e0     	add	x0, sp, #0x18
+  a1a094: 2a0003e0     	mov	w0, w0
+  a1a098: b9400000     	ldr	w0, [x0]
+  a1a09c: 53107c00     	lsr	w0, w0, #16
+  a1a0a0: 7100001f     	cmp	w0, #0x0
+  a1a0a4: 54000541     	b.ne	0xa1a14c <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0xc8>
+  a1a0a8: 910063e0     	add	x0, sp, #0x18
+  a1a0ac: 2a0003e0     	mov	w0, w0
+  a1a0b0: b9400000     	ldr	w0, [x0]
+  a1a0b4: 12003c00     	and	w0, w0, #0xffff
+  a1a0b8: b90037e0     	str	w0, [sp, #0x34]
+  a1a0bc: b94037e1     	ldr	w1, [sp, #0x34]
+  a1a0c0: 52806380     	mov	w0, #0x31c              // =796
+  a1a0c4: 1b007c21     	mul	w1, w1, w0
+  a1a0c8: b0007740     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a1a0cc: b947d400     	ldr	w0, [x0, #0x7d4]
+  a1a0d0: 0b000020     	add	w0, w1, w0
+  a1a0d4: b9003be0     	str	w0, [sp, #0x38]
+  a1a0d8: b0007741     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a1a0dc: b947d421     	ldr	w1, [x1, #0x7d4]
+  a1a0e0: b94037e2     	ldr	w2, [sp, #0x34]
+  a1a0e4: 52806380     	mov	w0, #0x31c              // =796
+  a1a0e8: 1b007c40     	mul	w0, w2, w0
+  a1a0ec: 11054000     	add	w0, w0, #0x150
+  a1a0f0: 93407c00     	sxtw	x0, w0
+  a1a0f4: 8b000020     	add	x0, x1, x0
+  a1a0f8: b9400400     	ldr	w0, [x0, #0x4]
+  a1a0fc: f100001f     	cmp	x0, #0x0
+  a1a100: 54000421     	b.ne	0xa1a184 <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x100>
+  a1a104: b94037e1     	ldr	w1, [sp, #0x34]
+  a1a108: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a10c: 11136000     	add	w0, w0, #0x4d8
+  a1a110: 94132f36     	bl	0xee5de8 <va(char*, ...)>
+  a1a114: b9003fe0     	str	w0, [sp, #0x3c]
+  a1a118: 90007720     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a1a11c: b9478c00     	ldr	w0, [x0, #0x78c]
+  a1a120: 12800001     	mov	w1, #-0x1               // =-1
+  a1a124: b9000c01     	str	w1, [x0, #0xc]
+  a1a128: b9403fe1     	ldr	w1, [sp, #0x3c]
+  a1a12c: 52800000     	mov	w0, #0x0                // =0
+  a1a130: 97eb0425     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a1a134: f0007740     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a1a138: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a1a13c: 3900581f     	strb	wzr, [x0, #0x16]
+  a1a140: 52800000     	mov	w0, #0x0                // =0
+  a1a144: 97eacfab     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a1a148: 1400000f     	b	0xa1a184 <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x100>
+  a1a14c: 90007720     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a1a150: b9478c00     	ldr	w0, [x0, #0x78c]
+  a1a154: 12800001     	mov	w1, #-0x1               // =-1
+  a1a158: b9000c01     	str	w1, [x0, #0xc]
+  a1a15c: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a160: 1113e001     	add	w1, w0, #0x4f8
+  a1a164: 52800000     	mov	w0, #0x0                // =0
+  a1a168: 97eb0417     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a1a16c: f0007740     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a1a170: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a1a174: 3900581f     	strb	wzr, [x0, #0x16]
+  a1a178: 52800000     	mov	w0, #0x0                // =0
+  a1a17c: 97eacf9d     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a1a180: b9003bff     	str	wzr, [sp, #0x38]
+  a1a184: 52800001     	mov	w1, #0x0                // =0
+  a1a188: 52800000     	mov	w0, #0x0                // =0
+  a1a18c: 97fc1e4b     	bl	0x921ab8 <Scr_GetConstString(int, unsigned int)>
+  a1a190: b90037e0     	str	w0, [sp, #0x34]
+  a1a194: b94037e0     	ldr	w0, [sp, #0x34]
+  a1a198: 7100001f     	cmp	w0, #0x0
+  a1a19c: 54000061     	b.ne	0xa1a1a8 <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x124>
+  a1a1a0: b9003fff     	str	wzr, [sp, #0x3c]
+  a1a1a4: 1400000d     	b	0xa1a1d8 <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x154>
+  a1a1a8: b0007740     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a1a1ac: b945d800     	ldr	w0, [x0, #0x5d8]
+  a1a1b0: b9400002     	ldr	w2, [x0]
+  a1a1b4: b94037e1     	ldr	w1, [sp, #0x34]
+  a1a1b8: 2a0103e0     	mov	w0, w1
+  a1a1bc: 531f7800     	lsl	w0, w0, #1
+  a1a1c0: 0b010000     	add	w0, w0, w1
+  a1a1c4: 531d7000     	lsl	w0, w0, #3
+  a1a1c8: 11001000     	add	w0, w0, #0x4
+  a1a1cc: 2a0203e1     	mov	w1, w2
+  a1a1d0: 0b010000     	add	w0, w0, w1
+  a1a1d4: b9003fe0     	str	w0, [sp, #0x3c]
+  a1a1d8: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a1a1dc: 97e3352a     	bl	0x2e7684 <BG_FindWeaponForName(char*)>
+  a1a1e0: b9002be0     	str	w0, [sp, #0x28]
+  a1a1e4: b9402be0     	ldr	w0, [sp, #0x28]
+  a1a1e8: 12001c00     	and	w0, w0, #0xff
+  a1a1ec: b0007761     	adrp	x1, 0x1907000 <_GLOBAL_OFFSET_TABLE_+0xaa98>
+  a1a1f0: b94e3c21     	ldr	w1, [x1, #0xe3c]
+  a1a1f4: 531e7400     	lsl	w0, w0, #2
+  a1a1f8: 93407c00     	sxtw	x0, w0
+  a1a1fc: b8606820     	ldr	w0, [x1, x0]
+  a1a200: b9400800     	ldr	w0, [x0, #0x8]
+  a1a204: b9406400     	ldr	w0, [x0, #0x64]
+  a1a208: 7100041f     	cmp	w0, #0x1
+  a1a20c: 54000561     	b.ne	0xa1a2b8 <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x234>
+  a1a210: b9402be0     	ldr	w0, [sp, #0x28]
+  a1a214: 12001c00     	and	w0, w0, #0xff
+  a1a218: b0007761     	adrp	x1, 0x1907000 <_GLOBAL_OFFSET_TABLE_+0xaa98>
+  a1a21c: b94e3c21     	ldr	w1, [x1, #0xe3c]
+  a1a220: 531e7400     	lsl	w0, w0, #2
+  a1a224: 93407c00     	sxtw	x0, w0
+  a1a228: b8606820     	ldr	w0, [x1, x0]
+  a1a22c: b9400800     	ldr	w0, [x0, #0x8]
+  a1a230: b9406000     	ldr	w0, [x0, #0x60]
+  a1a234: b90033e0     	str	w0, [sp, #0x30]
+  a1a238: b94033e0     	ldr	w0, [sp, #0x30]
+  a1a23c: 7100041f     	cmp	w0, #0x1
+  a1a240: 540002e0     	b.eq	0xa1a29c <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x218>
+  a1a244: b94033e0     	ldr	w0, [sp, #0x30]
+  a1a248: 7100101f     	cmp	w0, #0x4
+  a1a24c: 54000160     	b.eq	0xa1a278 <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x1f4>
+  a1a250: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a254: 111d0001     	add	w1, w0, #0x740
+  a1a258: 52800000     	mov	w0, #0x0                // =0
+  a1a25c: 97eb03da     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a1a260: f0007740     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a1a264: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a1a268: 3900581f     	strb	wzr, [x0, #0x16]
+  a1a26c: 52800000     	mov	w0, #0x0                // =0
+  a1a270: 97eacf60     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a1a274: 14000012     	b	0xa1a2bc <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x238>
+  a1a278: b9403be0     	ldr	w0, [sp, #0x38]
+  a1a27c: b9415400     	ldr	w0, [x0, #0x154]
+  a1a280: 52800021     	mov	w1, #0x1                // =1
+  a1a284: b901ac01     	str	w1, [x0, #0x1ac]
+  a1a288: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a28c: 111dc001     	add	w1, w0, #0x770
+  a1a290: 52800000     	mov	w0, #0x0                // =0
+  a1a294: 97fc159a     	bl	0x91f8fc <Scr_AddString(int, char*)>
+  a1a298: 14000009     	b	0xa1a2bc <PlayerCmd_setOffhandPrimaryClass(scr_entref_t)+0x238>
+  a1a29c: b9403be0     	ldr	w0, [sp, #0x38]
+  a1a2a0: b9415400     	ldr	w0, [x0, #0x154]
+  a1a2a4: b901ac1f     	str	wzr, [x0, #0x1ac]
+  a1a2a8: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a2ac: 111de001     	add	w1, w0, #0x778
+  a1a2b0: 52800000     	mov	w0, #0x0                // =0
+  a1a2b4: 97fc1592     	bl	0x91f8fc <Scr_AddString(int, char*)>
+  a1a2b8: d503201f     	nop
+  a1a2bc: a8c47bfd     	ldp	x29, x30, [sp], #0x40
+  a1a2c0: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
 00a17ac4 <PlayerCmd_GetWeaponsListPrimaries(scr_entref_t)>:
   a17ac4: d11103ff     	sub	sp, sp, #0x440
   a17ac8: a9007bfd     	stp	x29, x30, [sp]
@@ -6358,6 +9247,365 @@ Disassembly of section .text:
   a17d18: a9407bfd     	ldp	x29, x30, [sp]
   a17d1c: 911103ff     	add	sp, sp, #0x440
   a17d20: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+00a176dc <PlayerCmd_getOffhandSecondaryClass(scr_entref_t)>:
+  a176dc: a9bd7bfd     	stp	x29, x30, [sp, #-0x30]!
+  a176e0: 910003fd     	mov	x29, sp
+  a176e4: f9000fe0     	str	x0, [sp, #0x18]
+  a176e8: 910063e0     	add	x0, sp, #0x18
+  a176ec: 2a0003e0     	mov	w0, w0
+  a176f0: b9400000     	ldr	w0, [x0]
+  a176f4: 53107c00     	lsr	w0, w0, #16
+  a176f8: 7100001f     	cmp	w0, #0x0
+  a176fc: 54000541     	b.ne	0xa177a4 <PlayerCmd_getOffhandSecondaryClass(scr_entref_t)+0xc8>
+  a17700: 910063e0     	add	x0, sp, #0x18
+  a17704: 2a0003e0     	mov	w0, w0
+  a17708: b9400000     	ldr	w0, [x0]
+  a1770c: 12003c00     	and	w0, w0, #0xffff
+  a17710: b90027e0     	str	w0, [sp, #0x24]
+  a17714: b94027e1     	ldr	w1, [sp, #0x24]
+  a17718: 52806380     	mov	w0, #0x31c              // =796
+  a1771c: 1b007c21     	mul	w1, w1, w0
+  a17720: 90007760     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a17724: b947d400     	ldr	w0, [x0, #0x7d4]
+  a17728: 0b000020     	add	w0, w1, w0
+  a1772c: b9002be0     	str	w0, [sp, #0x28]
+  a17730: 90007761     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a17734: b947d421     	ldr	w1, [x1, #0x7d4]
+  a17738: b94027e2     	ldr	w2, [sp, #0x24]
+  a1773c: 52806380     	mov	w0, #0x31c              // =796
+  a17740: 1b007c40     	mul	w0, w2, w0
+  a17744: 11054000     	add	w0, w0, #0x150
+  a17748: 93407c00     	sxtw	x0, w0
+  a1774c: 8b000020     	add	x0, x1, x0
+  a17750: b9400400     	ldr	w0, [x0, #0x4]
+  a17754: f100001f     	cmp	x0, #0x0
+  a17758: 54000421     	b.ne	0xa177dc <PlayerCmd_getOffhandSecondaryClass(scr_entref_t)+0x100>
+  a1775c: b94027e1     	ldr	w1, [sp, #0x24]
+  a17760: f0003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a17764: 11136000     	add	w0, w0, #0x4d8
+  a17768: 941339a0     	bl	0xee5de8 <va(char*, ...)>
+  a1776c: b90023e0     	str	w0, [sp, #0x20]
+  a17770: f0007720     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a17774: b9478c00     	ldr	w0, [x0, #0x78c]
+  a17778: 12800001     	mov	w1, #-0x1               // =-1
+  a1777c: b9000c01     	str	w1, [x0, #0xc]
+  a17780: b94023e1     	ldr	w1, [sp, #0x20]
+  a17784: 52800000     	mov	w0, #0x0                // =0
+  a17788: 97eb0e8f     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a1778c: d0007760     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a17790: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a17794: 3900581f     	strb	wzr, [x0, #0x16]
+  a17798: 52800000     	mov	w0, #0x0                // =0
+  a1779c: 97eada15     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a177a0: 1400000f     	b	0xa177dc <PlayerCmd_getOffhandSecondaryClass(scr_entref_t)+0x100>
+  a177a4: f0007720     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a177a8: b9478c00     	ldr	w0, [x0, #0x78c]
+  a177ac: 12800001     	mov	w1, #-0x1               // =-1
+  a177b0: b9000c01     	str	w1, [x0, #0xc]
+  a177b4: f0003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a177b8: 1113e001     	add	w1, w0, #0x4f8
+  a177bc: 52800000     	mov	w0, #0x0                // =0
+  a177c0: 97eb0e81     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a177c4: d0007760     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a177c8: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a177cc: 3900581f     	strb	wzr, [x0, #0x16]
+  a177d0: 52800000     	mov	w0, #0x0                // =0
+  a177d4: 97eada07     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a177d8: b9002bff     	str	wzr, [sp, #0x28]
+  a177dc: d0007760     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a177e0: b9461400     	ldr	w0, [x0, #0x614]
+  a177e4: 7942e400     	ldrh	w0, [x0, #0x172]
+  a177e8: 79005fe0     	strh	w0, [sp, #0x2e]
+  a177ec: b9402be0     	ldr	w0, [sp, #0x28]
+  a177f0: b9415400     	ldr	w0, [x0, #0x154]
+  a177f4: b941a800     	ldr	w0, [x0, #0x1a8]
+  a177f8: 7100041f     	cmp	w0, #0x1
+  a177fc: 540000a0     	b.eq	0xa17810 <PlayerCmd_getOffhandSecondaryClass(scr_entref_t)+0x134>
+  a17800: d0007760     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a17804: b9461400     	ldr	w0, [x0, #0x614]
+  a17808: 7942e800     	ldrh	w0, [x0, #0x174]
+  a1780c: 79005fe0     	strh	w0, [sp, #0x2e]
+  a17810: 79405fe0     	ldrh	w0, [sp, #0x2e]
+  a17814: 2a0003e1     	mov	w1, w0
+  a17818: 52800000     	mov	w0, #0x0                // =0
+  a1781c: 97fc1d42     	bl	0x91ed24 <Scr_AddConstString(int, unsigned int)>
+  a17820: d503201f     	nop
+  a17824: a8c37bfd     	ldp	x29, x30, [sp], #0x30
+  a17828: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+00a1a2c4 <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)>:
+  a1a2c4: a9bc7bfd     	stp	x29, x30, [sp, #-0x40]!
+  a1a2c8: 910003fd     	mov	x29, sp
+  a1a2cc: f9000fe0     	str	x0, [sp, #0x18]
+  a1a2d0: 910063e0     	add	x0, sp, #0x18
+  a1a2d4: 2a0003e0     	mov	w0, w0
+  a1a2d8: b9400000     	ldr	w0, [x0]
+  a1a2dc: 53107c00     	lsr	w0, w0, #16
+  a1a2e0: 7100001f     	cmp	w0, #0x0
+  a1a2e4: 54000541     	b.ne	0xa1a38c <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0xc8>
+  a1a2e8: 910063e0     	add	x0, sp, #0x18
+  a1a2ec: 2a0003e0     	mov	w0, w0
+  a1a2f0: b9400000     	ldr	w0, [x0]
+  a1a2f4: 12003c00     	and	w0, w0, #0xffff
+  a1a2f8: b90037e0     	str	w0, [sp, #0x34]
+  a1a2fc: b94037e1     	ldr	w1, [sp, #0x34]
+  a1a300: 52806380     	mov	w0, #0x31c              // =796
+  a1a304: 1b007c21     	mul	w1, w1, w0
+  a1a308: b0007740     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a1a30c: b947d400     	ldr	w0, [x0, #0x7d4]
+  a1a310: 0b000020     	add	w0, w1, w0
+  a1a314: b9003be0     	str	w0, [sp, #0x38]
+  a1a318: b0007741     	adrp	x1, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a1a31c: b947d421     	ldr	w1, [x1, #0x7d4]
+  a1a320: b94037e2     	ldr	w2, [sp, #0x34]
+  a1a324: 52806380     	mov	w0, #0x31c              // =796
+  a1a328: 1b007c40     	mul	w0, w2, w0
+  a1a32c: 11054000     	add	w0, w0, #0x150
+  a1a330: 93407c00     	sxtw	x0, w0
+  a1a334: 8b000020     	add	x0, x1, x0
+  a1a338: b9400400     	ldr	w0, [x0, #0x4]
+  a1a33c: f100001f     	cmp	x0, #0x0
+  a1a340: 54000421     	b.ne	0xa1a3c4 <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x100>
+  a1a344: b94037e1     	ldr	w1, [sp, #0x34]
+  a1a348: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a34c: 11136000     	add	w0, w0, #0x4d8
+  a1a350: 94132ea6     	bl	0xee5de8 <va(char*, ...)>
+  a1a354: b9003fe0     	str	w0, [sp, #0x3c]
+  a1a358: 90007720     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a1a35c: b9478c00     	ldr	w0, [x0, #0x78c]
+  a1a360: 12800001     	mov	w1, #-0x1               // =-1
+  a1a364: b9000c01     	str	w1, [x0, #0xc]
+  a1a368: b9403fe1     	ldr	w1, [sp, #0x3c]
+  a1a36c: 52800000     	mov	w0, #0x0                // =0
+  a1a370: 97eb0395     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a1a374: f0007740     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a1a378: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a1a37c: 3900581f     	strb	wzr, [x0, #0x16]
+  a1a380: 52800000     	mov	w0, #0x0                // =0
+  a1a384: 97eacf1b     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a1a388: 1400000f     	b	0xa1a3c4 <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x100>
+  a1a38c: 90007720     	adrp	x0, 0x18fe000 <_GLOBAL_OFFSET_TABLE_+0x1a98>
+  a1a390: b9478c00     	ldr	w0, [x0, #0x78c]
+  a1a394: 12800001     	mov	w1, #-0x1               // =-1
+  a1a398: b9000c01     	str	w1, [x0, #0xc]
+  a1a39c: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a3a0: 1113e001     	add	w1, w0, #0x4f8
+  a1a3a4: 52800000     	mov	w0, #0x0                // =0
+  a1a3a8: 97eb0387     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a1a3ac: f0007740     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a1a3b0: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a1a3b4: 3900581f     	strb	wzr, [x0, #0x16]
+  a1a3b8: 52800000     	mov	w0, #0x0                // =0
+  a1a3bc: 97eacf0d     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a1a3c0: b9003bff     	str	wzr, [sp, #0x38]
+  a1a3c4: 52800001     	mov	w1, #0x0                // =0
+  a1a3c8: 52800000     	mov	w0, #0x0                // =0
+  a1a3cc: 97fc1dbb     	bl	0x921ab8 <Scr_GetConstString(int, unsigned int)>
+  a1a3d0: b90037e0     	str	w0, [sp, #0x34]
+  a1a3d4: b94037e0     	ldr	w0, [sp, #0x34]
+  a1a3d8: 7100001f     	cmp	w0, #0x0
+  a1a3dc: 54000061     	b.ne	0xa1a3e8 <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x124>
+  a1a3e0: b9003fff     	str	wzr, [sp, #0x3c]
+  a1a3e4: 1400000d     	b	0xa1a418 <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x154>
+  a1a3e8: b0007740     	adrp	x0, 0x1903000 <_GLOBAL_OFFSET_TABLE_+0x6a98>
+  a1a3ec: b945d800     	ldr	w0, [x0, #0x5d8]
+  a1a3f0: b9400002     	ldr	w2, [x0]
+  a1a3f4: b94037e1     	ldr	w1, [sp, #0x34]
+  a1a3f8: 2a0103e0     	mov	w0, w1
+  a1a3fc: 531f7800     	lsl	w0, w0, #1
+  a1a400: 0b010000     	add	w0, w0, w1
+  a1a404: 531d7000     	lsl	w0, w0, #3
+  a1a408: 11001000     	add	w0, w0, #0x4
+  a1a40c: 2a0203e1     	mov	w1, w2
+  a1a410: 0b010000     	add	w0, w0, w1
+  a1a414: b9003fe0     	str	w0, [sp, #0x3c]
+  a1a418: b9403fe0     	ldr	w0, [sp, #0x3c]
+  a1a41c: 97e3349a     	bl	0x2e7684 <BG_FindWeaponForName(char*)>
+  a1a420: b9002be0     	str	w0, [sp, #0x28]
+  a1a424: b9402be0     	ldr	w0, [sp, #0x28]
+  a1a428: 12001c00     	and	w0, w0, #0xff
+  a1a42c: b0007761     	adrp	x1, 0x1907000 <_GLOBAL_OFFSET_TABLE_+0xaa98>
+  a1a430: b94e3c21     	ldr	w1, [x1, #0xe3c]
+  a1a434: 531e7400     	lsl	w0, w0, #2
+  a1a438: 93407c00     	sxtw	x0, w0
+  a1a43c: b8606820     	ldr	w0, [x1, x0]
+  a1a440: b9400800     	ldr	w0, [x0, #0x8]
+  a1a444: b9406400     	ldr	w0, [x0, #0x64]
+  a1a448: 7100081f     	cmp	w0, #0x2
+  a1a44c: 54000461     	b.ne	0xa1a4d8 <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x214>
+  a1a450: b9402be0     	ldr	w0, [sp, #0x28]
+  a1a454: 12001c00     	and	w0, w0, #0xff
+  a1a458: b0007761     	adrp	x1, 0x1907000 <_GLOBAL_OFFSET_TABLE_+0xaa98>
+  a1a45c: b94e3c21     	ldr	w1, [x1, #0xe3c]
+  a1a460: 531e7400     	lsl	w0, w0, #2
+  a1a464: 93407c00     	sxtw	x0, w0
+  a1a468: b8606820     	ldr	w0, [x1, x0]
+  a1a46c: b9400800     	ldr	w0, [x0, #0x8]
+  a1a470: b9406000     	ldr	w0, [x0, #0x60]
+  a1a474: b90033e0     	str	w0, [sp, #0x30]
+  a1a478: b94033e0     	ldr	w0, [sp, #0x30]
+  a1a47c: 7100081f     	cmp	w0, #0x2
+  a1a480: 54000260     	b.eq	0xa1a4cc <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x208>
+  a1a484: b94033e0     	ldr	w0, [sp, #0x30]
+  a1a488: 71000c1f     	cmp	w0, #0x3
+  a1a48c: 54000160     	b.eq	0xa1a4b8 <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x1f4>
+  a1a490: 90003e80     	adrp	x0, 0x11ea000 <NAN+0x440>
+  a1a494: 111e0001     	add	w1, w0, #0x780
+  a1a498: 52800000     	mov	w0, #0x0                // =0
+  a1a49c: 97eb034a     	bl	0x4db1c4 <Scr_SetErrorMessage(int, char*)>
+  a1a4a0: f0007740     	adrp	x0, 0x1905000 <_GLOBAL_OFFSET_TABLE_+0x8a98>
+  a1a4a4: b94c0c00     	ldr	w0, [x0, #0xc0c]
+  a1a4a8: 3900581f     	strb	wzr, [x0, #0x16]
+  a1a4ac: 52800000     	mov	w0, #0x0                // =0
+  a1a4b0: 97eaced0     	bl	0x4cdff0 <Scr_ErrorInternal(int)>
+  a1a4b4: 1400000a     	b	0xa1a4dc <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x218>
+  a1a4b8: b9403be0     	ldr	w0, [sp, #0x38]
+  a1a4bc: b9415400     	ldr	w0, [x0, #0x154]
+  a1a4c0: 52800021     	mov	w1, #0x1                // =1
+  a1a4c4: b901a801     	str	w1, [x0, #0x1a8]
+  a1a4c8: 14000005     	b	0xa1a4dc <PlayerCmd_setOffhandSecondaryClass(scr_entref_t)+0x218>
+  a1a4cc: b9403be0     	ldr	w0, [sp, #0x38]
+  a1a4d0: b9415400     	ldr	w0, [x0, #0x154]
+  a1a4d4: b901a81f     	str	wzr, [x0, #0x1a8]
+  a1a4d8: d503201f     	nop
+  a1a4dc: a8c47bfd     	ldp	x29, x30, [sp], #0x40
+  a1a4e0: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+0074d808 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)>:
+  74d808: a9ba7bfd     	stp	x29, x30, [sp, #-0x60]!
+  74d80c: 910003fd     	mov	x29, sp
+  74d810: b9001fe0     	str	w0, [sp, #0x1c]
+  74d814: b9001be1     	str	w1, [sp, #0x18]
+  74d818: b90017e2     	str	w2, [sp, #0x14]
+  74d81c: b90013e3     	str	w3, [sp, #0x10]
+  74d820: b94017e0     	ldr	w0, [sp, #0x14]
+  74d824: b9005fe0     	str	w0, [sp, #0x5c]
+  74d828: b9401be0     	ldr	w0, [sp, #0x18]
+  74d82c: b9005be0     	str	w0, [sp, #0x58]
+  74d830: b9401be2     	ldr	w2, [sp, #0x18]
+  74d834: f0008d61     	adrp	x1, 0x18fc000 <LUI_UIElementMethods_S7INIT_fallback+0x3e8>
+  74d838: b946d421     	ldr	w1, [x1, #0x6d4]
+  74d83c: 5280fa60     	mov	w0, #0x7d3              // =2003
+  74d840: 1b007c40     	mul	w0, w2, w0
+  74d844: 111f4000     	add	w0, w0, #0x7d0
+  74d848: 93407c00     	sxtw	x0, w0
+  74d84c: 38606820     	ldrb	w0, [x1, x0]
+  74d850: 7100001f     	cmp	w0, #0x0
+  74d854: 54000c00     	b.eq	0x74d9d4 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1cc>
+  74d858: 910063e0     	add	x0, sp, #0x18
+  74d85c: b90057e0     	str	w0, [sp, #0x54]
+  74d860: b9401fe0     	ldr	w0, [sp, #0x1c]
+  74d864: 940dfc7d     	bl	0xacca58 <GamerProfile_GetSettingByName(char*)>
+  74d868: b90053e0     	str	w0, [sp, #0x50]
+  74d86c: 9100a3e0     	add	x0, sp, #0x28
+  74d870: b94057e3     	ldr	w3, [sp, #0x54]
+  74d874: 2a0003e2     	mov	w2, w0
+  74d878: b9405be1     	ldr	w1, [sp, #0x58]
+  74d87c: b94053e0     	ldr	w0, [sp, #0x50]
+  74d880: 97fffd5d     	bl	0x74cdf4 <GamerProfile_LookupKey(unsigned int, unsigned int, ddlState_t*, unsigned char**)>
+  74d884: 39013fe0     	strb	w0, [sp, #0x4f]
+  74d888: 39413fe0     	ldrb	w0, [sp, #0x4f]
+  74d88c: 12000000     	and	w0, w0, #0x1
+  74d890: 7100001f     	cmp	w0, #0x0
+  74d894: 54000a00     	b.eq	0x74d9d4 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1cc>
+  74d898: b9405fe0     	ldr	w0, [sp, #0x5c]
+  74d89c: 3100041f     	cmn	w0, #0x1
+  74d8a0: 54000240     	b.eq	0x74d8e8 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0xe0>
+  74d8a4: b94033e0     	ldr	w0, [sp, #0x30]
+  74d8a8: f100001f     	cmp	x0, #0x0
+  74d8ac: 54000061     	b.ne	0x74d8b8 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0xb0>
+  74d8b0: 52800000     	mov	w0, #0x0                // =0
+  74d8b4: 14000049     	b	0x74d9d8 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1d0>
+  74d8b8: b9405fe0     	ldr	w0, [sp, #0x5c]
+  74d8bc: b9002fe0     	str	w0, [sp, #0x2c]
+  74d8c0: b9402be1     	ldr	w1, [sp, #0x28]
+  74d8c4: b94033e0     	ldr	w0, [sp, #0x30]
+  74d8c8: b9400402     	ldr	w2, [x0, #0x4]
+  74d8cc: b94033e0     	ldr	w0, [sp, #0x30]
+  74d8d0: b9402000     	ldr	w0, [x0, #0x20]
+  74d8d4: 1ac00c42     	sdiv	w2, w2, w0
+  74d8d8: b9405fe0     	ldr	w0, [sp, #0x5c]
+  74d8dc: 1b007c40     	mul	w0, w2, w0
+  74d8e0: 0b000020     	add	w0, w1, w0
+  74d8e4: b9002be0     	str	w0, [sp, #0x28]
+  74d8e8: b94033e0     	ldr	w0, [sp, #0x30]
+  74d8ec: b9400c00     	ldr	w0, [x0, #0xc]
+  74d8f0: 7100141f     	cmp	w0, #0x5
+  74d8f4: 540002a1     	b.ne	0x74d948 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x140>
+  74d8f8: b94013e0     	ldr	w0, [sp, #0x10]
+  74d8fc: 941266a9     	bl	0xbe73a0 <atof(char*)>
+  74d900: fd0023e0     	str	d0, [sp, #0x40]
+  74d904: fd4023ff     	ldr	d31, [sp, #0x40]
+  74d908: 1e6243ff     	fcvt	s31, d31
+  74d90c: b9401be0     	ldr	w0, [sp, #0x18]
+  74d910: 2a0003e1     	mov	w1, w0
+  74d914: 9100a3e0     	add	x0, sp, #0x28
+  74d918: 2a0103e2     	mov	w2, w1
+  74d91c: 1e2043e0     	fmov	s0, s31
+  74d920: 2a0003e1     	mov	w1, w0
+  74d924: b9405be0     	ldr	w0, [sp, #0x58]
+  74d928: 97fffe8e     	bl	0x74d360 <GamerProfile_SetFloat_Internal(unsigned int, ddlState_t*, float, unsigned char*)>
+  74d92c: 39013fe0     	strb	w0, [sp, #0x4f]
+  74d930: 39413fe0     	ldrb	w0, [sp, #0x4f]
+  74d934: 12000000     	and	w0, w0, #0x1
+  74d938: 7100001f     	cmp	w0, #0x0
+  74d93c: 540004c0     	b.eq	0x74d9d4 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1cc>
+  74d940: 52800020     	mov	w0, #0x1                // =1
+  74d944: 14000025     	b	0x74d9d8 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1d0>
+  74d948: b94033e0     	ldr	w0, [sp, #0x30]
+  74d94c: b9400c00     	ldr	w0, [x0, #0xc]
+  74d950: 71001c1f     	cmp	w0, #0x7
+  74d954: 540001c1     	b.ne	0x74d98c <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x184>
+  74d958: b9401be0     	ldr	w0, [sp, #0x18]
+  74d95c: 2a0003e1     	mov	w1, w0
+  74d960: 9100a3e0     	add	x0, sp, #0x28
+  74d964: 2a0103e2     	mov	w2, w1
+  74d968: b94013e1     	ldr	w1, [sp, #0x10]
+  74d96c: 97ffff2c     	bl	0x74d61c <GamerProfile_SetString_Internal(ddlState_t*, char*, unsigned char*)>
+  74d970: 39013fe0     	strb	w0, [sp, #0x4f]
+  74d974: 39413fe0     	ldrb	w0, [sp, #0x4f]
+  74d978: 12000000     	and	w0, w0, #0x1
+  74d97c: 7100001f     	cmp	w0, #0x0
+  74d980: 540002a0     	b.eq	0x74d9d4 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1cc>
+  74d984: 52800020     	mov	w0, #0x1                // =1
+  74d988: 14000014     	b	0x74d9d8 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1d0>
+  74d98c: b9401be0     	ldr	w0, [sp, #0x18]
+  74d990: b9004be0     	str	w0, [sp, #0x48]
+  74d994: b94013e0     	ldr	w0, [sp, #0x10]
+  74d998: 941266bd     	bl	0xbe748c <atoi(char*)>
+  74d99c: b9005fe0     	str	w0, [sp, #0x5c]
+  74d9a0: 9100a3e0     	add	x0, sp, #0x28
+  74d9a4: b9404be3     	ldr	w3, [sp, #0x48]
+  74d9a8: b9405fe2     	ldr	w2, [sp, #0x5c]
+  74d9ac: 2a0003e1     	mov	w1, w0
+  74d9b0: b9405be0     	ldr	w0, [sp, #0x58]
+  74d9b4: 97fffec5     	bl	0x74d4c8 <GamerProfile_SetInt_Internal(unsigned int, ddlState_t*, int, unsigned char*)>
+  74d9b8: 39013fe0     	strb	w0, [sp, #0x4f]
+  74d9bc: 39413fe0     	ldrb	w0, [sp, #0x4f]
+  74d9c0: 12000000     	and	w0, w0, #0x1
+  74d9c4: 7100001f     	cmp	w0, #0x0
+  74d9c8: 54000060     	b.eq	0x74d9d4 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1cc>
+  74d9cc: 52800020     	mov	w0, #0x1                // =1
+  74d9d0: 14000002     	b	0x74d9d8 <GamerProfile_SetVariableFromString_Internal(char*, unsigned int, int, char*)+0x1d0>
+  74d9d4: 52800000     	mov	w0, #0x0                // =0
+  74d9d8: a8c67bfd     	ldp	x29, x30, [sp], #0x60
+  74d9dc: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
@@ -6718,6 +9966,20 @@ Disassembly of section .text:
   90b898: a9407bfd     	ldp	x29, x30, [sp]
   90b89c: 911083ff     	add	sp, sp, #0x420
   90b8a0: d65f03c0     	ret
+
+
+/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+
+Disassembly of section .text:
+
+0090b9bc <scrpluto_cmdExec_sv()>:
+  90b9bc: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+  90b9c0: 910003fd     	mov	x29, sp
+  90b9c4: 52800000     	mov	w0, #0x0                // =0
+  90b9c8: 97ffff99     	bl	0x90b82c <scrpluto_cmdExec(int)>
+  90b9cc: d503201f     	nop
+  90b9d0: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+  90b9d4: d65f03c0     	ret
 
 
 /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown

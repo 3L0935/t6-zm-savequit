@@ -1,0 +1,100 @@
+[
+  {
+    "entry": "0x1e95888",
+    "name": "health",
+    "offset": "0x1a8",
+    "words": [
+      "0x19e5a88",
+      "0x34f",
+      "0x1a8",
+      "0x4",
+      "0x0",
+      "0x0",
+      "0x0"
+    ]
+  },
+  {
+    "entry": "0x1e958a4",
+    "name": "maxhealth",
+    "offset": "0x1ac",
+    "words": [
+      "0x19ee038",
+      "0x44c",
+      "0x1ac",
+      "0x4",
+      "0x0",
+      "0x0",
+      "0x0"
+    ]
+  },
+  {
+    "entry": "0x1e958c0",
+    "name": "targetname",
+    "offset": "0x17a",
+    "words": [
+      "0x1ab4498",
+      "0x7be",
+      "0x17a",
+      "0x2",
+      "0x5",
+      "0x0",
+      "0x0"
+    ]
+  },
+  {
+    "entry": "0x1e958dc",
+    "name": "classname",
+    "offset": "0x176",
+    "words": [
+      "0x1925610",
+      "0xa7",
+      "0x176",
+      "0x2",
+      "0x5",
+      "0x406694",
+      "0x0"
+    ]
+  },
+  {
+    "entry": "0x1e958f8",
+    "name": "spawnflags",
+    "offset": "0x184",
+    "words": [
+      "0x1ab4f38",
+      "0x745",
+      "0x184",
+      "0x4",
+      "0x0",
+      "0x0",
+      "0x0"
+    ]
+  },
+  {
+    "entry": "0x1e95914",
+    "name": "model",
+    "offset": "0x16c",
+    "words": [
+      "0x19e4a88",
+      "0x462",
+      "0x16c",
+      "0x2",
+      "0x11",
+      "0x406694",
+      "0x0"
+    ]
+  },
+  {
+    "entry": "0x1e95930",
+    "name": "",
+    "offset": "0x0",
+    "words": [
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0"
+    ]
+  }
+]

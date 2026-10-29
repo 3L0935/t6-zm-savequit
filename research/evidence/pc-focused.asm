@@ -1267,3 +1267,687 @@ Disassembly of section .text:
   6a69f0:	68 4c 8a 8f 02       	push   $0x28f8a4c
   6a69f5:	e8 c6 2c 02 00       	call   0x6c96c0
   6a69fa:	f3 0f 7e 44 24 10    	movq   0x10(%esp),%xmm0
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+0081f000 <.text+0x41e000>:
+  81f000:	d9 41 0c             	flds   0xc(%ecx)
+  81f003:	d9 98 a8 57 00 00    	fstps  0x57a8(%eax)
+  81f009:	d9 41 24             	flds   0x24(%ecx)
+  81f00c:	d9 98 84 57 00 00    	fstps  0x5784(%eax)
+  81f012:	d9 41 28             	flds   0x28(%ecx)
+  81f015:	d9 98 88 57 00 00    	fstps  0x5788(%eax)
+  81f01b:	d9 41 2c             	flds   0x2c(%ecx)
+  81f01e:	d9 98 8c 57 00 00    	fstps  0x578c(%eax)
+  81f024:	d9 41 30             	flds   0x30(%ecx)
+  81f027:	d9 98 90 57 00 00    	fstps  0x5790(%eax)
+  81f02d:	d9 41 34             	flds   0x34(%ecx)
+  81f030:	d9 98 94 57 00 00    	fstps  0x5794(%eax)
+  81f036:	d9 41 38             	flds   0x38(%ecx)
+  81f039:	d9 98 98 57 00 00    	fstps  0x5798(%eax)
+  81f03f:	d9 41 3c             	flds   0x3c(%ecx)
+  81f042:	d9 98 9c 57 00 00    	fstps  0x579c(%eax)
+  81f048:	d9 41 40             	flds   0x40(%ecx)
+  81f04b:	d9 98 a0 57 00 00    	fstps  0x57a0(%eax)
+  81f051:	d9 41 44             	flds   0x44(%ecx)
+  81f054:	d9 98 a4 57 00 00    	fstps  0x57a4(%eax)
+  81f05a:	d9 41 48             	flds   0x48(%ecx)
+  81f05d:	d9 98 b0 57 00 00    	fstps  0x57b0(%eax)
+  81f063:	d9 41 4c             	flds   0x4c(%ecx)
+  81f066:	d9 98 b4 57 00 00    	fstps  0x57b4(%eax)
+  81f06c:	d9 41 50             	flds   0x50(%ecx)
+  81f06f:	d9 98 b8 57 00 00    	fstps  0x57b8(%eax)
+  81f075:	d9 41 54             	flds   0x54(%ecx)
+  81f078:	d9 98 78 57 00 00    	fstps  0x5778(%eax)
+  81f07e:	d9 41 58             	flds   0x58(%ecx)
+  81f081:	d9 98 7c 57 00 00    	fstps  0x577c(%eax)
+  81f087:	d9 41 5c             	flds   0x5c(%ecx)
+  81f08a:	d9 98 80 57 00 00    	fstps  0x5780(%eax)
+  81f090:	d9 41 60             	flds   0x60(%ecx)
+  81f093:	d9 98 6c 57 00 00    	fstps  0x576c(%eax)
+  81f099:	d9 41 64             	flds   0x64(%ecx)
+  81f09c:	d9 98 70 57 00 00    	fstps  0x5770(%eax)
+  81f0a2:	d9 41 68             	flds   0x68(%ecx)
+  81f0a5:	d9 98 74 57 00 00    	fstps  0x5774(%eax)
+  81f0ab:	d9 41 6c             	flds   0x6c(%ecx)
+  81f0ae:	d9 98 60 57 00 00    	fstps  0x5760(%eax)
+  81f0b4:	d9 41 70             	flds   0x70(%ecx)
+  81f0b7:	d9 98 64 57 00 00    	fstps  0x5764(%eax)
+  81f0bd:	d9 41 74             	flds   0x74(%ecx)
+  81f0c0:	d9 98 68 57 00 00    	fstps  0x5768(%eax)
+  81f0c6:	c3                   	ret
+  81f0c7:	cc                   	int3
+  81f0c8:	cc                   	int3
+  81f0c9:	cc                   	int3
+  81f0ca:	cc                   	int3
+  81f0cb:	cc                   	int3
+  81f0cc:	cc                   	int3
+  81f0cd:	cc                   	int3
+  81f0ce:	cc                   	int3
+  81f0cf:	cc                   	int3
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+0064f490 <.text+0x24e490>:
+  64f490:	8b 44 24 04          	mov    0x4(%esp),%eax
+  64f494:	8b c8                	mov    %eax,%ecx
+  64f496:	81 ec 00 04 00 00    	sub    $0x400,%esp
+  64f49c:	c1 e9 10             	shr    $0x10,%ecx
+  64f49f:	56                   	push   %esi
+  64f4a0:	85 c9                	test   %ecx,%ecx
+  64f4a2:	75 31                	jne    0x64f4d5
+  64f4a4:	0f b7 c0             	movzwl %ax,%eax
+  64f4a7:	8b f0                	mov    %eax,%esi
+  64f4a9:	69 f6 1c 03 00 00    	imul   $0x31c,%esi,%esi
+  64f4af:	81 c6 c0 13 1c 02    	add    $0x21c13c0,%esi
+  64f4b5:	39 8e 54 01 00 00    	cmp    %ecx,0x154(%esi)
+  64f4bb:	75 29                	jne    0x64f4e6
+  64f4bd:	50                   	push   %eax
+  64f4be:	68 c8 50 c2 00       	push   $0xc250c8
+  64f4c3:	e8 58 ac df ff       	call   0x44a120
+  64f4c8:	50                   	push   %eax
+  64f4c9:	6a 00                	push   $0x0
+  64f4cb:	e8 10 73 06 00       	call   0x6b67e0
+  64f4d0:	83 c4 10             	add    $0x10,%esp
+  64f4d3:	eb 11                	jmp    0x64f4e6
+  64f4d5:	68 50 b1 c4 00       	push   $0xc4b150
+  64f4da:	6a 00                	push   $0x0
+  64f4dc:	e8 ff 72 06 00       	call   0x6b67e0
+  64f4e1:	83 c4 08             	add    $0x8,%esp
+  64f4e4:	33 f6                	xor    %esi,%esi
+  64f4e6:	8b b6 54 01 00 00    	mov    0x154(%esi),%esi
+  64f4ec:	83 be 10 54 00 00 00 	cmpl   $0x0,0x5410(%esi)
+  64f4f3:	75 3d                	jne    0x64f532
+  64f4f5:	8b 86 a4 01 00 00    	mov    0x1a4(%esi),%eax
+  64f4fb:	25 ff 00 00 00       	and    $0xff,%eax
+  64f500:	76 30                	jbe    0x64f532
+  64f502:	3d ff 00 00 00       	cmp    $0xff,%eax
+  64f507:	74 29                	je     0x64f532
+  64f509:	8b 86 a4 01 00 00    	mov    0x1a4(%esi),%eax
+  64f50f:	68 00 04 00 00       	push   $0x400
+  64f514:	8d 54 24 08          	lea    0x8(%esp),%edx
+  64f518:	52                   	push   %edx
+  64f519:	50                   	push   %eax
+  64f51a:	e8 31 dc ee ff       	call   0x53d150
+  64f51f:	50                   	push   %eax
+  64f520:	6a 00                	push   $0x0
+  64f522:	e8 49 85 05 00       	call   0x6a7a70
+  64f527:	83 c4 14             	add    $0x14,%esp
+  64f52a:	5e                   	pop    %esi
+  64f52b:	81 c4 00 04 00 00    	add    $0x400,%esp
+  64f531:	c3                   	ret
+  64f532:	68 70 55 c4 00       	push   $0xc45570
+  64f537:	6a 00                	push   $0x0
+  64f539:	e8 32 85 05 00       	call   0x6a7a70
+  64f53e:	83 c4 08             	add    $0x8,%esp
+  64f541:	5e                   	pop    %esi
+  64f542:	81 c4 00 04 00 00    	add    $0x400,%esp
+  64f548:	c3                   	ret
+  64f549:	cc                   	int3
+  64f54a:	cc                   	int3
+  64f54b:	cc                   	int3
+  64f54c:	cc                   	int3
+  64f54d:	cc                   	int3
+  64f54e:	cc                   	int3
+  64f54f:	cc                   	int3
+  64f550:	55                   	push   %ebp
+  64f551:	8b ec                	mov    %esp,%ebp
+  64f553:	83 e4 f8             	and    $0xfffffff8,%esp
+  64f556:	83 ec 24             	sub    $0x24,%esp
+  64f559:	8b 81 a8 5d 00 00    	mov    0x5da8(%ecx),%eax
+  64f55f:	53                   	push   %ebx
+  64f560:	56                   	push   %esi
+  64f561:	c7 81 b8 5d 00 00 00 	movl   $0x0,0x5db8(%ecx)
+  64f568:	00 00 00
+  64f56b:	8b 98 78 0f 00 00    	mov    0xf78(%eax),%ebx
+  64f571:	8b b0 08 16 00 00    	mov    0x1608(%eax),%esi
+  64f577:	57                   	push   %edi
+  64f578:	8b 7d 08             	mov    0x8(%ebp),%edi
+  64f57b:	89 4c 24 10          	mov    %ecx,0x10(%esp)
+  64f57f:	3b fb                	cmp    %ebx,%edi
+  64f581:	0f 84 de 00 00 00    	je     0x64f665
+  64f587:	57                   	push   %edi
+  64f588:	53                   	push   %ebx
+  64f589:	e8 a2 3a f8 ff       	call   0x5d3030
+  64f58e:	89                   	.byte 0x89
+  64f58f:	44                   	inc    %esp
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+005f5780 <.text+0x1f4780>:
+  5f5780:	8b 44 24 04          	mov    0x4(%esp),%eax
+  5f5784:	8b c8                	mov    %eax,%ecx
+  5f5786:	c1 e9 10             	shr    $0x10,%ecx
+  5f5789:	56                   	push   %esi
+  5f578a:	85 c9                	test   %ecx,%ecx
+  5f578c:	75 31                	jne    0x5f57bf
+  5f578e:	0f b7 c0             	movzwl %ax,%eax
+  5f5791:	8b f0                	mov    %eax,%esi
+  5f5793:	69 f6 1c 03 00 00    	imul   $0x31c,%esi,%esi
+  5f5799:	81 c6 c0 13 1c 02    	add    $0x21c13c0,%esi
+  5f579f:	39 8e 54 01 00 00    	cmp    %ecx,0x154(%esi)
+  5f57a5:	75 29                	jne    0x5f57d0
+  5f57a7:	50                   	push   %eax
+  5f57a8:	68 c8 50 c2 00       	push   $0xc250c8
+  5f57ad:	e8 6e 49 e5 ff       	call   0x44a120
+  5f57b2:	50                   	push   %eax
+  5f57b3:	6a 00                	push   $0x0
+  5f57b5:	e8 26 10 0c 00       	call   0x6b67e0
+  5f57ba:	83 c4 10             	add    $0x10,%esp
+  5f57bd:	eb 11                	jmp    0x5f57d0
+  5f57bf:	68 50 b1 c4 00       	push   $0xc4b150
+  5f57c4:	6a 00                	push   $0x0
+  5f57c6:	e8 15 10 0c 00       	call   0x6b67e0
+  5f57cb:	83 c4 08             	add    $0x8,%esp
+  5f57ce:	33 f6                	xor    %esi,%esi
+  5f57d0:	8b 96 54 01 00 00    	mov    0x154(%esi),%edx
+  5f57d6:	83 ba a8 01 00 00 01 	cmpl   $0x1,0x1a8(%edx)
+  5f57dd:	5e                   	pop    %esi
+  5f57de:	75 13                	jne    0x5f57f3
+  5f57e0:	0f b7 05 fa 72 4b 02 	movzwl 0x24b72fa,%eax
+  5f57e7:	50                   	push   %eax
+  5f57e8:	6a 00                	push   $0x0
+  5f57ea:	e8 d1 b0 09 00       	call   0x6908c0
+  5f57ef:	83 c4 08             	add    $0x8,%esp
+  5f57f2:	c3                   	ret
+  5f57f3:	0f b7 0d fc 72 4b 02 	movzwl 0x24b72fc,%ecx
+  5f57fa:	51                   	push   %ecx
+  5f57fb:	6a 00                	push   $0x0
+  5f57fd:	e8 be b0 09 00       	call   0x6908c0
+  5f5802:	83 c4 08             	add    $0x8,%esp
+  5f5805:	c3                   	ret
+  5f5806:	cc                   	int3
+  5f5807:	cc                   	int3
+  5f5808:	cc                   	int3
+  5f5809:	cc                   	int3
+  5f580a:	cc                   	int3
+  5f580b:	cc                   	int3
+  5f580c:	cc                   	int3
+  5f580d:	cc                   	int3
+  5f580e:	cc                   	int3
+  5f580f:	cc                   	int3
+  5f5810:	53                   	push   %ebx
+  5f5811:	55                   	push   %ebp
+  5f5812:	56                   	push   %esi
+  5f5813:	8b f1                	mov    %ecx,%esi
+  5f5815:	8b 4c 24 10          	mov    0x10(%esp),%ecx
+  5f5819:	8b 41 08             	mov    0x8(%ecx),%eax
+  5f581c:	8d 50 01             	lea    0x1(%eax),%edx
+  5f581f:	33 db                	xor    %ebx,%ebx
+  5f5821:	33 ed                	xor    %ebp,%ebp
+  5f5823:	85 d2                	test   %edx,%edx
+  5f5825:	0f 84 a8 00 00 00    	je     0x5f58d3
+  5f582b:	57                   	push   %edi
+  5f582c:	8d 64 24 00          	lea    0x0(%esp),%esp
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+0054ddb0 <.text+0x14cdb0>:
+  54ddb0:	8b 44 24 04          	mov    0x4(%esp),%eax
+  54ddb4:	8b c8                	mov    %eax,%ecx
+  54ddb6:	c1 e9 10             	shr    $0x10,%ecx
+  54ddb9:	56                   	push   %esi
+  54ddba:	85 c9                	test   %ecx,%ecx
+  54ddbc:	75 31                	jne    0x54ddef
+  54ddbe:	0f b7 c0             	movzwl %ax,%eax
+  54ddc1:	8b f0                	mov    %eax,%esi
+  54ddc3:	69 f6 1c 03 00 00    	imul   $0x31c,%esi,%esi
+  54ddc9:	81 c6 c0 13 1c 02    	add    $0x21c13c0,%esi
+  54ddcf:	39 8e 54 01 00 00    	cmp    %ecx,0x154(%esi)
+  54ddd5:	75 29                	jne    0x54de00
+  54ddd7:	50                   	push   %eax
+  54ddd8:	68 c8 50 c2 00       	push   $0xc250c8
+  54dddd:	e8 3e c3 ef ff       	call   0x44a120
+  54dde2:	50                   	push   %eax
+  54dde3:	6a 00                	push   $0x0
+  54dde5:	e8 f6 89 16 00       	call   0x6b67e0
+  54ddea:	83 c4 10             	add    $0x10,%esp
+  54dded:	eb 11                	jmp    0x54de00
+  54ddef:	68 50 b1 c4 00       	push   $0xc4b150
+  54ddf4:	6a 00                	push   $0x0
+  54ddf6:	e8 e5 89 16 00       	call   0x6b67e0
+  54ddfb:	83 c4 08             	add    $0x8,%esp
+  54ddfe:	33 f6                	xor    %esi,%esi
+  54de00:	6a 00                	push   $0x0
+  54de02:	6a 00                	push   $0x0
+  54de04:	e8 07 a3 f3 ff       	call   0x488110
+  54de09:	50                   	push   %eax
+  54de0a:	e8 e1 9e f2 ff       	call   0x477cf0
+  54de0f:	50                   	push   %eax
+  54de10:	e8 9b 28 04 00       	call   0x5906b0
+  54de15:	b9 01 00 00 00       	mov    $0x1,%ecx
+  54de1a:	83 c4 10             	add    $0x10,%esp
+  54de1d:	39 48 64             	cmp    %ecx,0x64(%eax)
+  54de20:	75 5b                	jne    0x54de7d
+  54de22:	8b 40 60             	mov    0x60(%eax),%eax
+  54de25:	2b c1                	sub    %ecx,%eax
+  54de27:	74 35                	je     0x54de5e
+  54de29:	83 e8 03             	sub    $0x3,%eax
+  54de2c:	74 13                	je     0x54de41
+  54de2e:	6a 00                	push   $0x0
+  54de30:	68 04 d6 c3 00       	push   $0xc3d604
+  54de35:	6a 00                	push   $0x0
+  54de37:	e8 84 a3 09 00       	call   0x5e81c0
+  54de3c:	83 c4 0c             	add    $0xc,%esp
+  54de3f:	5e                   	pop    %esi
+  54de40:	c3                   	ret
+  54de41:	8b 96 54 01 00 00    	mov    0x154(%esi),%edx
+  54de47:	68 c8 97 c3 00       	push   $0xc397c8
+  54de4c:	6a 00                	push   $0x0
+  54de4e:	89 8a ac 01 00 00    	mov    %ecx,0x1ac(%edx)
+  54de54:	e8 17 9c 15 00       	call   0x6a7a70
+  54de59:	83 c4 08             	add    $0x8,%esp
+  54de5c:	5e                   	pop    %esi
+  54de5d:	c3                   	ret
+  54de5e:	8b 86 54 01 00 00    	mov    0x154(%esi),%eax
+  54de64:	68 74 58 c2 00       	push   $0xc25874
+  54de69:	6a 00                	push   $0x0
+  54de6b:	c7 80 ac 01 00 00 00 	movl   $0x0,0x1ac(%eax)
+  54de72:	00 00 00
+  54de75:	e8 f6 9b 15 00       	call   0x6a7a70
+  54de7a:	83 c4 08             	add    $0x8,%esp
+  54de7d:	5e                   	pop    %esi
+  54de7e:	c3                   	ret
+  54de7f:	cc                   	int3
+  54de80:	53                   	push   %ebx
+  54de81:	8b 5c 24 08          	mov    0x8(%esp),%ebx
+  54de85:	85 db                	test   %ebx,%ebx
+  54de87:	74 78                	je     0x54df01
+  54de89:	80 3b 00             	cmpb   $0x0,(%ebx)
+  54de8c:	74 73                	je     0x54df01
+  54de8e:	a1 d0 28 62 02       	mov    0x26228d0,%eax
+  54de93:	56                   	push   %esi
+  54de94:	33 f6                	xor    %esi,%esi
+  54de96:	57                   	push   %edi
+  54de97:	85 c0                	test   %eax,%eax
+  54de99:	7e 34                	jle    0x54decf
+  54de9b:	bf 90 1e 62 02       	mov    $0x2621e90,%edi
+  54dea0:	53                   	push   %ebx
+  54dea1:	57                   	push   %edi
+  54dea2:	e8 19 f0 0c 00       	call   0x61cec0
+  54dea7:	83 c4 08             	add    $0x8,%esp
+  54deaa:	85 c0                	test   %eax,%eax
+  54deac:	74 1b                	je     0x54dec9
+  54deae:	a1 d0 28 62 02       	mov    0x26228d0,%eax
+  54deb3:	46                   	inc    %esi
+  54deb4:	81 c7 48 01 00 00    	add    $0x148,%edi
+  54deba:	3b f0                	cmp    %eax,%esi
+  54debc:	7c e2                	jl     0x54dea0
+  54debe:	83 fe 08             	cmp    $0x8,%esi
+  54dec1:	75 0c                	jne    0x54decf
+  54dec3:	5f                   	pop    %edi
+  54dec4:	5e                   	pop    %esi
+  54dec5:	33 c0                	xor    %eax,%eax
+  54dec7:	5b                   	pop    %ebx
+  54dec8:	c3                   	ret
+  54dec9:	8b c7                	mov    %edi,%eax
+  54decb:	5f                   	pop    %edi
+  54decc:	5e                   	pop    %esi
+  54decd:	5b                   	pop    %ebx
+  54dece:	c3                   	ret
+  54decf:	f3 0f 10 05 24 dd bf 	movss  0xbfdd24,%xmm0
+  54ded6:	00
+  54ded7:	8b f0                	mov    %eax,%esi
+  54ded9:	69 f6 48 01 00 00    	imul   $0x148,%esi,%esi
+  54dedf:	51                   	push   %ecx
+  54dee0:	f3 0f 11 04 24       	movss  %xmm0,(%esp)
+  54dee5:	81 c6 90 1e 62 02    	add    $0x2621e90,%esi
+  54deeb:	40                   	inc    %eax
+  54deec:	53                   	push   %ebx
+  54deed:	56                   	push   %esi
+  54deee:	a3 d0 28 62 02       	mov    %eax,0x26228d0
+  54def3:	e8 e8 7d fd ff       	call   0x525ce0
+  54def8:	83 c4 0c             	add    $0xc,%esp
+  54defb:	5f                   	pop    %edi
+  54defc:	8b c6                	mov    %esi,%eax
+  54defe:	5e                   	pop    %esi
+  54deff:	5b                   	pop    %ebx
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+005a0e60 <.text+0x19fe60>:
+  5a0e60:	8b 44 24 04          	mov    0x4(%esp),%eax
+  5a0e64:	8b c8                	mov    %eax,%ecx
+  5a0e66:	c1 e9 10             	shr    $0x10,%ecx
+  5a0e69:	56                   	push   %esi
+  5a0e6a:	85 c9                	test   %ecx,%ecx
+  5a0e6c:	75 31                	jne    0x5a0e9f
+  5a0e6e:	0f b7 c0             	movzwl %ax,%eax
+  5a0e71:	8b f0                	mov    %eax,%esi
+  5a0e73:	69 f6 1c 03 00 00    	imul   $0x31c,%esi,%esi
+  5a0e79:	81 c6 c0 13 1c 02    	add    $0x21c13c0,%esi
+  5a0e7f:	39 8e 54 01 00 00    	cmp    %ecx,0x154(%esi)
+  5a0e85:	75 29                	jne    0x5a0eb0
+  5a0e87:	50                   	push   %eax
+  5a0e88:	68 c8 50 c2 00       	push   $0xc250c8
+  5a0e8d:	e8 8e 92 ea ff       	call   0x44a120
+  5a0e92:	50                   	push   %eax
+  5a0e93:	6a 00                	push   $0x0
+  5a0e95:	e8 46 59 11 00       	call   0x6b67e0
+  5a0e9a:	83 c4 10             	add    $0x10,%esp
+  5a0e9d:	eb 11                	jmp    0x5a0eb0
+  5a0e9f:	68 50 b1 c4 00       	push   $0xc4b150
+  5a0ea4:	6a 00                	push   $0x0
+  5a0ea6:	e8 35 59 11 00       	call   0x6b67e0
+  5a0eab:	83 c4 08             	add    $0x8,%esp
+  5a0eae:	33 f6                	xor    %esi,%esi
+  5a0eb0:	6a 00                	push   $0x0
+  5a0eb2:	6a 00                	push   $0x0
+  5a0eb4:	e8 57 72 ee ff       	call   0x488110
+  5a0eb9:	50                   	push   %eax
+  5a0eba:	e8 31 6e ed ff       	call   0x477cf0
+  5a0ebf:	50                   	push   %eax
+  5a0ec0:	e8 eb f7 fe ff       	call   0x5906b0
+  5a0ec5:	83 c4 10             	add    $0x10,%esp
+  5a0ec8:	83 78 64 02          	cmpl   $0x2,0x64(%eax)
+  5a0ecc:	75 40                	jne    0x5a0f0e
+  5a0ece:	8b 40 60             	mov    0x60(%eax),%eax
+  5a0ed1:	83 e8 02             	sub    $0x2,%eax
+  5a0ed4:	74 28                	je     0x5a0efe
+  5a0ed6:	48                   	dec    %eax
+  5a0ed7:	74 13                	je     0x5a0eec
+  5a0ed9:	6a 00                	push   $0x0
+  5a0edb:	68 c8 cf bd 00       	push   $0xbdcfc8
+  5a0ee0:	6a 00                	push   $0x0
+  5a0ee2:	e8 d9 72 04 00       	call   0x5e81c0
+  5a0ee7:	83 c4 0c             	add    $0xc,%esp
+  5a0eea:	5e                   	pop    %esi
+  5a0eeb:	c3                   	ret
+  5a0eec:	8b 96 54 01 00 00    	mov    0x154(%esi),%edx
+  5a0ef2:	c7 82 a8 01 00 00 01 	movl   $0x1,0x1a8(%edx)
+  5a0ef9:	00 00 00
+  5a0efc:	5e                   	pop    %esi
+  5a0efd:	c3                   	ret
+  5a0efe:	8b 86 54 01 00 00    	mov    0x154(%esi),%eax
+  5a0f04:	c7 80 a8 01 00 00 00 	movl   $0x0,0x1a8(%eax)
+  5a0f0b:	00 00 00
+  5a0f0e:	5e                   	pop    %esi
+  5a0f0f:	c3                   	ret
+  5a0f10:	8b 44 24 04          	mov    0x4(%esp),%eax
+  5a0f14:	85 c0                	test   %eax,%eax
+  5a0f16:	7f 05                	jg     0x5a0f1d
+  5a0f18:	b8 fa 00 00 00       	mov    $0xfa,%eax
+  5a0f1d:	6b c0 74             	imul   $0x74,%eax,%eax
+  5a0f20:	68 4c 4d c4 00       	push   $0xc44d4c
+  5a0f25:	50                   	push   %eax
+  5a0f26:	e8 05 88 0d 00       	call   0x679730
+  5a0f2b:	83 c4 08             	add    $0x8,%esp
+  5a0f2e:	a3 b8 5b be 02       	mov    %eax,0x2be5bb8
+  5a0f33:	c3                   	ret
+  5a0f34:	cc                   	int3
+  5a0f35:	cc                   	int3
+  5a0f36:	cc                   	int3
+  5a0f37:	cc                   	int3
+  5a0f38:	cc                   	int3
+  5a0f39:	cc                   	int3
+  5a0f3a:	cc                   	int3
+  5a0f3b:	cc                   	int3
+  5a0f3c:	cc                   	int3
+  5a0f3d:	cc                   	int3
+  5a0f3e:	cc                   	int3
+  5a0f3f:	cc                   	int3
+  5a0f40:	8b 44 24 04          	mov    0x4(%esp),%eax
+  5a0f44:	50                   	push   %eax
+  5a0f45:	e8 76 bb 08 00       	call   0x62cac0
+  5a0f4a:	8b 48 1c             	mov    0x1c(%eax),%ecx
+  5a0f4d:	8b 54 24 0c          	mov    0xc(%esp),%edx
+  5a0f51:	8b 04 91             	mov    (%ecx,%edx,4),%eax
+  5a0f54:	d9 80 ac 00 00 00    	flds   0xac(%eax)
+  5a0f5a:	8b 4c 24 10          	mov    0x10(%esp),%ecx
+  5a0f5e:	d9 19                	fstps  (%ecx)
+  5a0f60:	83 c4 04             	add    $0x4,%esp
+  5a0f63:	d9 80 b0 00 00 00    	flds   0xb0(%eax)
+  5a0f69:	d9 59 04             	fstps  0x4(%ecx)
+  5a0f6c:	d9 80 b4 00 00 00    	flds   0xb4(%eax)
+  5a0f72:	d9 59 08             	fstps  0x8(%ecx)
+  5a0f75:	c3                   	ret
+  5a0f76:	cc                   	int3
+  5a0f77:	cc                   	int3
+  5a0f78:	cc                   	int3
+  5a0f79:	cc                   	int3
+  5a0f7a:	cc                   	int3
+  5a0f7b:	cc                   	int3
+  5a0f7c:	cc                   	int3
+  5a0f7d:	cc                   	int3
+  5a0f7e:	cc                   	int3
+  5a0f7f:	cc                   	int3
+  5a0f80:	83 ec 6c             	sub    $0x6c,%esp
+  5a0f83:	56                   	push   %esi
+  5a0f84:	8b 74 24 74          	mov    0x74(%esp),%esi
+  5a0f88:	57                   	push   %edi
+  5a0f89:	8d 44 24 08          	lea    0x8(%esp),%eax
+  5a0f8d:	50                   	push   %eax
+  5a0f8e:	8d                   	.byte 0x8d
+  5a0f8f:	be                   	.byte 0xbe
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+006913dc <.text+0x2903dc>:
+  6913dc:	68 90 3d 60 02       	push   $0x2603d90
+  6913e1:	68 c0 9d 40 00       	push   $0x409dc0
+  6913e6:	68 5c 70 bc 00       	push   $0xbc705c
+  6913eb:	e8 b0 ae e4 ff       	call   0x4dc2a0
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+0088d130 <.text+0x48c130>:
+  88d130:	68 cc c6 5b 02       	push   $0x25bc6cc
+  88d135:	68 70 ea 49 00       	push   $0x49ea70
+  88d13a:	68 d8 f4 be 00       	push   $0xbef4d8
+  88d13f:	e8 5c f1 c4 ff       	call   0x4dc2a0
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+00409dc0 <.text+0x8dc0>:
+  409dc0:	6a 04                	push   $0x4
+  409dc2:	e8 79 09 19 00       	call   0x59a740
+  409dc7:	8b 08                	mov    (%eax),%ecx
+  409dc9:	83 c4 04             	add    $0x4,%esp
+  409dcc:	83 bc 88 84 00 00 00 	cmpl   $0x3,0x84(%eax,%ecx,4)
+  409dd3:	03
+  409dd4:	7c 44                	jl     0x409e1a
+  409dd6:	e8 25 2e 19 00       	call   0x59cc00
+  409ddb:	6a 04                	push   $0x4
+  409ddd:	e8 5e 09 19 00       	call   0x59a740
+  409de2:	8b 08                	mov    (%eax),%ecx
+  409de4:	83 c4 04             	add    $0x4,%esp
+  409de7:	83 bc 88 84 00 00 00 	cmpl   $0x1,0x84(%eax,%ecx,4)
+  409dee:	01
+  409def:	7e 0c                	jle    0x409dfd
+  409df1:	8b 94 88 a4 00 00 00 	mov    0xa4(%eax,%ecx,4),%edx
+  409df8:	8b 42 04             	mov    0x4(%edx),%eax
+  409dfb:	eb 05                	jmp    0x409e02
+  409dfd:	b8 6c 9a c5 00       	mov    $0xc59a6c,%eax
+  409e02:	50                   	push   %eax
+  409e03:	e8 78 9e 26 00       	call   0x673c80
+  409e08:	83 c4 04             	add    $0x4,%esp
+  409e0b:	85 c0                	test   %eax,%eax
+  409e0d:	74 0b                	je     0x409e1a
+  409e0f:	6a 01                	push   $0x1
+  409e11:	50                   	push   %eax
+  409e12:	e8 e9 eb 0d 00       	call   0x4e8a00
+  409e17:	83 c4 08             	add    $0x8,%esp
+  409e1a:	c3                   	ret
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+0049ea70 <.text+0x9da70>:
+  49ea70:	81 ec 80 00 00 00    	sub    $0x80,%esp
+  49ea76:	6a 04                	push   $0x4
+  49ea78:	e8 c3 bc 0f 00       	call   0x59a740
+  49ea7d:	8b 08                	mov    (%eax),%ecx
+  49ea7f:	83 c4 04             	add    $0x4,%esp
+  49ea82:	83 bc 88 84 00 00 00 	cmpl   $0x2,0x84(%eax,%ecx,4)
+  49ea89:	02
+  49ea8a:	0f 85 92 00 00 00    	jne    0x49eb22
+  49ea90:	6a 04                	push   $0x4
+  49ea92:	e8 a9 bc 0f 00       	call   0x59a740
+  49ea97:	8b 08                	mov    (%eax),%ecx
+  49ea99:	83 c4 04             	add    $0x4,%esp
+  49ea9c:	83 bc 88 84 00 00 00 	cmpl   $0x1,0x84(%eax,%ecx,4)
+  49eaa3:	01
+  49eaa4:	7e 0c                	jle    0x49eab2
+  49eaa6:	8b 94 88 a4 00 00 00 	mov    0xa4(%eax,%ecx,4),%edx
+  49eaad:	8b 42 04             	mov    0x4(%edx),%eax
+  49eab0:	eb 05                	jmp    0x49eab7
+  49eab2:	b8 6c 9a c5 00       	mov    $0xc59a6c,%eax
+  49eab7:	56                   	push   %esi
+  49eab8:	68 80 00 00 00       	push   $0x80
+  49eabd:	50                   	push   %eax
+  49eabe:	8d 44 24 0c          	lea    0xc(%esp),%eax
+  49eac2:	50                   	push   %eax
+  49eac3:	e8 48 65 1b 00       	call   0x655010
+  49eac8:	68 00 97 c0 00       	push   $0xc09700
+  49eacd:	8d 4c 24 14          	lea    0x14(%esp),%ecx
+  49ead1:	68 80 00 00 00       	push   $0x80
+  49ead6:	51                   	push   %ecx
+  49ead7:	e8 34 78 13 00       	call   0x5d6310
+  49eadc:	8b 15 e4 1e 9c 02    	mov    0x29c1ee4,%edx
+  49eae2:	52                   	push   %edx
+  49eae3:	e8 08 4c 12 00       	call   0x5c36f0
+  49eae8:	50                   	push   %eax
+  49eae9:	8d 44 24 24          	lea    0x24(%esp),%eax
+  49eaed:	68 b0 71 be 00       	push   $0xbe71b0
+  49eaf2:	50                   	push   %eax
+  49eaf3:	e8 a8 26 f9 ff       	call   0x4311a0
+  49eaf8:	8b f0                	mov    %eax,%esi
+  49eafa:	83 c4 28             	add    $0x28,%esp
+  49eafd:	85 f6                	test   %esi,%esi
+  49eaff:	74 20                	je     0x49eb21
+  49eb01:	68 e0 17 c2 00       	push   $0xc217e0
+  49eb06:	56                   	push   %esi
+  49eb07:	e8 04 e0 19 00       	call   0x63cb10
+  49eb0c:	56                   	push   %esi
+  49eb0d:	e8 4e 53 15 00       	call   0x5f3e60
+  49eb12:	56                   	push   %esi
+  49eb13:	e8 98 05 03 00       	call   0x4cf0b0
+  49eb18:	56                   	push   %esi
+  49eb19:	e8 42 da 1a 00       	call   0x64c560
+  49eb1e:	83 c4 14             	add    $0x14,%esp
+  49eb21:	5e                   	pop    %esi
+  49eb22:	81 c4 80 00 00 00    	add    $0x80,%esp
+  49eb28:	c3                   	ret
+  49eb29:	cc                   	int3
+  49eb2a:	cc                   	int3
+  49eb2b:	cc                   	int3
+  49eb2c:	cc                   	int3
+  49eb2d:	cc                   	int3
+  49eb2e:	cc                   	int3
+  49eb2f:	cc                   	int3
+  49eb30:	56                   	push   %esi
+  49eb31:	8b                   	.byte 0x8b
+  49eb32:	74 24                	je     0x49eb58
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+005f3e60 <.text+0x1f2e60>:
+  5f3e60:	8d 44 24 04          	lea    0x4(%esp),%eax
+  5f3e64:	50                   	push   %eax
+  5f3e65:	68 40 df 88 00       	push   $0x88df40
+  5f3e6a:	e8 f1 b4 ff ff       	call   0x5ef360
+  5f3e6f:	83 c4 08             	add    $0x8,%esp
+  5f3e72:	c3                   	ret
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+0088df40 <.text+0x48cf40>:
+  88df40:	56                   	push   %esi
+  88df41:	8b 74 24 08          	mov    0x8(%esp),%esi
+  88df45:	68 34 d7 bf 00       	push   $0xbfd734
+  88df4a:	56                   	push   %esi
+  88df4b:	e8 90 51 c6 ff       	call   0x4f30e0
+  88df50:	83 c4 04             	add    $0x4,%esp
+  88df53:	50                   	push   %eax
+  88df54:	e8 67 ef d8 ff       	call   0x61cec0
+  88df59:	83 c4 08             	add    $0x8,%esp
+  88df5c:	85 c0                	test   %eax,%eax
+  88df5e:	74 37                	je     0x88df97
+  88df60:	56                   	push   %esi
+  88df61:	e8 3a b2 dd ff       	call   0x6691a0
+  88df66:	83 c4 04             	add    $0x4,%esp
+  88df69:	a8 01                	test   $0x1,%al
+  88df6b:	74 2a                	je     0x88df97
+  88df6d:	8b 44 24 0c          	mov    0xc(%esp),%eax
+  88df71:	57                   	push   %edi
+  88df72:	8b 38                	mov    (%eax),%edi
+  88df74:	56                   	push   %esi
+  88df75:	e8 36 e6 ba ff       	call   0x43c5b0
+  88df7a:	83 c4 04             	add    $0x4,%esp
+  88df7d:	50                   	push   %eax
+  88df7e:	56                   	push   %esi
+  88df7f:	e8 5c 51 c6 ff       	call   0x4f30e0
+  88df84:	83 c4 04             	add    $0x4,%esp
+  88df87:	50                   	push   %eax
+  88df88:	68 c8 90 c2 00       	push   $0xc290c8
+  88df8d:	57                   	push   %edi
+  88df8e:	e8 7d eb da ff       	call   0x63cb10
+  88df93:	83 c4 10             	add    $0x10,%esp
+  88df96:	5f                   	pop    %edi
+  88df97:	5e                   	pop    %esi
+  88df98:	c3                   	ret
+  88df99:	cc                   	int3
+  88df9a:	cc                   	int3
+
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+
+
+Disassembly of section .text:
+
+004e8a00 <.text+0xe7a00>:
+  4e8a00:	8b 44 24 08          	mov    0x8(%esp),%eax
+  4e8a04:	b9 f0 40 02 00       	mov    $0x240f0,%ecx
+  4e8a09:	a9 00 00 02 00       	test   $0x20000,%eax
+  4e8a0e:	74 0e                	je     0x4e8a1e
+  4e8a10:	80 3d 58 ff a4 02 00 	cmpb   $0x0,0x2a4ff58
+  4e8a17:	74 05                	je     0x4e8a1e
+  4e8a19:	b9 f0 40 00 00       	mov    $0x40f0,%ecx
+  4e8a1e:	85 c8                	test   %ecx,%eax
+  4e8a20:	75 07                	jne    0x4e8a29
+  4e8a22:	8b 4c 24 04          	mov    0x4(%esp),%ecx
+  4e8a26:	09 41 0c             	or     %eax,0xc(%ecx)
+  4e8a29:	c3                   	ret

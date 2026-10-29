@@ -76,26 +76,26 @@ Strings: `GAME_ERR_SAVEGAME_BAD`, `G_PreLoadGame: savegame has wrong checksum
 
 ### 2.2 Absent from `t6zm` (Android guest ELF)
 
-No `G_SaveMainState`, no `G_SaveLevelState`, no `G_SaveEntity`, no writer for
-the savegame header. Only readers/helpers survive. Same strings exist in the PC
-`t6zm.exe` (`GAME_ERR_SAVEGAME_BAD`, `G_PreLoadGame: savegame has wrong
-checksum…`, `sv_lastSaveGame`) — i.e. the zombies build of T6 ships the **SP
-savegame reader**, not the writer.
+No symbols named `G_SaveMainState`, `G_SaveLevelState`, or `G_SaveEntity` were
+found. Real reader bodies are present, but symbol absence does not prove the
+absence of every writer implementation. `MemFile_WriteDataInternal` at
+`0xddb3c4` and `MemFile_WriteDataFlushInternal` at `0xddb188` remain present.
+Shared error strings in the stripped PC executable do not establish full
+reader/writer parity. See [engine-notes.md](engine-notes.md), section 2, and
+`evidence/save-symbol-audit.txt` for the bounded search and reader addresses.
 
-**Consequence:** we cannot just call an engine "save the game" entry point in
-zombies. The state has to be captured at the script level (GSC) and, if engine
-help is needed for serialization, that becomes a native patch (mobile ELF is
-patchable and symbolized; PC exe is stripped but hookable).
+**Consequence:** no complete zombies savegame entry point has been identified.
+Test the script/config persistence path below before justifying a native patch.
 
 ### 2.3 GSC surface
 
 245 `Scr_*` symbols in the guest ELF. String `fopen` is present; no
 `SaveAndQuit` / `saveandquit` token exists anywhere in either binary.
 
-Known T6 GSC reality to re-verify (currently **Unverified** for this build):
-which file IO builtins are registered (`FileWrite`, `FS_*`), what Plutonium
-adds on top of stock T6, and whether `OpenFileWrite`-class functions are exposed
-to `zm` scripts.
+The registered file IO handlers have now been checked: `openfile`, `closefile`,
+`fprintln`, `fprintfields`, and `freadln` all resolve to a stub on both targets
+(guest `0x3941cc`, `nop; ret`; PC `0xa30d90`, `ret`). Complete guest enumeration
+and PC candidate records are linked in [engine-notes.md](engine-notes.md).
 
 ## 2.4 Script-level file IO: the first hard signal
 
@@ -120,11 +120,10 @@ Engine side, the guest ELF exports a complete FS write path:
 008e14b0  FS_ReadFile(char*, void**)
 ```
 
-and the script layer has `Scr_ReadFile(int, char*)` at `0x004da3b8`.
-So: **read is script-reachable, open/close are script builtins, and the write
-primitive exists in the engine but has no obvious script wrapper yet.** That is
-exactly the gap `owl` has to close (find the handler registered for `openfile`,
-and whether any builtin calls `FS_WriteFile`).
+The script loader has `Scr_ReadFile(int, char*)` at `0x004da3b8`; it is not a
+registered arbitrary-file-read builtin. The earlier inference that this symbol
+proved script-reachable reads was incorrect. The registered `freadln` and file
+write names point to the stubs listed above, despite the native FS write path.
 
 Bonus finding: the guest ELF contains Plutonium-injected symbols
 (`Scr_CustomScripts_Load_NotRetail`, `CustomScripts_LoadClient_NotRetail`,
@@ -256,3 +255,31 @@ and per-step commands are in `research/tooling.md`.
 - Repository scripts build, deploy with an explicit `storage/t6` write guard,
   inspect/extract FFs, and dump the guest ELF symbol table. No runtime test was
   performed in this phase.
+
+## 6. State layouts and persistence audit (2026-10-29)
+
+[engine-notes.md](engine-notes.md) records the independently checked guest/PC
+scoreboard offsets, held weapon/ammo/perk/offhand layouts, reader limitations,
+and the complete 1,516-row guest server builtin inventory. `G_SaveWeaponState`
+(guest `0x74b350`, PC equivalent `0x81f000`) copies floats in memory; it does
+not serialize a savegame. The report cites the retained REA slice Evidence.
+
+The guest registers a real `cmdexec` extension (server wrapper `0x90b9bc`,
+implementation `0x90b82c`) that queues console text. The native `seta` handler
+`0x9aa708` sets archive flag 1, and `Com_WriteConfigToFile 0x664bc0` emits
+archived dvars through `Dvar_WriteVariables 0x9ab578`. PC has corresponding
+native `seta 0x409dc0` and `writeconfig 0x49ea70` paths. Script access to these
+commands on the running PC Plutonium client is not established by its exe alone.
+
+`setsaveddvar` (guest `0x68d334`, PC `0x7be970`) is client script only and
+requires a preexisting dvar with flag `0x1000`. It is not evidence of an
+arbitrary new profile save slot or an immediate disk flush. This corrects the
+profile-persistence interpretation in the earlier paused status note.
+
+### Unverified
+
+Restart durability, actual output path, payload bounds and commit behavior
+need a dedicated compiled `cmdexec`/`seta`/`writeconfig` probe on the guest,
+then a PC runtime extension audit and equivalent probe. No game test was run.
+Per-map quest/craftable field names and full PC native save-reader parity
+remain open; the report gives the next three concrete experiments.
