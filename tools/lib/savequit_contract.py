@@ -39,6 +39,8 @@ def valid(kind, value):
         return type(value) is list and all(text(x) and x for x in value) and len(set(value)) == len(value)
     if kind == 'vector3':
         return type(value) is list and len(value) == 3 and all(type(x) in (int, float) and -3.4028235e38 <= x <= 3.4028235e38 and math.isfinite(x) for x in value)
+    if kind == 'decimal':
+        return type(value) in (int, float) and 0 <= value <= 3.4028235e38 and math.isfinite(value)
     if kind == 'flags':
         return type(value) is dict and all(text(k) and k and type(v) is bool for k, v in value.items())
     if kind == 'weapons2':

@@ -579,7 +579,47 @@ The source-level runner and compiler do not prove T6 VM execution or Android
 acceptance. Capture/replay hooks remain absent, and physical config flush
 atomicity is not established. The owned report lists three runtime experiments.
 
-## Android initial-round hold, 2026-10-29
+## 15. Inter-round state capture (2026-10-29)
+
+[state-capture.md](state-capture.md) owns the capture contract for forge task
+`fb74dac5`. `mod/_savequit_capture.gsc` fills every schema field from live
+state, validates it through the codec and publishes it with
+`_savequit_store::write`; failures set `level.sq_error` and write no key.
+
+Verified statically on owned PC bytecode: `getdvar("mapname")` is the map key
+(`_zm_ffotd.gsc:10,13`); doors come from `getentarray("zombie_door",
+"targetname")` with `_door_open` (`_zm_blockers.gsc:30,48,705,716`); craftables
+from truthy `level.buildables_built` keys (`_zm_buildables.gsc:25,1622`);
+equipment from `level.zombie_equipment_list` plus `hasweapon`; weapons from
+`getweaponslistprimaries`/ammo builtins; perks from `player getperks()`.
+Path-dependent spawn scalars `level.zombie_move_speed` and
+`level.zombie_vars["zombie_spawn_delay"]` are captured as first-class `decimal`
+fields, because the Android Town probe showed that setting only the round number
+leaves them at round 1 (`research/round-gate-android.md`).
+TranZit mapents contain 22 `zombie_door` triggers, `(label, origin)` unique for
+all 22, so the runtime door id needs no per-map table.
+
+`tools/test_roundtrip` now runs 50 offline tests (12 capture cases);
+`tools/build_mod.sh --compile-gsc` compiles all six scripts. Vectors are only
+indexed, never measured with `.size`: `Scr_EvalSizeValue` (guest `0x91b4d0`)
+raises a script error on any non-string, non-object value, which would kill the
+round driver that calls the capture synchronously. A source lint test guards the
+construct because the offline shim models a vector as a JS array. The boundary hook
+is not installed: a bounded probe is prepared under
+`tools/probe/capture-boundary/` and remains unexecuted. No game/profile write,
+no Android acceptance.
+
+Tooling fix in this task: `tools/gsc_sources.py` records Unlinker `--list`
+`script, ,path` entries as `marked_not_extracted` instead of failing the
+inventory comparison, so `zm_transit_patch.ff` now extracts with 0 errors.
+
+### Unverified
+
+No live capture, readback or probe installation was run. Android parity of the
+getters, `getperks()` semantics, door-id stability across restarts, and the
+post-increment boundary all remain open; see the owned report.
+
+## 16. Android initial-round hold (2026-10-29)
 
 Town solo runtime: custom `initial_round_wait_func` enters at 2050 ms, startup
 flag waiter returns at 3850 ms while held; release at 27450 ms sees no axis
@@ -592,7 +632,7 @@ Evidence, scope, reproduction and next experiments:
 This proves a Town callback hold, not interception of the startup flag producer
 or exact/full Android resume acceptance.
 
-## 14. Loose-script installer packaging (2026-10-29)
+## 17. Loose-script installer packaging (2026-10-29)
 
 [installer-packaging.md](installer-packaging.md) owns filesystem-only evidence
 for task ae6e2c8a. `tools/install_savequit.py` installs compiled scripts without
@@ -602,42 +642,7 @@ configuration and empty-config lifecycle evidence is recorded in
 `evidence/installer/config-lifecycle.json`. No live profile was changed.
 Android on-device application and runtime acceptance remain **Unverified**.
 
-## 15. Runtime wiring and seam contract (2026-10-29)
-
-[integration-seams.md](integration-seams.md) owns the runtime wiring: the five
-entry points, their engine bindings and the degradation matrix. `mod/main.gsc`
-installs hooks only; `mod/_savequit_integration.gsc` holds every decision.
-Facts added by that task:
-
-- Guest `Scr_GetDvar` (`0x004cfb50`) resolves a missing dvar to the empty
-  string constant at `0x11a6f18` (all-zero bytes) after `Dvar_FindMalleableVar`
-  returns null; the adjacent `getdvar* expecting string or hash…` string
-  identifies the helper. Consequence: a readiness dvar is required to tell
-  "installer absent" from "declared empty". The installer now writes
-  `seta sq_ready "1"`; the storage pool is unchanged and
-  `declarations()` still equals the 304 store keys.
-- `end_game` (`_zm.gsc:4282-4312`) is emitted only when no player is left
-  standing; with a Quick Revive charge `_zm.gsc:4296-4298` returns without
-  notifying. `player_downed` is therefore not a destruction trigger.
-- `exitlevel( 0 )` is the engine's own leave-match call (`_zm.gsc:4709`,
-  `maps/mp/gametypes_zm/_callbacksetup.gsc:204`).
-- Seam bindings: `between_round_over` (`_zm.gsc:3527-3528`, post-increment,
-  pre-spawner), `initial_round_wait_func` (`_zm.gsc:3397-3401`, the Android-held
-  restore point), `end_game`, and a panel entry point that never waits.
-
-Offline verification: `tools/test_roundtrip` 52 tests OK,
-`tools/build_mod.sh --compile-gsc` 7 scripts compiled with 0 warnings/errors,
-`tools/test_build_mod.sh` PASS, `tools/test_install_savequit.py` 22 tests OK.
-No game launch, no install or profile write.
-
-### Unverified
-
-PC persistence through `setdvar` + `writeconfig` (the proven PC route used
-`cmdexec seta`), direct-to-frontend behaviour of `exitlevel( 0 )`, whether a
-stock menu quit emits `end_game`, notification-capture coherence without a
-`_zm.gsc` replacement, PC/Android hook ordering at runtime, map-key stability
-for modded maps, and the VM cost of the per-level schema fingerprint.
-## 16. GSC input surface and pause-menu context (2026-10-29)
+## 18. GSC input surface and pause-menu context (2026-10-29)
 
 [gsc-input-and-pause.md](gsc-input-and-pause.md) owns the evidence for task
 b8406a41. Generated excerpts:
@@ -664,34 +669,35 @@ b8406a41. Generated excerpts:
   `level notify("end_game")`. `exitlevel()` (guest `0x77ffe0`, PC `0x852f70`) is
   the script-level end-of-match, used by stock only at game over.
 
-### Reconciliation with §15 on `getdvar`
-
-The "no `getdvar`" bullet above is about the **dumped builtin inventories**, not
-about the language: the same shipped bytecode calls `getdvar` at map start on
-both targets (`_zm_ffotd.gsc:9`, `_zm_playerhealth.gsc:12`, regenerated with
-`tools/gsc_sources.py`, see `gsc-sources.md`), the guest ELF carries a
-`Scr_GetDvar` symbol at `0x004cfb50`, and a PC probe read an archived dvar back
-after a full process restart (`plutonium-gsc-api.md`). What is established is
-that the two inventories are not a complete name list for this family, so an
-absence there cannot be used as a negative for dvar reads. What stays unproven is
-that the *port* executes that read path end to end; that is the first Android
-experiment for integration (`integration-seams.md` §10).
-
-### Corrections
-
-- **`getdvar` is absent from both dumped builtin inventories**, which is why
-  RECON §2.4's string count was not evidence of a registered row: the server table
-  lists only `setdvar`/`setdvarint`/`makedvarserverinfo` and the named readers are
-  the client-only `getdebugdvar*`. That is a limit of the dumps, not a negative on
-  the language — see "Reconciliation" above. Do not treat an inventory absence as
-  proof that a dvar cannot be read, and do not plan a *new* server read path without
-  the port probe.
-- Guest builtin handler symbols are attribution artefacts (`0x3941cc` is the shared
-  `nop; ret` stub, printed as `Recorder_GotoTime_f`). Cite the table name string.
+- **`getdvar` is absent from both scanned builtin tables** — that is a limit of the
+  scan, not proof that server GSC cannot read a dvar. `RECON.md` §2.4 counted the
+  *string* `getdvar` in both binaries and implied a table entry; neither
+  inventory registers one (server side has only
+  `setdvar`/`setdvarint`/`makedvarserverinfo`; the named readers are the
+  client-only `getdebugdvar*`). But server GSC does read dvars on PC: the shipped
+  bytecode calls `getdvar` at map start (`_zm_ffotd.gsc:9,13`,
+  `_zm_playerhealth.gsc:12`) and a probe read an archived dvar back after a full
+  process restart (`getdvar("t6sq_nonce")`, [plutonium-gsc-api.md](plutonium-gsc-api.md);
+  SPEC §4.4). The guest ELF carries the symbol: `Scr_GetDvar` (`0x004cfb50`)
+  resolves a missing dvar to the empty-string constant at `0x11a6f18` (all-zero
+  bytes) after `Dvar_FindMalleableVar` returns null. So **the name tables are not
+  the whole resolution surface on PC**; what stays unproven is that the *port*
+  executes that read path end to end, which is the first Android experiment for
+  integration ([integration-seams.md](integration-seams.md) §6.1, §10).
+- **A readiness marker is mandatory, not cosmetic.** Because a missing dvar reads
+  as `""`, "installer absent" and "declared empty" are indistinguishable from
+  script. The installer writes `seta sq_ready "1"`; `sq_ready` is outside the
+  storage pool, so `declarations()` still equals the 304 store keys.
+- **Guest handler symbols are unreliable.** The shared stub `0x3941cc` is labelled
+  `Recorder_GotoTime_f`; the table rows `quitlobby`/`quitparty` also point at it.
+  Cite the table name string (and the PC twin) instead of the guest symbol for any
+  builtin handler.
 
 ### Unverified
 
 Whether the guest ever sets the pause byte; hud rendering under the paused splash;
 command delivery while paused; the PC (stripped) pause gate; which stock menu emits
-which response string; old-UI rendering on the phone. Three ordered runtime
-experiments are in the owning document.
+which response string; old-UI rendering on the phone; how `getdvar` resolves on
+either target when it is in no scanned table (proven callable on PC, mechanism
+unknown, Android untested). Three ordered runtime experiments are in the owning
+document.

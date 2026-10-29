@@ -132,6 +132,12 @@ valid(kind, n)
         }
         return 1;
     }
+    if (kind == "decimal")
+    {
+        if (n.kind != "number") return 0;
+        if (getsubstr(n.value, 0, 1) == "-") return 0;
+        return bounded_decimal(n.value);
+    }
     if (kind == "weapons2")
     {
         if (n.kind != "array" || n.items.size != 2) return 0;

@@ -1,9 +1,10 @@
-# Save & Quit v1 storage core
+# Save & Quit v1 (storage core, live capture, runtime wiring)
 
 The GSC storage library implements the Python protocol in
-`tools/lib/savequit_contract.py`. `main.gsc` installs the engine hooks, exposes one
+`tools/lib/savequit_contract.py`. Live state capture is implemented in
+`_savequit_capture.gsc`. `main.gsc` installs the engine hooks, exposes one
 entry point per lifecycle seam and ships the in-world save entry; the field
-capture/restore adapters and the HUD panel are still other tasks' deliverables,
+restore adapter and the HUD panel provider are still other tasks' deliverables,
 so this is not a playable release. Android runtime acceptance is still required.
 
 | Module | Role |
@@ -13,6 +14,7 @@ so this is not a playable release. Android runtime acceptance is still required.
 | `_savequit_integration.gsc` | the seams and the intent contract |
 | `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
+| `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
 | `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
@@ -106,6 +108,41 @@ so a refusal leaves the level exactly as stock (SPEC §4.2, never a half-applied
 load). A panel provider is registered with
 `_savequit_adapters::register_panel( fn )`.
 
+## Live capture
+
+`_savequit_capture.gsc` builds the schema tree from live state and publishes it
+through the storage core. The caller must hold the round driver:
+
+```c
+// In the round driver, after the round counter increment and before round_over().
+ok = scripts\zm\_savequit_capture::capture_and_write(players[0], 0);
+if (!isdefined(ok)) { /* level.sq_error; do not quit */ }
+```
+
+`capture_state(player)` returns the validated tree and writes nothing.
+`capture_and_write(player, pending)` writes it (pending for a fresh run's round
+one) and returns undefined with `level.sq_error` on any required-field failure;
+no key is written in that case. Read the field table, door identity and coverage
+limits in [research/state-capture.md](../research/state-capture.md). Highlights:
+
+- no per-map constants: map name, round, doors, craftables and equipment are
+  discovered through stock level fields and `getentarray`;
+- doors are stored as `label@x_cm_y_cm_z_cm` (open only); an entity whose id
+  cannot be derived or duplicates another is skipped and counted in
+  `level.sq_capture_skipped`, never fatal;
+- `weapons` is exactly two slots; a third primary refuses the save instead of
+  dropping it;
+- coordinates/angles are written as fixed 3-decimal strings chosen by the
+  adapter, not by engine float formatting;
+- path-dependent spawn scalars (`spawn_speed`, `spawn_delay`) are captured and
+  must be re-applied before releasing the restore hold; wonder quest,
+  distributed power, craftable pieces, remaining budget and persistent-upgrade
+  flags are **not** captured in v1.
+
+The bounded in-game probe and its procedure live in
+`tools/probe/capture-boundary/`. It proves install/capture/read-back/release,
+not the post-increment boundary; do not ship it as the hook.
+
 ## State API
 
 `_savequit_schema.gsc` is the only field registry. `_savequit_json.gsc` provides
@@ -114,7 +151,7 @@ numbers retain their wire types in GSC. A node has `kind`, `value`, `items`,
 and `keys`; callers should use the constructors rather than mutate internals.
 
 ```c
-// Illustrative caller; obtain every required field from a future capture adapter.
+// Illustrative direct caller; capture_state already fills every schema field.
 state = scripts\zm\_savequit_json::obj();
 scripts\zm\_savequit_json::put(state, "map", scripts\zm\_savequit_json::str("zm_test"));
 scripts\zm\_savequit_json::put(state, "round", scripts\zm\_savequit_json::num(23));
@@ -123,6 +160,7 @@ ok = scripts\zm\_savequit_store::write(state, 0);
 ```
 
 Construct strings with `str`, numbers with `num`, containers with `obj`/`arr`,
+booleans with `boolean`, empty weapon slots with `null_node`,
 and append using `put`/`push`. `parse` can construct the tree from ASCII JSON;
 `parse("true")`, `parse("false")`, and `parse("null")` construct distinct
 boolean/null nodes. `num` accepts a validated decimal string when exact text
