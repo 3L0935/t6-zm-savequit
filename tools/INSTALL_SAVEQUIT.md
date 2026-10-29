@@ -14,6 +14,12 @@ python3 tools/install_savequit.py uninstall --target pc --root /path/to/storage/
 ```
 
 PC destinations are `raw/scripts/zm/` and `players/plutonium_zm.cfg`.
+The PC root must already contain `players/` and `raw/`. The Android root must
+already contain `zone/` and `sound/`. These directory markers catch missing,
+mistyped and wrong-target paths; they do not authenticate a game installation.
+Use `--allow-blank-root` only for a deliberate filesystem test, repeating it for
+all operations on that test root.
+
 Android destinations are `scripts/zm/` and `players/config_zm.cfg` under the BO2
 root. Use `--config relative/path.cfg` for a deliberately selected alternative
 profile; repeat it for verification and uninstall.
@@ -49,14 +55,19 @@ Only compiled T6 PC-format GSC is accepted; source-only builds are refused.
 Before changing files, the installer stores snapshots in
 `ROOT/.savequit-install/backup-*/files.json` (base64 bytes; null means absent).
 `manifest.json` tracks installed script hashes, original script contents and
-which keys were added. Keep this directory: uninstall needs its manifest.
+initial ownership of every declared key and a reference to the first snapshot.
+Keep this directory: verification and uninstall need that snapshot and manifest.
+Manifests from the previous unversioned installer are refused: recover using
+the old installer and retained snapshots before installing this version.
 Installation can replace a same-named script, retaining its original bytes for
 uninstall. Subsequent external script changes cause install/uninstall to refuse
 before deployment. A package changing its script list requires uninstall first.
 
 Uninstall restores original scripts and removes **only installer-added** archive
 declarations, including values subsequently written by saves. This deletes saves
-held in those keys. Pre-existing keys and unrelated player edits are retained.
+held in those keys. Pre-existing keys and unrelated player edits are retained. Initial ownership
+survives reinstalls: a pre-existing key removed by the player and redeclared on
+reinstall is still retained by uninstall. Its removed value is not recreated.
 An originally absent config is removed only if nothing remains. Snapshots remain
 for manual recovery; uninstall does not delete other files or empty directories.
 
@@ -64,7 +75,9 @@ On an ordinary write error, original files are restored. Installation is not a
 crash-atomic multi-file transaction: after power loss or termination inspect the
 latest snapshot before retrying. Do not run simultaneous installers or let the
 game rewrite its configuration during installation. `verify` is read-only and
-checks the selected package bytes, archive declarations and manifest presence;
+checks the selected package bytes, archive declarations, versioned manifest
+schema, script paths/hashes, recovery bytes and initial key ownership against
+the first snapshot;
 it does not launch the game or prove runtime execution.
 
 Tests: `timeout 600 python3 tools/test_install_savequit.py`.

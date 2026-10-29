@@ -26,7 +26,7 @@ class InstallerTests(unittest.TestCase):
             archive.writestr('scripts/zm/main.gsc', installer.MAGIC + b'fixture')
             archive.writestr('mod.json', '{}')
         self.args = SimpleNamespace(root=self.root, target='android', config=None,
-                                    action='install', build=self.build)
+                                    action='install', build=self.build, allow_blank_root=True)
 
     def run_action(self, action):
         self.args.action = action
@@ -140,6 +140,91 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.root / 'scripts/zm/main.gsc').exists())
         self.assertFalse((self.root / installer.STATE / 'manifest.json').exists())
 
+    def test_initial_key_ownership_survives_removal_and_reinstall(self):
+        cfg = self.config(b'seta sq_slot00_id "original"\n')
+        self.run_action('install')
+        cfg.write_bytes(b''.join(line for line in cfg.read_bytes().splitlines(True)
+                                 if installer.declaration(line) != 'sq_slot00_id'))
+        self.run_action('install')
+        self.assertEqual(self.run_action('verify'), 0)
+        self.run_action('uninstall')
+        self.assertEqual(cfg.read_bytes(), b'seta sq_slot00_id ""\n')
+
+    def test_manifest_tampering_rejected_without_mutation(self):
+        self.run_action('install')
+        manifest = self.root / installer.STATE / 'manifest.json'
+        saved = manifest.read_bytes()
+        mutations = [
+            lambda r: r.update(version=99),
+            lambda r: r.update(config_existed=True),
+            lambda r: r.update(added_keys=[]),
+            lambda r: r.update(initial_keys=['sq_slot00_id']),
+            lambda r: r.update(scripts={}),
+            lambda r: r.update(baseline='../files.json'),
+            lambda r: r['scripts']['scripts/zm/main.gsc'].update(sha256='0' * 64),
+            lambda r: r['scripts']['scripts/zm/main.gsc'].update(original='ZGlmZmVyZW50'),
+            lambda r: r['scripts']['scripts/zm/main.gsc'].update(original='not base64!'),
+            lambda r: r['scripts'].update({'scripts/zm/extra.gsc':
+                                         r['scripts']['scripts/zm/main.gsc']}),
+        ]
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                record = json.loads(saved)
+                mutate(record)
+                manifest.write_text(json.dumps(record))
+                before = {str(p): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+                with self.assertRaisesRegex(ValueError, 'manifest'):
+                    self.run_action('verify')
+                self.assertEqual(before, {str(p): p.read_bytes() for p in self.root.rglob('*')
+                                          if p.is_file()})
+        manifest.write_bytes(saved)
+        self.assertEqual(self.run_action('verify'), 0)
+
+    def test_refuses_missing_wrong_and_wrong_target_roots(self):
+        self.args.allow_blank_root = False
+        with self.assertRaisesRegex(ValueError, 'unrecognized'):
+            self.run_action('install')
+        self.assertFalse(self.root.exists())
+        self.root.mkdir()
+        (self.root / 'unrelated.txt').write_text('keep')
+        with self.assertRaisesRegex(ValueError, 'unrecognized'):
+            self.run_action('install')
+        (self.root / 'players').mkdir()
+        (self.root / 'raw').mkdir()
+        with self.assertRaisesRegex(ValueError, 'unrecognized android'):
+            self.run_action('install')
+        self.args.target = 'pc'
+        self.assertEqual(self.run_action('install'), 0)
+        self.assertEqual(self.run_action('verify'), 0)
+
+    def test_rejects_non_object_manifest(self):
+        self.run_action('install')
+        manifest = self.root / installer.STATE / 'manifest.json'
+        for value in (None, [], 1):
+            manifest.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError, 'manifest'):
+                self.run_action('install')
+
+    def test_snapshot_includes_unchanged_preexisting_files(self):
+        cfg = self.config(b''.join(b'seta ' + key.encode() + b' "keep"\n'
+                                  for key in installer.keys()))
+        original = cfg.read_bytes()
+        script = self.root / 'scripts/zm/main.gsc'
+        script.parent.mkdir(parents=True)
+        script.write_bytes(installer.MAGIC + b'fixture')
+        self.run_action('install')
+        self.assertEqual(self.run_action('verify'), 0)
+        self.run_action('uninstall')
+        self.assertEqual(cfg.read_bytes(), original)
+        self.assertEqual(script.read_bytes(), installer.MAGIC + b'fixture')
+
+    def test_recognizes_android_root(self):
+        self.args.allow_blank_root = False
+        (self.root / 'zone').mkdir(parents=True)
+        (self.root / 'sound').mkdir()
+        self.assertEqual(self.run_action('install'), 0)
+        self.assertEqual(self.run_action('verify'), 0)
+
     def test_zip_runs_without_repository(self):
         bundle = self.base / 'installer.zip'
         command = [sys.executable, str(Path(installer.__file__).resolve())]
@@ -150,7 +235,7 @@ class InstallerTests(unittest.TestCase):
             archive.extractall(extracted)
         standalone = [sys.executable, str(extracted / 'tools/install_savequit.py')]
         for action in ['install', 'verify', 'uninstall']:
-            subprocess.run(standalone + [action, '--root', str(self.root)],
+            subprocess.run(standalone + [action, '--root', str(self.root), '--allow-blank-root'],
                            check=True, capture_output=True, cwd=self.base)
 
 

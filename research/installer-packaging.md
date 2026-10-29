@@ -11,10 +11,12 @@ Scope: filesystem packaging only; no new engine claims.
   from the existing contract, not a second maintained schema.
 - `tools/INSTALL_SAVEQUIT.md`: commands, target layouts, backup format, recovery
   limits and explicit Python/access requirements on Android.
-- `tools/test_install_savequit.py`: eleven offline tests covering empty root,
+- `tools/test_install_savequit.py`: seventeen offline tests covering explicitly opted-in empty roots,
   mixed real-world config bytes, exact repeat idempotence, player edits, runtime
   values, pre-existing scripts and upgrades, script tampering, missing keys,
   PC paths, write-error rollback, source/traversal/symlink rejection and ZIP use outside the repository.
+  Iteration 2 adds manifest corruption, fixed initial ownership across reinstalls,
+  root recognition and unchanged-file baseline coverage.
 
 ## Copied real configuration
 
@@ -51,9 +53,31 @@ Next three experiments:
 
 ## Verification results
 
-- `timeout 600 python3 tools/test_install_savequit.py`: 11 tests pass.
+- `timeout 600 python3 tools/test_install_savequit.py`: 17 tests pass.
 - `timeout 600 tools/test_roundtrip`: 28 tests pass.
 - `timeout 600 bash tools/test_build_mod.sh`: fail-closed build checks pass.
 - `bash tools/build_mod.sh --compile-gsc`: exit 0; compiled IWD SHA-256
   `8de336e438011b87ba41c60d2e18a7b8244a81f757dd48a5df22258625e32922`.
 - `git diff --check`: no whitespace errors.
+
+## Iteration 2 review corrections
+
+- `validate_record` now requires manifest version 2 and its exact field set.
+  The referenced first `backup-*/files.json` must contain exactly the original
+  config, original scripts and an absent-manifest entry. Script recovery bytes, initial
+  config existence and ownership of the full declaration pool are cross-checked
+  against it. Verify additionally matches the package script set and hashes.
+  Legacy unversioned records are refused, not silently migrated.
+- `initial_keys` and `added_keys` are fixed at initial installation. Removing a
+  pre-existing declaration and reinstalling redeclares it without transferring
+  ownership to the installer; uninstall leaves that declaration in place.
+- Root recognition requires existing `players/` and `raw/` for PC, or `zone/`
+  and `sound/` for Android. `--allow-blank-root` is the explicit simulation
+  opt-in. These are directory checks, not game authenticity checks.
+- The three copied-config lifecycles were rerun with version 2 and recognizable
+  directory fixtures, without the blank-root override. The real source remained
+  byte-identical. Updated outputs are in `evidence/installer/config-lifecycle.json`.
+- The 17 installer tests, 28 contract tests, build fail-closed checks, compiled
+  build and whitespace check passed after the corrections. Android execution
+  remains unverified as described above. Snapshot/manifest cross-checks detect
+  inconsistent metadata, not coordinated malicious edits to both files.

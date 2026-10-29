@@ -74,13 +74,20 @@ def apply(root, changes, state):
     import tempfile
     backup = Path(tempfile.mkdtemp(prefix='backup-', dir=folder))
     originals = {}
-    for relative in [*changes, STATE + '/manifest.json']:
+    tracked = set(changes)
+    if state is not None and 'baseline' not in state:
+        tracked.update(state['scripts'])
+        tracked.add(state['config'])
+    for relative in [*sorted(tracked), STATE + '/manifest.json']:
         path = safe(root, relative)
         originals[relative] = path.read_bytes() if path.exists() else None
     (backup / 'files.json').write_text(json.dumps({
         name: None if data is None else base64.b64encode(data).decode()
         for name, data in originals.items()}, indent=2) + '\n')
     changes = dict(changes)
+    if state is not None:
+        state.setdefault('baseline', backup.name + '/files.json')
+        state = (json.dumps(state, indent=2, sort_keys=True) + '\n').encode()
     changes[STATE + '/manifest.json'] = state
     try:
         for relative, data in changes.items():
@@ -101,15 +108,81 @@ def apply(root, changes, state):
     print('backup: ' + str(backup))
 
 
+def validate_root(root, target, allow_blank):
+    if allow_blank:
+        return
+    markers = ('players', 'raw') if target == 'pc' else ('zone', 'sound')
+    if not root.is_dir() or not all(safe(root, name).is_dir() for name in markers):
+        raise ValueError('unrecognized ' + target + ' root; expected directories: '
+                         + ', '.join(markers) + '; blank tests require --allow-blank-root')
+
+
+def validate_record(root, record, target, config, scripts=None):
+    """Cross-check ownership and recovery bytes against the first snapshot."""
+    try:
+        if not isinstance(record, dict):
+            raise ValueError('expected object')
+        if set(record) != {'version', 'target', 'config', 'config_existed',
+                           'added_keys', 'initial_keys', 'scripts', 'baseline'}:
+            raise ValueError('unexpected fields')
+        if type(record['version']) is not int or record['version'] != 2:
+            raise ValueError('unsupported version; recover legacy installation manually')
+        if record['target'] != target or record['config'] != config:
+            raise ValueError('target/config mismatch')
+        if type(record['config_existed']) is not bool:
+            raise ValueError('invalid config_existed')
+        baseline = record['baseline']
+        if not isinstance(baseline, str) or not re.fullmatch(
+                r'backup-[A-Za-z0-9_-]+/files.json', baseline):
+            raise ValueError('invalid baseline path')
+        snapshot = json.loads(safe(root, STATE + '/' + baseline).read_text())
+        def original(name):
+            value = snapshot[name]
+            return None if value is None else base64.b64decode(value, validate=True)
+        initial_config = original(config)
+        if record['config_existed'] != (initial_config is not None):
+            raise ValueError('config origin mismatch')
+        initial_keys = sorted(set(keys()) & present(initial_config or b''))
+        if record['initial_keys'] != initial_keys:
+            raise ValueError('initial key ownership mismatch')
+        if record['added_keys'] != sorted(set(keys()) - set(initial_keys)):
+            raise ValueError('added key ownership mismatch')
+        if not isinstance(record['scripts'], dict) or not record['scripts']:
+            raise ValueError('empty script set')
+        if set(snapshot) != {config, STATE + '/manifest.json', *record['scripts']}:
+            raise ValueError('baseline script set mismatch')
+        if snapshot[STATE + '/manifest.json'] is not None:
+            raise ValueError('baseline is not the first installation snapshot')
+        if scripts is not None and set(scripts) != set(record['scripts']):
+            raise ValueError('package script set mismatch')
+        prefix = 'raw/scripts/zm/' if target == 'pc' else 'scripts/zm/'
+        for relative, item in record['scripts'].items():
+            safe(root, relative)
+            if not relative.startswith(prefix) or not relative.endswith('.gsc'):
+                raise ValueError('invalid script path')
+            if set(item) != {'original', 'sha256'} or not re.fullmatch(
+                    r'[0-9a-f]{64}', item['sha256']):
+                raise ValueError('invalid script metadata')
+            data = None if item['original'] is None else base64.b64decode(
+                item['original'], validate=True)
+            if data != original(relative):
+                raise ValueError('script original differs from baseline')
+            if scripts is not None and item['sha256'] != digest(scripts[relative]):
+                raise ValueError('package script hash mismatch')
+    except (KeyError, TypeError, AttributeError, OSError, ValueError) as error:
+        raise ValueError('invalid installation manifest: ' + str(error)) from error
+
+
 def operate(args):
     root = args.root.absolute()
+    validate_root(root, args.target, args.allow_blank_root)
     config = args.config or ('players/plutonium_zm.cfg' if args.target == 'pc'
                              else 'players/config_zm.cfg')
     cfg = safe(root, config)
     manifest = safe(root, STATE + '/manifest.json')
     record = json.loads(manifest.read_text()) if manifest.exists() else None
-    if record and (record['target'] != args.target or record['config'] != config):
-        raise ValueError('target/config differs from installed manifest')
+    if manifest.exists():
+        validate_record(root, record, args.target, config)
     current = cfg.read_bytes() if cfg.exists() else b''
     if args.action == 'uninstall':
         if record is None:
@@ -134,6 +207,8 @@ def operate(args):
     destination = 'raw/' if args.target == 'pc' else ''
     scripts = {destination + name: data for name, data in scripts.items()}
     if args.action == 'verify':
+        if record is not None:
+            validate_record(root, record, args.target, config, scripts)
         errors = ['missing archive declaration: ' + key for key in missing]
         for relative, data in scripts.items():
             path = safe(root, relative)
@@ -148,8 +223,11 @@ def operate(args):
         return int(bool(errors))
     if record and set(scripts) != set(record['scripts']):
         raise ValueError('script set changed; uninstall old package before installing')
-    record = record or {'target': args.target, 'config': config,
-                        'config_existed': cfg.exists(), 'added_keys': [], 'scripts': {}}
+    record = record or {
+        'version': 2, 'target': args.target, 'config': config,
+        'initial_keys': sorted(set(keys()) & present(current)),
+        'config_existed': cfg.exists(),
+        'added_keys': sorted(set(keys()) - present(current)), 'scripts': {}}
     changes = {}
     for relative, data in scripts.items():
         path = safe(root, relative)
@@ -168,10 +246,9 @@ def operate(args):
         # Prefixing preserves every original byte, including a final console command.
         changes[config] = b''.join(b'seta ' + key.encode() + b' ""' + newline
                                    for key in missing) + current
-        record['added_keys'] = sorted(set(record['added_keys']) | set(missing))
     serialized = (json.dumps(record, indent=2, sort_keys=True) + '\n').encode()
     if changes or not manifest.exists() or manifest.read_bytes() != serialized:
-        apply(root, changes, serialized)
+        apply(root, changes, record)
     else:
         print('already installed; nothing to do')
     return 0
@@ -182,6 +259,8 @@ def main():
     parser.add_argument('action', choices=['install', 'verify', 'uninstall', 'zip'])
     parser.add_argument('--target', choices=['pc', 'android'], default='android')
     parser.add_argument('--root', type=Path, help='PC storage/t6 or Android BO2 root')
+    parser.add_argument('--allow-blank-root', action='store_true',
+                        help='explicitly permit a blank filesystem test root')
     parser.add_argument('--config', help='relative config path override')
     parser.add_argument('--build', type=Path, default=Path(__file__).resolve().parent.parent / 'build/mod/mod.iwd')
     parser.add_argument('--output', type=Path)

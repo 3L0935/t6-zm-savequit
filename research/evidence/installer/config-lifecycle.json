@@ -2,6 +2,7 @@
   "source": "/home/elo/HDD/jeux/Plutonium/drive_c/users/steamuser/AppData/Local/Plutonium/storage/t6/players/plutonium_zm.cfg",
   "source_sha256": "f4727cc60d1dd854f081604398ff9e2cc0189503775185f66d270eded52530d1",
   "source_bytes": 6478,
+  "manifest_version": 2,
   "runs": [
     {
       "case": "real-PC-copy",
@@ -9,7 +10,7 @@
         {
           "action": "install",
           "exit": 0,
-          "output": "backup: /tmp/tmpdurjt6c8/real-PC-copy/.savequit-install/backup-r7ldi59d"
+          "output": "backup: /tmp/tmpu4s7bzx4/real-PC-copy/.savequit-install/backup-i0gvp0d2"
         },
         {
           "action": "verify",
@@ -24,7 +25,7 @@
         {
           "action": "uninstall",
           "exit": 0,
-          "output": "backup: /tmp/tmpdurjt6c8/real-PC-copy/.savequit-install/backup-zfniernm\nuninstalled; pre-existing keys and player settings retained"
+          "output": "backup: /tmp/tmpu4s7bzx4/real-PC-copy/.savequit-install/backup-dnp51eci\nuninstalled; pre-existing keys and player settings retained"
         }
       ],
       "restored_byte_identical": true
@@ -35,7 +36,7 @@
         {
           "action": "install",
           "exit": 0,
-          "output": "backup: /tmp/tmpdurjt6c8/real-config-Android-layout/.savequit-install/backup-leqkgg8j"
+          "output": "backup: /tmp/tmpu4s7bzx4/real-config-Android-layout/.savequit-install/backup-mhhxj80p"
         },
         {
           "action": "verify",
@@ -50,7 +51,7 @@
         {
           "action": "uninstall",
           "exit": 0,
-          "output": "backup: /tmp/tmpdurjt6c8/real-config-Android-layout/.savequit-install/backup-39ype8y1\nuninstalled; pre-existing keys and player settings retained"
+          "output": "backup: /tmp/tmpu4s7bzx4/real-config-Android-layout/.savequit-install/backup-9f6ppzhi\nuninstalled; pre-existing keys and player settings retained"
         }
       ],
       "restored_byte_identical": true
@@ -61,7 +62,7 @@
         {
           "action": "install",
           "exit": 0,
-          "output": "backup: /tmp/tmpdurjt6c8/empty-config/.savequit-install/backup-fyl64yaa"
+          "output": "backup: /tmp/tmpu4s7bzx4/empty-config/.savequit-install/backup-ngzfjpsh"
         },
         {
           "action": "verify",
@@ -76,10 +77,11 @@
         {
           "action": "uninstall",
           "exit": 0,
-          "output": "backup: /tmp/tmpdurjt6c8/empty-config/.savequit-install/backup-oy1bii7v\nuninstalled; pre-existing keys and player settings retained"
+          "output": "backup: /tmp/tmpu4s7bzx4/empty-config/.savequit-install/backup-d8hz0j6r\nuninstalled; pre-existing keys and player settings retained"
         }
       ],
       "restored_byte_identical": true
     }
-  ]
+  ],
+  "source_unchanged": true
 }
