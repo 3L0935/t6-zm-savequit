@@ -227,3 +227,17 @@ Next three experiments:
    loaded from raw.
 3. Copy the same three artifacts into an isolated T6Requiem test profile and
    capture guest/host logs to establish or reject package parity.
+
+## Tool install location (this host)
+
+The build discovers its tools without env vars when they live at:
+
+```
+$HOME/.local/share/t6-savequit/tools/oat/Linker     (OAT v0.34.0)
+$HOME/.local/share/t6-savequit/tools/gsc/gsc-tool    (xensik gsc-tool 1.6.2.364)
+```
+
+Override the root with `T6_MODTOOLS_DIR`, or point at a binary with
+`--linker` / `--gsc-tool` (or `OAT_LINKER` / `GSC_TOOL`). Downloading either
+release into that root is enough; both SHA-256 digests are the ones tabulated
+above and were re-verified on 2026-10-29.
