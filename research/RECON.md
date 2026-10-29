@@ -209,3 +209,24 @@ and per-step commands are in `research/tooling.md`.
 - Repository scripts build, deploy with an explicit `storage/t6` write guard,
   inspect/extract FFs, and dump the guest ELF symbol table. No runtime test was
   performed in this phase.
+
+## 6. PC Zombies GSC extraction and round-driver source
+
+Verified extraction, hashes, public-dump comparison, symbol/file offsets and
+reproduction commands are in [gsc-sources.md](gsc-sources.md).
+
+- OAT Unlinker v0.34.0 lists then extracts 209 ScriptParseTree assets from
+  `common_zm.ff` (10), `patch_zm.ff` (199), `code_post_gfx_zm.ff` (0).
+  They are T6 v6 bytecode, not source. gsc-tool 1.6.2.364 disassembles and
+  decompiles all 209 with zero errors; the input FF hashes stay unchanged.
+- `patch_zm.ff` owns `maps/mp/zombies/_zm.gsc`, raw SHA-256
+  `ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf`.
+  Its 168 binary export names/order agree with the disassembly and the public
+  Plutonium dump at commit `2d8440321602f22f63f5335817110d60ddf223d5`.
+- In this **PC** script, `round_think` (bytecode file offset `0xed14`) launches
+  spawning before notifying `start_of_round`, calls round_wait, notifies
+  `end_of_round`, performs state changes, increments round_number, waits in
+  round_over, then notifies `between_round_over`. Android parity and a safe
+  runtime save/restore hook remain **Unverified** in the linked report.
+- Reusable pipeline: `python3 tools/gsc_sources.py --help`. Verified artifacts
+  in the extraction task's worktree: `artifacts/gsc-sources-verified/`.

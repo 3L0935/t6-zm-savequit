@@ -13,3 +13,18 @@
   filters are validated before output creation. End-to-end and negative-path
   tests used temporary roots only; evidence and commands are in
   `research/tooling.md`.
+
+## 2026-10-29 — retail Zombies GSC source recovery
+
+- Selected route: list PC fastfiles with existing OAT, extract only script
+  assets into ignored artifacts, disassemble/decompile with gsc-tool T6/PC.
+  No native patch, game launch, installation change or profile write.
+- Produced `tools/gsc_sources.py`; all 209 core script assets decompile and
+  disassemble with zero errors. The first inventory check exposed an
+  extensionless empty `common_scripts/default` object; the pipeline now
+  retains it and normalizes only its temporary CLI input extension.
+- `patch_zm.ff` contains `_zm.gsc`; public Plutonium dump has all 168 matching
+  function names in order, with documented source-text differences.
+- Evidence, offsets, hashes, commands and next three experiments:
+  `research/gsc-sources.md`. Raw, source, assembly, logs and manifest remain in
+  `artifacts/gsc-sources-verified/`, not Git. Owl was notified of the source.
