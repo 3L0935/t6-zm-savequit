@@ -67,6 +67,17 @@ def safe(root, relative):
     return path
 
 
+def validate_config_destination(root, config, scripts):
+    """Keep config writes separate from scripts and all recovery state."""
+    cfg = safe(root, config)
+    state = safe(root, STATE)
+    for reserved in [state, safe(root, STATE + "/manifest.json"),
+                     *(safe(root, name) for name in scripts)]:
+        if (cfg == reserved or cfg in reserved.parents or reserved in cfg.parents
+                or (cfg.exists() and reserved.exists() and cfg.samefile(reserved))):
+            raise ValueError('config collides with script or installer state: ' + config)
+
+
 def apply(root, changes, state):
     """Snapshot every affected file before writing; retain snapshots after uninstall."""
     folder = safe(root, STATE)
@@ -131,6 +142,7 @@ def validate_record(root, record, target, config, scripts=None):
             raise ValueError('target/config mismatch')
         if type(record['config_existed']) is not bool:
             raise ValueError('invalid config_existed')
+        validate_config_destination(root, config, record['scripts'])
         baseline = record['baseline']
         if not isinstance(baseline, str) or not re.fullmatch(
                 r'backup-[A-Za-z0-9_-]+/files.json', baseline):
@@ -178,6 +190,13 @@ def operate(args):
     validate_root(root, args.target, args.allow_blank_root)
     config = args.config or ('players/plutonium_zm.cfg' if args.target == 'pc'
                              else 'players/config_zm.cfg')
+    config = safe(root, config).relative_to(root).as_posix()
+    validate_config_destination(root, config, [])
+    scripts = {}
+    if args.action != 'uninstall':
+        destination = 'raw/' if args.target == 'pc' else ''
+        scripts = {destination + name: data for name, data in payload(args.build).items()}
+        validate_config_destination(root, config, scripts)
     cfg = safe(root, config)
     manifest = safe(root, STATE + '/manifest.json')
     record = json.loads(manifest.read_text()) if manifest.exists() else None
@@ -202,10 +221,7 @@ def operate(args):
         apply(root, changes, None)
         print('uninstalled; pre-existing keys and player settings retained')
         return 0
-    scripts = payload(args.build)
     missing = sorted(set(keys()) - present(current))
-    destination = 'raw/' if args.target == 'pc' else ''
-    scripts = {destination + name: data for name, data in scripts.items()}
     if args.action == 'verify':
         if record is not None:
             validate_record(root, record, args.target, config, scripts)
@@ -269,9 +285,14 @@ def main():
         if args.action == 'zip':
             if not args.output:
                 parser.error('zip requires --output')
+            if (args.output.resolve() == args.build.resolve()
+                    or (args.output.exists() and args.output.samefile(args.build))):
+                raise ValueError('ZIP output aliases build input')
+            if args.output.exists() or args.output.is_symlink():
+                raise ValueError('ZIP output already exists: ' + str(args.output))
             scripts = payload(args.build)
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            with zipfile.ZipFile(args.output, 'w', zipfile.ZIP_DEFLATED) as archive:
+            with zipfile.ZipFile(args.output, 'x', zipfile.ZIP_DEFLATED) as archive:
                 archive.write(__file__, 'tools/install_savequit.py')
                 archive.writestr('tools/savequit-keys.json', json.dumps(keys()))
                 # Keep the internal build container, never deploy it as a mod.

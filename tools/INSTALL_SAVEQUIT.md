@@ -22,13 +22,18 @@ all operations on that test root.
 
 Android destinations are `scripts/zm/` and `players/config_zm.cfg` under the BO2
 root. Use `--config relative/path.cfg` for a deliberately selected alternative
-profile; repeat it for verification and uninstall.
+profile; repeat it for verification and uninstall. Config paths must not overlap
+installed scripts or the reserved `.savequit-install/` directory. Normalized
+relative aliases are checked before any backup or deployment write.
 
 Android ZIP route (no adb required):
 
 ```sh
 python3 tools/install_savequit.py zip --output build/savequit-installer.zip
 ```
+
+ZIP creation refuses existing output files and output aliases of the build
+input. Choose a new output filename for each replacement package.
 
 Transfer and extract the ZIP **outside** BO2 on the phone. In an environment
 with Python 3 and access to the BO2 folder, run the following from the extracted

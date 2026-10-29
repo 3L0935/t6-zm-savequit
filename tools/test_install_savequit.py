@@ -225,6 +225,57 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.run_action('install'), 0)
         self.assertEqual(self.run_action('verify'), 0)
 
+    def tree(self):
+        return {str(p.relative_to(self.base)): (p.read_bytes() if p.is_file() else None)
+                for p in self.base.rglob('*')}
+
+    def test_config_collisions_refused_without_any_writes(self):
+        for target, prefix in [('android', ''), ('pc', 'raw/')]:
+            self.args.target = target
+            script = self.root / (prefix + 'scripts/zm/main.gsc')
+            script.parent.mkdir(parents=True, exist_ok=True)
+            script.write_bytes(b'original script')
+            for config in [prefix + 'scripts/zm/main.gsc',
+                           './' + prefix + 'scripts/zm/./main.gsc',
+                           prefix + 'scripts/zm',
+                           '.savequit-install/manifest.json',
+                           './.savequit-install/./manifest.json',
+                           '.savequit-install/backup-test/files.json', '.']:
+                for action in ['install', 'verify', 'uninstall']:
+                    # Uninstall has no package input: it must still reserve state.
+                    if action == 'uninstall' and 'scripts' in config:
+                        continue
+                    with self.subTest(target=target, config=config, action=action):
+                        self.args.config = config
+                        before = self.tree()
+                        with self.assertRaisesRegex(ValueError, 'collides'):
+                            self.run_action(action)
+                        self.assertEqual(before, self.tree())
+
+    def test_config_hardlink_to_script_refused_without_writes(self):
+        self.run_action('install')
+        alias = self.root / 'alias.cfg'
+        alias.hardlink_to(self.root / 'scripts/zm/main.gsc')
+        self.args.config = 'alias.cfg'
+        before = self.tree()
+        with self.assertRaisesRegex(ValueError, 'collides'):
+            self.run_action('install')
+        self.assertEqual(before, self.tree())
+
+    def test_zip_refuses_existing_output_and_input_aliases(self):
+        output = self.base / 'existing.zip'
+        output.write_bytes(b'keep existing package')
+        alias = self.base / 'alias.iwd'
+        alias.hardlink_to(self.build)
+        for path in [output, self.build, self.base / '.' / self.build.name, alias]:
+            with self.subTest(output=path):
+                before = self.tree()
+                result = subprocess.run(
+                    [sys.executable, installer.__file__, 'zip', '--build', str(self.build),
+                     '--output', str(path)], capture_output=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(before, self.tree())
+
     def test_zip_runs_without_repository(self):
         bundle = self.base / 'installer.zip'
         command = [sys.executable, str(Path(installer.__file__).resolve())]

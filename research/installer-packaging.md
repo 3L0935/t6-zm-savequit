@@ -81,3 +81,23 @@ Next three experiments:
   build and whitespace check passed after the corrections. Android execution
   remains unverified as described above. Snapshot/manifest cross-checks detect
   inconsistent metadata, not coordinated malicious edits to both files.
+
+## Iteration 3 review corrections
+
+- Config destinations are normalized and checked against every package script
+  before installation writes. Manifest validation also checks tracked scripts.
+  Equal paths, ancestor/descendant overlaps, existing hardlink aliases and the
+  reserved state directory are refused before backups or deployment mutations.
+- ZIP generation refuses existing outputs and resolved/hardlink aliases of its
+  build input. Exclusive ZIP creation (`x`) also protects a file created between
+  the preflight check and archive creation.
+- `tools/test_install_savequit.py`: 20 tests pass, including both target layouts,
+  `./` aliases, state paths, script hardlinks and existing/input ZIP outputs.
+  Rejection tests compare the complete temporary directory tree and file bytes
+  before/after. The two new collision/output regression tests were also run
+  against the previous committed installer in a disposable directory and failed.
+- Fresh verification: 28 round-trip tests, build fail-closed checks and the GSC
+  build pass; compiled IWD SHA-256 remains
+  `8de336e438011b87ba41c60d2e18a7b8244a81f757dd48a5df22258625e32922`.
+  Prior copied-real-config evidence remains unchanged. No game/profile writes
+  or phone execution occurred in this iteration; Android acceptance stays open.
