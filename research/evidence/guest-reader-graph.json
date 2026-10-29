@@ -1,0 +1,3778 @@
+{
+  "sha256": "6addeabea61ded13dc3b33a82197f287d29288e0a39549886530a50876925c71",
+  "scope": "AArch64 .text direct BL and B edges; no indirect edges",
+  "functions": [
+    {
+      "address": "0x37b254",
+      "size": "0xf8",
+      "symbol": "CG_ExtractTransPlayerState(playerState_s*, transPlayerState_t*)",
+      "outgoing": [],
+      "incoming": [
+        {
+          "site": "0x37e128",
+          "source": {
+            "address": "0x37e028",
+            "symbol": "CG_SavePlayerState()"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x37e028",
+      "size": "0x110",
+      "symbol": "CG_SavePlayerState()",
+      "outgoing": [
+        {
+          "site": "0x37e128",
+          "target": {
+            "address": "0x37b254",
+            "symbol": "CG_ExtractTransPlayerState(playerState_s*, transPlayerState_t*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x37b380",
+          "source": {
+            "address": "0x37b34c",
+            "symbol": "CG_Respawn(unsigned int, int)"
+          }
+        },
+        {
+          "site": "0x3b9364",
+          "source": {
+            "address": "0x3b8ee4",
+            "symbol": "CG_DrawActiveFrame(unsigned int, int, int, int, int, int)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x4b65c0",
+      "size": "0x130",
+      "symbol": "ReadEntity(gentity_t*, SaveGame*)",
+      "outgoing": [
+        {
+          "site": "0x4b65f0",
+          "target": {
+            "address": "0x74a6c8",
+            "symbol": "G_ReadStruct(saveField_t*, unsigned char*, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b6654",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x4b669c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x4b66c0",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x4b66e0",
+          "target": {
+            "address": "0xe6f0d4",
+            "symbol": "ReadEntityDisconnectedLinks(gentity_t*, MemoryFile*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x744ec4",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x56ed3c",
+      "size": "0x108",
+      "symbol": "VerifySaveGame(SaveGame*, SaveHeader*)",
+      "outgoing": [
+        {
+          "site": "0x56ed88",
+          "target": {
+            "address": "0xa572b4",
+            "symbol": "G_SaveError(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x56ede0",
+          "target": {
+            "address": "0xa572b4",
+            "symbol": "G_SaveError(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x56ede8",
+          "target": {
+            "address": "0xefb5e8",
+            "symbol": "SaveMemory_CalculateChecksum(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x56ee30",
+          "target": {
+            "address": "0xa572b4",
+            "symbol": "G_SaveError(int, char*, ...)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0xa5725c",
+          "source": {
+            "address": "0xa57088",
+            "symbol": "G_PreLoadGame(SaveGame**, int*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x59f16c",
+      "size": "0x1cc",
+      "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)",
+      "outgoing": [
+        {
+          "site": "0x59f18c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x59f1b0",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x59f1d4",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x59f1f8",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x59f218",
+          "target": {
+            "address": "0xddabf8",
+            "symbol": "MemFile_ReadCString(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x59f270",
+          "target": {
+            "address": "0x912754",
+            "symbol": "SL_GetStringOfSize(char*, unsigned int, unsigned int)"
+          }
+        },
+        {
+          "site": "0x59f2cc",
+          "target": {
+            "address": "0xddb3c4",
+            "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x59f300",
+          "target": {
+            "address": "0x19b048",
+            "symbol": "unsigned char* memcpy<unsigned char*, unsigned char*, int>(unsigned char*, unsigned char*, int)"
+          }
+        },
+        {
+          "site": "0x59f328",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0xff62d4",
+          "source": {
+            "address": "0xff6258",
+            "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": [
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          }
+        ],
+        "0xddb188": [
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          },
+          {
+            "site": "0xddb3dc",
+            "source": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            },
+            "target": {
+              "address": "0xddb188",
+              "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+            }
+          }
+        ],
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x610140",
+      "size": "0x20c",
+      "symbol": "CG_SaveWeaponState(weaponState_t*, cg_t*)",
+      "outgoing": [],
+      "incoming": [
+        {
+          "site": "0x3c7254",
+          "source": {
+            "address": "0x3c704c",
+            "symbol": "CG_AddViewWeapon(unsigned int)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x744b5c",
+      "size": "0x11a8",
+      "symbol": "G_LoadLevelState(SaveGame*)",
+      "outgoing": [
+        {
+          "site": "0x744ba0",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744bb8",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744bd0",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744bec",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744c08",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744c20",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744c3c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744c58",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744c74",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744c90",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744cac",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744cc4",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744ce0",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744cfc",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744d18",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744d34",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744d50",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744d8c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744da8",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744dbc",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744e1c",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x744e28",
+          "target": {
+            "address": "0x6ee2f4",
+            "symbol": "Dvar_LoadDvarsAddFlags(MemoryFile*, unsigned short)"
+          }
+        },
+        {
+          "site": "0x744e38",
+          "target": {
+            "address": "0x525440",
+            "symbol": "SV_LoadConfigstrings(int, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744e48",
+          "target": {
+            "address": "0x525440",
+            "symbol": "SV_LoadConfigstrings(int, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744e50",
+          "target": {
+            "address": "0x8074b4",
+            "symbol": "LoadPlayerCorpses(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744e64",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x744ea0",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x744ec4",
+          "target": {
+            "address": "0x4b65c0",
+            "symbol": "ReadEntity(gentity_t*, SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744ed8",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745014",
+          "target": {
+            "address": "0x4b5944",
+            "symbol": "ReadActor(actor_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x74507c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x74509c",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x7450b4",
+          "target": {
+            "address": "0x74a6c8",
+            "symbol": "G_ReadStruct(saveField_t*, unsigned char*, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7450c4",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x74513c",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x745244",
+          "target": {
+            "address": "0xa9d9cc",
+            "symbol": "VEH_GetDefFromName(char*)"
+          }
+        },
+        {
+          "site": "0x7452b8",
+          "target": {
+            "address": "0x2e77ac",
+            "symbol": "BG_GetWeaponForFullName(char*, Weapon (*)(char*))"
+          }
+        },
+        {
+          "site": "0x74533c",
+          "target": {
+            "address": "0x2e77ac",
+            "symbol": "BG_GetWeaponForFullName(char*, Weapon (*)(char*))"
+          }
+        },
+        {
+          "site": "0x7453b0",
+          "target": {
+            "address": "0x4b6bc8",
+            "symbol": "ReadVehicle(vehicle_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7453dc",
+          "target": {
+            "address": "0xaa928c",
+            "symbol": "G_LoadVehiclePaths(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7453e4",
+          "target": {
+            "address": "0xaa9134",
+            "symbol": "G_LoadVehicleHeightMeshes(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745418",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745450",
+          "target": {
+            "address": "0x74a6c8",
+            "symbol": "G_ReadStruct(saveField_t*, unsigned char*, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745490",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x7454bc",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x7454d8",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x7454f4",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745554",
+          "target": {
+            "address": "0x999b2c",
+            "symbol": "Destructible_LoadDestructibles(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745558",
+          "target": {
+            "address": "0xa84cbc",
+            "symbol": "G_LoadTargets()"
+          }
+        },
+        {
+          "site": "0x74556c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x74559c",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x7455d8",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x7455ec",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745620",
+          "target": {
+            "address": "0x3002b4",
+            "symbol": "Bot_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745634",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745668",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x7456a4",
+          "target": {
+            "address": "0x74a6c8",
+            "symbol": "G_ReadStruct(saveField_t*, unsigned char*, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745748",
+          "target": {
+            "address": "0x4b5fdc",
+            "symbol": "ReadClientInfo(MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x745904",
+          "target": {
+            "address": "0x8f82e4",
+            "symbol": "Com_PrintError(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x745a54",
+          "target": {
+            "address": "0x8f8b90",
+            "symbol": "Com_PrintWarning(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x745a60",
+          "target": {
+            "address": "0xa108d0",
+            "symbol": "ClientUserinfoChanged(unsigned int)"
+          }
+        },
+        {
+          "site": "0x745a74",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745b50",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745b9c",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x745bbc",
+          "target": {
+            "address": "0xa8bee0",
+            "symbol": "G_DObjLoad(gentity_t*)"
+          }
+        },
+        {
+          "site": "0x745bfc",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x745c4c",
+          "target": {
+            "address": "0xff6258",
+            "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745c64",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x745cec",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x746440",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": [
+          {
+            "site": "0x745c4c",
+            "source": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            },
+            "target": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          }
+        ],
+        "0xddb188": [
+          {
+            "site": "0x745c4c",
+            "source": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            },
+            "target": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          },
+          {
+            "site": "0xddb3dc",
+            "source": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            },
+            "target": {
+              "address": "0xddb188",
+              "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+            }
+          }
+        ],
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x745d04",
+      "size": "0x834",
+      "symbol": "G_LoadMainState(SaveGame*)",
+      "outgoing": [
+        {
+          "site": "0x745db0",
+          "target": {
+            "address": "0xa5f934",
+            "symbol": "GScr_FreeScripts()"
+          }
+        },
+        {
+          "site": "0x745db8",
+          "target": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745e54",
+          "target": {
+            "address": "0x807f80",
+            "symbol": "LoadWeapons(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745e5c",
+          "target": {
+            "address": "0xa5d0f8",
+            "symbol": "Scr_LoadScoreInfo(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745e64",
+          "target": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745e6c",
+          "target": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745e74",
+          "target": {
+            "address": "0xa581e8",
+            "symbol": "ReadPathNodes(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x745f34",
+          "target": {
+            "address": "0xbe748c",
+            "symbol": "atoi(char*)"
+          }
+        },
+        {
+          "site": "0x746028",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746058",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x74608c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746110",
+          "target": {
+            "address": "0x414c60",
+            "symbol": "AllocVariable(int, unsigned int*)"
+          }
+        },
+        {
+          "site": "0x7461ec",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746210",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746224",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746254",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746278",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x74629c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x7462c0",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746300",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746324",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746350",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x74636c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746388",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x7463a4",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746440",
+          "target": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746448",
+          "target": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7464f0",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x746510",
+          "target": {
+            "address": "0x90fe10",
+            "symbol": "Scr_LoadShutdown()"
+          }
+        },
+        {
+          "site": "0x746524",
+          "target": {
+            "address": "0xa572b4",
+            "symbol": "G_SaveError(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x746528",
+          "target": {
+            "address": "0x90fe10",
+            "symbol": "Scr_LoadShutdown()"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0xa56de0",
+          "source": {
+            "address": "0xa56d08",
+            "symbol": "G_LoadGame(SaveGame*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": [
+          {
+            "site": "0x746440",
+            "source": {
+              "address": "0x745d04",
+              "symbol": "G_LoadMainState(SaveGame*)"
+            },
+            "target": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            }
+          },
+          {
+            "site": "0x745c4c",
+            "source": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            },
+            "target": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          }
+        ],
+        "0xddb188": [
+          {
+            "site": "0x746440",
+            "source": {
+              "address": "0x745d04",
+              "symbol": "G_LoadMainState(SaveGame*)"
+            },
+            "target": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            }
+          },
+          {
+            "site": "0x745c4c",
+            "source": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            },
+            "target": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          },
+          {
+            "site": "0xddb3dc",
+            "source": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            },
+            "target": {
+              "address": "0xddb188",
+              "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+            }
+          }
+        ],
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x74a6c8",
+      "size": "0x120",
+      "symbol": "G_ReadStruct(saveField_t*, unsigned char*, int, MemoryFile*)",
+      "outgoing": [
+        {
+          "site": "0x74a6ec",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x74a728",
+          "target": {
+            "address": "0xa573ac",
+            "symbol": "ReadField(saveField_t*, unsigned char*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x74a768",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x4b59b0",
+          "source": {
+            "address": "0x4b5944",
+            "symbol": "ReadActor(actor_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b5a3c",
+          "source": {
+            "address": "0x4b5944",
+            "symbol": "ReadActor(actor_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b65f0",
+          "source": {
+            "address": "0x4b65c0",
+            "symbol": "ReadEntity(gentity_t*, SaveGame*)"
+          }
+        },
+        {
+          "site": "0x4b6c10",
+          "source": {
+            "address": "0x4b6bc8",
+            "symbol": "ReadVehicle(vehicle_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7450b4",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745450",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7456a4",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0xa58018",
+          "source": {
+            "address": "0xa573ac",
+            "symbol": "ReadField(saveField_t*, unsigned char*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa58098",
+          "source": {
+            "address": "0xa573ac",
+            "symbol": "ReadField(saveField_t*, unsigned char*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa58318",
+          "source": {
+            "address": "0xa581e8",
+            "symbol": "ReadPathNodes(MemoryFile*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x807f80",
+      "size": "0x134",
+      "symbol": "LoadWeapons(MemoryFile*)",
+      "outgoing": [
+        {
+          "site": "0x807f9c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x807fc4",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x807fe8",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x808000",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x80801c",
+          "target": {
+            "address": "0x2e79cc",
+            "symbol": "BG_GetWeaponForName(char*, void (*)(unsigned int))"
+          }
+        },
+        {
+          "site": "0x808048",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x745e54",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0x8e2534",
+      "size": "0x9c",
+      "symbol": "FS_WriteFile(char*, void*, int)",
+      "outgoing": [
+        {
+          "site": "0x8e2558",
+          "target": {
+            "address": "0x713724",
+            "symbol": "FS_FOpenFileWriteToDirForThread(char*, char*, int)"
+          }
+        },
+        {
+          "site": "0x8e257c",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0x8e2594",
+          "target": {
+            "address": "0x8e23e4",
+            "symbol": "FS_Write(void*, int, int)"
+          }
+        },
+        {
+          "site": "0x8e25a0",
+          "target": {
+            "address": "0x8dec60",
+            "symbol": "FS_FCloseFile(int)"
+          }
+        },
+        {
+          "site": "0x8e25c0",
+          "target": {
+            "address": "0x8de6a0",
+            "symbol": "FS_Delete(char*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x456bc8",
+          "source": {
+            "address": "0x456960",
+            "symbol": "R_CubemapShotWriteTargaFile(char*, int, float, float)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": []
+      }
+    },
+    {
+      "address": "0x90f958",
+      "size": "0x4b8",
+      "symbol": "Scr_LoadPre(MemoryFile*)",
+      "outgoing": [
+        {
+          "site": "0x90f974",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90f99c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90f9cc",
+          "target": {
+            "address": "0xc01d40",
+            "symbol": "memset(unsigned char*, unsigned char, unsigned long)"
+          }
+        },
+        {
+          "site": "0x90f9e4",
+          "target": {
+            "address": "0xc01d40",
+            "symbol": "memset(unsigned char*, unsigned char, unsigned long)"
+          }
+        },
+        {
+          "site": "0x90f9e8",
+          "target": {
+            "address": "0x288f0c",
+            "symbol": "ghidra_engine_tls_array()"
+          }
+        },
+        {
+          "site": "0x90fa70",
+          "target": {
+            "address": "0x414c60",
+            "symbol": "AllocVariable(int, unsigned int*)"
+          }
+        },
+        {
+          "site": "0x90fb44",
+          "target": {
+            "address": "0x90f124",
+            "symbol": "Scr_DoLoadObjectInfo(unsigned short, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fb7c",
+          "target": {
+            "address": "0x414960",
+            "symbol": "AllocChildVariable(int, unsigned short*)"
+          }
+        },
+        {
+          "site": "0x90fbb8",
+          "target": {
+            "address": "0x90ef18",
+            "symbol": "Scr_DoLoadEntryInternal(int, VariableValue*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fc2c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90fc40",
+          "target": {
+            "address": "0x19d43c",
+            "symbol": "unsigned int Scr_ReadId<scriptInstance_t__enumerators, MemoryFile*, unsigned int>(scriptInstance_t__enumerators, MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x90fc64",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90fc78",
+          "target": {
+            "address": "0x19d43c",
+            "symbol": "unsigned int Scr_ReadId<scriptInstance_t__enumerators, MemoryFile*, unsigned int>(scriptInstance_t__enumerators, MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x90fc9c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90fcb0",
+          "target": {
+            "address": "0x19d43c",
+            "symbol": "unsigned int Scr_ReadId<scriptInstance_t__enumerators, MemoryFile*, unsigned int>(scriptInstance_t__enumerators, MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x90fcd4",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90fce8",
+          "target": {
+            "address": "0x19d43c",
+            "symbol": "unsigned int Scr_ReadId<scriptInstance_t__enumerators, MemoryFile*, unsigned int>(scriptInstance_t__enumerators, MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x90fd0c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90fd20",
+          "target": {
+            "address": "0x19d43c",
+            "symbol": "unsigned int Scr_ReadId<scriptInstance_t__enumerators, MemoryFile*, unsigned int>(scriptInstance_t__enumerators, MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x90fd48",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90fd5c",
+          "target": {
+            "address": "0x19d43c",
+            "symbol": "unsigned int Scr_ReadId<scriptInstance_t__enumerators, MemoryFile*, unsigned int>(scriptInstance_t__enumerators, MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x90fd9c",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0x90fdb4",
+          "target": {
+            "address": "0x19d3f4",
+            "symbol": "unsigned int Scr_ReadId<scriptInstance_t__enumerators, MemoryFile*, int>(scriptInstance_t__enumerators, MemoryFile*, int)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x745db8",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xa56d08",
+      "size": "0x234",
+      "symbol": "G_LoadGame(SaveGame*)",
+      "outgoing": [
+        {
+          "site": "0xa56d28",
+          "target": {
+            "address": "0x9a7f64",
+            "symbol": "Dvar_SetIntFromSource(dvar_t*, int, int)"
+          }
+        },
+        {
+          "site": "0xa56d30",
+          "target": {
+            "address": "0xa3d788",
+            "symbol": "G_FreeEntities(bool)"
+          }
+        },
+        {
+          "site": "0xa56d48",
+          "target": {
+            "address": "0x9a7f64",
+            "symbol": "Dvar_SetIntFromSource(dvar_t*, int, int)"
+          }
+        },
+        {
+          "site": "0xa56d4c",
+          "target": {
+            "address": "0xa2b3e0",
+            "symbol": "HudElem_DestroyAll()"
+          }
+        },
+        {
+          "site": "0xa56d50",
+          "target": {
+            "address": "0x1c9890",
+            "symbol": "Path_ShutdownBadPlaces()"
+          }
+        },
+        {
+          "site": "0xa56d80",
+          "target": {
+            "address": "0x91ba3c",
+            "symbol": "Scr_FreeEntityNum(int, int, unsigned int)"
+          }
+        },
+        {
+          "site": "0xa56dac",
+          "target": {
+            "address": "0xaa8ecc",
+            "symbol": "G_FreeVehiclePathsScriptInfo()"
+          }
+        },
+        {
+          "site": "0xa56dc4",
+          "target": {
+            "address": "0xc01d40",
+            "symbol": "memset(unsigned char*, unsigned char, unsigned long)"
+          }
+        },
+        {
+          "site": "0xa56dd0",
+          "target": {
+            "address": "0x923f1c",
+            "symbol": "Scr_ShutdownSystem(int, bool)"
+          }
+        },
+        {
+          "site": "0xa56dd4",
+          "target": {
+            "address": "0xac7ffc",
+            "symbol": "G_SetupWeaponDef()"
+          }
+        },
+        {
+          "site": "0xa56dd8",
+          "target": {
+            "address": "0xe699d8",
+            "symbol": "Path_InitPaths()"
+          }
+        },
+        {
+          "site": "0xa56de0",
+          "target": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0xa56e20",
+          "target": {
+            "address": "0xf98660",
+            "symbol": "SV_LinkEntity(gentity_t*)"
+          }
+        },
+        {
+          "site": "0xa56f18",
+          "target": {
+            "address": "0x920dfc",
+            "symbol": "Scr_ExecThread(int, int, unsigned int)"
+          }
+        },
+        {
+          "site": "0xa56f2c",
+          "target": {
+            "address": "0x1a7c14",
+            "symbol": "void RemoveRefToObject<scriptInstance_t__enumerators, unsigned int>(scriptInstance_t__enumerators, unsigned int)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0xa401a4",
+          "source": {
+            "address": "0xa3e4f0",
+            "symbol": "G_InitGame(int, int, int, int, int)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": [
+          {
+            "site": "0xa56de0",
+            "source": {
+              "address": "0xa56d08",
+              "symbol": "G_LoadGame(SaveGame*)"
+            },
+            "target": {
+              "address": "0x745d04",
+              "symbol": "G_LoadMainState(SaveGame*)"
+            }
+          },
+          {
+            "site": "0x746440",
+            "source": {
+              "address": "0x745d04",
+              "symbol": "G_LoadMainState(SaveGame*)"
+            },
+            "target": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            }
+          },
+          {
+            "site": "0x745c4c",
+            "source": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            },
+            "target": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          }
+        ],
+        "0xddb188": [
+          {
+            "site": "0xa56de0",
+            "source": {
+              "address": "0xa56d08",
+              "symbol": "G_LoadGame(SaveGame*)"
+            },
+            "target": {
+              "address": "0x745d04",
+              "symbol": "G_LoadMainState(SaveGame*)"
+            }
+          },
+          {
+            "site": "0x746440",
+            "source": {
+              "address": "0x745d04",
+              "symbol": "G_LoadMainState(SaveGame*)"
+            },
+            "target": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            }
+          },
+          {
+            "site": "0x745c4c",
+            "source": {
+              "address": "0x744b5c",
+              "symbol": "G_LoadLevelState(SaveGame*)"
+            },
+            "target": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          },
+          {
+            "site": "0xddb3dc",
+            "source": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            },
+            "target": {
+              "address": "0xddb188",
+              "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+            }
+          }
+        ],
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xa57088",
+      "size": "0x22c",
+      "symbol": "G_PreLoadGame(SaveGame**, int*)",
+      "outgoing": [
+        {
+          "site": "0xa57098",
+          "target": {
+            "address": "0xa3d630",
+            "symbol": "G_ClearLowHunk()"
+          }
+        },
+        {
+          "site": "0xa570d8",
+          "target": {
+            "address": "0x1167124",
+            "symbol": "timeGetTime"
+          }
+        },
+        {
+          "site": "0xa570fc",
+          "target": {
+            "address": "0x1167124",
+            "symbol": "timeGetTime"
+          }
+        },
+        {
+          "site": "0xa57158",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xa5725c",
+          "target": {
+            "address": "0x56ed3c",
+            "symbol": "VerifySaveGame(SaveGame*, SaveHeader*)"
+          }
+        },
+        {
+          "site": "0xa57270",
+          "target": {
+            "address": "0x6ee2f4",
+            "symbol": "Dvar_LoadDvarsAddFlags(MemoryFile*, unsigned short)"
+          }
+        },
+        {
+          "site": "0xa57290",
+          "target": {
+            "address": "0xa56f3c",
+            "symbol": "G_LoadInitState(MemoryFile*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0xa3e6f8",
+          "source": {
+            "address": "0xa3e4f0",
+            "symbol": "G_InitGame(int, int, int, int, int)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xa5d0f8",
+      "size": "0x390",
+      "symbol": "Scr_LoadScoreInfo(MemoryFile*)",
+      "outgoing": [
+        {
+          "site": "0xa5d114",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0xa5d1ac",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xa5d1bc",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xa5d360",
+          "target": {
+            "address": "0xad16c0",
+            "symbol": "lzopro_lzo1x_decompress(unsigned char*, unsigned int, unsigned char*, unsigned int*)"
+          }
+        },
+        {
+          "site": "0xa5d408",
+          "target": {
+            "address": "0xc01aa0",
+            "symbol": "memcpy(unsigned char*, unsigned char*, unsigned long)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x745e5c",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xddaef0",
+      "size": "0x298",
+      "symbol": "MemFile_ReadData(MemoryFile*, int, void*)",
+      "outgoing": [
+        {
+          "site": "0xddaf74",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddaf84",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddafc4",
+          "target": {
+            "address": "0x19b048",
+            "symbol": "unsigned char* memcpy<unsigned char*, unsigned char*, int>(unsigned char*, unsigned char*, int)"
+          }
+        },
+        {
+          "site": "0xddb090",
+          "target": {
+            "address": "0xad16c0",
+            "symbol": "lzopro_lzo1x_decompress(unsigned char*, unsigned int, unsigned char*, unsigned int*)"
+          }
+        },
+        {
+          "site": "0xddb138",
+          "target": {
+            "address": "0xc01aa0",
+            "symbol": "memcpy(unsigned char*, unsigned char*, unsigned long)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x3004d4",
+          "source": {
+            "address": "0x3002b4",
+            "symbol": "Bot_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b5970",
+          "source": {
+            "address": "0x4b5944",
+            "symbol": "ReadActor(actor_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b5e68",
+          "source": {
+            "address": "0x4b5e28",
+            "symbol": "ReadActorPotentialCoverNodes(actor_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b6070",
+          "source": {
+            "address": "0x4b5fdc",
+            "symbol": "ReadClientInfo(MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x4b6134",
+          "source": {
+            "address": "0x4b5fdc",
+            "symbol": "ReadClientInfo(MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x4b61f8",
+          "source": {
+            "address": "0x4b5fdc",
+            "symbol": "ReadClientInfo(MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x4b622c",
+          "source": {
+            "address": "0x4b5fdc",
+            "symbol": "ReadClientInfo(MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x4b6260",
+          "source": {
+            "address": "0x4b5fdc",
+            "symbol": "ReadClientInfo(MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x4b6294",
+          "source": {
+            "address": "0x4b5fdc",
+            "symbol": "ReadClientInfo(MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x4b6654",
+          "source": {
+            "address": "0x4b65c0",
+            "symbol": "ReadEntity(gentity_t*, SaveGame*)"
+          }
+        },
+        {
+          "site": "0x4b669c",
+          "source": {
+            "address": "0x4b65c0",
+            "symbol": "ReadEntity(gentity_t*, SaveGame*)"
+          }
+        },
+        {
+          "site": "0x4b66c0",
+          "source": {
+            "address": "0x4b65c0",
+            "symbol": "ReadEntity(gentity_t*, SaveGame*)"
+          }
+        },
+        {
+          "site": "0x4b6bec",
+          "source": {
+            "address": "0x4b6bc8",
+            "symbol": "ReadVehicle(vehicle_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b6c48",
+          "source": {
+            "address": "0x4b6bc8",
+            "symbol": "ReadVehicle(vehicle_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b6c9c",
+          "source": {
+            "address": "0x4b6bc8",
+            "symbol": "ReadVehicle(vehicle_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b711c",
+          "source": {
+            "address": "0x4b7100",
+            "symbol": "ReadVehicleIndex(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x4b7158",
+          "source": {
+            "address": "0x4b7100",
+            "symbol": "ReadVehicleIndex(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x5254e0",
+          "source": {
+            "address": "0x525440",
+            "symbol": "SV_LoadConfigstrings(int, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x52551c",
+          "source": {
+            "address": "0x525440",
+            "symbol": "SV_LoadConfigstrings(int, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x59f18c",
+          "source": {
+            "address": "0x59f16c",
+            "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x59f1b0",
+          "source": {
+            "address": "0x59f16c",
+            "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x59f1d4",
+          "source": {
+            "address": "0x59f16c",
+            "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x59f1f8",
+          "source": {
+            "address": "0x59f16c",
+            "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x59f328",
+          "source": {
+            "address": "0x59f16c",
+            "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x6ee320",
+          "source": {
+            "address": "0x6ee2f4",
+            "symbol": "Dvar_LoadDvarsAddFlags(MemoryFile*, unsigned short)"
+          }
+        },
+        {
+          "site": "0x6ee368",
+          "source": {
+            "address": "0x6ee2f4",
+            "symbol": "Dvar_LoadDvarsAddFlags(MemoryFile*, unsigned short)"
+          }
+        },
+        {
+          "site": "0x6ee388",
+          "source": {
+            "address": "0x6ee2f4",
+            "symbol": "Dvar_LoadDvarsAddFlags(MemoryFile*, unsigned short)"
+          }
+        },
+        {
+          "site": "0x6ee3d0",
+          "source": {
+            "address": "0x6ee2f4",
+            "symbol": "Dvar_LoadDvarsAddFlags(MemoryFile*, unsigned short)"
+          }
+        },
+        {
+          "site": "0x6ee624",
+          "source": {
+            "address": "0x6ee2f4",
+            "symbol": "Dvar_LoadDvarsAddFlags(MemoryFile*, unsigned short)"
+          }
+        },
+        {
+          "site": "0x744848",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744864",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744878",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744898",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7448c8",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7448e4",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744900",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x74491c",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744938",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744980",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x7449d4",
+          "source": {
+            "address": "0x744810",
+            "symbol": "G_LoadLevelBGS(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x744ba0",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744bb8",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744bd0",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744bec",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744c08",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744c20",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744c3c",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744c58",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744c74",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744c90",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744cac",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744cc4",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744ce0",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744cfc",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744d18",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744d34",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744d50",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744d8c",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744da8",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744dbc",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744e64",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x744ed8",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x74507c",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745418",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745490",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7454bc",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7454d8",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7454f4",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x74556c",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7455d8",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7455ec",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745634",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745a74",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745b50",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745c64",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x745cec",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746028",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746058",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x74608c",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7461ec",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746210",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746224",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746254",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746278",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x74629c",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7462c0",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746300",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746324",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746350",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x74636c",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x746388",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7463a4",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x7464f0",
+          "source": {
+            "address": "0x745d04",
+            "symbol": "G_LoadMainState(SaveGame*)"
+          }
+        },
+        {
+          "site": "0x74a6ec",
+          "source": {
+            "address": "0x74a6c8",
+            "symbol": "G_ReadStruct(saveField_t*, unsigned char*, int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x80709c",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x8070c4",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x8070ec",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807124",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x80718c",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x8071c8",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807254",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807274",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807294",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x8072b4",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x8072d4",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x8072f4",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807314",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807334",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807398",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807414",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807434",
+          "source": {
+            "address": "0x80706c",
+            "symbol": "LoadClientFields(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x80775c",
+          "source": {
+            "address": "0x8074b4",
+            "symbol": "LoadPlayerCorpses(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x80776c",
+          "source": {
+            "address": "0x8074b4",
+            "symbol": "LoadPlayerCorpses(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807788",
+          "source": {
+            "address": "0x8074b4",
+            "symbol": "LoadPlayerCorpses(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807f9c",
+          "source": {
+            "address": "0x807f80",
+            "symbol": "LoadWeapons(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x807fc4",
+          "source": {
+            "address": "0x807f80",
+            "symbol": "LoadWeapons(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x808000",
+          "source": {
+            "address": "0x807f80",
+            "symbol": "LoadWeapons(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90ed8c",
+          "source": {
+            "address": "0x90ed4c",
+            "symbol": "Scr_DoLoadEntry(VariableValue*, bool, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90eda0",
+          "source": {
+            "address": "0x90ed4c",
+            "symbol": "Scr_DoLoadEntry(VariableValue*, bool, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90ee2c",
+          "source": {
+            "address": "0x90ed4c",
+            "symbol": "Scr_DoLoadEntry(VariableValue*, bool, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90ee64",
+          "source": {
+            "address": "0x90ed4c",
+            "symbol": "Scr_DoLoadEntry(VariableValue*, bool, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90eec0",
+          "source": {
+            "address": "0x90ed4c",
+            "symbol": "Scr_DoLoadEntry(VariableValue*, bool, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90ef3c",
+          "source": {
+            "address": "0x90ef18",
+            "symbol": "Scr_DoLoadEntryInternal(int, VariableValue*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f078",
+          "source": {
+            "address": "0x90ef18",
+            "symbol": "Scr_DoLoadEntryInternal(int, VariableValue*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f09c",
+          "source": {
+            "address": "0x90ef18",
+            "symbol": "Scr_DoLoadEntryInternal(int, VariableValue*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f104",
+          "source": {
+            "address": "0x90ef18",
+            "symbol": "Scr_DoLoadEntryInternal(int, VariableValue*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f154",
+          "source": {
+            "address": "0x90f124",
+            "symbol": "Scr_DoLoadObjectInfo(unsigned short, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f2c4",
+          "source": {
+            "address": "0x90f124",
+            "symbol": "Scr_DoLoadObjectInfo(unsigned short, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f354",
+          "source": {
+            "address": "0x90f124",
+            "symbol": "Scr_DoLoadObjectInfo(unsigned short, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f420",
+          "source": {
+            "address": "0x90f124",
+            "symbol": "Scr_DoLoadObjectInfo(unsigned short, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f454",
+          "source": {
+            "address": "0x90f124",
+            "symbol": "Scr_DoLoadObjectInfo(unsigned short, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f540",
+          "source": {
+            "address": "0x90f124",
+            "symbol": "Scr_DoLoadObjectInfo(unsigned short, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f974",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90f99c",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fc2c",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fc64",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fc9c",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fcd4",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fd0c",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fd48",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x90fd9c",
+          "source": {
+            "address": "0x90f958",
+            "symbol": "Scr_LoadPre(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x9101e4",
+          "source": {
+            "address": "0x91018c",
+            "symbol": "Scr_ReadCodepos(int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x9101f8",
+          "source": {
+            "address": "0x91018c",
+            "symbol": "Scr_ReadCodepos(int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x91028c",
+          "source": {
+            "address": "0x91024c",
+            "symbol": "Scr_ReadId(int, MemoryFile*, unsigned int)"
+          }
+        },
+        {
+          "site": "0x91043c",
+          "source": {
+            "address": "0x910420",
+            "symbol": "Scr_ReadOptionalString(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x9104e8",
+          "source": {
+            "address": "0x9104c8",
+            "symbol": "Scr_ReadStack(int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x9105c0",
+          "source": {
+            "address": "0x9104c8",
+            "symbol": "Scr_ReadStack(int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x910610",
+          "source": {
+            "address": "0x9104c8",
+            "symbol": "Scr_ReadStack(int, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x910754",
+          "source": {
+            "address": "0x910738",
+            "symbol": "Scr_ReadVec3(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x910768",
+          "source": {
+            "address": "0x910738",
+            "symbol": "Scr_ReadVec3(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x91077c",
+          "source": {
+            "address": "0x910738",
+            "symbol": "Scr_ReadVec3(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x999b48",
+          "source": {
+            "address": "0x999b2c",
+            "symbol": "Destructible_LoadDestructibles(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x999b7c",
+          "source": {
+            "address": "0x999b2c",
+            "symbol": "Destructible_LoadDestructibles(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x999bb0",
+          "source": {
+            "address": "0x999b2c",
+            "symbol": "Destructible_LoadDestructibles(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x999bc4",
+          "source": {
+            "address": "0x999b2c",
+            "symbol": "Destructible_LoadDestructibles(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0x999c64",
+          "source": {
+            "address": "0x999b2c",
+            "symbol": "Destructible_LoadDestructibles(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa56fd0",
+          "source": {
+            "address": "0xa56f3c",
+            "symbol": "G_LoadInitState(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa56ff4",
+          "source": {
+            "address": "0xa56f3c",
+            "symbol": "G_LoadInitState(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa57018",
+          "source": {
+            "address": "0xa56f3c",
+            "symbol": "G_LoadInitState(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa582e8",
+          "source": {
+            "address": "0xa581e8",
+            "symbol": "ReadPathNodes(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa583bc",
+          "source": {
+            "address": "0xa581e8",
+            "symbol": "ReadPathNodes(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa5d114",
+          "source": {
+            "address": "0xa5d0f8",
+            "symbol": "Scr_LoadScoreInfo(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa799fc",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa79a44",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa79a74",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa79a90",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa79aec",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa79b0c",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa79b28",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xa79b4c",
+          "source": {
+            "address": "0xa799d4",
+            "symbol": "SpawnSystem_Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xaa91b4",
+          "source": {
+            "address": "0xaa9134",
+            "symbol": "G_LoadVehicleHeightMeshes(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xaa9250",
+          "source": {
+            "address": "0xaa9134",
+            "symbol": "G_LoadVehicleHeightMeshes(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xaa92a8",
+          "source": {
+            "address": "0xaa928c",
+            "symbol": "G_LoadVehiclePaths(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xaa9544",
+          "source": {
+            "address": "0xaa928c",
+            "symbol": "G_LoadVehiclePaths(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xaa956c",
+          "source": {
+            "address": "0xaa928c",
+            "symbol": "G_LoadVehiclePaths(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xaa959c",
+          "source": {
+            "address": "0xaa928c",
+            "symbol": "G_LoadVehiclePaths(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xaa95b0",
+          "source": {
+            "address": "0xaa928c",
+            "symbol": "G_LoadVehiclePaths(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76c38",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76ca4",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76d1c",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76d44",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76d6c",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76d8c",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76db4",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xb76ddc",
+          "source": {
+            "address": "0xb76c1c",
+            "symbol": "GlassesServer__Load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6df80",
+          "source": {
+            "address": "0xe6df64",
+            "symbol": "pathnode_parent_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6dfbc",
+          "source": {
+            "address": "0xe6df64",
+            "symbol": "pathnode_parent_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6dfd0",
+          "source": {
+            "address": "0xe6df64",
+            "symbol": "pathnode_parent_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e018",
+          "source": {
+            "address": "0xe6df64",
+            "symbol": "pathnode_parent_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e034",
+          "source": {
+            "address": "0xe6df64",
+            "symbol": "pathnode_parent_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e050",
+          "source": {
+            "address": "0xe6df64",
+            "symbol": "pathnode_parent_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e06c",
+          "source": {
+            "address": "0xe6df64",
+            "symbol": "pathnode_parent_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e808",
+          "source": {
+            "address": "0xe6e7ec",
+            "symbol": "pathnode_resized_links_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e828",
+          "source": {
+            "address": "0xe6e7ec",
+            "symbol": "pathnode_resized_links_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e83c",
+          "source": {
+            "address": "0xe6e7ec",
+            "symbol": "pathnode_resized_links_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6e884",
+          "source": {
+            "address": "0xe6e7ec",
+            "symbol": "pathnode_resized_links_load(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xe6f10c",
+          "source": {
+            "address": "0xe6f0d4",
+            "symbol": "ReadEntityDisconnectedLinks(gentity_t*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xff6290",
+          "source": {
+            "address": "0xff6258",
+            "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xff62e8",
+          "source": {
+            "address": "0xff6258",
+            "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xddb188",
+      "size": "0x23c",
+      "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)",
+      "outgoing": [
+        {
+          "site": "0xddb1e4",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddb1f4",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddb24c",
+          "target": {
+            "address": "0x19b048",
+            "symbol": "unsigned char* memcpy<unsigned char*, unsigned char*, int>(unsigned char*, unsigned char*, int)"
+          }
+        },
+        {
+          "site": "0xddb2b4",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddb2c4",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddb2e0",
+          "target": {
+            "address": "0xdd9cc4",
+            "symbol": "LargeLocal__LargeLocal(LargeLocal*, int)"
+          }
+        },
+        {
+          "site": "0xddb2e8",
+          "target": {
+            "address": "0xdd9eac",
+            "symbol": "LargeLocal__GetBuf(LargeLocal*)"
+          }
+        },
+        {
+          "site": "0xddb36c",
+          "target": {
+            "address": "0xad1444",
+            "symbol": "lzopro_lzo1x_1_11_compress(unsigned char*, unsigned int, unsigned char*, unsigned int*, void*)"
+          }
+        },
+        {
+          "site": "0xddb3a0",
+          "target": {
+            "address": "0xdd9e00",
+            "symbol": "LargeLocal__LargeLocal_dtor(LargeLocal*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0xddb3dc",
+          "source": {
+            "address": "0xddb3c4",
+            "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0xddb558",
+          "source": {
+            "address": "0xddb3c4",
+            "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": [],
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xddb3c4",
+      "size": "0x1ac",
+      "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)",
+      "outgoing": [
+        {
+          "site": "0xddb3dc",
+          "target": {
+            "address": "0xddb188",
+            "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xddb42c",
+          "target": {
+            "address": "0x8f6384",
+            "symbol": "Com_Error(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddb43c",
+          "target": {
+            "address": "0x8f85e4",
+            "symbol": "Com_Printf(int, char*, ...)"
+          }
+        },
+        {
+          "site": "0xddb478",
+          "target": {
+            "address": "0x19b048",
+            "symbol": "unsigned char* memcpy<unsigned char*, unsigned char*, int>(unsigned char*, unsigned char*, int)"
+          }
+        },
+        {
+          "site": "0xddb514",
+          "target": {
+            "address": "0xc01aa0",
+            "symbol": "memcpy(unsigned char*, unsigned char*, unsigned long)"
+          }
+        },
+        {
+          "site": "0xddb558",
+          "target": {
+            "address": "0xddb188",
+            "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x59f2cc",
+          "source": {
+            "address": "0x59f16c",
+            "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": [],
+        "0xddb188": [
+          {
+            "site": "0xddb3dc",
+            "source": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            },
+            "target": {
+              "address": "0xddb188",
+              "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+            }
+          }
+        ],
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xefb5d0",
+      "size": "0x18",
+      "symbol": "SaveMemory_CalculateChecksum(SaveGame*)::{lambda()#1}::operator()() const",
+      "outgoing": [
+        {
+          "site": "0xefb5dc",
+          "target": {
+            "address": "0xdd87a8",
+            "symbol": "Com_CreateChecksumTable32()"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0xefb6d8",
+          "source": {
+            "address": "0xefb6c0",
+            "symbol": "void ghidra_detail::reg_capture<SaveMemory_CalculateChecksum(SaveGame*)::{lambda()#1}>(ghidra_regs&, SaveMemory_CalculateChecksum(SaveGame*)::{lambda()#1}, long)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xefb5e8",
+      "size": "0xd8",
+      "symbol": "SaveMemory_CalculateChecksum(SaveGame*)",
+      "outgoing": [
+        {
+          "site": "0xefb640",
+          "target": {
+            "address": "0xefb6c0",
+            "symbol": "void ghidra_detail::reg_capture<SaveMemory_CalculateChecksum(SaveGame*)::{lambda()#1}>(ghidra_regs&, SaveMemory_CalculateChecksum(SaveGame*)::{lambda()#1}, long)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x56ede8",
+          "source": {
+            "address": "0x56ed3c",
+            "symbol": "VerifySaveGame(SaveGame*, SaveHeader*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": null,
+        "0xddb188": null,
+        "0x8e2534": null
+      }
+    },
+    {
+      "address": "0xff6258",
+      "size": "0xb8",
+      "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)",
+      "outgoing": [
+        {
+          "site": "0xff6290",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        },
+        {
+          "site": "0xff62b0",
+          "target": {
+            "address": "0x595a7c",
+            "symbol": "XAnimAllocInfoIndex(DObj*, unsigned int, int, int)"
+          }
+        },
+        {
+          "site": "0xff62d4",
+          "target": {
+            "address": "0x59f16c",
+            "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+          }
+        },
+        {
+          "site": "0xff62e8",
+          "target": {
+            "address": "0xddaef0",
+            "symbol": "MemFile_ReadData(MemoryFile*, int, void*)"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "site": "0x745c4c",
+          "source": {
+            "address": "0x744b5c",
+            "symbol": "G_LoadLevelState(SaveGame*)"
+          }
+        }
+      ],
+      "paths_to_write": {
+        "0xddb3c4": [
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          }
+        ],
+        "0xddb188": [
+          {
+            "site": "0xff62d4",
+            "source": {
+              "address": "0xff6258",
+              "symbol": "XAnimLoadAnimTree(DObj*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            }
+          },
+          {
+            "site": "0x59f2cc",
+            "source": {
+              "address": "0x59f16c",
+              "symbol": "XAnimLoadAnimInfo(XAnimInfo*, MemoryFile*)"
+            },
+            "target": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            }
+          },
+          {
+            "site": "0xddb3dc",
+            "source": {
+              "address": "0xddb3c4",
+              "symbol": "MemFile_WriteDataInternal(MemoryFile*, int, void*)"
+            },
+            "target": {
+              "address": "0xddb188",
+              "symbol": "MemFile_WriteDataFlushInternal(MemoryFile*)"
+            }
+          }
+        ],
+        "0x8e2534": null
+      }
+    }
+  ]
+}

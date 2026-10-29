@@ -1,0 +1,42 @@
+{
+  "pc": {
+    "path": "/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe",
+    "sha256": "2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3",
+    "preload_error_strings": [
+      {
+        "text": "G_PreLoadGame: savegame has wrong network protocol version (%i.%i, should be %i.%i)\n%s",
+        "file_offset": "0x7db911",
+        "va": "0xbdd511",
+        "absolute_pointer_file_offsets": []
+      },
+      {
+        "text": "G_PreLoadGame: savegame has wrong checksum (%i, should be %i)\n%s",
+        "file_offset": "0x7e1359",
+        "va": "0xbe2f59",
+        "absolute_pointer_file_offsets": []
+      },
+      {
+        "text": "G_PreLoadGame: savegame is wrong version (%i, should be %i)\n%s",
+        "file_offset": "0x835341",
+        "va": "0xc36f41",
+        "absolute_pointer_file_offsets": []
+      }
+    ],
+    "limitation": "Pointer byte search only; relative/computed references remain unknown"
+  },
+  "plutonium": {
+    "path": "/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe",
+    "sha256": "684e8844ec6a7451e13a68afcf12a23436404a63ed6f1b4099cf3329205c257c",
+    "cmdexec_registration": "0x12b3c064",
+    "candidate_handler": "0x12b39f30",
+    "registrar": "0x12b39ba0",
+    "dispatch_population": "0x12b3a180",
+    "limitation": "Registration is observed; binding of this component and its indirect command sink to T6 ZM is not established"
+  },
+  "bo3": {
+    "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff",
+    "sha256": "7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030",
+    "header_hex": "54416666303030305102000000010000",
+    "unlinker_exit": 1
+  }
+}

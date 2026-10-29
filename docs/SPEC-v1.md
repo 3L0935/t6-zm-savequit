@@ -83,9 +83,16 @@ The game asks, before the match starts, which of three intents applies:
 
 - Snapshot is taken at the **inter-round boundary** (state is consistent there,
   see the round-lifecycle research).
-- `Save & Quit` from the pause menu writes the save for the current map and
-  returns to the frontend.
+- The pause menu's **Quit** entry becomes **Save & Quit**: it writes the save for
+  the current map, then returns to the main menu **directly** — no scoreboard, no
+  intermission screen, no game-over ritual. Today, quitting behaves like a game
+  over and shows the summary; that path must not be taken by a voluntary quit.
+- Saving therefore always resumes at the start of the round in progress. The cost
+  is capped at one round, which is the floor of this design.
 - No mid-round save in v1.
+- **Death still produces the real game over**, and that is what destroys the save
+  (§4). The two paths must stay distinct: a voluntary quit preserves, a death
+  destroys.
 
 ### 3.4 Diegetic constraint
 
@@ -224,6 +231,38 @@ normal usage, and the design has to survive it without special-casing.
 - **The mobile flow is the normal flow.** Relaunching the app and being asked
   "resume or new game" is the common path, not the exception, which is why the
   prompt lives in the frontend before the map loads.
+
+### 4.4 Persistence: what the engine actually allows
+
+Statics now settle the storage question, and the answer is narrower than hoped.
+
+- **There is no script file IO anywhere.** `openfile`, `closefile`, `freadln`,
+  `fprintln`, `fprintfields` all resolve to one shared stub: `0x3941cc` on the
+  port (literally `nop; ret`) and `0xa30d90` on PC (a bare `ret`). The names
+  exist, the implementations do not. Claims that a write builtin exists are
+  wrong, and so are claims that no write name exists.
+- **`setsaveddvar` is not a general store.** It requires a dvar that already
+  exists with flag `0x1000`, and there is no evidence it flushes to disk
+  immediately.
+- **The only script-reachable route to disk is the console chain**: Plutonium's
+  `cmdexec` (guest `0x90b9bc` → `0x90b82c`) queues text into `Cbuf_AddText`, from
+  where `seta` (`0x9aa708`) sets the archive bit and `writeconfig`
+  (`0x49ea70` on PC, `0x664bc0` on the port) writes the archived dvars out.
+  Native `FS_WriteFile 0x8e2534` exists on the port but is not script-exposed.
+- **The payload cap is the design constraint**: `cmdexec` formats at most
+  **1,022 bytes per command**. A save payload must therefore be chunked into
+  sub-1 KB commands, or spread across several archived dvars, and reassembled
+  on load. The save format has to be designed for that from the start.
+- **Proven on PC (2026-10-29)**: the full round trip works. A marker written with
+  `seta` + `writeconfig` is still readable with `getdvar` after a relaunch, and
+  each mod has its own `players/mods/<modname>/` config, which is our namespace.
+  See `notes/STATUS.md`.
+- Still unproven, and now with a named risk: the same chain on the port. A
+  Requiem developer confirms `cmdexec` "will require some testing; many dvars are
+  still set to read-only", so `seta` may simply be refused there. There is no
+  fallback behind it, which is why the phone probe decides the architecture.
+- Also unproven: the space allowed for archived dvars, and the ordering against a
+  process kill mid-write.
 
 ## 5. Data the menu needs
 

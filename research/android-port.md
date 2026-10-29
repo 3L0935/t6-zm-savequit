@@ -246,3 +246,30 @@ against the section VA/file-offset mapping; do not assume that mapping for a
 different build. Relocation-backed initializer records must be interpreted
 with their target table and offset, not mistaken for an adjacent flat builtin
 table. No extracted assets, decompiled source, or game binary is committed.
+
+## Answer from a Requiem developer (2026-10-29)
+
+Asked directly whether the Plutonium-PC persistence chain is viable on the port.
+
+> "We are still working on enabling Requiem to load decompiled scripts like
+> Plutonium. For now, if you want this to work, you should use gsc-tool and
+> codluadec. As for cmdexec, that will require some testing; many dvars are still
+> set to read-only."
+
+What it settles:
+
+1. **Raw/decompiled GSC is not enabled yet.** So a mod must ship compiled
+   bytecode, as we already suspected from the DLC5 package.
+2. **The toolchain they recommend is the one we use**: `gsc-tool` for GSC, and
+   `codluadec` (its Lua sibling) for the frontend menu. That validates the build
+   route and tells us the menu work is Lua-side.
+3. **`cmdexec` is untested on the port and dvars may be read-only.** This is a
+   direct risk to the persistence chain: `seta` on a read-only dvar would fail and
+   there is no fallback behind it. It must be probed, not assumed.
+
+### Compiled format confirmed locally
+
+`gsc-tool -m comp -g t6 -s pc` produces a file starting with `80 47 53 43 0d 0a 00
+06` — byte-identical header to the compiled scripts shipped in the mobile DLC5
+package, which also decompile cleanly with `-s pc`. The port therefore consumes
+PC T6 bytecode, and `tools/build_mod.sh --compile-gsc` now ships exactly that.

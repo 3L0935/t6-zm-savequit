@@ -76,26 +76,26 @@ Strings: `GAME_ERR_SAVEGAME_BAD`, `G_PreLoadGame: savegame has wrong checksum
 
 ### 2.2 Absent from `t6zm` (Android guest ELF)
 
-No `G_SaveMainState`, no `G_SaveLevelState`, no `G_SaveEntity`, no writer for
-the savegame header. Only readers/helpers survive. Same strings exist in the PC
-`t6zm.exe` (`GAME_ERR_SAVEGAME_BAD`, `G_PreLoadGame: savegame has wrong
-checksum…`, `sv_lastSaveGame`) — i.e. the zombies build of T6 ships the **SP
-savegame reader**, not the writer.
+No symbols named `G_SaveMainState`, `G_SaveLevelState`, or `G_SaveEntity` were
+found. Real reader bodies are present, but symbol absence does not prove the
+absence of every writer implementation. `MemFile_WriteDataInternal` at
+`0xddb3c4` and `MemFile_WriteDataFlushInternal` at `0xddb188` remain present.
+Shared error strings in the stripped PC executable do not establish full
+reader/writer parity. See [engine-notes.md](engine-notes.md), section 2, and
+`evidence/save-symbol-audit.txt` for the bounded search and reader addresses.
 
-**Consequence:** we cannot just call an engine "save the game" entry point in
-zombies. The state has to be captured at the script level (GSC) and, if engine
-help is needed for serialization, that becomes a native patch (mobile ELF is
-patchable and symbolized; PC exe is stripped but hookable).
+**Consequence:** no complete zombies savegame entry point has been identified.
+Test the script/config persistence path below before justifying a native patch.
 
 ### 2.3 GSC surface
 
 245 `Scr_*` symbols in the guest ELF. String `fopen` is present; no
 `SaveAndQuit` / `saveandquit` token exists anywhere in either binary.
 
-Known T6 GSC reality to re-verify (currently **Unverified** for this build):
-which file IO builtins are registered (`FileWrite`, `FS_*`), what Plutonium
-adds on top of stock T6, and whether `OpenFileWrite`-class functions are exposed
-to `zm` scripts.
+The registered file IO handlers have now been checked: `openfile`, `closefile`,
+`fprintln`, `fprintfields`, and `freadln` all resolve to a stub on both targets
+(guest `0x3941cc`, `nop; ret`; PC `0xa30d90`, `ret`). Complete guest enumeration
+and PC candidate records are linked in [engine-notes.md](engine-notes.md).
 
 ## 2.4 Script-level file IO: the first hard signal
 
@@ -120,11 +120,10 @@ Engine side, the guest ELF exports a complete FS write path:
 008e14b0  FS_ReadFile(char*, void**)
 ```
 
-and the script layer has `Scr_ReadFile(int, char*)` at `0x004da3b8`.
-So: **read is script-reachable, open/close are script builtins, and the write
-primitive exists in the engine but has no obvious script wrapper yet.** That is
-exactly the gap `owl` has to close (find the handler registered for `openfile`,
-and whether any builtin calls `FS_WriteFile`).
+The script loader has `Scr_ReadFile(int, char*)` at `0x004da3b8`; it is not a
+registered arbitrary-file-read builtin. The earlier inference that this symbol
+proved script-reachable reads was incorrect. The registered `freadln` and file
+write names point to the stubs listed above, despite the native FS write path.
 
 Bonus finding: the guest ELF contains Plutonium-injected symbols
 (`Scr_CustomScripts_Load_NotRetail`, `CustomScripts_LoadClient_NotRetail`,
@@ -274,6 +273,94 @@ and per-step commands are in `research/tooling.md`.
   inspect/extract FFs, and dump the guest ELF symbol table. No runtime test was
   performed in this phase.
 
+## 6a. State layouts and persistence audit (2026-10-29)
+
+[engine-notes.md](engine-notes.md) records the independently checked guest/PC
+scoreboard offsets, held weapon/ammo/perk/offhand layouts, reader limitations,
+and the complete 1,516-row guest server builtin inventory. `G_SaveWeaponState`
+(guest `0x74b350`, PC equivalent `0x81f000`) copies floats in memory; it does
+not serialize a savegame. The report cites the retained REA slice Evidence.
+
+The guest registers a real `cmdexec` extension (server wrapper `0x90b9bc`,
+implementation `0x90b82c`) that queues console text. The native `seta` handler
+`0x9aa708` sets archive flag 1, and `Com_WriteConfigToFile 0x664bc0` emits
+archived dvars through `Dvar_WriteVariables 0x9ab578`. PC has corresponding
+native `seta 0x409dc0` and `writeconfig 0x49ea70` paths. Script access to these
+commands on the running PC Plutonium client is not established by its exe alone.
+
+`setsaveddvar` (guest `0x68d334`, PC `0x7be970`) is client script only and
+requires a preexisting dvar with flag `0x1000`. It is not evidence of an
+arbitrary new profile save slot or an immediate disk flush. This corrects the
+profile-persistence interpretation in the earlier paused status note.
+
+### Unverified
+
+Restart durability, actual output path, payload bounds and commit behavior
+need a dedicated compiled `cmdexec`/`seta`/`writeconfig` probe on the guest,
+then a PC runtime extension audit and equivalent probe. No game test was run.
+Per-map quest/craftable field names and full PC native save-reader parity
+remain open; the report gives the next three concrete experiments.
+
+BO3 reference follow-up (scout mission return, 2026-10-29): no persistence
+function or output file was identified. Sections 2.5 and 3 remain an inventory
+and an open question, respectively; no BO3 API or equivalence to the guest
+config route is established. See `engine-notes.md`, “BO3 reference follow-up”.
+
+### Iteration 2: reader bodies, PC tables and bounded writer result
+
+The static report now independently maps PC behavior equivalents (these are
+inferred names, not PC symbols): `CG_SavePlayerState 0x6a8750`,
+`CG_SaveWeaponState 0x7e1bc0`, `ReadEntity 0x839e00`,
+`G_LoadLevelState 0x83a2b0`, `G_LoadMainState 0x83aa20`, and load orchestration
+`0x6ab3a0`. Entity size is `0x31c`; PC client stride is `0x57f8` versus guest
+`0x5808`. PC native level base `0x2338780` is corroborated by the same sequence
+of read destinations as guest `level 0x2f9da00`. Evidence:
+`evidence/{guest,pc}-reader-audit.asm` and `evidence/guest-reader-graph.json`.
+
+The guest direct graph reaches MemoryFile writing through animation helpers:
+`G_LoadLevelState` call `0x745c4c` → `XAnimLoadAnimTree` call `0xff62d4` →
+`XAnimLoadAnimInfo` call `0x59f2cc` → `MemFile_WriteDataInternal 0xddb3c4`.
+That last branch tests `MemoryFile+0x28`. No direct path from the audited
+readers to `FS_WriteFile 0x8e2534` was found; indirect calls are not resolved.
+Therefore **no complete writer identified** is the bounded result; “readers
+only” or “no writing path” would be incorrect.
+
+Native PC builtin inventory is now independent of guest signature joins:
+`evidence/audit_pc_tables.py` extracts **2,069 rows including 1,516 server
+rows** using 14 table bounds from actual PC resolver bodies. Full names/handlers
+and raw words are in `evidence/pc-builtins.{json,tsv}`; bounds/dispatch evidence
+is in `evidence/pc-resolvers.asm`. Runtime extension inventory remains separate.
+
+Core FF re-extraction succeeded: 209 scripts, zero errors. Generic script-owned
+buildable fields and their writers, plus door hack callbacks, are documented in
+`engine-notes.md` with original bytecode hashes/export offsets. Preparatory
+extraction of ten stock map base/patch zones yielded 683 assets with nine
+reported inventory/CLI-extension issues. `evidence/script-extraction-audit.json`
+retains exact inputs and limitations; it is not a finished per-map schema.
+
+### Unverified: boundaries assigned by the revised static brief
+
+- PC `G_PreLoadGame` / `VerifySaveGame` identities remain unresolved. All three
+  preload error strings were located; no absolute 32-bit pointer to their
+  starts was found in the entire hashed PC file. This is not proof of absence.
+  `evidence/persistence-artifact-audit.json` retains offsets and search limits.
+- The local bootstrapper (SHA-256
+  `684e8844ec6a7451e13a68afcf12a23436404a63ed6f1b4099cf3329205c257c`)
+  registers `cmdexec` at `0x12b3c064` with handler `0x12b39f30`. Its command-sink
+  selector compares `IW5 MP`; binding this component to **T6 Zombies** has not
+  been established. Do not use this registration as a T6 availability verdict.
+  Evidence: `evidence/pluto-cmdexec-audit.asm`. No game was launched.
+- BO3 Reforged beta `zm_mod.ff` SHA-256
+  `7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030`
+  was actually tried with OAT 0.34.0 `--list`, which exited 1 with
+  `Could not create factory for zone 'zm_mod'`. The T7 persistence primitive
+  remains unknown; `evidence/bo3-reference-attempt.txt` retains the attempt.
+- Per-map semantics are assigned to task `82f59812`; PC/runtime script surface
+  to `24c748a7`; BO3 primitive to `58b0bbde`; feasibility/implementation plan to
+  `c5d53663`. The next three concrete experiments and estimated effort are in
+  `engine-notes.md` §Unverified. No runtime parity or feature acceptance follows
+  from this static delivery.
+
 ## 6. PC Zombies GSC extraction and round-driver source
 
 Verified extraction, hashes, public-dump comparison, symbol/file offsets and
@@ -356,3 +443,38 @@ symbols/instruction addresses, static findings and the three runtime experiments
 
 The bootstrapper's precise runtime role and builtin-handler registration are
 not established by this availability check; they require binary evidence.
+
+## 9. Frontend menu feasibility (2026-10-29)
+
+Full commands, hashes, instruction offsets, limitations and next three
+experiments: [frontend-menu.md](frontend-menu.md).
+
+- Installed OAT 0.34.0 cannot compile new textual T6 menu/menulist assets:
+  both local probes fail with missing asset; pinned release source
+  `ObjLoaderT6.cpp:411-412` disables the loaders. A project-owned text Lua
+  rawfile builds into a T6 FF and extracts byte-identically (`cmp` exit 0).
+- PC `patch_zm.ff` contains stock `ui/t6/listbox.lua` and listboxbutton;
+  existing local mod Lua uses `CoD.ListBox`, scrollbar, focus/click handlers
+  and MainLobby button injection. Source availability is not a runtime test.
+- PC `maps/mp/gametypes_zm/_menus.gsc::onmenuresponse`, locally decompiled
+  from `patch_zm.ff`, waits for `menuresponse, menu, response` (line 66) and
+  opens named menus (lines 78/89); its connect loop is player-scoped.
+- Android guest `PlayerCmd_OpenMenu:0x874b80` resolves menu indices and
+  sends server commands; `Cmd_MenuResponse_f:0xa1f818` passes two strings
+  into an entity script thread at `0xa1fc58`. `GScr_NewHudElem:0xa2a6bc`
+  allocates gameplay HUD elements; frontend rendering is not established.
+- Android guest `hksL_loadfile_FastFile:0x1048cf0` tries mod Lua before
+  fallback sources; seam `0x103b234` uses `FS_FOpenFileRead`/`FS_Read`.
+  `LUI_InjectMap_AddButtons:0x10c2938` installs button callbacks, and
+  `LUI_CoD_LuaCall_Exec:0x10818a8` reaches the command buffer.
+- Android guest `LUI_CoD_LuaCall_GetMaps:0x108f5c4` exports in-memory map
+  entries with loadName/name/mapPackTypeIndex; table-name helper
+  `0x1069ef8` returns `zm/mapsTable.csv`. Custom-map completeness is not
+  proved by that table or by PC usermap directory conventions.
+
+### Unverified
+
+Recommended route is Lua LUI with the stock list. Package loading before
+hosting, persistent-index IO, Android controller/visual behavior, custom map
+launch context and complete map discovery remain runtime acceptance gates.
+No end-to-end frontend route has been demonstrated on both targets.

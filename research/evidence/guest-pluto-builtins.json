@@ -1,0 +1,200 @@
+[
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e1090",
+    "name": "replacefunc",
+    "server_handler": "0x90b8a4",
+    "client_handler": "0x90b8c0",
+    "min_args": 2,
+    "max_args": 3
+  },
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e10a4",
+    "name": "getfunction",
+    "server_handler": "0x90b8dc",
+    "client_handler": "0x90b8f8",
+    "min_args": 2,
+    "max_args": 2
+  },
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e10b8",
+    "name": "getfunctionname",
+    "server_handler": "0x90b914",
+    "client_handler": "0x90b930",
+    "min_args": 1,
+    "max_args": 1
+  },
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e10cc",
+    "name": "getdetour",
+    "server_handler": "0x90b94c",
+    "client_handler": "0x90b968",
+    "min_args": 1,
+    "max_args": 1
+  },
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e10e0",
+    "name": "disabledetouronce",
+    "server_handler": "0x90b984",
+    "client_handler": "0x90b9a0",
+    "min_args": 1,
+    "max_args": 1
+  },
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e10f4",
+    "name": "cmdexec",
+    "server_handler": "0x90b9bc",
+    "client_handler": "0x90b9d8",
+    "min_args": 1,
+    "max_args": 1
+  },
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e1108",
+    "name": "say",
+    "server_handler": "0x90b9f4",
+    "client_handler": "0x0",
+    "min_args": 1,
+    "max_args": 16
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1120",
+    "name": "setclientdvar",
+    "server_handler": "0x90ba0c",
+    "client_handler": "0x0",
+    "min_args": 2,
+    "max_args": 2
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1134",
+    "name": "tell",
+    "server_handler": "0x90ba40",
+    "client_handler": "0x0",
+    "min_args": 1,
+    "max_args": 16
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1148",
+    "name": "getlinkednodes",
+    "server_handler": "0x90bd14",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 0
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e115c",
+    "name": "botmeleeparams",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 2,
+    "max_args": 2
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1170",
+    "name": "botclearmeleeparams",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 0
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1184",
+    "name": "botmovementoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 2,
+    "max_args": 2
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1198",
+    "name": "botclearmovementoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 0
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e11ac",
+    "name": "botbuttonoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 2,
+    "max_args": 2
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e11c0",
+    "name": "botclearbuttonoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 1
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e11d4",
+    "name": "botclearbuttonoverrides",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 0
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e11e8",
+    "name": "botclearoverrides",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 1
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e11fc",
+    "name": "botweaponoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 1,
+    "max_args": 1
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1210",
+    "name": "botclearweaponoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 0
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1224",
+    "name": "botaimoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 0
+  },
+  {
+    "table": "pluto_methods",
+    "entry": "0x17e1238",
+    "name": "botclearaimoverride",
+    "server_handler": "0x90bd34",
+    "client_handler": "0x0",
+    "min_args": 0,
+    "max_args": 0
+  }
+]
