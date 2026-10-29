@@ -1,47 +1,56 @@
-# Status — paused 2026-10-29 10:30, resumes 15:00
+# Status — 2026-10-29
 
-Codex quota exhausted. Every pending task is scheduled for 15:00 and set with
-`fallback_backend_override: none`, so nothing can silently run on the deepseek
-fallback. Two owl missions were in flight when we stopped; their worktrees keep
-whatever they wrote and can be committed on resume.
+## Persistence: script file IO is dead, two other candidates remain
 
-## What is proven
+Confirmed: `openfile` / `closefile` / `freadln` are stubs on the port (shared
+handler `0x3941cc`) and there is no write builtin in T6 at all. So no mod will
+ever write a save file from GSC.
 
-| Question | Answer | Evidence |
-|---|---|---|
-| Is the round lifecycle script-controlled? | Yes. `_zm.gsc` decompiled, 5425 lines | `artifacts/gsc-sources-v2/` (task 4d4a9f94) |
-| Can we start a match at round N? | Yes, natively: `level.start_round = getgametypesetting("startRound")` | `_zm.gsc:835-836` |
-| Is there a hold before the first spawn? | Yes, a script flag: `flag_wait("start_zombie_round_logic")` | `_zm.gsc:933` |
-| Round hooks | `level notify("start_of_round")` 3460, `end_of_round` 3477 | `_zm.gsc` |
-| Can a script write a file? | **Almost certainly no, and not on the port.** `openfile`, `closefile` and `freadln` all resolve to the same handler `0x3941cc` on the guest ELF, which is the shared stub used by clearly unimplemented builtins. `freadln` is the only read, there is no write builtin at all. | `research/evidence/guest-builtins.json`, `pc-builtin-candidates.json` (task a6f69a53 wip commit 6da897b) |
-| Is there another persistence primitive? | **Lead, unproven:** `setsaveddvar` exists in `client_functions` with a distinct, real handler `0x68d334` on the guest ELF. A "saved dvar" is written into the player profile by the engine, which would give persistence without any file IO. Also present: Plutonium's `cmdexec`, `setclientdvar`, `getdetour`/`replacefunc`. | same evidence, `guest-pluto-builtins.json` |
-| Can a mod build and deploy? | Yes, PC path validated | `tools/`, merge `371724e` |
+Two static candidates, neither proven at runtime:
 
-## Open, in priority order
+1. **`cmdexec` → Cbuf → `seta` → `writeconfig`.** The guest chain was traced:
+   `0x90b9bc` → `0x90b82c` → `Cbuf_AddText` → `seta` with archive bit 1 →
+   `writeconfig`. On PC, `seta` and `writeconfig` are confirmed to exist. What is
+   missing is proof that a GSC script can reach `cmdexec` (it is a Plutonium
+   runtime module function, not a vanilla builtin) and that the port honours it.
+2. **`setsaveddvar`** (client, guest `0x68d334`, PC `0x7be970`): real handler, but
+   it requires a pre-existing dvar carrying flag `0x1000`. It is a writer for a
+   dvar that was already declared as saved, not a general store.
 
-1. **Persistence primitive.** The file route looks dead (see above). New first
-   candidate: `setsaveddvar`, i.e. persist the save inside the player profile
-   instead of a file. Must be verified in this order: does a saved dvar survive
-   a relaunch on PC, does it survive on the port, what are the size limits, and
-   when does the engine flush it (an app kill before the flush loses the save).
-   If both routes fail, the fallback is a native hook.
-2. **Mod installation on the Android port: ANSWERED.** `<BO2 root>/mods` with a
-   toggle, `<BO2 root>/scripts/zm/` for raw scripts (active when hosting). We
-   ship a mod. Remaining unknown: whether the port reads the same `mod.json` +
-   `mod.ff` + `mod.iwd` shape as the PC.
-3. **Menu feasibility** (`.menu` asset vs GSC HUD). UX risk, not a blocker.
-4. Per-map data: doors, craftables, power. Long tail, no unknowns.
+Durability, size limits and atomicity of both remain unverified, and an app kill
+before the config flush would lose the save, which matters most on mobile.
 
-## Platform constraints to respect from now on
+## Resume: two real limits found in `_zm.gsc`
 
-- Mobile is the acceptance target, PC is the dev target.
-- No `PrintLine` in shipped code (crashes the port). Diagnostics via HUD, dvars,
-  or the save file.
-- The port does not load uncompiled GSC: ship a compiled fastfile.
-- Save writes must be atomic; an app kill is not a game over.
+- The `start_zombie_round_logic` gate is initialised at line 1130 and lifted by
+  two alternate producers; the wait at 933 lives in `init_player_levelvars`.
+- **`start_of_round` fires *after* the spawner has launched.** So a hook on that
+  notification is too late to influence the first spawn of the round.
+- **`startRound` does not rebuild delay and speed exactly**: health and budget
+  are recomputed, but the spawn-delay decay and move speed differ from a run
+  that actually walked through every round. Starting at round 10 is close, not
+  identical.
 
-## Next action at 15:00
+## Android port
 
-Not a Kanban task: build the write probe and run it once. Everything downstream
-(the schema, the native-hook decision, the port strategy) is waiting on that one
-bit.
+- Host side creates `/mods` and sets `t6r_modspath`; guest side recognises
+  `mod.ff` / `mod_load.ff`, reads `modload.txt`, and enumerates `*.iwd`.
+- Loose scripts are selected **before** zone assets, with canonical
+  deduplication. Not proven to replace stock scripts in general.
+- The `println` anomaly: server `println` at `0x43eb70` calls the client VM print.
+  Crash not confirmed yet.
+- Native IO is confined, and writes go to `config_zm.cfg` / `user_*.cgp`.
+
+**Packaging correction:** `tools/build_mod.sh` currently packs *source* `.gsc`
+into the `.iwd` (right for Plutonium). The port only loads **compiled bytecode**,
+as the mobile DLC5 package shows. The build must ship compiled output before any
+phone test.
+
+## Open, in order
+
+1. Prove one persistence route end to end (cmdexec→seta→writeconfig, or a
+   pre-declared saved dvar), on the phone, including survival after a relaunch.
+2. Prove the resume injection point: before the spawner, not on `start_of_round`.
+3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
+4. Ship compiled bytecode in the build.
+5. Menu feasibility is still unresolved and still the UX risk.
