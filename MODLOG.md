@@ -230,3 +230,33 @@ Verification: `timeout 600 tools/test_roundtrip` -> 50 tests OK;
 `timeout 600 tools/build_mod.sh --compile-gsc` -> six scripts parsed, zero OAT
 warnings/errors. Offline only: no match was run, so capture, readback and the
 behavioural spawn-scalar acceptance remain open.
+
+## 2026-10-29 — runtime wiring and seam contract (forge, 36ccef6d)
+
+Route: GSC only. `mod/main.gsc` is no longer inert: `init()` arms the hooks when
+the installer marker is present and starts three loops (`between_round_over`,
+`end_game`, 50 ms entry poll); `_savequit_main.gsc` holds every chainable body so
+the offline harness executes them. One entry point per seam, per-map behaviour
+only through `_savequit_adapters::register_adapter()`, and every seam degrades to
+a no-op without the marker, without an intent, without a save or with an
+unreadable payload. Own report: research/integration-seams.md.
+
+Iteration 3 answered the review: the `trigger_radius_use` claim is now "nine
+runtime spawn sites in the regenerated PC tree, six with
+(origin, spawnflags, radius, height)", and the document states that the volume is
+an anchor only — the press is read globally with `usebuttonpressed()` and the
+radius that matters is `entry_radius()`. The evidence file is regenerated from
+the current tree by `tools/collect_integration_evidence.sh` (digests, 81 tests,
+13 scripts, current `mod.iwd`, real timestamp) and named in
+`integration-seams.md` §8. The two `fail()` definitions (json returns
+`undefined`, diag returns `0`) are documented as a hard include-graph invariant
+and enforced by `test_gsc_json_and_diag_fail_are_never_in_one_script`. RECON
+§19 replaces the old §15 text with the merged-tree counts, the requalified
+stock-quit `end_game` finding (verified on PC, port unprobed) and the nine spawn
+sites.
+
+Verification: `timeout 600 tools/test_roundtrip` -> 81 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` -> 13 scripts, zero warnings/errors;
+`tools/test_build_mod.sh` PASS; `python3 tools/test_install_savequit.py` ->
+22 tests OK. Offline only: no match run, so PC/Android runtime acceptance,
+`exitlevel(0)` landing and the port's own quit path remain open.

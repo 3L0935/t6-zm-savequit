@@ -25,8 +25,8 @@ The seam contract, the exact engine moments and the degradation matrix are in
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip              # 68 tests
-timeout 600 tools/build_mod.sh --compile-gsc  # 12 scripts, 0 warnings/errors
+timeout 600 tools/test_roundtrip              # 81 tests
+timeout 600 tools/build_mod.sh --compile-gsc  # 13 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
@@ -73,9 +73,10 @@ no thread starts. Entry points:
 | `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
 | `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
 
-A stock pause-menu quit also notifies `end_game`, but it sets
-`level.host_ended_game` first (`_zm_gametype.gsc:1637`, `:1669`), so it is an
-abandon and **keeps** the save. The pause menu's Quit itself is untouched: the
+A stock pause-menu quit also notifies `end_game`, but the `"endround"` branch
+sets `level.host_ended_game = 1` first (`_zm_gametype.gsc:1669`, notify at
+`:1671`), so it is an abandon and **keeps** the save. The pause menu's Quit itself
+is untouched: the
 save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
 at the inter-round boundary (SPEC §3.3), never a menu asset.
 

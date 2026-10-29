@@ -322,8 +322,9 @@ map_start()
 
 // --- seam 3: match end ----------------------------------------------------
 
-// `level.host_ended_game` is set by the stock menu quit branches only
-// (`_zm_gametype.gsc:1637` for "endgame", :1669 for "endround") and they notify
+// `level.host_ended_game` is set by the stock menu quit only: the "endround"
+// branch (`_zm_gametype.gsc:1659-1672`, flag at :1669, notify at :1671; the
+// "endgame" branch at :1625-1640 does the same but only in splitscreen) notifies
 // `end_game` right after. A real game over notifies `end_game` without it
 // (`_zm.gsc:4295/4308`), so this flag is the discriminator between "voluntary
 // quit" (keep the save) and "the match was lost" (destroy it). SPEC §3.3/§4.

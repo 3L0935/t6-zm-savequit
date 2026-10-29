@@ -251,6 +251,25 @@ class GSCStorageTests(GSCRunner):
         self.assertIn('getdvar( "' + READY_KEY + '" )', source)
         self.assertIn('"' + READY_VALUE + '"', source)
 
+    def test_gsc_json_and_diag_fail_are_never_in_one_script(self):
+        """json::fail returns undefined, diag::fail returns 0; both are load-bearing."""
+        import re
+        sources = {p.stem: p.read_text() for p in sorted((ROOT / 'mod').glob('*.gsc'))}
+        includes = {}
+        for name, text in sources.items():
+            includes[name] = [m.rsplit('\\', 1)[-1].rsplit('/', 1)[-1]
+                              for m in re.findall(r'#include\s+(\S+);', text)]
+        for name in sources:
+            seen, todo = set(), [name]
+            while todo:
+                current = todo.pop()
+                for child in includes.get(current, []):
+                    if child not in seen:
+                        seen.add(child)
+                        todo.append(child)
+            self.assertFalse({'_savequit_json', '_savequit_diag'} <= seen,
+                             name + ' pulls in both fail() definitions')
+
     def test_gsc_sources_emit_no_developer_prints(self):
         # Strip comments: the ban is on calls, not on naming the constraint.
         code = ''

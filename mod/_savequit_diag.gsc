@@ -4,6 +4,13 @@
 // (docs/SPEC-v1.md §1.1), so every observation goes to `level.sq_error` and to a
 // small in-memory ring (8 entries) that a HUD panel reads through the listing
 // contract. Nothing here waits, allocates an entity or calls the engine.
+//
+// fail() invariant: a script graph includes this file or _savequit_json, never
+// both. Both define fail(): 0 here (seam bodies `return fail( ... )`), undefined
+// there (store::raw() and locate() guard on `.size`). The storage chain
+// (json→codec/store/capture) and the runtime chain (diag→main/integration/
+// listing/entry) stay disjoint; test_gsc_json_and_diag_fail_are_never_in_one_script
+// enforces it.
 
 trace_limit() { return 8; }
 

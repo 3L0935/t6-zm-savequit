@@ -18,9 +18,9 @@ source-level evidence plus offline execution of the project's own GSC.
 | `mod/_savequit_main.gsc` | `arm()`: installer gate, callback chaining, intent dvar consumption, PC flusher. Plus the bodies the loops call. Contains no VM construct, so the harness executes it. | 76 |
 | `mod/_savequit_integration.gsc` | `install()`, the intent contract, map key, `active()`, and one entry point per seam. No `wait`, `thread` or `notify`. | 448 |
 | `mod/_savequit_adapters.gsc` | The adapter/panel/flusher registry and the calls into it, including the all-or-nothing restore. The public extension API. | 95 |
-| `mod/_savequit_entry.gsc` | In-world save entry: `trigger_radius_use` volume, debounced `usebuttonpressed()`, confirmation open/confirm/close. | 124 |
+| `mod/_savequit_entry.gsc` | In-world save entry: `trigger_radius_use` volume, debounced `usebuttonpressed()`, confirmation open/confirm/close. | 128 |
 | `mod/_savequit_listing.gsc` | Read side for the panel (`saves()`, `status()`), no side effect. | 66 |
-| `mod/_savequit_diag.gsc` | `note()`, `fail()`, `trace()`: the 8-entry ring, never a developer print. | 42 |
+| `mod/_savequit_diag.gsc` | `note()`, `fail()`, `trace()`: the 8-entry ring, never a developer print. Holds the second `fail()` (returns `0`); `_savequit_json` holds the other (returns `undefined`) — a script graph never includes both, enforced by `test_gsc_json_and_diag_fail_are_never_in_one_script`. | 49 |
 | `mod/_savequit_store.gsc` | Unchanged contract; `raw()`, `locate()` and `reserved()` tolerate a platform that reports an undeclared dvar as undefined. | 320 |
 
 `main()` stays empty. Installation happens in `init()`, and only when the
@@ -92,13 +92,16 @@ adapter (§5).
   (solo death without a Quick Revive charge, preceded by `pre_end_game` at
   4289/4302), `_zm.gsc:1283-1284` (`checkforalldead`), `_zm.gsc:1517-1518` (solo
   out of playable area), `_zm.gsc:5423` (player cap). Stock menu quit:
-  `_zm_gametype.gsc:1639` (`"endgame"`) and `:1671` (`"endround"`).
-- **The discriminator**: both stock quit branches set `level.host_ended_game = 1`
-  immediately before notifying (`_zm_gametype.gsc:1637`, `:1669`); no real
-  game-over path sets it (verified by reading the regenerated PC source,
-  `tools/gsc_sources.py`, `patch_zm` tree). Stock scripts themselves use that flag
-  as "the host ended the match"
-  (`_zm.gsc:252`, `:1297`, `:3345`, `:3403`, `_zm_game_module.gsc:234`).
+  `_zm_gametype.gsc:1659-1672` (`menuresponse == "endround"` — `gamehistoryplayerquit`,
+  `add_weighted_down`, `host_ended_game = 1` at `:1669`, `freeze_players( 1 )`,
+  `notify( "end_game" )` at `:1671`). The `"endgame"` branch (`:1625-1640`) does the
+  same but only inside `if ( self issplitscreen() )`, so a solo non-splitscreen
+  host never takes it.
+- **The discriminator**: the `"endround"` branch sets `level.host_ended_game = 1`
+  immediately before notifying (`_zm_gametype.gsc:1669`); no real game-over path
+  sets it (verified by reading the regenerated PC source, `tools/gsc_sources.py`,
+  `patch_zm` tree). Stock scripts themselves use that flag as "the host ended the
+  match" (`_zm.gsc:252`, `:1297`, `:3345`, `:3403`, `_zm_game_module.gsc:234`).
 - **Effect**:
   - `host_ended_game` set, or our own confirmed quit (`rt.quitting`): the save is
     **kept**. During round 1 of a replacing run the pending marker is discarded
@@ -116,11 +119,28 @@ Arbitration of 2026-10-29 (`research/gsc-input-and-pause.md` §4, SPEC §3.3): t
 pause menu's Quit has **no** script hook, and server script time is frozen while
 the native pause is up, so the save entry is an in-world interaction instead.
 
-- **Primitives**: `spawn( "trigger_radius_use", origin, 0, radius, height )` places
-  the volume. It is the runtime-spawnable member of the `trigger_use` family —
-  `_zm_unitrigger.gsc:554-563` is the only runtime spawn site and passes exactly
-  that argument list; `_load.gsc:146-147` lists the map-placed `trigger_use`
-  classname. The press is read with `usebuttonpressed()`, a real gameplay-button
+- **Primitives**: `spawn( "trigger_radius_use", origin, spawnflags, radius, height )` places
+  the volume. It is **not** an exclusive runtime classname: the regenerated PC
+  `patch_zm` tree contains **nine** `spawn( "trigger_radius_use", … )` sites. Six use
+  the five-argument form above — `_zm_unitrigger.gsc:557` (the generic
+  `unitrigger_radius_use` generator that buildables, equipment, perks and sidequests
+  route through), `_zm_sidequests.gsc:548`, `_zm_utility.gsc:4601` (navcard),
+  `_zm_perks.gsc:2887` (vending machines), `_zm_equip_hacker.gsc:220`, `:620` — one
+  passes four arguments (`maps/mp/gametypes_zm/_weaponobjects.gsc:1118`) and two pass
+  only the classname and origin (`:1834`, `:1857`).
+  `_load.gsc:146-147` lists the map-placed `trigger_use` classname.
+  **The volume does not carry our interaction.** The stock sites configure the
+  entity and consume it: navcards set `setcursorhint`/`sethintstring` and
+  `waittill( "trigger" )` (`_zm_utility.gsc:4601-4604`, `:4611`), vending machines
+  set `targetname`/`script_noteworthy` then `triggerignoreteam()`
+  (`_zm_perks.gsc:2887-2891`), and the unitrigger stub applies
+  `onspawnfunc`/`cursor_hint` then `triggerignoreteam()` after spawning
+  (`_zm_unitrigger.gsc:566-583`). `entry::arm()` does none of that: it places the
+  volume as the visible anchor at the player's position, and `entry::poll()` reads
+  the press globally with `usebuttonpressed()` and measures `distance()` to the
+  recorded origin. So the radius that gates the press is `entry_radius()`, not the
+  spawn argument; the stock trigger prompt never appears and the volume's own
+  `"trigger"` notification is unused. The press itself is a real gameplay-button
   builtin (`research/gsc-input-and-pause.md` §1.1).
 - **When it is armed**: `round_boundary()` calls `entry::arm( map )` after a
   successful write, placing the volume where the player stands and remembering
@@ -282,8 +302,12 @@ event the product rule forbids using.
 
 ### 6.3 The boundary and restore positions
 
-`between_round_over` is the only script-level per-round notification after the
-increment (`_zm.gsc:3508`, `3527-3528`); `initial_round_wait_func` is the only
+`between_round_over` is the per-round notification the round driver emits
+synchronously after the increment (`_zm.gsc:3508`) and before the next round's
+setup (`3527-3528`); the neighbouring notifications do not bracket the same
+moment — `end_of_round` (`:3477`) is emitted when `round_wait_func` returns, i.e.
+*before* the increment, and `start_of_round` (`:3460`) belongs to the next
+iteration's spawner, after the boundary. `initial_round_wait_func` is the only
 synchronous hold before the spawner (`_zm.gsc:3397-3401`, Android-run
 `research/round-gate-android.md`).
 
@@ -320,11 +344,19 @@ or invalid key leaves the level inert (`test_gsc_empty_or_invalid_map_key_…`).
 ## 8. Non-regression proof (nothing installed)
 
 ```
-timeout 600 tools/test_roundtrip                  # 68 tests, OK
-timeout 600 tools/build_mod.sh --compile-gsc      # 12 scripts, 0 warnings / 0 errors
-timeout 600 tools/test_build_mod.sh               # PASS
+timeout 600 tools/test_roundtrip                    # 81 tests, OK
+timeout 600 tools/build_mod.sh --compile-gsc        # 13 scripts, 0 warnings / 0 errors
+timeout 600 tools/test_build_mod.sh                 # PASS
 timeout 600 python3 tools/test_install_savequit.py  # 22 tests, OK
 ```
+
+Retained output: `research/evidence/integration-seams-offline.txt`, regenerated
+for the current tree by `tools/collect_integration_evidence.sh` (source digests,
+test counts, build digests, the nothing-installed seam trace, the installer
+marker applied to a throwaway config, the compiled package listing and the
+bytecode disassembly of the entry scripts). The file states its generation
+timestamp and the digests it was produced from; if those digests no longer match
+`sha256sum` of the listed files, the evidence is stale.
 
 What the offline harness actually executes (`tools/lib/gsc_offline.js`):
 
@@ -335,6 +367,9 @@ What the offline harness actually executes (`tools/lib/gsc_offline.js`):
 - every seam body, the adapter registry including `validate()`, the intent
   contract before and after the gate, the map-key fallbacks, the entry
   arm/poll/debounce/confirm path, `saves()` and `status()`.
+- the include graph: no script pulls in both `_savequit_json` and `_savequit_diag`,
+  whose `fail()` return values differ (`undefined` vs `0`) and are both
+  load-bearing.
 
 What it does **not** execute: the three loops in `main.gsc`
 (`waittill`/`thread`/`wait` need a VM), the engine builtins themselves
@@ -342,8 +377,11 @@ What it does **not** execute: the three loops in `main.gsc`
 The loops are three lines each and only verified by compilation. This is a
 source-level oracle, not a T6 VM.
 
-The build output ships compiled PC bytecode for all twelve scripts (magic
-`80 47 53 43 0d 0a 00 06`), which is what the Android port loads.
+The build output ships compiled PC bytecode for all thirteen scripts (magic
+`80 47 53 43 0d 0a 00 06`), which is what the Android port loads. The
+disassembly of `_savequit_main.gsc` shows the two function references
+(`sq_flush`, `sq_map_start_hold`) and the `OP_ScriptFunctionCallPointer` that
+chains the map's previous wait callback.
 
 ## 9. Unverified
 

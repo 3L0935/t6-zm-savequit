@@ -6,10 +6,16 @@
 // control back. The panel decides whether to call voluntary_quit().
 //
 // Why these primitives (research/gsc-input-and-pause.md §1.1, §1.4):
-//   - `trigger_radius_use` is the runtime-spawnable member of the `trigger_use`
-//     family: `_zm_unitrigger.gsc:557` is the only runtime spawn site and passes
-//     ( origin, 0, radius, height ); `_load.gsc:146-147` lists the map-placed
-//     `trigger_use` classname.
+//   - `trigger_radius_use` is a runtime-spawnable trigger classname: nine stock
+//     spawn sites exist in the regenerated PC tree, six of them using
+//     ( origin, spawnflags, radius, height ) (_zm_unitrigger.gsc:557,
+//     _zm_sidequests.gsc:548, _zm_utility.gsc:4601, _zm_perks.gsc:2887,
+//     _zm_equip_hacker.gsc:220/:620), one four-argument and two classname+origin
+//     only; _load.gsc:146-147 lists the map-placed `trigger_use` classname. The
+//     stock sites configure and consume it (cursor hint, hint string, targetname,
+//     triggerignoreteam, waittill "trigger"); we do none of that: the volume is
+//     only the visible anchor, the press is read globally and the distance is
+//     measured in script.
 //   - `usebuttonpressed()` is one of the 16 real gameplay-button reads. Its body
 //     OR-s the current and previous button word, so a press stays true for at
 //     least two frames: `poll()` consumes a press only on the release edge.
