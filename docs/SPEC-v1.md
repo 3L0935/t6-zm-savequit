@@ -195,6 +195,13 @@ Two consequences of this choice:
   adapter must still load cleanly with the unhandled parts reported, never a
   half-applied load and never an abort. The core never grows a per-map branch.
 
+  **No per-map constants taken from the PC copy.** Loose scripts found on the PC
+  side (`usermaps/*/scripts/zm/`, the DLC5 install) are *evidence of conventions*,
+  not the shipped surface: the port ships adapted mods instead, so door names,
+  counts and script variables may differ between the PC mod and the mobile mod.
+  Everything map-specific must be discovered at runtime on the build that is
+  actually running, never hardcoded from what the PC copy shows.
+
 Why not store the exact position instead of zones: storing origin + yaw is
 cheaper than authoring zone data for 30+ maps, and it is exact. Zones are only
 the safety net for a spot that no longer exists.
