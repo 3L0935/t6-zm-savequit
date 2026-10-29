@@ -145,3 +145,21 @@ Verification: `timeout 600 tools/test_roundtrip` passed 15 tests;
 or errors and parsed/compiled both GSC scripts; `timeout 600
 tools/test_build_mod.sh` passed its fail-closed guards. `git diff --check` clean.
 These validate the offline contract and packaging only, not gameplay or Android.
+
+## 2026-10-29 — save contract review iteration 2
+
+- Empty weapon slots now use explicit JSON null; occupied records remain strict.
+- Directory reads isolate holes, malformed entries and duplicates. Registration
+  appends after the highwater bound; redundant counters tolerate interrupted
+  publication and single-counter loss. Catalogue-assisted recovery remains
+  read-only; loss of both bounds without a catalogue is explicitly unrecoverable.
+- Evidence/contract: research/save-format-v1.md; regressions: tools/test_roundtrip.
+  Directory scan is bounded at 4096 historical entries, not an engine capacity
+  claim. No runtime state capture, deployment or game/profile mutation.
+- Remaining: Android IO and execution, actual codec/adapter, physical config
+  crash consistency, source TODOs and legal pre-spawn restore integration.
+
+Verification: `timeout 600 tools/test_roundtrip` passed 19 tests;
+`timeout 600 tools/build_mod.sh --compile-gsc` parsed/compiled both scripts with
+zero OAT warnings/errors; `timeout 600 tools/test_build_mod.sh` passed.
+`git diff --check` clean. These are offline/packaging checks only.

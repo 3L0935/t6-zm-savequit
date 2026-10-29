@@ -16,7 +16,7 @@ fields()
     field(rows, "headshots", "player.headshots", "natural", "0");
     field(rows, "perks", "TODO:owl:script perk effects beyond HasPerk", "ids", "[]");
     field(rows, "equipment", "TODO:owl:complete equipment inventory", "ids", "[]");
-    field(rows, "weapons", "player:getweaponslistprimaries/getweaponammoclip/getweaponammostock;TODO:owl:upgrade", "weapons2", "[]");
+    field(rows, "weapons", "player:getweaponslistprimaries/getweaponammoclip/getweaponammostock;TODO:owl:upgrade", "weapons2", "[null,null]");
     field(rows, "origin", "TODO:owl:portable origin getter and legal placement", "vector3", "[0,0,0]");
     field(rows, "angles", "TODO:owl:portable angles getter and exact yaw setter", "vector3", "[0,0,0]");
     field(rows, "zone", "TODO:owl:runtime fallback zone identity", "text", "\"\"");

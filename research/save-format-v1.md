@@ -47,7 +47,12 @@ requires the same ordered keys and validates types before exposing state.
 Vectors retain numeric values (no coordinate rounding). Identifiers and menu
 metadata are printable ASCII up to 128 characters. Map keys are case-sensitive
 asset names `[a-zA-Z0-9_]{1,64}`; runtime mapping to these names remains TODO.
-Two weapon records are mandatory. Integers are nonnegative signed-32-bit,
+Exactly two ordered weapon slots are mandatory. Each is either JSON `null`
+(empty, no weapon/ammo/upgrade to replay) or a four-member record
+`{id, clip, reserve, upgrade}` with a nonempty id. Empty strings and partial
+records are rejected. `[weapon, null]`, `[null, weapon]` and `[null, null]`
+round-trip; the latter is the schema default, not proof that a live unarmed
+player can be restored. Replay must skip null slots. Integers are nonnegative signed-32-bit,
 round is positive, vectors contain three finite numbers. Booleans are not ints.
 The limit is 32 chunks of 320 raw bytes per bank (10,240-byte payload).
 Overflow or an oversized command is rejected before writing any key.
@@ -67,14 +72,44 @@ The lightweight index can list marker metadata without reading all chunks.
 `rebuild()` is the stronger recovery operation: read and validate committed
 payloads before rebuilding metadata, ignoring invalid/dead/pending entries.
 Because script dvar enumeration is unproven, a persistent directory is required:
-`sq_directory_count` and `sq_directory_<ordinal>` retain each distinct map name.
-Append a map entry, publish the count, then allow its first committed head.
-Ordinals are reused for all later runs of that map. A restart reconstructs from
-these keys; it does not inspect or parse the engine-owned config file. Complete
-loss of this directory needs the installed-map catalogue to probe deterministic
-heads; arbitrary dvar scanning is not claimed. Dead historical map entries
-remain small and reusable; the 64 limit applies to live saves, not historical
-map names or the engine's dvar table.
+`sq_directory_count`, redundant `sq_directory_highwater`, and
+`sq_directory_<ordinal>` retain each distinct map name. Registration writes the
+entry first, highwater second, count last, before any first committed head.
+Read both bounds and use the larger valid one. Missing, malformed, negative or
+out-of-range counters are diagnosed and ignored; each valid counter is a
+canonical decimal in 0..4096. This offline contract bounds the scan to 4096
+historical registrations, independently of the 64-live-save policy; it is a
+protocol resource guard, not a measured engine capacity. A full directory
+refuses new identities before mutation; existing maps remain reusable.
+
+Within the recovered bound, validate each entry independently using the map-key
+grammar. Log missing/empty/invalid entries and skip them; duplicates are logged
+and deduplicated. Never stop at the first hole. New entries append at the bound,
+not at the number of surviving maps, so a hole cannot overwrite a later map.
+Interruptions before publishing either bound leave an unpublished entry with no
+new head; retry reuses that ordinal. Interruptions after highwater are recoverable
+through that bound even if count is stale. Existing maps are never hidden by
+these registration interruptions.
+
+`rebuild(candidates=known_map_ids)` also probes deterministic heads for an
+explicit catalogue, validates payloads, and unions them with valid directory
+entries. This recovers missing-entry saves without enumerating dvars or parsing
+the config. The catalogue may come from installed maps or operator-supplied
+known asset ids; it need not be complete. It is read-only and does not silently
+repair counters or rewrite directory entries. An adapter must expose diagnostics
+and allow a recovered save to load by map identity.
+
+A fresh store explicitly starts with both bounds equal to zero; absence is
+never interpreted as an empty store. If both bounds are absent/corrupt, directory reading
+fails explicitly and registration refuses to overwrite unknown ordinals.
+`rebuild` still processes supplied candidates and logs the bounds failure. Without
+any catalogue, the recoverable menu is empty in that case: unknown map ids cannot
+be discovered through `getdvar`. If both counters are corrupted to plausible
+smaller numbers, entries beyond them likewise require candidate probing. No
+checksum can recover lost map identities, and no automatic total recovery is
+claimed. With a valid bound and no catalogue, intact entries on both sides of a
+hole remain recoverable. Dead historical entries stay reusable; 64 limits live
+saves, not historical map names or the engine's dvar table.
 
 ## Lifecycle and ordering
 

@@ -28,15 +28,15 @@ The schema reserves round, scoreboard, two logical primary weapons (id, clip,
 reserve, upgrade), perks, equipment, exact origin and angles, fallback zone,
 opened doors, distributed power, crafted items and known wonder-weapon milestones.
 Map, timestamp and character support menu metadata. Names in tests are synthetic,
-not game constants. A weapon slot is a four-member record; `flags` maps runtime
+not game constants. A weapon slot is `null` when empty, otherwise a four-member record; `flags` maps runtime
 identities to booleans. Detailed piece/quest state must extend the schema once
 owl supplies evidence; an arbitrary numeric quest stage is not invented.
 
 Format version is 1. The schema fingerprint is SHA-256 of the ordered registry
 including sources, types and defaults, encoded as compact JSON. A change of
 registry or version rejects the save. Defaults are for constructing new state,
-never for filling a missing saved field. Empty defaults for required weapon
-slots deliberately do not constitute a valid snapshot. Unknown fields, missing
+never for filling a missing saved field. The weapon default `[null,null]` represents two empty slots; replay skips
+empty slots without giving a weapon or assigning ammo. Unknown fields, missing
 fields, wrong types, duplicate keys and incompatible versions are errors before
 any gameplay operation. A future adapter must report these through a safe HUD
 or dvar diagnostic channel, never `PrintLine`.
@@ -49,7 +49,7 @@ names, command encoding, generation checks, directory recovery and limitations.
 1. Launch the map solo and hold the driver at a verified pre-spawn gate.
 2. Set script round **before** spawn budget, health and count calculations;
    then points, kills, downs and headshots through legal script setters.
-3. Replay perks and equipment; give both logical primary weapons with upgrade
+3. Replay perks and equipment; give each occupied logical primary slot with upgrade
    state, then set clip and reserve ammo for the resulting weapon identities.
 4. Replay opening doors, debris and gates through their legal callbacks.
 5. Replay map power and buildables/known quest consequences through adapters.

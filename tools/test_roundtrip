@@ -40,6 +40,82 @@ class ContractTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 serialize(missing)
 
+    def test_empty_weapon_slots(self):
+        weapon = self.state['weapons'][0]
+        for slots in ([weapon, None], [None, weapon], [None, None]):
+            state = dict(self.state, weapons=slots)
+            self.assertEqual(deserialize(serialize(state)), state)
+            self.store.write(state)
+            self.assertEqual(self.store.read('zm_test'), state)
+        for slot in ({}, '', {'id': '', 'clip': 0, 'reserve': 0, 'upgrade': 0},
+                     dict(weapon, clip=-1), dict(weapon, extra=True)):
+            with self.subTest(slot=slot), self.assertRaises(ValueError):
+                serialize(dict(self.state, weapons=[weapon, slot]))
+
+    def test_directory_isolates_holes_invalid_entries_and_duplicates(self):
+        for name in ('zm_middle', 'zm_last'):
+            self.store.write(synthetic(name))
+        original = dict(self.store.keys)
+        for bad in (None, '', 'invalid;quit', 'zm_test'):
+            self.store.keys = dict(original)
+            if bad is None:
+                del self.store.keys['sq_directory_1']
+            else:
+                self.store.keys['sq_directory_1'] = bad
+            self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_last'})
+            self.assertTrue(self.store.diagnostics)
+            self.store.write(synthetic('zm_added'))
+            self.assertEqual(self.store.keys['sq_directory_2'], 'zm_last')
+            self.assertEqual(set(self.store.rebuild(candidates=['zm_middle'])),
+                             {'zm_test', 'zm_middle', 'zm_last', 'zm_added'})
+
+    def test_directory_counter_redundancy_and_total_loss(self):
+        self.store.write(synthetic('zm_last'))
+        original = dict(self.store.keys)
+        for key in ('sq_directory_count', 'sq_directory_highwater'):
+            for bad in (None, 'broken', '-1', '999999999999', '0'):
+                self.store.keys = dict(original)
+                if bad is None:
+                    del self.store.keys[key]
+                else:
+                    self.store.keys[key] = bad
+                self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_last'})
+        missing = copy.deepcopy(self.store)
+        del missing.keys['sq_directory_count']
+        del missing.keys['sq_directory_highwater']
+        self.assertEqual(missing.rebuild(), {})
+        self.assertEqual(set(missing.rebuild(candidates=['zm_test', 'zm_last'])),
+                         {'zm_test', 'zm_last'})
+        for key in ('sq_directory_count', 'sq_directory_highwater'):
+            self.store.keys[key] = 'broken'
+        self.assertEqual(self.store.rebuild(), {})
+        self.assertTrue(any('bounds unavailable' in x for x in self.store.diagnostics))
+        before = dict(self.store.keys)
+        with self.assertRaises(ValueError):
+            self.store.write(synthetic('zm_new'))
+        self.assertEqual(self.store.keys, before)
+        self.assertEqual(set(self.store.rebuild(candidates=['zm_test', 'zm_last', 'bad;id'])),
+                         {'zm_test', 'zm_last'})
+        self.assertEqual(self.store.keys, before)  # Recovery never rewrites config.
+
+    def test_directory_registration_interruptions(self):
+        # Registration precedes any head: entry -> highwater -> count.
+        original = dict(self.store.keys)
+        writes = [('sq_directory_1', 'zm_new'), ('sq_directory_highwater', '2'),
+                  ('sq_directory_count', '2')]
+        for cut in range(4):
+            self.store.keys = dict(original)
+            self.store.keys.update(writes[:cut])
+            self.assertEqual(set(self.store.rebuild()), {'zm_test'})
+            self.store.write(synthetic('zm_new'))
+            self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_new'})
+            self.assertEqual(self.store.directory_count(), 2)
+        # A corrupt numeric bound remains bounded and does not hide valid prefix entries.
+        self.store.keys['sq_directory_count'] = '4096'
+        self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_new'})
+        with self.assertRaisesRegex(ValueError, 'capacity'):
+            self.store.write(synthetic('zm_overflow'))
+
     def test_incompatible_and_malformed(self):
         envelope = json.loads(serialize(self.state))
         for key, value in [('version', VERSION + 1), ('schema', 'wrong')]:

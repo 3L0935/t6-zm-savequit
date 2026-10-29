@@ -42,7 +42,7 @@ def valid(kind, value):
         return type(value) is dict and all(text(k) and k and type(v) is bool for k, v in value.items())
     if kind == 'weapons2':
         return type(value) is list and len(value) == 2 and all(
-            type(w) is dict and set(w) == {'id', 'clip', 'reserve', 'upgrade'}
+            w is None or type(w) is dict and set(w) == {'id', 'clip', 'reserve', 'upgrade'}
             and text(w['id']) and w['id'] and natural(w['clip'])
             and natural(w['reserve']) and natural(w['upgrade']) for w in value)
     raise ValueError('unknown schema type: ' + kind)
@@ -91,19 +91,48 @@ class Store:
     Directory is metadata needed because getdvar cannot enumerate arbitrary keys.
     """
     def __init__(self):
-        self.keys = {}
+        self.keys = {'sq_directory_count': '0', 'sq_directory_highwater': '0'}
         self.index = {}
         self.diagnostics = []
 
+    def directory_count(self):
+        counts = []
+        for key in ('sq_directory_count', 'sq_directory_highwater'):
+            raw = self.keys.get(key)
+            if raw is None:
+                self.diagnostics.append('missing directory counter: ' + key)
+                continue
+            if type(raw) is str and re.fullmatch(r'0|[1-9][0-9]{0,3}', raw) and int(raw) <= 4096:
+                counts.append(int(raw))
+            else:
+                self.diagnostics.append('invalid directory counter: ' + key)
+        if not counts:
+            raise ValueError('directory bounds unavailable; supply map catalogue for recovery')
+        return max(counts, default=0)
+
     @property
     def directory(self):
-        count = int(self.keys.get('sq_directory_count', '0'))
-        return {self.keys['sq_directory_' + str(i)] for i in range(count)}
+        result = set()
+        for i in range(self.directory_count()):
+            value = self.keys.get('sq_directory_' + str(i))
+            try:
+                self.prefix(value)
+            except ValueError:
+                self.diagnostics.append('invalid directory entry: ' + str(i))
+                continue
+            if value in result:
+                self.diagnostics.append('duplicate directory entry: ' + str(i))
+            result.add(value)
+        return result
 
     def register(self, map_key):
+        self.prefix(map_key)
         if map_key not in self.directory:
-            count = len(self.directory)
+            count = self.directory_count()  # Append after holes, never overwrite survivors.
+            if count == 4096:
+                raise ValueError('directory capacity exhausted')
             self.keys['sq_directory_' + str(count)] = map_key
+            self.keys['sq_directory_highwater'] = str(count + 1)
             self.keys['sq_directory_count'] = str(count + 1)
 
     def prefix(self, map_key):
@@ -220,9 +249,21 @@ class Store:
         if event in ('game_over', 'exfill'):
             self.destroy(map_key)
 
-    def rebuild(self):
+    def rebuild(self, candidates=()):
         self.index = {}
-        for map_key in sorted(self.directory):
+        try:
+            maps = self.directory
+        except ValueError as exc:
+            self.diagnostics.append(str(exc))
+            maps = set()
+        # Explicit known-map catalogue only: no model-only arbitrary dvar scan.
+        for map_key in candidates:
+            try:
+                self.prefix(map_key)
+                maps.add(map_key)
+            except ValueError:
+                self.diagnostics.append('invalid recovery map identity')
+        for map_key in sorted(maps):
             try:
                 self.read(map_key)
                 self.index[map_key] = dict(self.head(map_key)['meta'], version=VERSION)
