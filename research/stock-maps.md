@@ -1,5 +1,15 @@
 # Stock BO2 map conventions and restore boundaries
 
+> **WARNING — this version was rejected on form by two reviews and merged anyway.**
+> The numbers and citations were verified, but six defects are open and tracked in
+> task `81b1f0d6`: a referenced artifact that does not exist
+> (`A/evidence-hashes.json`), a "Listed references" column that measures
+> reference-only names instead of listed scripts, a `mapents` procedure that is not
+> logged or reproducible, `script_noteworthy = default` invented for entities that
+> lack the key, and a header claiming to "close" the RECON §2.7 gap that it only
+> narrows. Read this document as raw material, not as an authority, until those are
+> fixed.
+
 Verified 2026-10-29 on owned **T6 PC x86 fastfiles**, not the Android/Wii U
 build. This is a static source/data inventory, not an implemented or runtime
 validated restore. Scope: TranZit, Mob of the Dead and Origins; other stock
