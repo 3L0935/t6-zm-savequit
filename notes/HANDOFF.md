@@ -49,11 +49,14 @@ client is the development and evidence target.
    What is left on PC is only the capacity/crash behaviour of `writeconfig`, not
    the round trip.
 
-1. **Phone probe: does the persistence chain exist on the port?** A Requiem dev
-   says `cmdexec` "will require some testing; many dvars are still set to
-   read-only". Nothing behind it if it fails. `build/probe-android/` is ready to
-   copy into `<BO2 root>/mods/`. Check `players/mods/probe/` (or the port's
-   equivalent) for `t6sq_v3_alive`, `t6sq_v3_read`, `t6sq_v3_late`.
+1. ~~Phone probe: does the persistence chain exist on the port?~~ **Answered on
+   2026-10-29, yes, and not through `cmdexec`.** Compiled scripts in
+   `scripts/zm/` run (a mod's iwd scripts do not), and `setdvar` on a dvar
+   already declared with the archive bit persists through the engine's own
+   config flush. The installer declares the pool once in
+   `players/config_zm.cfg`; runtime never touches the console. See
+   `research/android-port.md`. What is left on the phone is capacity, crash
+   behaviour and the capture/restore work itself.
 2. **1,022-byte per-command cap** (`cmdexec` formats at most that much). The save
    format must be chunked; this constrains the schema design, not just the code.
 3. **Atomicity under an app kill.** Android kills apps routinely; a half-written
