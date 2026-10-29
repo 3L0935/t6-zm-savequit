@@ -1,0 +1,71 @@
+# Save & Quit v1: feasibility and implementation decision
+
+Synthesis of merged research at `0a16938` (2026-10-29); no new investigation.
+Owner: forge. Scope: solo, inter-round, including custom maps; Android is the
+acceptance target ([SPEC §§1–3](../docs/SPEC-v1.md)).
+
+## 1. Verdict by target
+
+- **PC / Plutonium T6, x86: blocked for acceptance; GSC-only gameplay/storage is the recommended candidate.** Documented `replaceFunc`/custom-main ordering and `_zm.gsc::round_think` provide intervention candidates, but restart persistence and runtime capture/restore are unverified; no demonstrated blocker justifies a new native hook ([API](plutonium-gsc-api.md), [resume sequence](resume-sequence.md), [contract, Unverified](save-format-v1.md#unverified)).
+- **Android / T6Requiem 2.1.0-beta, AArch64 guest: blocked for acceptance; compiled GSC plus Lua/data is the recommended candidate.** `scrcustom_load 0x90a2e4` and `scrpluto_cmdExec 0x90b82c` establish static routes, but command permissions, persistence through the host shim and restore execution have no phone acceptance; “native patch required” is not established ([Android §§1–4 and developer answer](android-port.md), [frontend verdict](frontend-menu.md)).
+
+“GSC-only” concerns gameplay/storage, not the full frontend: the recommended
+Saved Games UI is Lua LUI/`CoD.ListBox` ([frontend](frontend-menu.md)).
+
+## 2. Recommended v1 path
+
+**Capture:** implement a synchronous inter-round handshake after round increment
+and speed/delay updates, before the next spawner; preserve map callbacks and
+validate empty-world/readiness conditions. `end_of_round` precedes those updates;
+`start_of_round` follows spawning, so neither alone is the required barrier
+([resume sequence, `_zm.gsc::round_think:3475–3528`](resume-sequence.md)).
+
+**Store/read:** port the offline codec to GSC, driven by the sole
+`mod/_savequit_schema.gsc` registry. Use archived dvars via `cmdexec` → `seta` →
+`writeconfig`, then `getdvar` after restart, subject to the probes below. The
+contract fixes **64 physical slots**, `sq_slot<ii>_*`, two banks of 32 chunks,
+**4,288 keys** maximum; write `_c<j>`, `_id`/`_meta`, then publish `_gen` last.
+When full, bury the oldest live slot on allocation. Listing reads identity,
+marker and metadata; payload validation rejects version/schema/missing-field
+errors before gameplay ([storage contract](save-format-v1.md), [README](../mod/README.md)).
+PC's observed output is `players/mods/probe/plutonium_zm.cfg`; Android's traced
+config is `players/config_zm.cfg`, not a proven equivalent mod namespace
+([API](plutonium-gsc-api.md), [Android §4](android-port.md)).
+
+**Restore/build remaining:** hold a verified pre-spawn hook, initialize round N
+and saved scalars, replay player/map consequences, then release spawning once.
+Runtime codec, persistence adapter, capture, restore, map adapters, frontend
+handoff and save/quit/death lifecycle remain to build; `main.gsc` is inert
+([README](../mod/README.md), [resume sequence](resume-sequence.md),
+[frontend](frontend-menu.md), [SPEC §§3–4](../docs/SPEC-v1.md)).
+
+## 3. Unverified
+
+Costs below are planning estimates in isolated test sessions, not measured durations.
+
+| Remaining question | Experiment that resolves it / estimated cost |
+|---|---|
+| PC restart contradiction; Android shim persistence/permissions | Separate nonce writer and setter-free cold-process reader, deployment hashes and resolved file paths, on both targets / 1 session each. |
+| Real engine dvar capacity | Sweep key/value counts through the 4,288-key bound, including existing settings; cold-read every value / 1 session per target. |
+| Crash during `writeconfig` | Interrupt actual config output and command/flush boundaries; verify both banks and unrelated settings after restart / several runs per target. |
+| Capture/restore never executed; legal hook and custom-map effects | Instrument a held round-N launch, verify spawn health/budget/speed, inventory and door/power/buildable consequences / several sessions per map. |
+| Android packaging and frontend index/launch transport | Compiled marker, then LUI list/controller and cold-start index-to-map handoff on stock, DLC5 and custom maps / several phone sessions. |
+
+Experiment definitions: [contract, next three experiments](save-format-v1.md#unverified),
+[resume sequence](resume-sequence.md), [Android](android-port.md),
+[frontend](frontend-menu.md). The first three rows are the next three experiments.
+
+Evidence conflicts remain explicit: SPEC's “proven” storage wording exceeds the
+API audit's contradictory PC restart accounts; Android's old source-IWD warning
+is superseded by its final compiled-format confirmation. API's “rejected”
+stock-map pointer predates the corrected [stock inventory](stock-maps.md), which
+still proves static mechanisms, not runtime restoration. BO3 provides no usable
+T6 serializer ([BO3](bo3-savequit.md)).
+
+## 4. Implementation order
+
+1. **One task:** build an isolated compiled nonce writer/reader probe with hashes, cold-restart acceptance and safe dvar diagnostics; stop expansion if storage fails ([API experiments](plutonium-gsc-api.md)).
+2. Validate Android package/shim, capacity and physical crash behavior; decide whether a precise native blocker exists ([Android](android-port.md), [contract](save-format-v1.md)).
+3. Port codec/storage and lifecycle from the offline reference; preserve schema-driven validation ([contract](save-format-v1.md)).
+4. Prove synchronous capture and round-N gate; implement generic restore, then map adapters on both targets ([resume sequence](resume-sequence.md), [stock maps](stock-maps.md)).
+5. Integrate LUI Saved Games, launch intents and direct voluntary quit; accept on Android with cold restart, death/revive and custom-map cases ([frontend](frontend-menu.md), [SPEC](../docs/SPEC-v1.md)).
