@@ -1,8 +1,8 @@
 # T6 Zombies — Save & Quit (solo)
 
-Research + mod project: add a **Save & Quit** to Call of Duty: Black Ops II Zombies
-(Plutonium T6 client, PC build), with portability to the Android port
-(T6Requiem), in **solo only** for now.
+Research + mod project: add a **Save & Quit** to Call of Duty: Black Ops II
+Zombies, **solo only**. The acceptance target is the **Android port
+(T6Requiem)**; the PC Plutonium T6 client is the development and evidence target.
 
 Inspired by BO3 Zombies, where Save & Quit ships as a mod (UEM, BO3 Reforged).
 
@@ -24,7 +24,11 @@ Slots: **one save per map** (modded maps included), listed in a diegetic
 save asks three ways: resume it, start fresh and replace it at the end of
 round 1, or start fresh without saving.
 
-Out of scope for v1: co-op, Grief, turned, custom maps (unless free).
+Out of scope for v1: co-op, Grief, turned.
+
+Modded maps are **in scope**, one save per map, with generic restore and
+optional per-map adapters (`docs/SPEC-v1.md` §4.2). A map without an adapter
+loads cleanly with the unhandled parts reported.
 
 ## Layout
 
