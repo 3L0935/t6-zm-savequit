@@ -4,8 +4,9 @@
 // merge guard's mandatory build has something valid to compile.
 //
 // The format contract is declared in _savequit_schema.gsc and exercised by
-// tools/test_roundtrip. Runtime capture, persistence and restore are deliberately
-// not installed in this phase. See README.md and research/save-format-v1.md.
+// tools/test_roundtrip. The storage library is available to explicit callers;
+// runtime capture and restore hooks are not installed. See README.md and
+// research/storage-core-gsc.md.
 //
 // Constraints that apply to everything added here later:
 //   - the target is the Android port: compiled bytecode only, and no

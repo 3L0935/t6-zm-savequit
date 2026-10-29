@@ -1,0 +1,191 @@
+#include scripts\zm\_savequit_json;
+
+// Public state representation: JSON object tree (see README). Sole field list
+// remains _savequit_schema; fingerprint is calculated from it, never copied.
+fingerprint()
+{
+    if (isdefined(level.sq_schema_fingerprint)) return level.sq_schema_fingerprint;
+    rows = scripts\zm\_savequit_schema::fields();
+    table = arr();
+    for (i = 0; i < rows.size; i++)
+    {
+        row = arr();
+        push(row, str(rows[i].key)); push(row, str(rows[i].source));
+        push(row, str(rows[i].type)); push(row, str(rows[i].fallback));
+        push(table, row);
+    }
+    level.sq_schema_fingerprint = scripts\zm\_savequit_bytes::sha256(encode(table));
+    return level.sq_schema_fingerprint;
+}
+
+natural(n)
+{
+    if (!isdefined(n) || n.kind != "number") return 0;
+    s = n.value;
+    if (!s.size || s.size > 10) return 0;
+    for (i = 0; i < s.size; i++) if (!digit(getsubstr(s, i, i + 1))) return 0;
+    if (s.size > 1 && getsubstr(s, 0, 1) == "0") return 0;
+    // Lexical bound avoids overflowing int() before validation.
+    if (s.size == 10)
+    {
+        limit = "2147483647";
+        for (i = 0; i < 10; i++)
+        {
+            a = ord(getsubstr(s, i, i + 1)); b = ord(getsubstr(limit, i, i + 1));
+            if (a < b) break;
+            if (a > b) return 0;
+        }
+    }
+    return 1;
+}
+
+text(n)
+{
+    if (!isdefined(n) || n.kind != "string" || n.value.size > 128) return 0;
+    for (i = 0; i < n.value.size; i++) if (ord(getsubstr(n.value, i, i + 1)) < 0) return 0;
+    return 1;
+}
+
+// Compare decimal magnitude before any native float conversion. This accepts
+// Python's full finite vector domain, including values rounding to FLT_MAX.
+bounded_decimal(s)
+{
+    parsed = parse(s);
+    if (!isdefined(parsed) || parsed.kind != "number") return 0;
+    digits = ""; fractional = 0; after_dot = 0; exponent = 0;
+    i = 0;
+    if (getsubstr(s, 0, 1) == "-") i++;
+    while (i < s.size)
+    {
+        c = getsubstr(s, i, i + 1);
+        if (c == "e" || c == "E") break;
+        if (c == ".") after_dot = 1;
+        else
+        {
+            digits += c;
+            if (after_dot) fractional++;
+        }
+        i++;
+    }
+    if (i < s.size)
+    {
+        i++; sign = 1;
+        c = getsubstr(s, i, i + 1);
+        if (c == "-") { sign = -1; i++; }
+        else if (c == "+") i++;
+        while (i < s.size)
+        {
+            // Saturation is enough for a payload bounded to 2048 bytes.
+            if (exponent < 10000) exponent = exponent * 10 + ord(getsubstr(s, i, i + 1)) - 48;
+            i++;
+        }
+        exponent *= sign;
+    }
+    first = 0;
+    while (first < digits.size && getsubstr(digits, first, first + 1) == "0") first++;
+    if (first == digits.size) return 1;
+    magnitude = digits.size - first + exponent - fractional;
+    if (magnitude < 39) return 1;
+    if (magnitude > 39) return 0;
+    limit = "340282350000000000000000000000000000000";
+    for (j = 0; j < digits.size - first || j < 39; j++)
+    {
+        a = 48; b = 48;
+        if (first + j < digits.size) a = ord(getsubstr(digits, first + j, first + j + 1));
+        if (j < 39) b = ord(getsubstr(limit, j, j + 1));
+        if (a < b) return 1;
+        if (a > b) return 0;
+    }
+    return 1;
+}
+
+valid(kind, n)
+{
+    if (!isdefined(n)) return 0;
+    if (kind == "natural") return natural(n);
+    if (kind == "positive") return natural(n) && n.value != "0";
+    if (kind == "text") return text(n);
+    if (kind == "ids")
+    {
+        if (n.kind != "array") return 0;
+        for (i = 0; i < n.items.size; i++)
+        {
+            if (!text(n.items[i]) || !n.items[i].value.size) return 0;
+            for (j = 0; j < i; j++) if (n.items[j].value == n.items[i].value) return 0;
+        }
+        return 1;
+    }
+    if (kind == "flags")
+    {
+        if (n.kind != "object") return 0;
+        for (i = 0; i < n.items.size; i++)
+            if (!text(str(n.keys[i])) || !n.keys[i].size || n.items[i].kind != "bool") return 0;
+        return 1;
+    }
+    if (kind == "vector3")
+    {
+        if (n.kind != "array" || n.items.size != 3) return 0;
+        for (i = 0; i < 3; i++)
+        {
+            if (n.items[i].kind != "number") return 0;
+            if (!bounded_decimal(n.items[i].value)) return 0;
+        }
+        return 1;
+    }
+    if (kind == "weapons2")
+    {
+        if (n.kind != "array" || n.items.size != 2) return 0;
+        for (i = 0; i < 2; i++)
+        {
+            w = n.items[i];
+            if (w.kind == "null") continue;
+            if (w.kind != "object" || w.keys.size != 4) return 0;
+            id = at(w, "id");
+            if (!text(id) || !id.value.size || !natural(at(w, "clip")) || !natural(at(w, "reserve")) || !natural(at(w, "upgrade"))) return 0;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+validate(state)
+{
+    rows = scripts\zm\_savequit_schema::fields();
+    if (!isdefined(state) || state.kind != "object" || state.keys.size != rows.size) return fail("missing/unexpected field");
+    for (i = 0; i < rows.size; i++)
+        if (!valid(rows[i].type, at(state, rows[i].key))) return fail("invalid field: " + rows[i].key);
+    return state;
+}
+
+serialize(state)
+{
+    if (!isdefined(validate(state))) return undefined;
+    out = obj();
+    put(out, "version", num(scripts\zm\_savequit_schema::version()));
+    put(out, "schema", str(fingerprint()));
+    fields = arr(); rows = scripts\zm\_savequit_schema::fields();
+    for (i = 0; i < rows.size; i++)
+    {
+        pair = arr(); push(pair, str(rows[i].key)); push(pair, at(state, rows[i].key)); push(fields, pair);
+    }
+    put(out, "fields", fields);
+    return encode(out);
+}
+
+deserialize(payload)
+{
+    out = parse(payload);
+    if (!isdefined(out) || out.kind != "object" || out.keys.size != 3) return fail("invalid envelope");
+    version = at(out, "version"); schema = at(out, "schema"); fields = at(out, "fields");
+    if (!natural(version) || int(version.value) != scripts\zm\_savequit_schema::version() || !text(schema) || schema.value != fingerprint()) return fail("incompatible version/schema");
+    rows = scripts\zm\_savequit_schema::fields();
+    if (!isdefined(fields) || fields.kind != "array" || fields.items.size != rows.size) return fail("invalid fields");
+    state = obj();
+    for (i = 0; i < rows.size; i++)
+    {
+        pair = fields.items[i];
+        if (pair.kind != "array" || pair.items.size != 2 || pair.items[0].kind != "string" || pair.items[0].value != rows[i].key) return fail("missing/duplicate/reordered field");
+        put(state, rows[i].key, pair.items[1]);
+    }
+    return validate(state);
+}

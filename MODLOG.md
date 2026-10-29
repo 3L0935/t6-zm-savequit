@@ -163,3 +163,19 @@ Verification: `timeout 600 tools/test_roundtrip` passed 19 tests;
 `timeout 600 tools/build_mod.sh --compile-gsc` parsed/compiled both scripts with
 zero OAT warnings/errors; `timeout 600 tools/test_build_mod.sh` passed.
 `git diff --check` clean. These are offline/packaging checks only.
+
+## 2026-10-29 — GSC storage core (forge, task 331ef24a)
+
+Route: pure data/GSC library on the task-authorized predeclared archived-dvar
+route; reuse existing engine evidence, no native patch or game/profile write.
+Produced typed JSON/schema codec, script SHA-256/base64/hex, bounded bank plans,
+strict reads, pending/committed promotion/discard, tombstones, repair and oldest
+save eviction. The Python reference and sole schema remain unchanged.
+Evidence: research/storage-core-gsc.md and research/evidence/storage-core-offline.txt.
+
+Verification: 38 offline tests pass, including 10 actual-GSC-source differential
+cases; six scripts parse/compile; OAT has zero warnings/errors; build guards
+PASS. Corrected GSC path separators and offline function-definition detection
+before this verification. No dependency install, deployment, game launch or
+push. Open: actual T6/Android VM checks, restart/flush durability and capture/
+restore integration. The owned report gives the next three runtime experiments.
