@@ -74,3 +74,16 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
 - No game launch, profile write, deployment or dependency installation.
   Next: isolated Android frontend list/input probe, then persistent index
   handoff, then stock/DLC5/custom map catalog and coexistence checks.
+
+## 2026-10-29 — T6 / Plutonium GSC API consolidation
+
+- Produced research/plutonium-gsc-api.md: build-specific function tables,
+  CSC saved-dvar gates, archived-config route, official replacement/load order,
+  stock-map boundaries and explicit unresolved experiments.
+- Read-only probe config observation retained in
+  research/evidence/gsc-api-pc-markers.txt; prior restart procedure is recorded
+  in notes/STATUS.md. Indexed in RECON §10. No new game test was run.
+- Forum direct search met Cloudflare; queries, access gap, credibility and
+  absence of archive/screenshot evidence are recorded in the API report.
+- Remaining: phone restart probe, capacity/escaping sweep, interrupted-write
+  durability tests. No installation, profile, dependencies or mod code changed.

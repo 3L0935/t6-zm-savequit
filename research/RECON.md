@@ -478,3 +478,23 @@ Recommended route is Lua LUI with the stock list. Package loading before
 hosting, persistent-index IO, Android controller/visual behavior, custom map
 launch context and complete map discovery remain runtime acceptance gates.
 No end-to-end frontend route has been demonstrated on both targets.
+
+## 10. Script surface / newer PC persistence witness (2026-10-29)
+
+[plutonium-gsc-api.md](plutonium-gsc-api.md) consolidates the native inventories,
+official Plutonium load/replacement contract and persistence limits. Its PC
+restart result comes from `notes/STATUS.md` (the prior operator's experiment),
+not a new game launch. The probe config was independently read-only inspected:
+`seta t6sq_probe_a "early"`, `seta t6sq_read "early"`, and
+`seta t6sq_v3_read "early"` are present. Source path, full-file digest and only
+probe lines are retained in `evidence/gsc-api-pc-markers.txt`.
+This supersedes the earlier static-only PC status, while leaving the bootstrapper
+candidate's unresolved T6 binding as a separate static-analysis limitation.
+
+### Unverified
+
+Android restart acceptance, payload/key-count limits, crash durability and
+`setsaveddvar` output/flush remain unmeasured. The 1,022-byte formatter bound is
+established for the guest, not independently measured for PC. Forum search was
+blocked by Cloudflare; the API report records exact queries and next three
+experiments. No game/prefix writes occurred in this task.
