@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Declare the save dvar pool once in a Call of Duty config file.
+
+The port writes saves with `setdvar`, and a dvar only reaches the config if it
+already exists there with the archive bit. So every key of the pool is declared
+once, empty, by this installer; runtime only updates values.
+
+Idempotent: keys already present are left untouched, and a second run changes
+nothing. Never rewrites or reorders the player's own lines.
+
+Usage:
+  tools/install_save_keys.py --config players/config_zm.cfg [--dry-run]
+"""
+import argparse
+from pathlib import Path
+import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
+from savequit_contract import declarations
+
+MARKER = '// t6-zm-savequit: declared save keys, managed by install_save_keys.py'
+
+
+def key_present(text, key):
+    return re.search(r'^seta ' + re.escape(key) + r' "', text, re.M) is not None
+
+
+def insert_block(text, keys, marker=MARKER):
+    """Append the missing declarations, keeping the file's last line last.
+
+    The config ends with a trailing console line rather than a seta line; the
+    block goes before it so nothing depends on the order of the tail.
+    """
+    lines = text.splitlines()
+    if lines and not lines[-1].startswith(('seta ', '//')):
+        tail = [lines.pop()]
+    else:
+        tail = []
+    lines.append(marker)
+    lines.extend('seta ' + key + ' ""' for key in keys)
+    lines.extend(tail)
+    return '\n'.join(lines) + '\n'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', type=Path, required=True)
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--verify', action='store_true',
+                        help='only report missing declarations')
+    args = parser.parse_args()
+
+    text = args.config.read_text()
+    missing = [key for key in declarations() if not key_present(text, key)]
+
+    if args.verify:
+        print(f'{len(missing)} missing of {len(declarations())}')
+        return 1 if missing else 0
+
+    if not missing:
+        print('all declarations present; nothing to do')
+        return 0
+
+    if args.dry_run:
+        print(f'would add {len(missing)} declarations to {args.config}')
+        print('\n'.join('seta ' + key + ' ""' for key in missing[:5]), '...')
+        return 0
+
+    before = args.config.stat().st_size
+    args.config.write_text(insert_block(text, missing))
+    after = args.config.stat().st_size
+    print(f'added {len(missing)} declarations to {args.config} '
+          f'({before} -> {after} bytes)')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

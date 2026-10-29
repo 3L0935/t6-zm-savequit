@@ -8,7 +8,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
-                               serialize, deserialize, dump, replay_ids, command, decode_token)
+                               serialize, deserialize, dump, replay_ids, console_command,
+                               decode_token, declarations, write_call)
 
 
 def synthetic(map_key='zm_test'):
@@ -358,10 +359,28 @@ class ContractTests(unittest.TestCase):
         maximal = dict(self.state, map='m' * 64, character='c' * 128)
         for key, value in self.store.plan(maximal):
             # The adapter hex-encodes marker JSON too; no shell/console quoting.
-            self.assertLessEqual(len(command(key, value).encode('ascii')), 1022)
+            self.assertLessEqual(len(console_command(key, value).encode('ascii')), 1022)
             self.assertRegex(key, r'^sq_[a-z0-9_]+$')
-            token = command(key, value).split(' ', 2)[2]
+            token = console_command(key, value).split(' ', 2)[2]
             self.assertEqual(decode_token('' if token == '""' else token), value)
+
+    def test_every_written_key_is_declared(self):
+        """A key the installer never declared would silently not persist."""
+        declared = set(declarations())
+        self.assertEqual(declared, set(declarations()))
+        self.assertEqual(list(declarations()), sorted(declared))
+        store = Store()
+        touched = set()
+        for i in range(3):
+            store.write(dict(synthetic(f'm_{i}'), timestamp=i))
+            touched |= set(store.keys)
+        store.destroy('m_0')
+        touched |= set(store.keys)
+        self.assertTrue(touched)
+        self.assertEqual(touched - declared, set())
+        for key, value in store.plan(synthetic('m_9')):
+            self.assertEqual(write_call(key, value)[0], 'setdvar')
+            self.assertIn(key, declared)
 
 
 if __name__ == '__main__':

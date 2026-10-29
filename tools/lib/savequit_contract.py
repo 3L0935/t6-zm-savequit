@@ -19,6 +19,7 @@ assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
 CHUNK_SIZE = 320  # Hex payload, then base64 console token; budget checked below.
 MAX_CHUNKS = 32  # Per bank; explicit payload bound, not a count of save slots.
+DECLARED_VALUE_CAP = 8192  # Per dvar value on the port; refined by the capacity probe.
 
 
 def dump(value):
@@ -200,7 +201,7 @@ class Store:
                           pending_generation=generation)
         writes.append((slot_key(slot, 'gen'), dump(marker)))
         for key, value in writes:
-            command(key, value)
+            write_call(key, value)
         return writes
 
     def write(self, state, pending=False):
@@ -341,13 +342,46 @@ def replay_ids(ids, discovered, log):
     return result
 
 
-def command(key, value):
+def console_command(key, value):
+    """PC and fallback route: one archived dvar set through cmdexec."""
     # URL-safe base64 without padding: no quotes, spaces, semicolons or newlines.
     token = base64.urlsafe_b64encode(value.encode('ascii')).decode().rstrip('=')
     result = 'seta ' + key + ' ' + (token if token else '""')
     if len(result.encode('ascii')) > 1022:
         raise ValueError('console command exceeds 1022 bytes')
     return result
+
+
+def write_call(key, value):
+    """Port route: setdvar on a key the installer already declared.
+
+    No console command, so no 1,022-byte budget: the engine flushes archived
+    dvars itself once the value is set. The binding is expressed as a call so the
+    GSC adapter can emit `setdvar( "key", "value" )` literally.
+    """
+    if not re.fullmatch(r'[a-z0-9_]+', key):
+        raise ValueError('unsupported dvar name: ' + key)
+    token = base64.urlsafe_b64encode(value.encode('ascii')).decode().rstrip('=')
+    if len(token) > DECLARED_VALUE_CAP:
+        raise ValueError('value exceeds the declared capacity')
+    return ('setdvar', key, token)
+
+
+def declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
+    """The installer block: every key must exist in the config with archive bit.
+
+    A save key that was never declared does not persist, so the pool is written
+    once by the installer and updated with setdvar afterwards. The list is
+    deterministic and sorted, which makes the install idempotent.
+    """
+    keys = set()
+    for slot in range(slots):
+        keys.add(slot_key(slot, 'id'))
+        keys.add(slot_key(slot, 'gen'))
+        keys.add(slot_key(slot, 'meta'))
+        for i in range(2 * max_chunks):
+            keys.add(slot_key(slot, f'c{i}'))
+    return sorted(keys)
 
 
 def decode_token(token):
