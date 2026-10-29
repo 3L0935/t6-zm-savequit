@@ -482,3 +482,24 @@ Recommended route is Lua LUI with the stock list. Package loading before
 hosting, persistent-index IO, Android controller/visual behavior, custom map
 launch context and complete map discovery remain runtime acceptance gates.
 No end-to-end frontend route has been demonstrated on both targets.
+
+## 10. Recovered native round-counter and Moon attribution evidence
+
+Documentary port from superseded commits `3c1d6c9` / `4ab42db`; see
+[engine-notes.md §5](engine-notes.md#5-native-round-counter-and-bounded-moon-wrapper-evidence).
+Android guest `GScr_SetRoundsPlayed` (`0x0079dd60`, size `0x30`) reads a script
+integer and stores it at native `level + 0x2f90` (store `0x0079dd80`, pointer
+relocation `0x01905e58`, level `0x02f9da00`), with no transition call in that
+body. PC name occurrence is file offset `0x007e85c4`; the current independent
+PC builtin inventory gives table row `0x00d43c48`, handler `0x008530e0`.
+These are distinct builds; behavioral parity and PC field semantics remain
+unconfirmed. Native target hashes are in engine-notes' target table.
+
+[round-hook-attribution.md](round-hook-attribution.md) retains the three full
+script/log digests and log lines 4265, 4298 and 4523: PROTOROUND installation,
+MOONSPLASH installation and MOONSPLASH wrapper print respectively. The exact
+PROTOROUND execution message has zero occurrences in that hashed PC Moon log;
+this is bounded absence, not proof of nonexecution in other sessions. No
+Android runtime behavior, stock save hook or round-N re-entry follows from it.
+The stock PC lifecycle remains owned by [resume-sequence.md](resume-sequence.md),
+including its open installation/runtime experiments.
