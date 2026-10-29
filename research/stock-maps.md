@@ -31,11 +31,19 @@ below retain the first pass validated by review (commit `40a0aa8`). Re-extractio
 is required to regenerate those script artifacts, and was not repeated for
 these corrections. Only the three mapents extractions were rerun here.
 
+Use a new, previously nonexistent output directory for each reproduction.
+The tracked `artifacts/stock-maps/logs/` already makes `A` exist in a clean
+checkout, so do not use `A` as the GSC runner output or overwrite those logs.
+Run both blocks below in the same shell: `R` is the reproduction artifact root
+(the equivalent of `A` for that run). `mktemp` reserves a unique parent; its
+`stock-maps` child must remain absent until the GSC runner creates it.
+
 ```sh
+R="$(mktemp -d "$PWD/artifacts/stock-maps-repro.XXXXXX")/stock-maps"
 python3 tools/gsc_sources.py \
   --unlinker "$HOME/.local/share/t6-savequit/tools/oat/Unlinker" \
   --gsc-tool "$HOME/.local/share/t6-savequit/tools/gsc/gsc-tool" \
-  --output artifacts/stock-maps \
+  --output "$R" \
   /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/{zm_transit,zm_transit_patch,zm_prison,zm_prison_patch,zm_tomb,zm_tomb_patch,patch_zm}.ff
 ```
 
@@ -52,15 +60,17 @@ pipeline is made. The original pass recovered readable and
 assembly counterparts for all **591 physical script assets** (589 in manifest,
 2 in supplement).
 
-Map counts require map data, not guesses from GSC. Run the three base zones and index their outputs:
+Map counts require map data, not guesses from GSC. After inspecting the
+expected nonzero GSC exit and its manifest, continue in the same shell. Run
+the three base zones and index their outputs under the same `R`:
 
 ```sh
 python3 tools/extract_stock_mapents.py \
   --unlinker "$HOME/.local/share/t6-savequit/tools/oat/Unlinker" \
   --zone-dir /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all \
-  --output artifacts/stock-maps
-python3 tools/index_mapents.py --root artifacts/stock-maps/mapents \
-  --output artifacts/stock-maps/entities-index.json
+  --output "$R"
+python3 tools/index_mapents.py --root "$R/mapents" \
+  --output "$R/entities-index.json"
 ```
 
 The extraction runner records argv, OAT output and exit status in
@@ -81,6 +91,17 @@ Correction-run verification (2026-10-29): all three extraction logs end in
 for prison/transit/tomb, plus 12 prison afterlife interactions and six tomb
 debris triggers. Every door-table entity line was checked against this index.
 Parser checks rejected truncated blocks, duplicate keys and invalid syntax.
+
+Review-correction verification (2026-10-29): indexing the three existing dumps
+into a fresh temporary output produced JSON identical to `A/entities-index.json`.
+The indexer now calls `gsc_sources.guarded_output` before creating directories
+or writing, and uses its canonical result. Six refusal checks covered direct
+and symlinked outputs under the game root, Plutonium prefix and `storage/t6`.
+Three additional checks with a temporary protected-root override confirmed
+that an existing file and its symlink were not truncated, and a missing output
+parent was not created. No protected game paths were written. The reproduction
+procedure reserves a unique parent and uses its initially absent `stock-maps`
+child for both extractors and the index, preserving tracked extraction logs.
 
 | Regenerated mapents | SHA-256 |
 |---|---|

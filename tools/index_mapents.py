@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import re
 
+from gsc_sources import guarded_output
+
 PAIR = re.compile(r'\s*"((?:[^"\\]|\\.)*)"\s+"((?:[^"\\]|\\.)*)"\s*')
 
 
@@ -40,6 +42,7 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
+    output = guarded_output(args.output)
     files = sorted(args.root.rglob('*.ents'))
     if not files:
         parser.error('no .ents files found')
@@ -52,9 +55,9 @@ def main():
         records[name] = {'file': path.relative_to(args.root).as_posix(),
                          'sha256': hashlib.sha256(data).hexdigest(),
                          'entities': parse_entities(data.decode('utf-8'))}
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(records, indent=2) + '\n')
-    print(f'Indexed {len(records)} maps into {args.output}')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(records, indent=2) + '\n')
+    print(f'Indexed {len(records)} maps into {output}')
 
 
 if __name__ == '__main__':
