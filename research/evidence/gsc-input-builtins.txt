@@ -1,0 +1,52 @@
+GSC builtin input vocabulary — guest (aarch64) vs PC (i386)
+
+guest rows: 2069  distinct builtin ids: 1760
+pc    rows: 2069  distinct builtin ids: 1760
+id sets identical: True
+
+id  name                                guest handler  pc handler  guest table  pc table
+--------------------------------------------------------------------------------------------------------
+0x0007  actionslotfourbuttonpressed         0xa14430       0x4d7ba0    methods__00acc988  player_methods
+0x0008  actionslotonebuttonpressed          0xa14590       0x44aa10    methods__00acc988  player_methods
+0x0009  actionslotthreebuttonpressed        0xa146f0       0x537090    methods__00acc988  player_methods
+0x000a  actionslottwobuttonpressed          0xa14870       0x5e9f10    methods__00acc988  player_methods
+0x0026  adsbuttonpressed                    0xa149d0       0x5f63e0    methods__00acc988  player_methods
+0x0068  attackbuttonpressed                 0xa159e4       0x6b74f0    methods__00acc988  player_methods
+0x0083  buttonpressed                       0xa15b3c       0x857ff0    methods__00acc988  player_methods
+0x009f  changeseatbuttonpressed             0xa15db8       0x690560    methods__00acc988  player_methods
+0x01bb  fragbuttonpressed                   0xa16534       0x52f930    methods__00acc988  player_methods
+0x01df  getarraykeys                        0x7816e0       0x83de00    common_functions  common_functions
+0x023b  getfirstarraykey                    0x782d44       0x83de80    common_functions  common_functions
+0x028a  getnextarraykey                     0x785e14       0x83ded0    common_functions  common_functions
+0x0292  getnormalizedcameramovement         0x3941cc       0xa30d90    methods__00acc988  player_methods
+0x0293  getnormalizedmovement               0x3941cc       0xa30d90    methods__00acc988  player_methods
+0x0375  inventorybuttonpressed              0xa18914       0x507f50    methods__00acc988  player_methods
+0x03f7  jumpbuttonpressed                   0xa18cfc       0x454f30    methods__00acc988  player_methods
+0x0454  meleebuttonpressed                  0xa19324       0x431670    methods__00acc988  player_methods
+0x04af  openmenunomouse                     0x874de8       0x825330    methods__00acc988  player_methods
+0x0516  pressattackbutton                   0x86719c       0x823500    methods__00acc988  player_methods
+0x0517  pressusebutton                      0x867914       0x822e50    methods__00acc988  player_methods
+0x058e  secondaryoffhandbuttonpressed       0xa19bf8       0x5be210    methods__00acc988  player_methods
+0x0591  sendaiscriptkeys                    0x797490       0x83d0e0    common_functions  common_functions
+0x06d1  setsuppressiontime                  0x79e694       0x84ae00    methods__00bd0608  builtin_methods
+0x0754  sprintbuttonpressed                 0xa1acf8       0x490700    methods__00acc988  player_methods
+0x07c8  throwbuttonpressed                  0xa1bac8       0x50d1d0    methods__00acc988  player_methods
+0x07f9  usebuttonpressed                    0xa1bef4       0x5db660    methods__00acc988  player_methods
+0x096a  getlastarraykey                     0x78360c       0x83df30    common_functions  common_functions
+0x096b  getprevarraykey                     0x786500       0x83df80    common_functions  common_functions
+0x0975  getcontrollertype                   0x3941cc       0xa30d90    methods__00acb048  common_methods
+0x0980  gamepadusedlast                     0xa16694       0x5caa00    methods__00acc988  player_methods
+0x09af  pressads                            0x863c48       0x823830    methods__00acc988  player_methods
+0x09b8  stancebuttonpressed                 0xa1afb4       0x6493c0    methods__00acc988  player_methods
+0x09bd  pressmelee                          0x8676b8       0x823780    methods__00acc988  player_methods
+0x09d2  pressdtpbutton                      0x86745c       0x8235f0    methods__00acc988  player_methods
+0x0a0a  getenterbutton                      0x7827fc       0x83c150    common_functions  common_functions
+
+matched rows: 35
+
+Vocabulary scanned: button|press|key(s)|axis|stick|thumb|dpad|joy|mouse|
+input|controllertype|normalized|gamepad, over every row of every table in
+both inventories (server functions, server methods, client functions,
+client methods, client project tables). No name in either inventory
+contains dpad, axis, stick, thumb, mouse, input or a bare 'key'/'keys'
+token beyond the array-key helpers listed above.
