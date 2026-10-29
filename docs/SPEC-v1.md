@@ -39,8 +39,15 @@ not depend on hosting, and matches the deliverable shape we already build
 development shortcut only.
 
 Still unknown: whether the port's loader reads the exact same manifest and
-fastfile shape as the PC, where it resolves the root folder, and how the toggle
-list is produced.
+fastfile shape as the PC, where it resolves the root folder, and how the
+mod list is enumerated.
+
+The enable/disable toggle lives in the **launcher UI** (Plutonium's client on PC,
+the Android app's own screen), not in the game. It is therefore not a candidate
+for the diegetic `Saved Games` menu, which has to be built inside the game's
+frontend. It is still useful as evidence: `libt6host.so` contains the `/mods`
+path, so the port enumerates the mods folder natively, which supports the "same
+layout as PC" hypothesis.
 
 ## 2. Slot model
 
