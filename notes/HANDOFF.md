@@ -32,6 +32,7 @@ client is the development and evidence target.
 | `startRound` is close but not identical (spawn-delay decay and speed differ) | `research/resume-sequence.md` |
 | **Persistence round trip works on PC**: `cmdexec("seta k v")` + `cmdexec("writeconfig")`, survives a relaunch, `getdvar(k)` returns the value | `notes/STATUS.md`, config at `players/mods/<mod>/plutonium_zm.cfg` |
 | Each mod gets its own player dir on PC: `players/mods/<modname>/` | same evidence |
+| **A save is a key set, not a file**: archived dvars land in the mod's own config, so "destroy" empties that map's keys and the next run reuses the same slot verbatim. Atomicity comes from write ordering plus a generation/committed marker, not from temp-file+rename (unreachable, the file is the engine's) | `docs/SPEC-v1.md` §4.1 and §4.3 |
 | No script file IO anywhere: `openfile`/`closefile`/`freadln`/`fprintln`/`fprintfields` are one shared stub (`0x3941cc` port, `0xa30d90` PC) | `research/engine-notes.md` §4 |
 | Doors are ordinary entities: `getentarray("zombie_door","targetname")` | `zzz_zm_theaterdoor.gsc` (DLC5) |
 | Menu route is Lua LUI, `.menu` assets are not buildable for T6 | `research/frontend-menu.md` |
