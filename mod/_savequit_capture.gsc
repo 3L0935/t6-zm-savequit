@@ -43,6 +43,12 @@ capture_state(player)
     put(state, "craftables", craftable_flags());
     // Quest milestones are map-owned; v1 records none rather than guessing.
     put(state, "wonder_quest", obj());
+    // Path-dependent spawn scalars: the driver updates both before the round
+    // increment, so at the post-increment boundary they already describe the
+    // round being saved. Restore must reapply them before releasing the hold.
+    put(state, "spawn_speed", decimal_node(level.zombie_move_speed));
+    if (!isdefined(level.zombie_vars) || !isdefined(level.zombie_vars["zombie_spawn_delay"])) return fail("capture: no spawn delay");
+    put(state, "spawn_delay", decimal_node(level.zombie_vars["zombie_spawn_delay"]));
     if (!isdefined(scripts\zm\_savequit_codec::validate(state))) return undefined;
     return state;
 }
@@ -62,6 +68,14 @@ natural_node(value)
     value_int = int(value);
     if (value_int < 0) return fail("capture: negative number");
     return num(value_int);
+}
+
+decimal_node(value)
+{
+    if (!isdefined(value)) return fail("capture: missing decimal");
+    text = decimal_text(value);
+    if (!isdefined(text)) return undefined;
+    return num(text);
 }
 
 vector_node(value)

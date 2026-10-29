@@ -94,7 +94,8 @@ class GSCStorageTests(GSCRunner):
             self.assertIsNone(self.run_gsc(op='deserialize', payload=bad)['result'])
         for key, value in [('round', 0), ('points', True), ('points', 2147483648),
                            ('perks', ['x', 'x']), ('power', {'x': 1}), ('weapons', [{}]),
-                           ('origin', [1e39, 0, 0]), ('character', '\n')]:
+                           ('origin', [1e39, 0, 0]), ('character', '\n'),
+                           ('spawn_speed', -1), ('spawn_delay', True)]:
             result = self.sequence([{'op': 'write', 'state': state(**{key: value})}])
             self.assertIsNone(result['result'][0]['value'])
             self.assertFalse(result['writes'])
@@ -247,6 +248,8 @@ def world():
                                       'equip_turbine_zm': 'equip_turbine_zm'},
             'zombie_weapons_upgraded': {'pnz_zm_up': 'pnz_zm'},
             'flag': {'power_on': 1, 'door_can_close': 0},
+            'zombie_move_speed': 1.15,
+            'zombie_vars': {'zombie_spawn_delay': 1.26},
         },
         'doors': [
             {'script_flag': 'OnGasDoorGar', 'origin': [-4835, -7493, -15], '_door_open': 1},
@@ -277,7 +280,7 @@ def expected_capture():
                'auto2279@100_200_300', 'door@400_500_600'],
         power={'power_on': True},
         craftables={'turbine': True, 'jetgun_zm': True},
-        wonder_quest={})
+        wonder_quest={}, spawn_speed=1.15, spawn_delay=1.26)
     return result
 
 
@@ -331,6 +334,9 @@ class GSCCaptureTests(GSCRunner):
             'no ammo entry': lambda w: w['player']['ammo'].pop('ak74u_zm'),
             'non-array perks': lambda w: w['player'].update(perks=7),
             'non-array primaries': lambda w: w['player'].update(primaries='ak74u_zm'),
+            'no spawn speed': lambda w: w['level'].pop('zombie_move_speed'),
+            'no spawn delay': lambda w: w['level'].pop('zombie_vars'),
+            'negative spawn speed': lambda w: w['level'].update(zombie_move_speed=-1),
         }
         for label, mutate in cases.items():
             with self.subTest(label):
@@ -356,14 +362,15 @@ class GSCCaptureTests(GSCRunner):
                  'player': {'characterindex': 0, 'score': 0, 'kills': 0, 'downs': 0,
                             'headshots': 0, 'origin': [0, 0, 0], 'angles': [0, 0, 0],
                             'perks': [], 'primaries': [], 'ammo': {}, 'held': []},
-                 'level': {'round_number': 1}}
+                 'level': {'round_number': 1, 'zombie_move_speed': 1,
+                           'zombie_vars': {'zombie_spawn_delay': 2}}}
         captured = self.capture(value)
         self.assertEqual(captured['error'], '')
         empty = expected_capture()
         empty.update(map='zm_test', round=1, timestamp=1, character='0',
                      points=0, kills=0, downs=0, headshots=0, perks=[], equipment=[],
                      weapons=[None, None], origin=[0, 0, 0], angles=[0, 0, 0],
-                     doors=[], power={}, craftables={})
+                     doors=[], power={}, craftables={}, spawn_speed=1, spawn_delay=2)
         self.assertEqual(captured['result'], empty)
         self.assertEqual(captured['skipped'], 0)
 

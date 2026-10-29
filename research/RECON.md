@@ -592,6 +592,10 @@ Verified statically on owned PC bytecode: `getdvar("mapname")` is the map key
 from truthy `level.buildables_built` keys (`_zm_buildables.gsc:25,1622`);
 equipment from `level.zombie_equipment_list` plus `hasweapon`; weapons from
 `getweaponslistprimaries`/ammo builtins; perks from `player getperks()`.
+Path-dependent spawn scalars `level.zombie_move_speed` and
+`level.zombie_vars["zombie_spawn_delay"]` are captured as first-class `decimal`
+fields, because the Android Town probe showed that setting only the round number
+leaves them at round 1 (`research/round-gate-android.md`).
 TranZit mapents contain 22 `zombie_door` triggers, `(label, origin)` unique for
 all 22, so the runtime door id needs no per-map table.
 

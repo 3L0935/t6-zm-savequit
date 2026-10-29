@@ -65,3 +65,6 @@ existing mod without a profile backup.
   restart read-back remains the storage task's own experiment.
 - A 3-primary loadout (Mule Kick) is refused by design; see
   `notes/BACKLOG.md`.
+- The captured `spawn_speed`/`spawn_delay` are the **completed** round's values:
+  this callback runs before `round_think` updates them and increments the round
+  (`_zm.gsc:3496-3508`). Another reason the probe is not the final save hook.

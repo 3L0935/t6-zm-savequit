@@ -75,6 +75,8 @@ build of this work-in-progress schema (none shipped).
 | `power` | `level.flag["power_on"]` truthy | `zm_transit_power.gsc:68`; flag system in `common_scripts/utility` |
 | `craftables` | truthy keys of `level.buildables_built` | `_zm_buildables.gsc:25,1622` (`0` at `:2237,2285`) |
 | `wonder_quest` | not captured in v1 (`{}`) | map-owned milestones |
+| `spawn_speed` | `level.zombie_move_speed` | `_zm.gsc:3503-3506`, updated before the increment |
+| `spawn_delay` | `level.zombie_vars["zombie_spawn_delay"]` | `_zm.gsc:863,914-923,3496-3501` |
 
 Order and emptiness are part of the contract: `weapons` is exactly two ordered
 slots, each `null` or `{id, clip, reserve, upgrade}`. The `id` is the weapon name
@@ -96,6 +98,30 @@ of depending on the engine's. Precision loss is bounded by 0.0005 units.
 one match but restarts at zero in a new process; the storage LRU therefore treats
 newer saves as older across restarts. With 16 slots this only matters when the
 pool is full. A restart-stable wall clock remains a schema TODO.
+
+### Spawn scalars
+
+The Android Town gate probe (`research/round-gate-android.md`, 2026-10-29,
+T6Requiem 2.1.0-beta) proved the requirement: restoring only
+`level.round_number` gives HUD and health 1045 at round 10 and a budget
+notification at 32, but speed stays 1 and delay stays 2 from round 1. Health is
+derived from the round by `ai_calculate_health`; the budget is derived at round
+start (`round_spawning`, subject to a map callback) and its pre-decrement value
+was not sampled. Speed and delay are path-dependent scalars: `round_think`
+updates both from the completed round **before** incrementing
+(`_zm.gsc:3496-3506`), so a capture at the post-increment boundary already holds
+the values the next round will use.
+
+They are first-class `decimal` fields (`spawn_speed`, `spawn_delay`), written by
+the adapter with the same explicit 3-decimal conversion. Restore order is part
+of the contract: write both inside the held initial-round callback, before
+releasing the gate. Writing only the round number is a rejected implementation,
+and the accepted proof is behaviour (actor movement and spawn cadence at the
+restored round), not a HUD value. That proof was not run here.
+
+`level.zombie_health` is recomputed from the round at `_zm.gsc:2919` (the Town
+probe observed 1045 at round 10), and `first_round` is cleared before the
+boundary at `:3476`; neither is a saved field.
 
 ### Door identity
 
@@ -166,10 +192,10 @@ map-owned adapter or a schema change, not a guess:
   `power` only records `power_on`.
 - **Craftable piece progress / placement** and built-item positions; only the
   built/not-built bit is stored.
-- **Round-derived spawning scalars** (`level.zombie_move_speed`,
-  `level.zombie_vars["zombie_spawn_delay"]`, remaining `level.zombie_total`):
-  capturable as values, but the v1 schema has no field for them. This is a real
-  gap for an exact restore and needs a schema decision (see BACKLOG).
+- **Remaining spawn budget** (`level.zombie_total`): recomputed at round start
+  from the round and player count, with a map callback able to override it. It
+  is zero by the end of a round, so capturing it at the boundary would store
+  nothing useful; no synchronous pre-decrement sample exists.
 - **Persistent-upgrade effects** (perk bottles, Tombstone/Who's Who script
   flags such as `hasperkspecialtytombstone`) beyond the engine perk list.
 - **World state**: box location/state, wall-buy purchases, traps, placed
@@ -212,4 +238,9 @@ shipped as the save hook.
   are populated on modded maps; missing registries degrade to empty arrays by
   design, which loses state silently for those maps.
 - Any live validation: no match was run, so capture, readback, the probe's
-  installation and Android parity are all unproven in a running game.
+  installation and Android parity are all unproven in a running game. In
+  particular the spawn-scalar acceptance (actor movement and spawn cadence after
+  restore) is not evidenced by this task.
+- The Android probe is cited as external evidence from the orchestrator's run
+  (`research/round-gate-android.md`); its Town observations were not re-executed
+  here, and no parity claim is extended from Town to TranZit or modded maps.

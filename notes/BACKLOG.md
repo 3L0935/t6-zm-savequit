@@ -30,11 +30,11 @@ explicit GO.
   Capture refuses the save (`more than two primaries`) instead of dropping a
   weapon. Supporting it needs a schema change and a restore order, not a code
   tweak. Until then a Mule Kick player cannot save.
-- **Round-derived spawn scalars.** `level.zombie_move_speed`,
-  `level.zombie_vars["zombie_spawn_delay"]` and the remaining
-  `level.zombie_total` are readable but absent from the schema, while
-  `research/resume-sequence.md` requires the real values for an exact restore.
-  A schema v2 decision (fields + restore order) is needed.
+- **Spawn-scalar restore acceptance.** `spawn_speed`/`spawn_delay` are now
+  captured, but the restore order (write both inside the held callback before
+  releasing the gate) and the behavioural acceptance (actor movement and spawn
+  cadence at the restored round) are unproven. That is experiment 2 of
+  `research/round-gate-android.md`.
 - **Round-stable timestamp.** `gettime()` restarts at zero per process, so the
   storage LRU misorders saves across restarts once the 16-slot pool is full. A
   restart-stable clock is unresolved.

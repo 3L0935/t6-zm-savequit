@@ -24,6 +24,8 @@ fields()
     field(rows, "power", "level.flag[\"power_on\"];TODO:owl:map adapter replay for distributed power", "flags", "{}");
     field(rows, "craftables", "level.buildables_built truthy keys;TODO:owl:runtime identity and pieces", "flags", "{}");
     field(rows, "wonder_quest", "TODO:owl:map adapter known quest milestones;v1 captures empty", "flags", "{}");
+    field(rows, "spawn_speed", "level.zombie_move_speed;reapply before releasing the initial-round hold", "decimal", "1");
+    field(rows, "spawn_delay", "level.zombie_vars[\"zombie_spawn_delay\"];reapply before releasing the initial-round hold", "decimal", "2");
     return rows;
 }
 

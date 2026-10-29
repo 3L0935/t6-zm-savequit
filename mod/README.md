@@ -52,8 +52,10 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
   dropping it;
 - coordinates/angles are written as fixed 3-decimal strings chosen by the
   adapter, not by engine float formatting;
-- wonder quest, distributed power, craftable pieces, round-derived spawn
-  scalars and persistent-upgrade flags are **not** captured in v1.
+- path-dependent spawn scalars (`spawn_speed`, `spawn_delay`) are captured and
+  must be re-applied before releasing the restore hold; wonder quest,
+  distributed power, craftable pieces, remaining budget and persistent-upgrade
+  flags are **not** captured in v1.
 
 The bounded in-game probe and its procedure live in
 `tools/probe/capture-boundary/`. It proves install/capture/read-back/release,

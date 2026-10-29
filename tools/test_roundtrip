@@ -193,6 +193,8 @@ class ContractTests(unittest.TestCase):
     def test_bad_field_types_and_bounds(self):
         for key, value in [('round', 0), ('points', True), ('weapons', []),
                            ('origin', [float('nan'), 0, 0]), ('power', {'x': 1}),
+                           ('spawn_speed', -1), ('spawn_delay', True),
+                           ('spawn_speed', float('nan')),
                            ('perks', ['duplicate', 'duplicate'])]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 serialize(dict(self.state, **{key: value}))
