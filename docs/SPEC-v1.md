@@ -5,11 +5,49 @@ Product spec for the first shippable version. Requirements come from the user
 
 ## 1. Scope
 
-- Solo zombies only, on the Plutonium T6 PC client. Android port parity is a
-  follow-up, not a v1 acceptance criterion.
+- **Primary target: the Android port (T6Requiem).** PC (Plutonium T6) is the
+  development and debugging target, not the acceptance target. A v1 that runs on
+  PC but not on the phone does not ship.
+- Solo zombies only.
 - One save per map. A save holds the run state at the **start of a round**.
 - Loading a save puts the player back on that map, at that round, with the
   scoreboard, inventory and craftable state restored.
+
+### 1.1 Platform constraints on the port (from the T6Requiem authors)
+
+The port is stricter than PC, and the mod must be built for the stricter one:
+
+- **`PrintLine` crashes the game.** No developer print in shipped code.
+  Diagnostics must go through a channel that does not crash: HUD prints, a dvar
+  ring buffer, or the save file itself. Any logging helper that can reach
+  `PrintLine`/developer print is banned.
+- **Uncompiled GSC is not supported yet** (quoted as a known issue by the port's
+  authors, along with PrintLine). A `.gsc` dropped as a raw file will not be
+  loaded: the mod must ship as a **compiled fastfile** (`mod.ff` carrying the
+  compiled scripts), not as loose scripts.
+### 1.2 Installing the mod on the port (answered by the user, 2026-10-29)
+
+The port keeps the PC folder convention:
+
+- mods go in `<BO2 root on the phone>/mods`, and the port has a **toggle** to
+  enable or disable each one;
+- raw scripts go in `<BO2 root>/scripts/zm/` and are active as soon as you host.
+
+Decision: **ship a mod, not raw scripts.** A mod is toggleable, isolated, does
+not depend on hosting, and matches the deliverable shape we already build
+(`mod.json` + `mod.ff` + `mod.iwd`). The `scripts/zm/` route stays as a possible
+development shortcut only.
+
+Still unknown: whether the port's loader reads the exact same manifest and
+fastfile shape as the PC, where it resolves the root folder, and how the
+mod list is enumerated.
+
+The enable/disable toggle lives in the **launcher UI** (Plutonium's client on PC,
+the Android app's own screen), not in the game. It is therefore not a candidate
+for the diegetic `Saved Games` menu, which has to be built inside the game's
+frontend. It is still useful as evidence: `libt6host.so` contains the `/mods`
+path, so the port enumerates the mods folder natively, which supports the "same
+layout as PC" hypothesis.
 
 ## 2. Slot model
 
@@ -108,6 +146,84 @@ final death event and the tombstone write (alt-F4, crash, power loss), the save
 may survive. Mitigation is to write on the death event itself, not from a menu
 callback. A player who force-kills the game fast enough can still cheat that
 window; v1 does not try to defeat it.
+
+### 4.2 Load strategy: replay the consequences, do not restore the engine
+
+T6 exposes no entry point that rebuilds a zombie match from a serialized
+engine state. The load therefore **re-applies what the run had already caused**,
+in an order where each step is legal at that point of the session.
+
+Ordered sequence:
+
+1. Launch the map normally, in solo, and hold the session before round 1 is
+   released (the pre-spawn gate).
+2. Restore the scoreboard: round, points, kills, downs, headshots.
+3. Restore the player build: perks, equipment, and the two weapon slots with
+   magazine + reserve ammo and their upgrade state.
+4. Open what was open: doors, debris, gates, windows where relevant.
+5. Restore map progression: power, and the crafted/built state per map
+   (shield, turbine, plane parts, wonder weapon step).
+6. Place the player: teleport to the saved origin and yaw. Zone-level placement
+   only as a fallback when the exact spot is invalid.
+7. Release the gate and let the round start.
+
+Two consequences of this choice:
+
+- **Fast-forwarding the round** means writing the script round value *before*
+  the driver computes spawn budget, zombie health and count, then releasing the
+  driver. If that gate is not reachable for an arbitrary round N, the HUD will
+  say round N while the zombies behave like round 1. That mismatch is a
+  rejection, not a cosmetic bug.
+- **Doors, craftables and zones are per-map data, but not every map exposes it
+  the same way.** Some maps keep their door logic in a dedicated file, and that
+  file can be about a single door (`zzz_zm_theaterdoor.gsc` is 207 lines about
+  the sound of one map's door set), others have it buried in the map's gameplay
+  script, and some may have nothing recoverable.
+
+  What saves us from a per-map door table: **doors are ordinary entities with a
+  targetname**. `zzz_zm_theaterdoor.gsc` does
+  `getentarray( "zombie_door", "targetname" )` and expects 12 of them on that
+  map. So the door set can be enumerated at runtime, map-agnostically, and the
+  save only has to record which ones were open. Per-map adapters then handle
+  the exceptions (a door whose state lives in a script variable rather than on
+  the entity), not the norm.
+
+  Design: **generic core plus optional per-map adapters**. The core always
+  restores scoreboard, weapons, ammo, perks, equipment, round, player position,
+  and every door it can enumerate and read. Anything not generically
+  recoverable is restored only where an adapter exists, and a map without an
+  adapter must still load cleanly with the unhandled parts reported, never a
+  half-applied load and never an abort. The core never grows a per-map branch.
+
+  **No per-map constants taken from the PC copy.** Loose scripts found on the PC
+  side (`usermaps/*/scripts/zm/`, the DLC5 install) are *evidence of conventions*,
+  not the shipped surface: the port ships adapted mods instead, so door names,
+  counts and script variables may differ between the PC mod and the mobile mod.
+  Everything map-specific must be discovered at runtime on the build that is
+  actually running, never hardcoded from what the PC copy shows.
+
+Why not store the exact position instead of zones: storing origin + yaw is
+cheaper than authoring zone data for 30+ maps, and it is exact. Zones are only
+the safety net for a spot that no longer exists.
+
+### 4.3 Saving on a platform that kills apps
+
+On Android the process is routinely killed: backgrounded app, low memory, battery
+saver, a phone call during a long round. This is not an edge case there, it is
+normal usage, and the design has to survive it without special-casing.
+
+- **App killed mid-round is not a game over.** It never tombstones the save. The
+  player resumes at the start of the round they were in. Only the in-progress
+  round is lost, which is the floor of this design and the reason mid-round
+  saves are a v2 candidate, not a v1 requirement.
+- **The save write must be atomic.** A process kill in the middle of a write
+  must never leave a file that reads as valid. Write to a temporary file, flush,
+  then swap: the previous committed save is only replaced once the new one is
+  whole. A truncated or partially written file is rejected by the loader exactly
+  like a dead marker.
+- **The mobile flow is the normal flow.** Relaunching the app and being asked
+  "resume or new game" is the common path, not the exception, which is why the
+  prompt lives in the frontend before the map loads.
 
 ## 5. Data the menu needs
 
