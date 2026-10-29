@@ -109,6 +109,42 @@ may survive. Mitigation is to write on the death event itself, not from a menu
 callback. A player who force-kills the game fast enough can still cheat that
 window; v1 does not try to defeat it.
 
+### 4.2 Load strategy: replay the consequences, do not restore the engine
+
+T6 exposes no entry point that rebuilds a zombie match from a serialized
+engine state. The load therefore **re-applies what the run had already caused**,
+in an order where each step is legal at that point of the session.
+
+Ordered sequence:
+
+1. Launch the map normally, in solo, and hold the session before round 1 is
+   released (the pre-spawn gate).
+2. Restore the scoreboard: round, points, kills, downs, headshots.
+3. Restore the player build: perks, equipment, and the two weapon slots with
+   magazine + reserve ammo and their upgrade state.
+4. Open what was open: doors, debris, gates, windows where relevant.
+5. Restore map progression: power, and the crafted/built state per map
+   (shield, turbine, plane parts, wonder weapon step).
+6. Place the player: teleport to the saved origin and yaw. Zone-level placement
+   only as a fallback when the exact spot is invalid.
+7. Release the gate and let the round start.
+
+Two consequences of this choice:
+
+- **Fast-forwarding the round** means writing the script round value *before*
+  the driver computes spawn budget, zombie health and count, then releasing the
+  driver. If that gate is not reachable for an arbitrary round N, the HUD will
+  say round N while the zombies behave like round 1. That mismatch is a
+  rejection, not a cosmetic bug.
+- **Doors, craftables and zones are per-map data.** Every map needs its own
+  table of door identifiers, buildable identifiers and spawn zones. Unknown
+  identifiers must be logged and skipped individually, never abort the whole
+  load on one unrecognised map.
+
+Why not store the exact position instead of zones: storing origin + yaw is
+cheaper than authoring zone data for 30+ maps, and it is exact. Zones are only
+the safety net for a spot that no longer exists.
+
 ## 5. Data the menu needs
 
 A lightweight index (map key, round, timestamp, schema version, character) so
