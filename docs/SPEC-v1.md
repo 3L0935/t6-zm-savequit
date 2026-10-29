@@ -163,6 +163,25 @@ Why not store the exact position instead of zones: storing origin + yaw is
 cheaper than authoring zone data for 30+ maps, and it is exact. Zones are only
 the safety net for a spot that no longer exists.
 
+### 4.3 Saving on a platform that kills apps
+
+On Android the process is routinely killed: backgrounded app, low memory, battery
+saver, a phone call during a long round. This is not an edge case there, it is
+normal usage, and the design has to survive it without special-casing.
+
+- **App killed mid-round is not a game over.** It never tombstones the save. The
+  player resumes at the start of the round they were in. Only the in-progress
+  round is lost, which is the floor of this design and the reason mid-round
+  saves are a v2 candidate, not a v1 requirement.
+- **The save write must be atomic.** A process kill in the middle of a write
+  must never leave a file that reads as valid. Write to a temporary file, flush,
+  then swap: the previous committed save is only replaced once the new one is
+  whole. A truncated or partially written file is rejected by the loader exactly
+  like a dead marker.
+- **The mobile flow is the normal flow.** Relaunching the app and being asked
+  "resume or new game" is the common path, not the exception, which is why the
+  prompt lives in the frontend before the map loads.
+
 ## 5. Data the menu needs
 
 A lightweight index (map key, round, timestamp, schema version, character) so
