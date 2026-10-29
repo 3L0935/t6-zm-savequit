@@ -196,3 +196,14 @@ remaining budget 32, speed 1 and delay 2: round assignment alone is incomplete.
 Probe removed, config restored with matching SHA-256. Fresh probe build passed
 with zero OAT warnings/errors; git diff --check passed. Exact total budget,
 actor movement and cross-map coverage remain open in the research report.
+
+## 2026-10-29 — loose-script installer (forge, ae6e2c8a)
+
+Route: compiled GSC copied from the existing build container, no native patch
+and no mod slot. Own report: research/installer-packaging.md. Added a Python
+installer with target-specific config/script paths, archive declarations from
+the contract, pre-write snapshots, idempotence, verification, uninstall and a
+standalone ZIP. Tests exercise filesystem lifecycles, not engine acceptance.
+Real PC config was read and copied only; its original hash stayed unchanged.
+Android phone application and gameplay acceptance remain open; next experiments
+are in the owned report. No game launch, profile write or dependency changes.

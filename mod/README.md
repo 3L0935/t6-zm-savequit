@@ -18,6 +18,15 @@ runner executes a restricted source translation, not an engine VM. gsc-tool
 separately parses/compiles every script. Existing OAT/gsc-tool installations
 are discovered by the build; no dependency installation is necessary.
 
+The build uses the existing OAT/gsc-tool installation and outputs to `build/mod`.
+For loose-script deployment alongside DLC5, use the
+[installer instructions](../tools/INSTALL_SAVEQUIT.md). The installer extracts
+compiled scripts from the build container into PC `raw/scripts/zm/` or Android
+`scripts/zm/`, and declares the archive keys in the target's config. No mod slot
+is consumed. Android ZIP bundles contain a standalone Python installer, not a
+config overlay. Build/installation checks do not prove Android execution or
+turn this offline contract into a playable Save & Quit release.
+
 Build output is `build/mod`. Deployment is a separate planned lab test with
 profile backup. `tools/deploy_mod.sh --destination /absolute/path/to/lab/mod`
 previews copying. The installer must first declare all 304 archived keys in

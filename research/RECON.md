@@ -591,3 +591,13 @@ Evidence, scope, reproduction and next experiments:
 [evidence/android-gate/markers.log](evidence/android-gate/markers.log).
 This proves a Town callback hold, not interception of the startup flag producer
 or exact/full Android resume acceptance.
+
+## 14. Loose-script installer packaging (2026-10-29)
+
+[installer-packaging.md](installer-packaging.md) owns filesystem-only evidence
+for task ae6e2c8a. `tools/install_savequit.py` installs compiled scripts without
+using a mod slot, declares missing archive keys, snapshots affected files and
+supports verification, uninstall and a standalone Android ZIP. Copied real PC
+configuration and empty-config lifecycle evidence is recorded in
+`evidence/installer/config-lifecycle.json`. No live profile was changed.
+Android on-device application and runtime acceptance remain **Unverified**.
