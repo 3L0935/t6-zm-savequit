@@ -443,3 +443,38 @@ symbols/instruction addresses, static findings and the three runtime experiments
 
 The bootstrapper's precise runtime role and builtin-handler registration are
 not established by this availability check; they require binary evidence.
+
+## 9. Frontend menu feasibility (2026-10-29)
+
+Full commands, hashes, instruction offsets, limitations and next three
+experiments: [frontend-menu.md](frontend-menu.md).
+
+- Installed OAT 0.34.0 cannot compile new textual T6 menu/menulist assets:
+  both local probes fail with missing asset; pinned release source
+  `ObjLoaderT6.cpp:411-412` disables the loaders. A project-owned text Lua
+  rawfile builds into a T6 FF and extracts byte-identically (`cmp` exit 0).
+- PC `patch_zm.ff` contains stock `ui/t6/listbox.lua` and listboxbutton;
+  existing local mod Lua uses `CoD.ListBox`, scrollbar, focus/click handlers
+  and MainLobby button injection. Source availability is not a runtime test.
+- PC `maps/mp/gametypes_zm/_menus.gsc::onmenuresponse`, locally decompiled
+  from `patch_zm.ff`, waits for `menuresponse, menu, response` (line 66) and
+  opens named menus (lines 78/89); its connect loop is player-scoped.
+- Android guest `PlayerCmd_OpenMenu:0x874b80` resolves menu indices and
+  sends server commands; `Cmd_MenuResponse_f:0xa1f818` passes two strings
+  into an entity script thread at `0xa1fc58`. `GScr_NewHudElem:0xa2a6bc`
+  allocates gameplay HUD elements; frontend rendering is not established.
+- Android guest `hksL_loadfile_FastFile:0x1048cf0` tries mod Lua before
+  fallback sources; seam `0x103b234` uses `FS_FOpenFileRead`/`FS_Read`.
+  `LUI_InjectMap_AddButtons:0x10c2938` installs button callbacks, and
+  `LUI_CoD_LuaCall_Exec:0x10818a8` reaches the command buffer.
+- Android guest `LUI_CoD_LuaCall_GetMaps:0x108f5c4` exports in-memory map
+  entries with loadName/name/mapPackTypeIndex; table-name helper
+  `0x1069ef8` returns `zm/mapsTable.csv`. Custom-map completeness is not
+  proved by that table or by PC usermap directory conventions.
+
+### Unverified
+
+Recommended route is Lua LUI with the stock list. Package loading before
+hosting, persistent-index IO, Android controller/visual behavior, custom map
+launch context and complete map discovery remain runtime acceptance gates.
+No end-to-end frontend route has been demonstrated on both targets.
