@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Offline acceptance tests for the executable storage contract."""
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
+from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, Store,
+                               serialize, deserialize, dump, replay_ids, command, decode_token)
+
+
+def synthetic(map_key='zm_test'):
+    state = {key: json.loads(default) for key, source, kind, default in ROWS}
+    state.update(map=map_key, round=23, timestamp=1793300000, character='test_character',
+                 points=12540, kills=313, downs=2, headshots=127,
+                 perks=['specialty_test'], equipment=['test_equipment'],
+                 weapons=[{'id': 'test_upgraded', 'clip': 17, 'reserve': 123, 'upgrade': 1},
+                          {'id': 'test_base', 'clip': 3, 'reserve': 27, 'upgrade': 0}],
+                 origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
+                 zone='fallback', doors=['door_a', 'door_b'], power={'switch_a': True},
+                 craftables={'test_buildable': True}, wonder_quest={'milestone_a': False})
+    return state
+
+
+class ContractTests(unittest.TestCase):
+    def setUp(self):
+        self.store = Store()
+        self.state = synthetic()
+        self.store.write(self.state)
+
+    def test_every_field_roundtrips(self):
+        self.assertEqual(deserialize(serialize(self.state)), self.state)
+        self.assertEqual(self.store.read('zm_test'), self.state)
+        self.assertEqual(set(self.state), {r[0] for r in ROWS})
+        for key in self.state:
+            missing = dict(self.state)
+            del missing[key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                serialize(missing)
+
+    def test_incompatible_and_malformed(self):
+        envelope = json.loads(serialize(self.state))
+        for key, value in [('version', VERSION + 1), ('schema', 'wrong')]:
+            bad = dict(envelope, **{key: value})
+            with self.assertRaises(ValueError):
+                deserialize(dump(bad))
+        for bad in [b'{', b'null', b'[]', serialize(self.state)[:-1]]:
+            with self.assertRaises(ValueError):
+                deserialize(bad)
+        envelope['fields'].append(envelope['fields'][0])
+        with self.assertRaises(ValueError):
+            deserialize(dump(envelope))
+        with self.assertRaises(ValueError):
+            deserialize('{"version":1,"version":1}')
+
+    def test_bad_field_types_and_bounds(self):
+        for key, value in [('round', 0), ('points', True), ('weapons', []),
+                           ('origin', [float('nan'), 0, 0]), ('power', {'x': 1}),
+                           ('perks', ['duplicate', 'duplicate'])]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                serialize(dict(self.state, **{key: value}))
+        with self.assertRaises(ValueError):
+            self.store.write(dict(self.state, map='x;quit'))
+        oversized = dict(self.state, doors=['x' * 120 + str(i) for i in range(100)])
+        before = dict(self.store.keys)
+        with self.assertRaises(ValueError):
+            self.store.write(oversized)
+        self.assertEqual(before, self.store.keys)
+
+    def test_interruption_at_every_write(self):
+        new = dict(self.state, round=24)
+        writes = self.store.plan(new)
+        for cut in range(len(writes) + 1):
+            interrupted = copy.deepcopy(self.store)
+            for key, value in writes[:cut]:
+                interrupted.keys[key] = value
+            self.assertEqual(interrupted.read('zm_test'), new if cut == len(writes) else self.state)
+        fresh = Store()
+        writes = fresh.plan(self.state)
+        for cut in range(len(writes)):
+            interrupted = copy.deepcopy(fresh)
+            for key, value in writes[:cut]:
+                interrupted.keys[key] = value
+            with self.assertRaises(ValueError):
+                interrupted.read('zm_test')
+
+    def test_malformed_marker(self):
+        key = self.store.prefix('zm_test') + 'head'
+        for raw in ('{', 'null', '[]', '{"state":"committed","generation":1}'):
+            self.store.keys[key] = raw
+            with self.assertRaises(ValueError):
+                self.store.read('zm_test')
+
+    def test_mixed_generations_and_corruption_rejected(self):
+        head = self.store.head('zm_test')
+        key = self.store.prefix('zm_test') + f'b{head["bank"]}_0'
+        original = self.store.keys[key]
+        generation, chunk = json.loads(original)
+        self.store.keys[key] = dump([generation - 1, chunk])
+        with self.assertRaisesRegex(ValueError, 'generation'):
+            self.store.read('zm_test')
+        self.store.keys[key] = dump([generation, '00' + chunk[2:]])
+        with self.assertRaisesRegex(ValueError, 'corrupt'):
+            self.store.read('zm_test')
+        self.store.keys[key] = ''
+        with self.assertRaises(ValueError):
+            self.store.read('zm_test')
+
+    def test_pending_quit_or_death_preserves_old(self):
+        for event in ('quit', 'game_over', 'exfill'):
+            store = copy.deepcopy(self.store)
+            store.write(dict(self.state, round=1), pending=True)
+            self.assertEqual(store.read('zm_test'), self.state)
+            store.event('zm_test', 'new', 1, event)
+            self.assertEqual(store.read('zm_test'), self.state)
+            self.assertEqual(store.keys[store.prefix('zm_test') + 'pending'], '')
+
+    def test_first_run_pending_is_not_loadable(self):
+        store = Store()
+        state = dict(self.state, round=1)
+        store.write(state, pending=True)
+        with self.assertRaises(ValueError):
+            store.read('zm_test')
+        self.assertFalse(store.index)
+        store.event('zm_test', 'new', 1, 'game_over')
+        self.assertFalse(store.index)
+        store.promote(dict(state, round=2))
+        self.assertEqual(store.read('zm_test')['round'], 2)
+
+    def test_pending_promotes_after_first_round(self):
+        self.store.write(dict(self.state, round=1), pending=True)
+        new = dict(self.state, round=2, points=500)
+        self.store.promote(new)
+        self.assertEqual(self.store.read('zm_test'), new)
+        self.store.event('zm_test', 'new', 2, 'game_over')
+        with self.assertRaises(ValueError):
+            self.store.read('zm_test')
+
+    def test_game_over_including_loaded_round_destroys(self):
+        for intent, round_number, event in [('resume', 23, 'game_over'), ('active', 2, 'game_over'), ('active', 24, 'exfill'), ('resume', 1, 'game_over')]:
+            store = copy.deepcopy(self.store)
+            store.event('zm_test', intent, round_number, event)
+            self.assertEqual(store.head('zm_test')['state'], 'dead')
+            self.assertFalse(store.index)
+            with self.assertRaises(ValueError):
+                store.read('zm_test')
+
+    def test_down_revive_quit_kill_and_without_saving_do_not_write(self):
+        for intent, event in [('active', 'down'), ('active', 'revive'), ('active', 'quit'), ('active', 'app_killed'), ('without_saving', 'game_over'), ('without_saving', 'quit')]:
+            before = dict(self.store.keys)
+            self.store.event('zm_test', intent, 23, event)
+            self.assertEqual(before, self.store.keys)
+
+    def test_fixed_key_names_100_writes_and_reusable_tombstone(self):
+        # Warm both banks; no later save creates another name.
+        self.store.write(self.state)
+        self.store.destroy('zm_test')
+        names = set(self.store.keys)
+        tombstone_size = sum(len(k) + len(v) for k, v in self.store.keys.items())
+        for i in range(100):
+            self.store.write(dict(self.state, round=i+1))
+            self.assertEqual(set(self.store.keys), names)
+            self.assertEqual(len(self.store.rebuild()), 1)
+            self.store.destroy('zm_test')
+            self.assertEqual(set(self.store.keys), names)
+            self.assertLessEqual(sum(len(k) + len(v) for k, v in self.store.keys.items()), tombstone_size + 2)
+            self.assertTrue(all(v == '' for k, v in self.store.keys.items() if k.startswith(self.store.prefix('zm_test')) and not k.endswith('head')))
+        self.store.write(self.state)
+        self.assertEqual(self.store.read('zm_test'), self.state)
+
+    def test_unknown_map_ids_skip_individually(self):
+        log = []
+        for namespace in ('doors', 'craftables', 'zones'):
+            self.assertEqual(replay_ids(['known', 'unknown', 'known2'], {'known', 'known2'}, log), ['known', 'known2'])
+        self.assertEqual(len(log), 3)
+        self.assertEqual(self.store.read('zm_test'), self.state)
+
+    def test_rebuild_index_and_prune(self):
+        for i in range(66):
+            self.store.write(dict(self.state, map=f'custom_{i}', timestamp=i))
+        restarted = Store()
+        restarted.keys = dict(self.store.keys)
+        self.assertEqual(restarted.rebuild(), self.store.index)
+        self.store.index = {'stale': {}}
+        self.assertEqual(len(self.store.rebuild()), 64)
+        self.store.prune()
+        self.assertEqual(len(self.store.index), 64)
+        self.assertEqual(self.store.head('custom_0')['state'], 'dead')
+        self.store.prune(installed={'zm_test'})
+        self.assertEqual(set(self.store.index), {'zm_test'})
+
+    def test_command_budget_and_safe_alphabet(self):
+        maximal = dict(self.state, map='m' * 64, character='c' * 128)
+        for key, value in self.store.plan(maximal):
+            # The adapter hex-encodes marker JSON too; no shell/console quoting.
+            self.assertLessEqual(len(command(key, value).encode('ascii')), 1022)
+            self.assertRegex(key, r'^sq_[a-z0-9_]+$')
+            token = command(key, value).split(' ', 2)[2]
+            self.assertEqual(decode_token('' if token == '""' else token), value)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

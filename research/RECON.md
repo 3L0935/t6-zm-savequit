@@ -537,3 +537,18 @@ PC restart round-trip, Android restart acceptance, payload/key-count limits, cra
 established for the guest, not independently measured for PC. Forum search was
 blocked by Cloudflare; the API report records exact queries and next three
 experiments. No game/prefix writes occurred in this task.
+
+## 13. Offline v1 save contract (2026-10-29)
+
+[save-format-v1.md](save-format-v1.md) owns the protocol design and source
+cross-references for task 12542700. `_savequit_schema.gsc` is the unique registry;
+`tools/test_roundtrip` exercises the schema-driven Python reference codec and
+fixed dvar-bank lifecycle. This is an offline contract, not engine evidence.
+
+### Unverified
+
+No new engine facts or Android acceptance are claimed. Actual GSC codec,
+command/flush adapter, archive capacity, directory recovery under config
+corruption and physical `writeconfig` durability remain unimplemented/unproven.
+The report lists the next three experiments and distinguishes logical
+between-key interruptions from truncation during a whole-config rewrite.

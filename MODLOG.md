@@ -127,3 +127,21 @@ profile write, dependency change, or deployment occurred.
   process chronology, before/after config and an absent-key control. Next:
   isolated PC/Android restart test, capacity/escaping sweep, durability tests.
 - No game launch, game/profile write, dependency change or mod-code change.
+
+## 2026-10-29 — v1 save contract (forge, task 12542700)
+
+Route: data/GSC schema plus standard-library offline protocol model; no native
+patch, game launch or profile mutation. Owned document: research/save-format-v1.md.
+Produced the unique schema, schema-driven reference codecs, fixed-bank dvar
+lifecycle and test_roundtrip. Corrected the first transport test failure
+(double hex command exceeded 1,022 bytes) with URL-safe base64 console tokens
+and preflight command-budget rejection. Keep command framing in budget tests,
+not only raw chunk length. Sources and unresolved getter/replay questions are
+in the schema and owned report. Remaining: real codec/adapter, Android IO,
+physical writeconfig interruption, pre-spawn integration and map adapters.
+
+Verification: `timeout 600 tools/test_roundtrip` passed 15 tests;
+`timeout 600 tools/build_mod.sh --compile-gsc` completed with zero OAT warnings
+or errors and parsed/compiled both GSC scripts; `timeout 600
+tools/test_build_mod.sh` passed its fail-closed guards. `git diff --check` clean.
+These validate the offline contract and packaging only, not gameplay or Android.
