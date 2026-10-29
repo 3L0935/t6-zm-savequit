@@ -68,16 +68,21 @@ States: `none` → `pending` → `committed` → destroyed.
 | New run on a map that already has a `committed` save | writes `pending`; the old save is untouched |
 | End of round 1 of that new run | `pending` promoted to `committed`, old save dropped |
 | Quit (Save & Quit or abandon) during round 1 of that new run | `pending` discarded, the old `committed` save survives: **that run never existed** |
-| Final death of the player, at any round | the save for that map is **destroyed** (see 4.1) |
+| **Game over** of the run (final death, match ended), any round | the save for that map is **destroyed** (see 4.1) |
+| Player downed, then revived (Quick Revive, self-revive) | nothing happens to the save |
 | Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
 | "New game without saving" | no write, no delete; an existing save stays as is |
 
 Consequences that must not be "fixed" later:
 
-- Dying in round 2 of a run whose save is at round 1 deletes the save. No
-  reload-to-retry of the round. This is the anti save-scum rule.
-- Loading a save and dying in the round you loaded also deletes it. One death,
-  one lost run.
+- The trigger is **game over**, not "the player went down" and not "the player
+  died once". Going down with a Quick Revive charge, self-reviving, or bleeding
+  out while a revive is still available must leave the save untouched. Only the
+  transition that ends the match destroys it.
+- Reaching game over in round 2 of a run whose save is at round 1 destroys the
+  save. No reload-to-retry of the round. This is the anti save-scum rule.
+- Loading a save and reaching game over in the round you loaded also destroys
+  it. One run lost, not one round.
 - A `committed` save is never overwritten in place by a new run's first save.
 
 ### 4.1 "Destroyed" does not require a delete primitive
