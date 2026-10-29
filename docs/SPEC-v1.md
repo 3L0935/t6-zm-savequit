@@ -114,7 +114,12 @@ the port enumerates the mods folder natively.
 
 ### 3.2 Launching a map that already has a save
 
-The game asks, before the match starts, which of three intents applies:
+Because the frontend is closed (§3.1), the question is asked **at map start**, not
+before the launch: the player picks the map as usual, and if a save exists for
+it the in-game panel offers the three intents before the round is released. The
+pause menu carries a `Saved Games` list for consulting and managing them.
+
+The game asks which of three intents applies:
 
 1. **Resume the saved game** — load the save, continue at its round.
 2. **New game, replacing the save** — play a fresh run; the existing save is
