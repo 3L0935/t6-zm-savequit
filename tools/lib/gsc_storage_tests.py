@@ -383,6 +383,40 @@ class GSCCaptureTests(GSCRunner):
         self.assertEqual(captured['result']['equipment'], [])
         self.assertEqual(captured['result']['weapons'][0]['id'], 'riotshield_zm')
 
+    def test_capture_deduplicates_perks(self):
+        value = world()
+        value['player']['perks'] = ['specialty_armorvest', 'specialty_armorvest',
+                                    'specialty_fastreload']
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['perks'],
+                         ['specialty_armorvest', 'specialty_fastreload'])
+
+    def test_capture_skips_unrepresentable_craftable_key(self):
+        oversized = 'x' * 129
+        value = world()
+        value['level']['buildables_built'][oversized] = 1
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['craftables'],
+                         {'turbine': True, 'jetgun_zm': True})
+        # One unidentifiable door plus the oversized key, skipped individually.
+        self.assertEqual(captured['skipped'], 2)
+
+    def test_capture_rejects_out_of_range_decimal(self):
+        value = world()
+        value['player']['origin'] = [1e39, 0, 0]
+        captured = self.run_gsc(op='capture_write', world=value)
+        self.assertIsNone(captured['result']['state'])
+        self.assertIn('out of range', captured['error'])
+        self.assertEqual(captured['writes'], [])
+
+    def test_capture_never_measures_a_vector(self):
+        """A vector has no size on the T6 VM: measuring one kills the caller."""
+        source = (ROOT / 'mod/_savequit_capture.gsc').read_text()
+        for name in ('origin', 'angles', 'value'):
+            self.assertNotRegex(source, rf'\b{name}\.size')
+
     def test_capture_decimal_representation(self):
         value = world()
         value['player']['origin'] = [0.0004, -12345.6789, 12345.6789]

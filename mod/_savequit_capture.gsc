@@ -34,8 +34,12 @@ capture_state(player)
     if (!isdefined(slots)) return undefined;
     put(state, "weapons", slots);
     put(state, "equipment", equipment_ids(player, slots));
-    put(state, "origin", vector_node(player.origin));
-    put(state, "angles", vector_node(player.angles));
+    position = vector_node(player.origin);
+    if (!isdefined(position)) return undefined;
+    put(state, "origin", position);
+    facing = vector_node(player.angles);
+    if (!isdefined(facing)) return undefined;
+    put(state, "angles", facing);
     // Zone is derived from the origin at restore time; v1 records it empty.
     put(state, "zone", str(""));
     put(state, "doors", door_ids());
@@ -78,12 +82,16 @@ decimal_node(value)
     return num(text);
 }
 
+// A GSC vector is an inline triple, not an array: `.size` raises a script
+// error on it (Scr_EvalSizeValue only accepts strings and object refs), so the
+// components are indexed directly, as stock scripts do (_compass.gsc:17-18).
 vector_node(value)
 {
-    if (!isdefined(value) || value.size != 3) return fail("capture: missing vector");
+    if (!isdefined(value)) return fail("capture: missing vector");
     out = arr();
     for (i = 0; i < 3; i++)
     {
+        if (!isdefined(value[i])) return fail("capture: incomplete vector");
         text = decimal_text(value[i]);
         if (!isdefined(text)) return undefined;
         push(out, num(text));
@@ -102,6 +110,9 @@ decimal_text(value)
         negative = 1;
         value = -value;
     }
+    // int() wraps instead of failing, so an out-of-range input would be
+    // silently deformed. 2147483 s bounds whole*1000 below INT32_MAX.
+    if (value > 2147483) return fail("capture: decimal out of range");
     whole = int(value);
     fraction = int((value - whole) * 1000 + 0.5);
     if (fraction > 999)
@@ -202,6 +213,9 @@ perk_ids(player)
     {
         name = list[i];
         if (!isdefined(name) || !name.size) continue;
+        // The schema requires unique ids; a duplicate from the engine's perk
+        // getter would otherwise reject every save.
+        if (in_list(out, name)) continue;
         push(out, str(name));
     }
     return out;
@@ -227,6 +241,14 @@ craftable_flags()
         name = keys[i];
         if (!isdefined(name) || !name.size) continue;
         if (!level.buildables_built[name]) continue;
+        // Same rule as an unresolvable door: a key the codec cannot carry is
+        // skipped on its own and counted. One odd registry key must never cost
+        // the whole save.
+        if (!scripts\zm\_savequit_codec::text(str(name)))
+        {
+            level.sq_capture_skipped = level.sq_capture_skipped + 1;
+            continue;
+        }
         put(out, name, boolean(1));
     }
     return out;
@@ -268,7 +290,7 @@ door_id(door)
     else if (isdefined(door.target) && door.target.size) label = door.target;
     else if (isdefined(door.script_noteworthy) && door.script_noteworthy.size) label = door.script_noteworthy;
     origin = door.origin;
-    if (!isdefined(origin) || origin.size != 3) return "";
+    if (!isdefined(origin) || !isdefined(origin[0]) || !isdefined(origin[1]) || !isdefined(origin[2])) return "";
     if (!label.size) label = "door";
     name = label + "@" + cell(origin[0]) + "_" + cell(origin[1]) + "_" + cell(origin[2]);
     if (name.size > 128) return "";

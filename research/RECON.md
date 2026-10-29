@@ -599,8 +599,12 @@ leaves them at round 1 (`research/round-gate-android.md`).
 TranZit mapents contain 22 `zombie_door` triggers, `(label, origin)` unique for
 all 22, so the runtime door id needs no per-map table.
 
-`tools/test_roundtrip` now runs 46 offline tests (8 capture cases);
-`tools/build_mod.sh --compile-gsc` compiles all six scripts. The boundary hook
+`tools/test_roundtrip` now runs 50 offline tests (12 capture cases);
+`tools/build_mod.sh --compile-gsc` compiles all six scripts. Vectors are only
+indexed, never measured with `.size`: `Scr_EvalSizeValue` (guest `0x91b4d0`)
+raises a script error on any non-string, non-object value, which would kill the
+round driver that calls the capture synchronously. A source lint test guards the
+construct because the offline shim models a vector as a JS array. The boundary hook
 is not installed: a bounded probe is prepared under
 `tools/probe/capture-boundary/` and remains unexecuted. No game/profile write,
 no Android acceptance.
