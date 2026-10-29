@@ -1,51 +1,81 @@
 # Save lifecycle: blockers, integration contracts, acceptance protocol
 
 Task c374c500, audited 2026-10-29 in branch `timon/task/c374c500-...` based on
-`915a9f8`; prerequisite states re-checked against `main` at `d87b9cc`.
-This document is a source audit and a proposed lab protocol. It is **not**
-runtime acceptance and claims no in-game result. No game install, Plutonium
-prefix, installed script, save slot or Android device was modified by this task.
+`915a9f8`; prerequisite states re-checked 2026-10-30 against `main` at
+`2db52f6`. This document is a source audit and a proposed lab protocol, plus
+the scope conflict below. It is **not** runtime acceptance and claims no
+in-game result. No game install, Plutonium prefix, installed script, save slot
+or Android device was modified by this task.
 
 Owner: task c374c500 only.
 
-## Prerequisite state (re-checked 2026-10-29)
+## Prerequisite state (re-checked 2026-10-30)
 
-| Task | Deliverable | Status seen | Integration SHA |
+| Task | Deliverable | Status seen | Merge |
 |---|---|---|---|
-| fb74dac5 | Real boundary capture | IN_PROGRESS, no commit beyond `915a9f8` | none |
-| 41237448 | GSC Saved Games panel + pause action | BLOCKED, only `6ef995e` (prerequisite doc) | none |
-| ae6e2c8a | Installer / packaging | DONE | merged as `d87b9cc` (`1af9e54`) |
+| fb74dac5 | Boundary capture, `mod/_savequit_capture.gsc` | merged; PC source evidence, no runtime | `dcb1ef7` |
+| 41237448 | Saved Games panel: index, HUD, input model | merged; installs no hook, input mapping unproven | `86b13eb` |
+| b8406a41 | GSC input surface and pause context | merged; verdicts block the briefed UX | `research/gsc-input-and-pause.md` |
+| ae6e2c8a | Installer / packaging | merged | `d87b9cc` |
 
-The panel task is blocked on an unresolved arbitration (lobby context and
-whether GSC input/render runs before a host exists). Its own document,
-`research/saved-games-panel.md`, states that no panel exists and that the
-lobby context is unproven. The capture task has produced no branch commit, so
-there is no snapshot function to call. The installer is merged but nothing in
-its merge constitutes lifecycle acceptance: it deploys files, it does not
-exercise quit, down/revive or game over.
+`_savequit_capture::capture_and_write(player, pending)` exists and is wired to
+the store. `_savequit_panel` exposes `open_list`/`open_choice`; it installs no
+event listener and never touches the pause menu. `mod/main.gsc::main` and
+`init` are still empty. No merged branch supplies a pause-quit hook or a
+final-death signal that excludes a voluntary quit.
 
-Consequence: the checkout under audit cannot satisfy the task criteria. Its
-`mod/main.gsc::main` and `init` are empty, and `mod/README.md` explicitly
-excludes capture, round hooks, map replay and a menu.
+## Scope conflict (blocking, measured)
+
+`research/gsc-input-and-pause.md` verdicts 3 and 4, measured on both targets:
+
+- no script runs while the server frame is paused (`SV_RunFrame` at guest
+  `0xf7cabc` skips `G_RunFrame`), so a GSC reaction to the pause menu cannot
+  run during the pause;
+- no hook exists on the pause menu's Quit; that menu is native LUI
+  (`CG_CloseInGameMenu_ClientHook`, bounded negative on both targets);
+- the only script-visible voluntary quit is `menuresponse` `"endround"` in
+  `_zm_gametype.gsc:1661`, which writes the quit stat, calls
+  `add_weighted_down()`, freezes players and only then notifies `"end_game"`;
+- `"end_game"` therefore fires on **both** a voluntary quit and a real game
+  over. It cannot, alone, drive the tombstone without destroying the save on
+  every voluntary quit.
+
+So two requirements of this brief are not implementable from GSC as written:
+(a) turning the pause Quit into a Save & Quit that writes and returns directly
+without the game-over ritual, and (b) a final-death-only destructive hook keyed
+on `"end_game"`. The pilot must arbitrate before coding:
+
+1. **Native/LUI hook**, keeping SPEC §3.3/§4. Requires a patch on both targets;
+   the evidence above is the data-route blocker AGENTS.md demands.
+2. **Changed UX**: in-world Save & Quit before pausing (already the panel
+   direction), plus a death signal that discriminates final death from a
+   voluntary quit. That signal is not established today.
+3. **Accept the stock quit path as destructive**, which contradicts §4's
+   "voluntary quit preserves". This is a spec change, not an implementation
+   detail.
+
+Consequence for this task: it cannot leave BLOCKED by writing code alone; it
+needs the arbitration, then the three in-game paths.
 
 ## Verified repository state
 
-Hashes at `a9344a0` (branch head, based on `915a9f8`):
+Hashes in `main` at `2db52f6`:
 
 - `mod/main.gsc`: `325cd6f9bbcb5b2da8bfe4783d2cad34cccb6891328e274edae6a8310eec699d`
   (23 lines, `main` and `init` empty).
-- `mod/README.md`: `a03e86cb005204be597e078554f78029322d6827c668b07f54e3768ecd00cc4d`
-  (states: storage library only, not a playable release).
+- `mod/README.md`: `5459a3d43a8e59a5789a9d44a5bbf14934f9b814331b95cad66bb76636ee5981`
+  (capture and panel implemented and tested offline, **nothing installs them**,
+  no playable release).
 - `mod/_savequit_store.gsc`:
   `322e5e7dc82f26cc05aa25b9c7e7f8f200c09d866656682a1dace9ced7f3e96a`.
   `destroy` applies `clear_plan`, publishing a dead generation marker before
   clearing chunks, metadata and slot identity. `discard_pending` preserves a
   live committed marker and removes only pending data. Neither installs an
   event listener.
-- `research/frontend-menu.md` §2 and Unverified document the PC menu-response
-  source witness only; the Android downstream callback, package loading and
-  controller execution are unverified. That is not enough to choose a portable
-  final-death or direct-return callback.
+- `research/frontend-menu.md` and `research/gsc-input-and-pause.md` document
+  the PC menu-response witness and the measured absence of a script hook on the
+  native pause Quit. The Android downstream callback, package loading and
+  controller execution remain unverified.
 
 These are facts about project source, not about engine behavior. PC findings
 concern 32-bit x86; the Android guest is a distinct recompiled AArch64 target.
@@ -104,14 +134,16 @@ From the capture task (fb74dac5):
 
 From the panel task (41237448):
 
-1. The actual pause-menu hook that replaces Quit, with its verified scope on
-   each target (this task will not invent a pause callback).
+1. The arbitration outcome above: either a native pause hook, or an in-world
+   Save & Quit entry plus a discriminating death signal. This task will not
+   invent a pause callback.
 2. A callback `on_save_and_quit` that: obtains the current map identity, calls
    `write`/`promote` with the capture snapshot, inspects the return value, and
    returns to the main menu **directly** only on success.
 3. On failure: no menu transition, player stays in the match, `level.sq_error`
    is surfaced through the panel's safe UI.
-4. No call to `destroy` from any menu, panel close, back action or disconnect.
+4. No call to `destroy` from any menu, panel close, back action, disconnect or
+   `"end_game"` handler that also sees voluntary quits.
 5. A direct-return primitive that does not pass through scoreboard or
    intermission, proven on both targets.
 
@@ -145,8 +177,9 @@ paths must be named and backed up:
 - Exact final-match-ending notification, its ordering against Quick Revive and
   the death/revive script paths, on each target.
 - The supported custom-map voluntary-ending (exfill) route and its callback.
-- Pause Quit replacement, safe direct return without intermission, and config
-  flush before leaving.
+- Pause Quit replacement: measured impossible from GSC (scope conflict above);
+  safe direct return without intermission and config flush before leaving are
+  still unproven on both targets.
 - Whether GSC input/render exists in the pre-host lobby at all (panel blocker).
 - Real capture integration, and all three lifecycle outcomes.
 - Lab/device access and the prerequisite branch containing these integrations.
