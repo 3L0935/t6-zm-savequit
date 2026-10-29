@@ -1,0 +1,6 @@
+artifacts/
+*.apk
+apk/
+__pycache__/
+*.pyc
+.env

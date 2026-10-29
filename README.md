@@ -1,0 +1,42 @@
+# T6 Zombies — Save & Quit (solo)
+
+Research + mod project: add a **Save & Quit** to Call of Duty: Black Ops II Zombies
+(Plutonium T6 client, PC build), with portability to the Android port
+(T6Requiem), in **solo only** for now.
+
+Inspired by BO3 Zombies, which has a native Save & Quit (resume at the same round).
+
+## Scope of v1
+
+Save, at the inter-round boundary, then restore on load:
+
+- scoreboard (points, kills, downs, headshots, round reached)
+- inventory (weapons in both slots, ammo in magazine + reserve, equipment)
+- craftable / buildable state per map (turbine, plane parts, zombie shield, ...)
+- map progression state (doors, power, perks, wonder weapon quest step)
+
+Load = resume the same map at the **start of the round that was saved**.
+
+Out of scope for v1: co-op, Grief, grief/turned, custom maps (unless free).
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `research/` | feasibility notes, engine findings, BO3 reference, evidence |
+| `mod/` | the GSC/data mod itself |
+| `tools/` | scripts: fastfile unpacking, symbol dumps, save format helpers |
+| `notes/` | working notes, status, decisions |
+| `artifacts/` | local build outputs (git-ignored) |
+
+## Ground truth (host paths)
+
+See `research/RECON.md`. Short version:
+
+- game data (PC + mobile share it): `/home/elo/SSD2TB/Games/pluto_t6_full_game`
+- Plutonium client exe: `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe`
+- Plutonium prefix / mods / scripts: `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6`
+- Android port (decompiled): `/tmp/opencode/t6/apk` (re-extract from the APK, see RECON)
+
+Never modify the game install or the prefix scripts in place: copy into `mod/` and
+deploy through the Pluto mod folder only when a test run is explicitly planned.

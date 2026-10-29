@@ -1,0 +1,55 @@
+# AGENTS.md — t6-zm-savequit
+
+Rules for every agent of this project. Read this before touching anything.
+
+## Objective
+
+Ship a **Save & Quit** for BO2 Zombies solo (Plutonium T6), then evaluate the
+same feature on the Android port (T6Requiem). v1 saves at the inter-round
+boundary and restores the same map at the start of that round.
+
+## Language
+
+Code, commits, docs in the repo: **English**. Reports to the user: **French**.
+
+## Ground truth
+
+`research/RECON.md` holds the verified paths, hashes and findings. Update it
+when you learn something factual; never let a claim live only in a chat message.
+
+- Game data (read-only): `/home/elo/SSD2TB/Games/pluto_t6_full_game`
+- Plutonium client exe (read-only): `.../Plutonium/games/t6zm.exe`
+- Prefix + mods + scripts (read-only for agents): `.../Plutonium/storage/t6`
+- Android port extraction: `/tmp/opencode/t6/apk` (disposable, re-extractable)
+
+Never write into the game install, the prefix, or `storage/t6` outside an
+explicitly planned test run. Work in this repo; copy assets in.
+
+## Evidence discipline
+
+- A claim about the engine needs a symbol, a decompiled body, a log line or a
+  byte offset. No "probably", no memory of how BO2 "usually" works.
+- Cite the artifact (file + symbol/offset/digest) in `research/`.
+- T6 is 32-bit x86 on PC and the mobile build is a recompiled aarch64 ELF with
+  symbols: state which one a finding comes from.
+- Anything unverified goes in a section literally named `Unverified`.
+
+## Scope discipline
+
+- v1 is **solo zombies, inter-round save**. Anything that drifts (co-op, Grief,
+  custom maps, mid-round saves) is written in `notes/BACKLOG.md`, not coded.
+- Prefer a data/GSC solution that runs on both PC and Android over a native
+  patch. A native patch must be justified by a blocker found on the data route.
+
+## Code rules
+
+- GSC lives in `mod/`, one file per concern, no 800-line script.
+- Every save field must be declared in one place (the schema) and covered by a
+  round-trip test in `tools/` that runs without launching the game.
+- No secrets, no tokens, no credentials.
+
+## Reporting
+
+Each task closes with a comment stating: what was learned/produced, the evidence
+path, what remains open. A research task that returns "it depends" without a
+list of the next three experiments is a failed task.
