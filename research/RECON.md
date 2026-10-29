@@ -97,6 +97,59 @@ which file IO builtins are registered (`FileWrite`, `FS_*`), what Plutonium
 adds on top of stock T6, and whether `OpenFileWrite`-class functions are exposed
 to `zm` scripts.
 
+## 2.4 Script-level file IO: the first hard signal
+
+Grepping the *string tables* of both binaries (builtin names are stored lowercase
+in the T6 script table; `getdvar`/`setdvar` are present, which validates the
+method):
+
+| token | guest ELF | t6zm.exe |
+|---|---|---|
+| `getdvar` / `setdvar` | 2 / 5 | 1 / 1 |
+| `openfile` | 2 | 1 |
+| `closefile` | 2 | 1 |
+| `writefile` / `writeline` / `readline` | 0 | 0 |
+
+Engine side, the guest ELF exports a complete FS write path:
+
+```
+008e1aac  FS_Startup(char*)
+008de58c  FS_CreatePath
+008e2534  FS_WriteFile(char*, void*, int)
+008dec60  FS_FCloseFile(int)        <- file handles are ints
+008e14b0  FS_ReadFile(char*, void**)
+```
+
+and the script layer has `Scr_ReadFile(int, char*)` at `0x004da3b8`.
+So: **read is script-reachable, open/close are script builtins, and the write
+primitive exists in the engine but has no obvious script wrapper yet.** That is
+exactly the gap `owl` has to close (find the handler registered for `openfile`,
+and whether any builtin calls `FS_WriteFile`).
+
+Bonus finding: the guest ELF contains Plutonium-injected symbols
+(`Scr_CustomScripts_Load_NotRetail`, `CustomScripts_LoadClient_NotRetail`,
+`PlutoGetFunction_NotRetail`, `PlutoSayNotify_NotRetail`,
+`Detour_Enter_NotRetail`, `PlutoGetMethod_NotRetail`). The mobile build therefore
+carries Plutonium's script extensions, including runtime custom-script loading.
+
+## 2.5 The BO3 reference is on this machine (compiled only)
+
+Steam Workshop content for BO3 (app `311210`) is installed at
+`/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/`:
+
+| folder | mod | Title |
+|---|---|---|
+| `2942053577` | `zm_qol_mod` | Ultimate Experience Mod, Public v1.3.4 |
+| `3035353403` | `zm_qol_mod` | Ultimate Experience Mod, Beta v1.3.4 |
+| `3667377161` | `zm_bo3_reforged` | BO3 Reforged, Public 0.0.6-001 |
+| `3694474709` | `zm_bo3_reforged` | BO3 Reforged, **Beta-0.0.6-001** (the build whose Workshop text advertises Save & Quit) |
+
+**No GSC source ships with either mod.** Content is `*.ff` (+ `*.xpak`, `*.sabs`),
+plus UEM's `zm_mod.rar` which contains a single stale `zm_mod.ff` (190 MB,
+2024-10-14), not scripts. `strings` gives no script tokens: the GSC is compiled
+bytecode inside the fastfile. Reading the implementation therefore requires a
+T7 `.ff` unpack + GSC decompile, which is a side quest, not the main line.
+
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a
