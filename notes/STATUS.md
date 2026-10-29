@@ -103,26 +103,39 @@ Still to prove: the read side across a relaunch (probe v2 reads
 `t6sq_probe_a` with `getdvar` and writes the result into `t6sq_read`), then the
 same on the port.
 
-## Persistence on PC: PROVEN end to end (2026-10-29, 16:12)
+## Persistence on PC: what the markers actually prove (corrected 2026-10-29)
 
-`players/mods/probe/plutonium_zm.cfg` now contains:
+The config contains, in `players/mods/probe/plutonium_zm.cfg` (sha256
+`73b79a1ba0947ffe604ea6a40bcdf4993ede1faa719aaacd4faff7b49bc9d833`):
 
 ```
-seta t6sq_probe_a "early"   <- written by probe v1, before a restart
-seta t6sq_probe_b "late"
-seta t6sq_read   "early"    <- written by probe v2 AFTER a relaunch
+t6sq_probe_a "early"    <- probe v1
+t6sq_probe_b "late"     <- probe v1
+t6sq_read    "early"    <- attribution to v2: UNRECONCILED, see below
+t6sq_v3_alive "yes"     <- probe v3, same run
+t6sq_v3_late  "yes"     <- probe v3, same run
+t6sq_v3_read  "early"   <- probe v3 read t6sq_probe_a with getdvar
 ```
 
-The third line is the proof: after restarting the game, the script read
-`t6sq_probe_a` with `getdvar`, got `early` back, and wrote it into the config
-again. So the full round trip works from GSC on PC:
+What this proves, and no more:
 
-`cmdexec` -> `Cbuf_AddText` -> `seta` (archive bit) -> `writeconfig` -> disk ->
-restart -> dvar restored -> `getdvar` returns the value.
+1. **GSC writes to disk.** `v3_alive` and `v3_late` are in the file, so
+   `cmdexec` → `Cbuf_AddText` → `seta` (archive bit) → `writeconfig` ran in that
+   session and flushed.
+2. **A value written earlier is readable with `getdvar` in a later match.**
+   `v3_read` would be `MISSING` if the read had failed; the script writes the
+   literal only on a successful read.
+3. **NOT proven: that the read crossed a process restart.** The value may have
+   been in the dvar table of the same process (the cfg is rewritten whole on
+   every flush, so its mtime cannot date the marker's first appearance), and
+   `t6sq_read` exists while the probe's own header asserts v2 left no trace:
+   the two records contradict each other and neither is dated.
 
-Remaining unknowns: the 1,022-byte per-command payload cap (chunking), total
-space allowed for archived dvars, whether the same chain exists on the port, and
-the durability behaviour under an app kill mid-write.
+Launch boundaries do exist and are dated: `main/console_zm.log` opened at
+15:58:19 (`.006`) and at 16:07:37 (current), but that dates the processes, not
+the first appearance of `t6sq_probe_a` in the file. The decisive experiment
+(two full launches with the game closed in between) is in
+`research/plutonium-gsc-api.md`, Unverified.
 
 ## Nuance added after the last static pass
 

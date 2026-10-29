@@ -30,7 +30,9 @@ client is the development and evidence target.
 | There is a hold before the first spawn: `flag_wait("start_zombie_round_logic")` | `_zm.gsc:933`, set at 349/513, init 1130 |
 | `start_of_round` fires **after** the spawner launches | `_zm.gsc:3459-3460` |
 | `startRound` is close but not identical (spawn-delay decay and speed differ) | `research/resume-sequence.md` |
-| **Persistence round trip works on PC**: `cmdexec("seta k v")` + `cmdexec("writeconfig")`, survives a relaunch, `getdvar(k)` returns the value | `notes/STATUS.md`, config at `players/mods/<mod>/plutonium_zm.cfg` |
+| **GSC can write to disk on PC**: `cmdexec("seta k v")` + `cmdexec("writeconfig")` lands archived dvars in the mod's own `players/mods/<mod>/plutonium_zm.cfg` | file read 2026-10-29, lines 203-208, sha256 `73b79a1b…c9d833` |
+| **A value written earlier is readable with `getdvar` in a later match**: `t6sq_v3_read = "early"`, and `t6sq_v3_alive`/`t6sq_v3_late` prove the flush of that same run | same file; `tools/probe/zzz_sq_probe.gsc` |
+| **That read crosses a process restart — NOT proven.** The marker may have lived in the dvar table of the same process, and the cfg is rewritten whole on every `writeconfig`, so its date cannot date the first appearance. `t6sq_read` (line 205) also contradicts the probe's own header, which says v2 left no trace | `main/console_zm.log` (`logfile opened 16:07:37`) vs `console_zm.log.006` (`15:58:19`); experiment in `research/plutonium-gsc-api.md` Unverified |
 | Each mod gets its own player dir on PC: `players/mods/<modname>/` | same evidence |
 | **A save is a key set, not a file**: archived dvars land in the mod's own config, so "destroy" empties that map's keys and the next run reuses the same slot verbatim. Atomicity comes from write ordering plus a generation/committed marker, not from temp-file+rename (unreachable, the file is the engine's) | `docs/SPEC-v1.md` §4.1 and §4.3 |
 | No script file IO anywhere: `openfile`/`closefile`/`freadln`/`fprintln`/`fprintfields` are one shared stub (`0x3941cc` port, `0xa30d90` PC) | `research/engine-notes.md` §4 |
@@ -40,6 +42,15 @@ client is the development and evidence target.
 | Mod toolchain works: build, deploy, FF extract, GSC decompile, 209 scripts recovered | `research/tooling.md`, `research/gsc-sources.md` |
 
 ## What is open, in priority order
+
+0. **PC: does the archived dvar survive a process restart, or only a match
+   restart?** Cheap and decisive, no new code: launch 1 writes `t6sq_r1` then
+   `writeconfig` and the game is fully closed; launch 2 reads `t6sq_r1` into
+   `t6sq_r2`. Keep both `console_zm.log` files (their `logfile opened` lines
+   must straddle the write) and the cfg with its sha256. If `t6sq_r2` holds the
+   value, the disk round trip is proven; if it holds `MISSING`, the whole
+   storage route is match-scoped and the design has to change. Until then,
+   treat "survives a relaunch" as unproven.
 
 1. **Phone probe: does the persistence chain exist on the port?** A Requiem dev
    says `cmdexec` "will require some testing; many dvars are still set to
