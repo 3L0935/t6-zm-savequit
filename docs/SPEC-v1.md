@@ -175,19 +175,25 @@ Two consequences of this choice:
   say round N while the zombies behave like round 1. That mismatch is a
   rejection, not a cosmetic bug.
 - **Doors, craftables and zones are per-map data, but not every map exposes it
-  the same way.** Some maps keep their door or buildable logic in a dedicated
-  file (`storage/t6/usermaps/zm_theater/scripts/zm/zzz_zm_theaterdoor.gsc` is a
-  literal example), others have it buried in the map's own gameplay script, and
-  some may have nothing recoverable at all. A map-scoped script is a convention
-  offered by the engine, **not a guarantee about any given map**.
+  the same way.** Some maps keep their door logic in a dedicated file, and that
+  file can be about a single door (`zzz_zm_theaterdoor.gsc` is 207 lines about
+  the sound of one map's door set), others have it buried in the map's gameplay
+  script, and some may have nothing recoverable.
 
-  Consequence for the design: a **generic core plus optional per-map
-  adapters**. The core always restores scoreboard, weapons, ammo, perks,
-  equipment, round and player position. Doors, power and craftables are
-  restored only where an adapter exists and only for identifiers it knows.
-  A map without an adapter must still load cleanly, with the unhandled parts
-  reported, never a half-applied load and never an abort. Adding a map means
-  adding an adapter unit; the core never grows a per-map branch.
+  What saves us from a per-map door table: **doors are ordinary entities with a
+  targetname**. `zzz_zm_theaterdoor.gsc` does
+  `getentarray( "zombie_door", "targetname" )` and expects 12 of them on that
+  map. So the door set can be enumerated at runtime, map-agnostically, and the
+  save only has to record which ones were open. Per-map adapters then handle
+  the exceptions (a door whose state lives in a script variable rather than on
+  the entity), not the norm.
+
+  Design: **generic core plus optional per-map adapters**. The core always
+  restores scoreboard, weapons, ammo, perks, equipment, round, player position,
+  and every door it can enumerate and read. Anything not generically
+  recoverable is restored only where an adapter exists, and a map without an
+  adapter must still load cleanly with the unhandled parts reported, never a
+  half-applied load and never an abort. The core never grows a per-map branch.
 
 Why not store the exact position instead of zones: storing origin + yaw is
 cheaper than authoring zone data for 30+ maps, and it is exact. Zones are only
