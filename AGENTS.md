@@ -64,3 +64,11 @@ can be older than the current `main`. **Merge `main` into the merge branch and
 re-run the build before advancing `main`**, otherwise the guard builds against
 stale tooling and fails for the wrong reason (this happened twice: `mod/` absent
 from git, then the OAT/gsc-tool discovery path missing).
+
+## Documents have one owner
+
+Two tasks must never write the same research file: it produces two competing
+versions, and a reviewer judging one of them against a scope the other now
+covers. Before starting, check `research/` and claim a filename by mentioning it
+in the task brief. If a document is superseded, say so at its top instead of
+leaving a promise of future work.

@@ -1,5 +1,11 @@
 # Resume sequence in the PC T6 round driver
 
+> **This document is the authority on the stock round lifecycle.** It supersedes
+> the earlier standalone draft that lived in `research/engine-notes.md` under
+> "Round lifecycle and consistent save point"; that draft is not merged and its
+> promise of "future experiments" is closed here. `research/engine-notes.md` is
+> reserved for structures, the builtin table and persistence candidates.
+
 ## Evidence and scope
 
 Static analysis, 2026-10-29. `Z` below means the **5,425-line PC**
