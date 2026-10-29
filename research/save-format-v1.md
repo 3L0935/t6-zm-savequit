@@ -147,3 +147,31 @@ Next three experiments:
 3. Resolve TODO source identities and the pre-spawn gate with owl; demonstrate
    round-N spawn budget/health/count and replay inventory/map consequences on
    both targets. Only then wire capture/restore and the menu index to the codec.
+
+## Port write path: declared keys, `setdvar`, engine flush (2026-10-29)
+
+The port does not need `cmdexec`. Measured on the phone (see
+`android-port.md`): the engine flushes archived dvars itself, and a key only
+persists if it already exists in `players/config_zm.cfg` with the archive bit.
+
+Consequences on the contract:
+
+- **The pool is declared once, by the installer.** `tools/install_save_keys.py`
+  appends every pool key as `seta <key> ""`, idempotently, without rewriting the
+  player's lines; `--verify` reports what is missing and `--dry-run` shows the
+  block. `declarations()` in `tools/lib/savequit_contract.py` is the single
+  source of that key list, so the installer and the runtime cannot drift.
+- **Runtime writes with `setdvar` only** (`write_call()`), then lets the engine
+  flush. No console command, so the 1,022-byte budget of the `cmdexec` route no
+  longer applies; the only per-value bound left is the dvar capacity, which the
+  capacity probe measures.
+- **The invariant that matters is now testable offline**: every key the store
+  ever touches must be in `declarations()`, otherwise a save would be written to
+  a key that silently forgets it. `tools/test_roundtrip` asserts exactly that.
+- `console_command()` stays for the PC route and as a fallback, with its
+  1,022-byte check.
+
+The pool size is still the `64 slots × (identity, generation, metadata, 2 ×
+chunks)` shape. Once the capacity probe fixes the real per-value size, `MAX_CHUNKS`
+can drop sharply, which shrinks both the install block and the per-flush file
+size.
