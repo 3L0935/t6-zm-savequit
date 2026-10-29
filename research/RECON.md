@@ -256,3 +256,17 @@ and per-step commands are in `research/tooling.md`.
 - Repository scripts build, deploy with an explicit `storage/t6` write guard,
   inspect/extract FFs, and dump the guest ELF symbol table. No runtime test was
   performed in this phase.
+
+## 6. PC script resume sequence (2026-10-29)
+
+[resume-sequence.md](resume-sequence.md) records the supplied `patch_zm/_zm.gsc`
+source and disassembly identities, function/line references and code-position
+labels. `init_player_levelvars`, not `init_levelvars`, waits at line 933;
+line 1130 initializes the gate, whereas lines 349/513 set it on alternative
+startup paths. The synchronous initial-wait callback precedes the round loop
+(3400–3401); `start_of_round` follows threaded spawner launch (3459–3460).
+Direct `startRound=10` reconstructs health/budget but differs from progression
+from 1 in spawn-delay reduction count and transition speed scalar
+(835–925 versus 3496–3508). Restore actual saved scalars for that contract.
+Mod loader ordering, concrete settings setter and Android parity remain
+unverified; the report lists the next three experiments. No runtime test ran.
