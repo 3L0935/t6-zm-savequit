@@ -1,0 +1,17 @@
+  0:00 SQGATE installed t=0
+  0:02 SQGATE HOLD round=1 setting=1 t=2050
+  0:03 SQGATE startup flag reached t=3850
+  0:27 SQGATE held round=1 actors=0
+  0:27 SQGATE RELEASE round=10 t=27450
+  0:35 SQGATE START round=10 health=1045 t=35700
+  0:40 SQGATE actors=3 health=1045
+  0:40 SQGATE actor health=1045
+  0:00 SQGATE installed t=0
+  0:02 SQGATE HOLD round=1 setting=1 t=2050
+  0:03 SQGATE startup flag reached t=3850
+  0:27 SQGATE held round=1 actors=0
+  0:27 SQGATE RELEASE round=10 speed=1 delay=2 t=27450
+  0:35 SQGATE START round=10 health=1045 t=35700
+  0:35 SQGATE BUDGET remaining=32 speed=1 delay=2
+  0:40 SQGATE actors=3 health=1045
+  0:40 SQGATE actor health=1045

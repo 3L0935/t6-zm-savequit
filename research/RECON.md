@@ -562,3 +562,16 @@ payload reads forbidden. `tools/test_build_mod.sh` and
 `tools/build_mod.sh --compile-gsc` both exit 0 in the task worktree. These are
 protocol/build checks only; no new engine behavior or Android acceptance is
 claimed. Physical config durability and engine integration remain Unverified.
+
+## Android initial-round hold, 2026-10-29
+
+Town solo runtime: custom `initial_round_wait_func` enters at 2050 ms, startup
+flag waiter returns at 3850 ms while held; release at 27450 ms sees no axis
+actors. Assigning round 10 yields HUD 10 and sampled actor health 1045, but
+speed=1 and spawn delay=2 remain from round-1 initialization. Remaining spawn
+budget observed at its notification is 32, not an exact initial-total sample.
+Evidence, scope, reproduction and next experiments:
+[round-gate-android.md](round-gate-android.md),
+[evidence/android-gate/markers.log](evidence/android-gate/markers.log).
+This proves a Town callback hold, not interception of the startup flag producer
+or exact/full Android resume acceptance.
