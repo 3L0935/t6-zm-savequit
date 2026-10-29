@@ -83,9 +83,16 @@ The game asks, before the match starts, which of three intents applies:
 
 - Snapshot is taken at the **inter-round boundary** (state is consistent there,
   see the round-lifecycle research).
-- `Save & Quit` from the pause menu writes the save for the current map and
-  returns to the frontend.
+- The pause menu's **Quit** entry becomes **Save & Quit**: it writes the save for
+  the current map, then returns to the main menu **directly** — no scoreboard, no
+  intermission screen, no game-over ritual. Today, quitting behaves like a game
+  over and shows the summary; that path must not be taken by a voluntary quit.
+- Saving therefore always resumes at the start of the round in progress. The cost
+  is capped at one round, which is the floor of this design.
 - No mid-round save in v1.
+- **Death still produces the real game over**, and that is what destroys the save
+  (§4). The two paths must stay distinct: a voluntary quit preserves, a death
+  destroys.
 
 ### 3.4 Diegetic constraint
 
