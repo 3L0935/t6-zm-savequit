@@ -185,6 +185,18 @@ tables: the mobile build still uses `initial_round_wait_func` and
 `zm_sumpf`, `zm_factory`, `zm_coast`, `zm_moon`, `zm_temple`, `zm_pentagon`,
 `zm_cosmodrome`. Those are the same hooks our resume sequence depends on.
 
+**Scope of this evidence (user warning, same day): DLC5 is only the ported
+BO1/WaW maps.** Stock BO2 maps (TranZit, Buried, Mob of the Dead, Origins…) are
+native T6 maps and may expose different entity names, different hooks, or no
+per-map script at all. Nothing above transfers to them by default.
+
+Second gap: our extraction covered `common_zm.ff` and `patch_zm.ff`, which give
+the *core* scripts (`_zm.gsc`, `_zm_hackables_doors.gsc`, `_zm_buildables.gsc`,
+`_zm_magicbox.gsc`…), but **not the per-map scripts**. Those live in the map
+fastfiles (`zm_<map>.ff` under `zone/all/`), which have not been extracted yet.
+So the stock-map conventions are an open question with a known, cheap experiment:
+extract a stock map fastfile and read its scripts.
+
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a
