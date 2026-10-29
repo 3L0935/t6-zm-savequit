@@ -75,6 +75,20 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
   Next: isolated Android frontend list/input probe, then persistent index
   handoff, then stock/DLC5/custom map catalog and coexistence checks.
 
+## 2026-10-29 — T6 / Plutonium GSC API consolidation
+
+- Produced research/plutonium-gsc-api.md: build-specific function tables,
+  CSC saved-dvar gates, archived-config route, official replacement/load order,
+  stock-map boundaries and explicit unresolved experiments.
+- Read-only probe config observation retained in
+  research/evidence/gsc-api-pc-markers.txt. The claimed restart procedure in
+  notes/STATUS.md conflicts with the probe v3 comment; restart round-trip is
+  Unverified. Indexed in RECON §11. No new game test was run.
+- Forum direct search met Cloudflare; queries, access gap, credibility and
+  absence of archive/screenshot evidence are recorded in the API report.
+- Remaining: phone restart probe, capacity/escaping sweep, interrupted-write
+  durability tests. No installation, profile, dependencies or mod code changed.
+
 ## 2026-10-29 — recover native round evidence from superseded research
 
 - Ported only the guest `setroundsplayed` store and bounded PC Moon callback
@@ -99,3 +113,17 @@ were extracted. `UEM/config.cfg:0x1144` assigns an empty `savedata` value;
 T7Overcharged.ff is a PE DLL. These findings do not identify the Save & Quit
 primitive. The report lists the next three experiments. No game launch,
 profile write, dependency change, or deployment occurred.
+
+
+## 2026-10-29 — API review correction: PC restart provenance
+
+- Preserved both sides of MODLOG/RECON merge conflicts before this revision.
+- Corrected research/plutonium-gsc-api.md and RECON §11: current config markers
+  do not prove a restart. STATUS's dated v2 success account contradicts the v3
+  source comment saying v2 left no trace. Neither attributes v3's marker to a
+  logged separate process. Evidence: API report, Unverified section, and
+  research/evidence/gsc-api-pc-markers.txt.
+- Planned a fresh-nonce, separate writer/reader test with deployment hashes,
+  process chronology, before/after config and an absent-key control. Next:
+  isolated PC/Android restart test, capacity/escaping sweep, durability tests.
+- No game launch, game/profile write, dependency change or mod-code change.

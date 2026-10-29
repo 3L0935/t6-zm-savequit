@@ -511,3 +511,25 @@ All four `T7Overcharged.ff` are identical PE x86-64 DLLs (PE header `0x120`,
 machine `0x8664`), not fastfiles. Save & Quit's actual persistence primitive,
 script owners and builtin calls remain **Unverified**. The report records
 three next experiments; no game launch or installed-file mutation occurred.
+
+
+## 12. Script surface / newer PC persistence witness (2026-10-29)
+
+[plutonium-gsc-api.md](plutonium-gsc-api.md) consolidates the native inventories,
+official Plutonium load/replacement contract and persistence limits. Its PC
+marker observation is retained in `evidence/gsc-api-pc-markers.txt`:
+`t6sq_probe_a`, `t6sq_read` and `t6sq_v3_read` contain `early`.
+This proves file contents only. `notes/STATUS.md:107–125` attributes `t6sq_read`
+to v2 after relaunch, whereas `tools/probe/zzz_sq_probe.gsc:1–9` says v2 left
+no trace. No dated process/deployment chronology resolves this contradiction
+or establishes the origin of `t6sq_v3_read`. The API report's Unverified section
+specifies a two-script fresh-nonce test. The bootstrapper candidate's unresolved
+T6 binding remains a separate static-analysis limitation.
+
+### Unverified
+
+PC restart round-trip, Android restart acceptance, payload/key-count limits, crash durability and
+`setsaveddvar` output/flush remain unmeasured. The 1,022-byte formatter bound is
+established for the guest, not independently measured for PC. Forum search was
+blocked by Cloudflare; the API report records exact queries and next three
+experiments. No game/prefix writes occurred in this task.
