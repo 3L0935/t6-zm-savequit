@@ -17,5 +17,9 @@ explicit GO.
 
 ## Open, not blocking
 
+- `tools/gsc_sources.py:175` does not save the manifest immediately if an export
+  is malformed and raises, so the failure path can lose the manifest while the
+  doc claims it is preserved. Raised by the review of the GSC sources task, kept
+  as minor debt.
 - Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
   If it does, it counts as a game over.
