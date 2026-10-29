@@ -91,8 +91,12 @@ T6_STORAGE_ROOT="$tmp_root/prefix/storage/t6" \
 
 ### Build `mod.ff` and `mod.iwd`
 
-`tools/build_mod.sh` maps every top-level `mod/*.gsc` to
-`scripts/zm/<filename>` and overlays `mod/iwd/**` at the IWD root. It uses an
+`tools/build_mod.sh` first copies `mod/iwd/**` into a staging tree, then maps
+every top-level `mod/*.gsc` to `scripts/zm/<filename>`. A path collision between
+those inputs is an error rather than an overlay. It then parses every staged
+`*.gsc` recursively with the staged IWD root as gsc-tool's include root, so a
+script supplied through `mod/iwd/**` cannot bypass validation. gsc-tool is a
+required production dependency (`--gsc-tool`, `GSC_TOOL`, or `PATH`). It uses an
 existing `mod/mod.json`, or generates metadata when that file is absent.
 All three artifacts are completed in a temporary staging directory and checked
 before the output directory is created or any existing artifact is replaced.
@@ -109,6 +113,7 @@ tools/build_mod.sh \
 Verification:
 
 ```sh
+tools/test_build_mod.sh
 unzip -t build/mod/mod.iwd
 tools/extract_ff.sh --unlinker /opt/oat/Unlinker build/mod/mod.ff
 sha256sum build/mod/mod.ff build/mod/mod.iwd build/mod/mod.json

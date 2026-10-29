@@ -15,7 +15,7 @@ Options:
   --source DIR       Source directory (default: mod)
   --output DIR       Build output directory (default: build/mod)
   --linker PATH      OpenAssetTools Linker executable (or OAT_LINKER)
-  --gsc-tool PATH    Validate every .gsc with gsc-tool before packaging
+  --gsc-tool PATH    gsc-tool executable (or GSC_TOOL; required)
   --name NAME        Value written to generated mod.json (default: T6 Save & Quit)
   --author NAME      Value written to generated mod.json (default: t6-zm-savequit)
   --version VERSION  Value written to generated mod.json (default: 0.1.0-dev)
@@ -35,7 +35,7 @@ EOF
 source_dir=mod
 output_dir=build/mod
 linker=${OAT_LINKER:-}
-gsc_tool=
+gsc_tool=${GSC_TOOL:-}
 mod_name='T6 Save & Quit'
 mod_author='t6-zm-savequit'
 mod_version='0.1.0-dev'
@@ -63,14 +63,12 @@ output_dir=$(guard_output_path "$output_dir" 'build output') || exit 1
   printf 'error: OpenAssetTools Linker not found; use --linker or OAT_LINKER\n' >&2
   exit 1
 }
+[[ -n "$gsc_tool" ]] || gsc_tool=$(command -v gsc-tool || true)
+[[ -n "$gsc_tool" && -x "$gsc_tool" ]] || {
+  printf 'error: gsc-tool is required; use --gsc-tool or GSC_TOOL\n' >&2
+  exit 1
+}
 command -v python3 >/dev/null || { printf 'error: python3 is required\n' >&2; exit 1; }
-
-if [[ -n "$gsc_tool" ]]; then
-  [[ -x "$gsc_tool" ]] || { printf 'error: gsc-tool is not executable: %s\n' "$gsc_tool" >&2; exit 1; }
-  while IFS= read -r -d '' script; do
-    "$gsc_tool" -m parse -g t6 -s pc -w "$source_dir" -y "$script"
-  done < <(find "$source_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
-fi
 
 work_dir=$(mktemp -d)
 cleanup() {
@@ -94,13 +92,24 @@ printf '>game,T6\n>name,mod\nrawfile,savequit/build.txt\n' > "$work_dir/project/
   --output-folder "$work_dir/zone_out" mod
 [[ -f "$work_dir/zone_out/mod.ff" ]] || { printf 'error: Linker did not create mod.ff\n' >&2; exit 1; }
 
-while IFS= read -r -d '' script; do
-  cp -- "$script" "$work_dir/iwd/scripts/zm/$(basename "$script")"
-done < <(find "$source_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
-
 if [[ -d "$source_dir/iwd" ]]; then
   cp -a "$source_dir/iwd/." "$work_dir/iwd/"
 fi
+
+while IFS= read -r -d '' script; do
+  destination="$work_dir/iwd/scripts/zm/$(basename "$script")"
+  if [[ -e "$destination" || -L "$destination" ]]; then
+    printf 'error: IWD collision at scripts/zm/%s\n' "$(basename "$script")" >&2
+    exit 1
+  fi
+  cp -- "$script" "$destination"
+done < <(find "$source_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
+
+# Parse what will actually be published, including scripts supplied through
+# iwd/**. The assembled IWD root is the include root seen by packaged scripts.
+while IFS= read -r -d '' script; do
+  "$gsc_tool" -m parse -g t6 -s pc -w "$work_dir/iwd" -y "$script"
+done < <(find "$work_dir/iwd" -type f -name '*.gsc' -print0 | sort -z)
 
 cp -- "$work_dir/zone_out/mod.ff" "$work_dir/artifacts/mod.ff"
 python3 - "$work_dir/iwd" "$work_dir/artifacts/mod.iwd" <<'PY'

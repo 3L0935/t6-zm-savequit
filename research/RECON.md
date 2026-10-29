@@ -200,7 +200,9 @@ and per-step commands are in `research/tooling.md`.
   fastfiles.
 - gsc-tool 1.6.2.364 parses T6 PC source with
   `-m parse -g t6 -s pc -y`; the source is then packaged under `scripts/zm/`
-  in the ZIP-format `mod.iwd` rather than packaging compiler output.
+  in the ZIP-format `mod.iwd` rather than packaging compiler output. The build
+  refuses a missing validator, input collisions, or any staged GSC that fails
+  this parse before publishing artifacts.
 - `mods/dlc5/console_zm.log:840-908` proves this Plutonium build loads GSC
   source from raw. The working MP-map witness IWD contains seven such source
   files.
