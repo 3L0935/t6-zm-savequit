@@ -135,3 +135,22 @@ to `zm` scripts.
 - `zone/all/*.ff` are the fastfiles; script sources are compiled into them. Any
   GSC mod replaces them via a `mod.ff` + `mod.iwd` pair (see
   `mods/mod_to_launch_mp_maps_in_zombies` as the working template).
+
+## 5. Round lifecycle findings
+
+Detailed evidence is in `research/engine-notes.md`.
+
+- Android guest ELF: `GScr_SetRoundsPlayed()` is at `0x0079dd60` (size `0x30`).
+  It reads one script integer and stores it at native `level + 0x2f90`; it does
+  not call a spawner or emit a script notification. It is not a round-forcing
+  primitive.
+- PC parity is confirmed only at builtin-name level: `setroundsplayed` is at PE
+  file offset `0x007e85c4`. The stripped PC handler address remains unverified.
+- Existing Plutonium logs prove execution of a GSC
+  `level.initial_round_wait_func` gate before round 1 is released on the tested
+  Moon usermap build. They do not yet prove the complete stock-T6 ordering of
+  last-zombie death, `end_of_round`, counter increment, inter-round wait, and
+  next spawn.
+- Therefore the exact stock-map save boundary and arbitrary round-N resume path
+  remain **Unverified** pending fastfile decompilation or the bounded runtime
+  experiments listed in `research/engine-notes.md`.
