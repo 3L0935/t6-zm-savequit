@@ -99,6 +99,13 @@ to `zm` scripts.
 
 ## 3. Open questions that gate the design
 
+0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a
+   MOD, not a native engine feature.** So the reference implementation is
+   script-level, and the whole question becomes: can T6 script reach the same
+   persistence primitive the BO3 mod uses (file write from GSC, archived dvar,
+   or a save slot)? `scout` documents the BO3 mod's exact primitive; `owl` looks
+   for its T6 equivalent (handler address or "absent").
+
 1. Which file-write primitive is reachable from GSC on (a) Plutonium PC,
    (b) the Android port? Without one, persistence needs a native hook.
 2. Is there any hook/plugin mechanism for the Android port (it ships
