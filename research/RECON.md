@@ -199,11 +199,13 @@ Detailed evidence is in `research/engine-notes.md`.
   primitive.
 - PC parity is confirmed only at builtin-name level: `setroundsplayed` is at PE
   file offset `0x007e85c4`. The stripped PC handler address remains unverified.
-- Existing Plutonium logs prove execution of a GSC
-  `level.initial_round_wait_func` gate before round 1 is released on the tested
-  Moon usermap build. They do not yet prove the complete stock-T6 ordering of
-  last-zombie death, `end_of_round`, counter increment, inter-round wait, and
-  next spawn.
+- Existing Plutonium logs show installation and execution of the Moon usermap
+  wrapper of `level.round_think_func`, not of `initial_round_wait_func`:
+  `zzz_zm_moonsplash.gsc:15-19,29-48` matches `console_zm.log:4298,4523`.
+  `zzz_protoround.gsc:10-11` and `console_zm.log:4265` establish only installation
+  of `initial_round_wait_func`; its distinct execution message at script line
+  27 is absent from that log. Neither first-spawn ordering nor the stock-T6
+  round lifecycle is established by these observations.
 - Therefore the exact stock-map save boundary and arbitrary round-N resume path
   remain **Unverified** pending fastfile decompilation or the bounded runtime
   experiments listed in `research/engine-notes.md`.

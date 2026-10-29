@@ -1,0 +1,30 @@
+# Round hook attribution verification (iteration 2)
+
+Read-only source/log comparison on 2026-10-29. No game run was performed.
+
+Source root: `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6`.
+
+## Artifact identity
+
+- `usermaps/zm_moon/scripts/zm/zzz_protoround.gsc`: SHA-256 `e668ba53216c17f490bf4d2838f6935edd1fd11dac81ac7ecc30803fcb502632`.
+- `usermaps/zm_moon/scripts/zm/zzz_zm_moonsplash.gsc`: SHA-256 `77d2661a9462e8f474e8ce64ee462661ef01935e06d92034b537f14908063366`.
+- `mods/dlc5/console_zm.log`: SHA-256 `83e519ddf7f9e987a3799b73f21fc77bed7c7a03b92be94bd085b428403bc5ef`.
+
+## Matched log lines
+
+```text
+4265: PROTOROUND >> initial_round_wait_func installed
+4298: MOONSPLASH >> moon round driver wrapped at 0s - round 1 now waits for the blackscreen
+4523: MOONSPLASH >> blackscreen passed at 8.05001s - releasing moon's round driver
+```
+
+Exact substring `PROTOROUND >> blackscreen passed`: 0 occurrences in this log.
+This bounded absence does not prove the callback never runs in another session.
+
+## Tool limitation
+
+No REA MCP tools were advertised in this revision. `rea doctor --client codex
+--json` reported the current mission registration missing (`config_drift`).
+No configuration was changed and no new REA Evidence was produced. Existing
+native instruction findings are retained; this revision verifies script/log
+attribution only.

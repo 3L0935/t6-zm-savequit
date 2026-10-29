@@ -31,7 +31,7 @@ ELF symbol table and instruction/file offsets instead.
 ### Native round counter builtin is not a round-forcing primitive
 
 The guest ELF exports `GScr_SetRoundsPlayed()` at `0x0079dd60`, size `0x30`
-(`nm -S -C`; ELF symbol `_Z20GScr_SetRoundsPlayedv`). Its complete body is:
+(`nm -S -C`; ELF symbol `_Z20GScr_SetRoundsPlayedv`). Its relevant instructions are:
 
 ```text
 0x0079dd68  mov w1, #0
@@ -48,8 +48,8 @@ Relocation `0x01905e58` resolves the loaded pointer to the native `level`
 global at `0x02f9da00`; the store is therefore `level + 0x2f90`. There is no
 call to the spawner, script VM notification, or round-transition function.
 Observation: the builtin copies its integer argument to one native level field.
-Inference: it updates the engine-visible rounds-played value, but cannot by
-itself start, end, or respawn a round.
+The observed store does not establish how this field relates to the HUD or
+the script round counter. No round-transition operation appears in this body.
 
 The exact builtin name `setroundsplayed` occurs in the PC PE at file offset
 `0x007e85c4` and in the guest ELF at file offsets `0x0129e284`, `0x0171dee5`,
@@ -64,17 +64,27 @@ as such here.
 
 ### Runtime-observed script gates
 
-Existing read-only Plutonium artifacts provide two runtime observations:
+Existing read-only Plutonium artifacts provide two runtime observations.
+Artifact hashes and matched log lines rechecked for iteration 2 are retained in
+[round-hook-attribution.md](round-hook-attribution.md).
 
-1. `scripts/zm/zzz_protoround.gsc::init` assigns
-   `level.initial_round_wait_func = ::proto_initial_round_wait`. The console
-   records both installation and later execution of that callback:
-   `PROTOROUND >> initial_round_wait_func installed`, followed by
-   `MOONSPLASH >> blackscreen passed at 8.05001s - releasing moon's round driver`.
-   Evidence: `storage/t6/usermaps/zm_moon/scripts/zm/zzz_protoround.gsc` and
-   `storage/t6/mods/dlc5/console_zm.log`, around lines 4265 and the final 30
-   lines. This proves a GSC-controlled gate before the first round is released
-   on that tested Moon usermap build.
+1. `scripts/zm/zzz_zm_moonsplash.gsc::moonsplash_watch` saves
+   `level.round_think_func` in `level.moonsplash_orig` and replaces it with
+   `::moonsplash_round_think` (lines 15-19). The wrapper polls
+   `level.flag["initial_blackscreen_passed"]` until true or until its local
+   30-second timeout, prints its message, then conditionally calls the saved
+   callback (lines 29-48). `storage/t6/mods/dlc5/console_zm.log:4298,4523`
+   records installation and `MOONSPLASH >> blackscreen passed at 8.05001s -
+   releasing moon's round driver`. This establishes entry into the wrapper and
+   arrival at its print statement on the tested Moon usermap. It does not
+   establish the first-spawn ordering or the body of the saved callback.
+   Separately, `scripts/zm/zzz_protoround.gsc::init:10-11` assigns
+   `level.initial_round_wait_func = ::proto_initial_round_wait`, with its
+   installation logged at `console_zm.log:4265`. That function prints
+   `PROTOROUND >> blackscreen passed` (lines 14-27), which is absent from this
+   log. Installation is observed; execution and usefulness as a pre-spawn
+   barrier remain unverified. Script paths above are relative to
+   `storage/t6/usermaps/zm_moon/`.
 2. The same test set observes `level._round_start_func` and replaces it with a
    no-op. The console reports `ROUNDFIX >> map-side round driver no-opped
    (gametype driver remains)`. Evidence:
@@ -92,23 +102,29 @@ the next spawn.
 
 ### Save boundary and resume decision
 
-The exact consistent save instant is **not yet verified from T6's round-driver
-bytecode**. Saving on the last zombie's death is not justified: death handlers,
-round counters, powerups, spectator/solo revive state, and map callbacks may
-still be processing. The strongest candidate hook is a listener on the core
-`level` notification `end_of_round`, but the current logs do not contain a
-completed-round observation proving when that notification occurs relative to
-counter increment and cleanup.
-
-For the same reason, writing `level.round_number = N` alone is not a verified
-resume path. The native `setroundsplayed(N)` builtin only mirrors the visible
-counter into native `level + 0x2f90`. A clean resume must set the script-owned
-round value before the core round driver computes zombie health/count/spawn
-delay, then release the driver at its pre-spawn gate. The tested
-`initial_round_wait_func` supplies such a gate for round 1, but its reuse for an
-arbitrary restored round N is not yet demonstrated.
+The exact consistent save instant, the stock GSC hook at that instant, and
+re-entry at the start of round N remain unresolved. The native store and the
+Moon wrapper observation above do not establish last-death/cleanup/counter/wait/
+spawn ordering. No clean round-forcing dvar or function has been verified, and
+PC parity is limited to the builtin-name occurrence cited above.
 
 ## Unverified
+
+- **Save hook hypothesis:** `level` notification `end_of_round` is a candidate
+  to investigate, not a verified core notification or preferred save hook.
+  Whether last-zombie death precedes pending cleanup is also unverified here.
+  Experiments 1 and 2 must establish emitter, ordering and state stability.
+- **Counter hypothesis:** `setroundsplayed(N)` might affect the visible counter;
+  its relation to the HUD and `level.round_number` requires caller/reader xrefs
+  and a controlled observation. Only the native store is established.
+- **Resume hypothesis:** assigning a script round before health/count/delay
+  calculation and releasing a pre-spawn barrier is a candidate strategy, not a
+  necessary or sufficient sequence established by these artifacts.
+  `initial_round_wait_func` execution, pre-spawn semantics and suitability for
+  round N are unverified. Experiment 3 must first prove callback entry and
+  ordering, then test the candidate sequence.
+
+The next three concrete experiments (not executed in this revision) are:
 
 1. **Extract and decompile the actual T6 round driver.** Decompress
    `zone/all/common_zm.ff` and the relevant `patch_zm.ff`, recover
@@ -126,7 +142,9 @@ arbitrary restored round N is not yet demonstrated.
    BO2 map and retain `console_zm.log`. This distinguishes last-zombie death,
    cleanup, counter increment, wait, and first next-round spawn.
 3. **Test resume injection before first spawn.** On a disposable stock-map run,
-   install `level.initial_round_wait_func`, set the candidate script round value
+   first instrument callback entry/exit and first spawn to determine whether
+   `level.initial_round_wait_func` executes before spawning. Only if that is
+   established, set the candidate script round value
    to N, call `setroundsplayed(N)`, release the gate, and log the first spawned
    zombie's health plus `level.zombie_total`. Compare those values with a
    naturally reached round N. Equality is the acceptance criterion; a counter
