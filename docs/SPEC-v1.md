@@ -91,9 +91,26 @@ layout as PC" hypothesis.
 
 ### 3.1 Entry point
 
-A **Saved Games** entry in the Zombies frontend, next to the map selection,
-before launching a map. Listed saves show at least: map name, round, date.
-Selecting one launches that map with the save loaded.
+A **Saved Games** panel reachable from the Zombies side, listing every active save
+with at least map name, round and date. Selecting one launches that map with the
+save loaded.
+
+**The frontend is closed as a delivery route (measured 2026-10-29 on the phone).**
+The port loads frontend Lua from the game's zones only. Four placement routes were
+tried and each was ignored, with the requested path logged and no effect:
+`ui/…` loose in the game root, loose inside the active mod folder, inside the
+mod's `mod.iwd`, and inside a `mod_load.ff` built by the linker. Replacing the Lua
+inside a stock zone is not available either: no tool here rebuilds a stock zone,
+and it would be overwritten by any port update.
+
+So the panel is drawn **in game**, by the game, from GSC: HUD elements over the
+Zombies lobby and pause, navigable with the controller and the keyboard, styled
+like the rest of the game. It is still a game menu, not an external overlay: it
+must not look like a separate app, and it must not need a mouse.
+
+The enable/disable toggle of a mod lives in the launcher UI, never in the game, so
+it is not a candidate for this panel. `libt6host.so` contains the `/mods` path, so
+the port enumerates the mods folder natively.
 
 ### 3.2 Launching a map that already has a save
 
@@ -123,9 +140,12 @@ The game asks, before the match starts, which of three intents applies:
 
 ### 3.4 Diegetic constraint
 
-The menu must look and behave like the rest of the game: same widget style,
-same navigation (controller and keyboard), no external overlay, no window, no
-third-party UI toolkit. It is a game menu, not an app.
+The menu must look and behave like the rest of the game: same navigation
+(controller and keyboard), no external overlay, no window, no third-party UI
+toolkit. It is a game menu, not an app. Since it is drawn with HUD elements
+(§3.1), the constraint is on the result, not on the primitive: readable at TV
+distance, no mouse, no dead end, and the same "back" gesture as the rest of the
+game.
 
 ## 4. Save lifecycle (binding rule)
 
