@@ -225,6 +225,31 @@ normal usage, and the design has to survive it without special-casing.
   "resume or new game" is the common path, not the exception, which is why the
   prompt lives in the frontend before the map loads.
 
+### 4.4 Persistence: what the engine actually allows
+
+Statics now settle the storage question, and the answer is narrower than hoped.
+
+- **There is no script file IO anywhere.** `openfile`, `closefile`, `freadln`,
+  `fprintln`, `fprintfields` all resolve to one shared stub: `0x3941cc` on the
+  port (literally `nop; ret`) and `0xa30d90` on PC (a bare `ret`). The names
+  exist, the implementations do not. Claims that a write builtin exists are
+  wrong, and so are claims that no write name exists.
+- **`setsaveddvar` is not a general store.** It requires a dvar that already
+  exists with flag `0x1000`, and there is no evidence it flushes to disk
+  immediately.
+- **The only script-reachable route to disk is the console chain**: Plutonium's
+  `cmdexec` (guest `0x90b9bc` → `0x90b82c`) queues text into `Cbuf_AddText`, from
+  where `seta` (`0x9aa708`) sets the archive bit and `writeconfig`
+  (`0x49ea70` on PC, `0x664bc0` on the port) writes the archived dvars out.
+  Native `FS_WriteFile 0x8e2534` exists on the port but is not script-exposed.
+- **The payload cap is the design constraint**: `cmdexec` formats at most
+  **1,022 bytes per command**. A save payload must therefore be chunked into
+  sub-1 KB commands, or spread across several archived dvars, and reassembled
+  on load. The save format has to be designed for that from the start.
+- Durability across a relaunch, the actual output path, ordering against a
+  process kill, and the total space allowed for archived dvars are **unproven**
+  and need a probe on the target, not more static reading.
+
 ## 5. Data the menu needs
 
 A lightweight index (map key, round, timestamp, schema version, character) so
