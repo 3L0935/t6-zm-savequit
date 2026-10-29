@@ -150,6 +150,41 @@ plus UEM's `zm_mod.rar` which contains a single stale `zm_mod.ff` (190 MB,
 bytecode inside the fastfile. Reading the implementation therefore requires a
 T7 `.ff` unpack + GSC decompile, which is a side quest, not the main line.
 
+## 2.7 The mobile DLC5 package (user-supplied, `/home/elo/Downloads/Requiem_DLC5`)
+
+This is the **mobile** build of DLC5, i.e. the adapted one, 9.1 GB. Its layout is
+a game-root overlay:
+
+```
+Requiem_DLC5/
+├── mods/dlc5/          mod.json, mod_load.ff, mod_patch.ff, mod_load.ipak,
+│                      mods.iwd, *.sabs/*.sabl (audio)
+├── usermaps/zm_<map>/  zm_<map>.ff, en_zm_<map>.ff, mods.iwd, ipak
+└── scripts/zm/zm_<map>/{reviveIconFIX.gsc, zzz_protoround.gsc, zzz_zm_roundfix.gsc}
+```
+
+Two facts that change how we ship:
+
+1. **The per-map script convention is real and in use on mobile**, exactly as the
+   user described: `scripts/zm/zm_theater/`, `zm_moon/`, `zm_pentagon/`… one
+   folder per map, small files per concern.
+2. **Those `.gsc` are compiled bytecode, not source.** They start with the `GSC`
+   magic and a version word, and carry the source path `t6/scripts/zm/…`. Same
+   for `mods/dlc5/mods.iwd`, which stores `scripts/zm/*.gsc` compiled. This is
+   what "uncompiled GSC is a known issue" means: **the port loads compiled
+   bytecode only**, so a plain-text `.gsc` on the phone is ignored.
+
+Consequence: a mobile iteration does not need a fastfile rebuild. Compile one
+script with gsc-tool, drop the bytecode in `scripts/zm/` or `<map>/`, restart the
+map. That is a much faster loop than the `mod.ff` route, and it is how the DLC5
+port itself ships its fixes.
+
+Also visible in the compiled `zzz_protoround.gsc` / `zzz_zm_roundfix.gsc` string
+tables: the mobile build still uses `initial_round_wait_func` and
+`_round_start_func`, with a `mapname` guard listing `zm_prototype`, `zm_asylum`,
+`zm_sumpf`, `zm_factory`, `zm_coast`, `zm_moon`, `zm_temple`, `zm_pentagon`,
+`zm_cosmodrome`. Those are the same hooks our resume sequence depends on.
+
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a
