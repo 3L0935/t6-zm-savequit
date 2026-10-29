@@ -39,3 +39,16 @@
 - No mod launch, phone input, installation, dependency change or profile
   mutation occurred. Package compatibility and actual persistence remain
   runtime acceptance gates; the report specifies the next three experiments.
+
+## 2026-10-29 — Saved Games frontend feasibility
+
+- Route selected for the next vertical slice: Lua LUI frontend with the
+  existing CoD.ListBox. Installed OAT cannot compile new T6 .menu assets;
+  project-owned Lua rawfiles do build and extract byte-identically.
+- PC script menu response and Android native player/menu/Lua handlers are
+  documented separately in research/frontend-menu.md, indexed in RECON §9.
+- Existing PC addon Lua and stock list bytecode are inspection witnesses,
+  kept under ignored build/frontend alongside native disassemblies.
+- No game launch, profile write, deployment or dependency installation.
+  Next: isolated Android frontend list/input probe, then persistent index
+  handoff, then stock/DLC5/custom map catalog and coexistence checks.
