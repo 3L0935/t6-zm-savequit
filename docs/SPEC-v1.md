@@ -68,7 +68,7 @@ States: `none` → `pending` → `committed` → destroyed.
 | New run on a map that already has a `committed` save | writes `pending`; the old save is untouched |
 | End of round 1 of that new run | `pending` promoted to `committed`, old save dropped |
 | Quit (Save & Quit or abandon) during round 1 of that new run | `pending` discarded, the old `committed` save survives: **that run never existed** |
-| Final death of the player, at any round | the save for that map is **deleted** |
+| Final death of the player, at any round | the save for that map is **destroyed** (see 4.1) |
 | Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
 | "New game without saving" | no write, no delete; an existing save stays as is |
 
@@ -80,9 +80,26 @@ Consequences that must not be "fixed" later:
   one lost run.
 - A `committed` save is never overwritten in place by a new run's first save.
 
+### 4.1 "Destroyed" does not require a delete primitive
+
+Writing and deleting are separate primitives, and T6's FS layer has **no**
+remove entry point: the guest ELF exports `FS_WriteFile`, `FS_CreatePath`,
+`FS_FCloseFile`, `FS_TouchFile`, `FS_ReadFile`, but no `FS_RemoveFile` /
+`FS_DeleteFile`, and `deletefile` / `removefile` appear in neither the script
+name table nor the engine symbols. Only the platform layer can delete
+(`DeleteFileA`, `dwDeleteFile`), and it is not script-reachable.
+
+So "destroy" is implemented as a **tombstone**: the save is rewritten with a
+dead marker (version 0 or a `state` field), which no loader accepts and the menu
+does not list. Same observable behaviour, and it only needs the write primitive
+we are already depending on.
+
+A real unlink (deleting the file from disk) is a native-only extra: it costs a
+hook on PC, and the tombstone makes it unnecessary for v1.
+
 Known limitation to accept and document: if the process is killed between the
-final death event and the deletion (alt-F4, crash, power loss), a save may
-survive. Mitigation is to delete on the death event itself, not from a menu
+final death event and the tombstone write (alt-F4, crash, power loss), the save
+may survive. Mitigation is to write on the death event itself, not from a menu
 callback. A player who force-kills the game fast enough can still cheat that
 window; v1 does not try to defeat it.
 
