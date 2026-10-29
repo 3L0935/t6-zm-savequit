@@ -53,11 +53,14 @@ phone test.
 2. Prove the resume injection point: before the spawner, not on `start_of_round`.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
 4. Ship compiled bytecode in the build.
-5. Menu: the frontend route is closed (the port loads no frontend Lua outside
-   its zones, SPEC §3.1), so the Saved Games panel is drawn in game by GSC. The
-   panel library exists (`mod/_savequit_{index,panel,input,hud}.gsc`, offline
-   tests green, bytecode compile green); its pause and map-start entry points
-   still depend on the integration task. See
+5. Menu: superseded by `docs/SPEC-v1.md` §3.1. The Lua LUI route is dead on the
+   phone (no frontend Lua loading from loose files), so the Saved Games panel is
+   drawn in game from GSC. The panel library exists
+   (`mod/_savequit_{index,panel,input,hud}.gsc`, offline tests green, bytecode
+   compile green); its pause and map-start entry points still depend on the
+   integration task. What is left is not a feasibility question but two
+   unproven input facts: directional navigation from GSC, and whether script
+   time/HUD survive the native pause menu. See
    [research/saved-games-panel.md](../research/saved-games-panel.md).
 
 ## Board state after the Codex quota stop (2026-10-29, 16:00)

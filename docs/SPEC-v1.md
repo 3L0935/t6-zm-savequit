@@ -103,10 +103,14 @@ mod's `mod.iwd`, and inside a `mod_load.ff` built by the linker. Replacing the L
 inside a stock zone is not available either: no tool here rebuilds a stock zone,
 and it would be overwritten by any port update.
 
-So the panel is drawn **in game**, by the game, from GSC: HUD elements over the
-Zombies lobby and pause, navigable with the controller and the keyboard, styled
-like the rest of the game. It is still a game menu, not an external overlay: it
-must not look like a separate app, and it must not need a mouse.
+So the panel is drawn **in game**, by the game, from GSC: HUD elements at map
+start and in the pause menu, navigable with the controller and the keyboard,
+styled like the rest of the game. It is still a game menu, not an external
+overlay: it must not look like a separate app, and it must not need a mouse.
+
+There is no panel and no save list before the map is launched. "Lobby" in this
+document never means the pre-host Zombies frontend: the only contexts where GSC
+exists are a hosted match and its pause menu.
 
 The enable/disable toggle of a mod lives in the launcher UI, never in the game, so
 it is not a candidate for this panel. `libt6host.so` contains the `/mods` path, so
@@ -114,7 +118,12 @@ the port enumerates the mods folder natively.
 
 ### 3.2 Launching a map that already has a save
 
-The game asks, before the match starts, which of three intents applies:
+Because the frontend is closed (§3.1), the question is asked **at map start**, not
+before the launch: the player picks the map as usual, and if a save exists for
+it the in-game panel offers the three intents before the round is released. The
+pause menu carries a `Saved Games` list for consulting and managing them.
+
+The game asks which of three intents applies:
 
 1. **Resume the saved game** — load the save, continue at its round.
 2. **New game, replacing the save** — play a fresh run; the existing save is
