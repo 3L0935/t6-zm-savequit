@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=tools/lib/path_guard.sh
+source "$script_dir/lib/path_guard.sh"
+
 usage() {
   cat <<'EOF'
 Usage: tools/extract_ff.sh [options] FASTFILE
@@ -48,6 +52,7 @@ if ((${#search_paths[@]})); then
 fi
 ((minimal)) && args+=(--minimal-zone)
 if [[ -n "$output" ]]; then
+  output=$(guard_output_path "$output" 'fastfile extraction output') || exit 1
   args+=(--output-folder "$output")
 else
   args+=(--list)

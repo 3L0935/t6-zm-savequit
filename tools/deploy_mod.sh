@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=tools/lib/path_guard.sh
+source "$script_dir/lib/path_guard.sh"
+
 usage() {
   cat <<'EOF'
 Usage: tools/deploy_mod.sh --destination DIR [options]
@@ -50,14 +54,7 @@ if ((!write)); then
   exit 0
 fi
 
-case "/${destination#/}/" in
-  */storage/t6/*)
-    ((allow_storage)) || {
-      printf 'error: storage/t6 write blocked; add --allow-storage-write only for an explicitly authorized test run\n' >&2
-      exit 1
-    }
-    ;;
-esac
+destination=$(guard_deploy_destination "$destination" "$allow_storage") || exit 1
 
 mkdir -p -- "$destination"
 for artifact in mod.ff mod.iwd mod.json; do

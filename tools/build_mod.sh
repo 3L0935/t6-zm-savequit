@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=tools/lib/path_guard.sh
+source "$script_dir/lib/path_guard.sh"
+
 usage() {
   cat <<'EOF'
 Usage: tools/build_mod.sh [options]
@@ -53,6 +57,7 @@ while (($#)); do
 done
 
 [[ -d "$source_dir" ]] || { printf 'error: source directory not found: %s\n' "$source_dir" >&2; exit 1; }
+output_dir=$(guard_output_path "$output_dir" 'build output') || exit 1
 [[ -n "$linker" ]] || linker=$(command -v Linker || true)
 [[ -n "$linker" && -x "$linker" ]] || {
   printf 'error: OpenAssetTools Linker not found; use --linker or OAT_LINKER\n' >&2
@@ -79,7 +84,7 @@ trap cleanup EXIT
 
 mkdir -p "$work_dir/project/zone_source" \
   "$work_dir/project/zone_raw/mod/savequit" \
-  "$work_dir/iwd/scripts/zm" "$output_dir"
+  "$work_dir/iwd/scripts/zm" "$work_dir/artifacts"
 
 marker="savequit build ${mod_version}"
 printf '%s\n' "$marker" > "$work_dir/project/zone_raw/mod/savequit/build.txt"
@@ -97,9 +102,8 @@ if [[ -d "$source_dir/iwd" ]]; then
   cp -a "$source_dir/iwd/." "$work_dir/iwd/"
 fi
 
-rm -f -- "$output_dir/mod.ff" "$output_dir/mod.iwd" "$output_dir/mod.json"
-cp -- "$work_dir/zone_out/mod.ff" "$output_dir/mod.ff"
-python3 - "$work_dir/iwd" "$output_dir/mod.iwd" <<'PY'
+cp -- "$work_dir/zone_out/mod.ff" "$work_dir/artifacts/mod.ff"
+python3 - "$work_dir/iwd" "$work_dir/artifacts/mod.iwd" <<'PY'
 import pathlib
 import sys
 import zipfile
@@ -115,9 +119,9 @@ with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compres
 PY
 
 if [[ -f "$source_dir/mod.json" ]]; then
-  cp -- "$source_dir/mod.json" "$output_dir/mod.json"
+  cp -- "$source_dir/mod.json" "$work_dir/artifacts/mod.json"
 else
-  python3 - "$output_dir/mod.json" "$mod_name" "$mod_author" "$mod_version" <<'PY'
+  python3 - "$work_dir/artifacts/mod.json" "$mod_name" "$mod_author" "$mod_version" <<'PY'
 import json
 import sys
 
@@ -128,4 +132,15 @@ with open(path, "w", encoding="utf-8") as stream:
 PY
 fi
 
+for artifact in mod.ff mod.iwd mod.json; do
+  [[ -f "$work_dir/artifacts/$artifact" ]] || {
+    printf 'error: staging did not create %s\n' "$artifact" >&2
+    exit 1
+  }
+done
+
+mkdir -p -- "$output_dir"
+for artifact in mod.ff mod.iwd mod.json; do
+  install -m 0644 -- "$work_dir/artifacts/$artifact" "$output_dir/$artifact"
+done
 sha256sum "$output_dir/mod.ff" "$output_dir/mod.iwd" "$output_dir/mod.json"

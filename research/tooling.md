@@ -53,11 +53,50 @@ must provide the 32-bit runtime loader (`/lib/ld-linux.so.2`).
 
 All four scripts support `--help`.
 
+### Output-path safety
+
+`tools/lib/path_guard.sh` is the shared fail-closed guard used by the build,
+extract, symbol-report, and deployment tools. It canonicalizes paths with
+`realpath -m`, which resolves existing symlinks and the nearest existing parent
+when the final path does not exist. Build, extraction, and report outputs are
+always rejected when they resolve to or below any of these roots:
+
+- game data (`T6_GAME_DATA_ROOT`, default from `research/RECON.md`);
+- the Plutonium prefix (`T6_PLUTONIUM_PREFIX`, same source);
+- `storage/t6` (`T6_STORAGE_ROOT`, derived from the prefix by default).
+
+The environment variables make the guard testable and allow a relocated local
+installation to be described explicitly; they do not disable a protected
+root. Deployment additionally rejects the game-data tree and every prefix path
+outside `storage/t6`. A canonical destination inside `storage/t6` is the sole
+exception and still requires both `--write` and `--allow-storage-write`.
+Canonicalization prevents a symlink outside the prefix from concealing a
+destination inside it.
+
+Verification without touching the real installation:
+
+```sh
+tmp_root=$(mktemp -d)
+mkdir -p "$tmp_root/prefix/storage/t6" "$tmp_root/build"
+for artifact in mod.ff mod.iwd mod.json; do
+  printf 'guard test\n' > "$tmp_root/build/$artifact"
+done
+ln -s "$tmp_root/prefix/storage" "$tmp_root/storage-link"
+T6_PLUTONIUM_PREFIX="$tmp_root/prefix" \
+T6_STORAGE_ROOT="$tmp_root/prefix/storage/t6" \
+  tools/deploy_mod.sh --build "$tmp_root/build" \
+  --destination "$tmp_root/storage-link/t6/mods/test" --write
+# Expected: nonzero exit with "storage/t6 write blocked".
+```
+
 ### Build `mod.ff` and `mod.iwd`
 
 `tools/build_mod.sh` maps every top-level `mod/*.gsc` to
 `scripts/zm/<filename>` and overlays `mod/iwd/**` at the IWD root. It uses an
 existing `mod/mod.json`, or generates metadata when that file is absent.
+All three artifacts are completed in a temporary staging directory and checked
+before the output directory is created or any existing artifact is replaced.
+The publisher does not pre-emptively remove old output files.
 
 ```sh
 tools/build_mod.sh \
@@ -148,6 +187,9 @@ rg 'G_LoadGame|VerifySaveGame' build/t6zm-symbols.txt
 The report includes the input path, SHA-256, ELF header, and demangled symbol
 table. On the verified guest it found `G_LoadGame(SaveGame*)` at value
 `0x00a56d08` and `VerifySaveGame(SaveGame*, SaveHeader*)` at `0x0056ed3c`.
+The filter is validated before the report directory or file is created. A
+valid expression with no matches produces an empty symbol section and succeeds;
+an invalid ERE is reported distinctly and exits nonzero.
 
 ## Witness evidence
 

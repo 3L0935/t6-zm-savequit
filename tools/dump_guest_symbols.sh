@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=tools/lib/path_guard.sh
+source "$script_dir/lib/path_guard.sh"
+
 usage() {
   cat <<'EOF'
 Usage: tools/dump_guest_symbols.sh [options] ELF
@@ -30,19 +34,44 @@ done
 [[ -n "$elf" && -f "$elf" ]] || { printf 'error: ELF file is required\n' >&2; usage >&2; exit 2; }
 command -v readelf >/dev/null || { printf 'error: readelf is required\n' >&2; exit 1; }
 
+if [[ -n "$filter" ]]; then
+  set +e
+  printf '' | grep -E -- "$filter" >/dev/null 2>&1
+  grep_status=$?
+  set -e
+  if ((grep_status == 2)); then
+    printf 'error: invalid extended regular expression: %s\n' "$filter" >&2
+    exit 2
+  fi
+  ((grep_status == 1)) || {
+    printf 'error: unexpected grep status while validating filter: %d\n' "$grep_status" >&2
+    exit 1
+  }
+fi
+
 emit() {
   printf '# file: %s\n' "$elf"
   printf '# sha256: '
   sha256sum "$elf" | awk '{print $1}'
   readelf -hW "$elf" | sed 's/^/# /'
   if [[ -n "$filter" ]]; then
-    readelf -Ws --demangle "$elf" | grep -E -- "$filter" || true
+    set +e
+    readelf -Ws --demangle "$elf" | grep -E -- "$filter"
+    grep_status=${PIPESTATUS[1]}
+    set -e
+    if ((grep_status == 2)); then
+      printf 'error: invalid extended regular expression: %s\n' "$filter" >&2
+      return 2
+    fi
+    ((grep_status == 0 || grep_status == 1)) || return "$grep_status"
   else
     readelf -Ws --demangle "$elf"
   fi
 }
 
 if [[ -n "$output" ]]; then
+  output=$(guard_output_path "$output" 'symbol report output') || exit 1
+  mkdir -p -- "$(dirname -- "$output")"
   emit > "$output"
 else
   emit
