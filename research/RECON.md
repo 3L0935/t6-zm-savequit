@@ -579,7 +579,47 @@ The source-level runner and compiler do not prove T6 VM execution or Android
 acceptance. Capture/replay hooks remain absent, and physical config flush
 atomicity is not established. The owned report lists three runtime experiments.
 
-## Android initial-round hold, 2026-10-29
+## 15. Inter-round state capture (2026-10-29)
+
+[state-capture.md](state-capture.md) owns the capture contract for forge task
+`fb74dac5`. `mod/_savequit_capture.gsc` fills every schema field from live
+state, validates it through the codec and publishes it with
+`_savequit_store::write`; failures set `level.sq_error` and write no key.
+
+Verified statically on owned PC bytecode: `getdvar("mapname")` is the map key
+(`_zm_ffotd.gsc:10,13`); doors come from `getentarray("zombie_door",
+"targetname")` with `_door_open` (`_zm_blockers.gsc:30,48,705,716`); craftables
+from truthy `level.buildables_built` keys (`_zm_buildables.gsc:25,1622`);
+equipment from `level.zombie_equipment_list` plus `hasweapon`; weapons from
+`getweaponslistprimaries`/ammo builtins; perks from `player getperks()`.
+Path-dependent spawn scalars `level.zombie_move_speed` and
+`level.zombie_vars["zombie_spawn_delay"]` are captured as first-class `decimal`
+fields, because the Android Town probe showed that setting only the round number
+leaves them at round 1 (`research/round-gate-android.md`).
+TranZit mapents contain 22 `zombie_door` triggers, `(label, origin)` unique for
+all 22, so the runtime door id needs no per-map table.
+
+`tools/test_roundtrip` now runs 50 offline tests (12 capture cases);
+`tools/build_mod.sh --compile-gsc` compiles all six scripts. Vectors are only
+indexed, never measured with `.size`: `Scr_EvalSizeValue` (guest `0x91b4d0`)
+raises a script error on any non-string, non-object value, which would kill the
+round driver that calls the capture synchronously. A source lint test guards the
+construct because the offline shim models a vector as a JS array. The boundary hook
+is not installed: a bounded probe is prepared under
+`tools/probe/capture-boundary/` and remains unexecuted. No game/profile write,
+no Android acceptance.
+
+Tooling fix in this task: `tools/gsc_sources.py` records Unlinker `--list`
+`script, ,path` entries as `marked_not_extracted` instead of failing the
+inventory comparison, so `zm_transit_patch.ff` now extracts with 0 errors.
+
+### Unverified
+
+No live capture, readback or probe installation was run. Android parity of the
+getters, `getperks()` semantics, door-id stability across restarts, and the
+post-increment boundary all remain open; see the owned report.
+
+## 16. Android initial-round hold (2026-10-29)
 
 Town solo runtime: custom `initial_round_wait_func` enters at 2050 ms, startup
 flag waiter returns at 3850 ms while held; release at 27450 ms sees no axis
@@ -592,7 +632,7 @@ Evidence, scope, reproduction and next experiments:
 This proves a Town callback hold, not interception of the startup flag producer
 or exact/full Android resume acceptance.
 
-## 14. Loose-script installer packaging (2026-10-29)
+## 17. Loose-script installer packaging (2026-10-29)
 
 [installer-packaging.md](installer-packaging.md) owns filesystem-only evidence
 for task ae6e2c8a. `tools/install_savequit.py` installs compiled scripts without
@@ -602,7 +642,7 @@ configuration and empty-config lifecycle evidence is recorded in
 `evidence/installer/config-lifecycle.json`. No live profile was changed.
 Android on-device application and runtime acceptance remain **Unverified**.
 
-## 15. GSC input surface and pause-menu context (2026-10-29)
+## 18. GSC input surface and pause-menu context (2026-10-29)
 
 [gsc-input-and-pause.md](gsc-input-and-pause.md) owns the evidence for task
 b8406a41. Generated excerpts:
@@ -629,18 +669,30 @@ b8406a41. Generated excerpts:
   `level notify("end_game")`. `exitlevel()` (guest `0x77ffe0`, PC `0x852f70`) is
   the script-level end-of-match, used by stock only at game over.
 
-### Corrections
-
-- **`getdvar` is not a registered builtin** on either target. RECON §2.4 counted
-  strings; the server table has only `setdvar`/`setdvarint`/`makedvarserverinfo`
-  and the dvar *readers* are the client-only `getdebugdvar*`. Do not plan server
-  GSC on a dvar-read path.
-- Guest builtin handler symbols are attribution artefacts (`0x3941cc` is the shared
-  `nop; ret` stub, printed as `Recorder_GotoTime_f`). Cite the table name string.
+- **`getdvar` is absent from both scanned builtin tables** — that is a limit of the
+  scan, not proof that server GSC cannot read a dvar. `RECON.md` §2.4 counted the
+  *string* `getdvar` in both binaries and implied a table entry; neither
+  inventory registers one (server side has only
+  `setdvar`/`setdvarint`/`makedvarserverinfo`; the named readers are the
+  client-only `getdebugdvar*`). But §15 reports a PC runtime call path that
+  returned a value across a process restart (`getdvar("mapname")` in
+  `_zm_ffotd.gsc:10,13`; `getdvar("t6sq_nonce")` in the restart probe,
+  [plutonium-gsc-api.md](plutonium-gsc-api.md)), and SPEC §4.4 records the same
+  read-back as proven. So the honest statement is: **the name tables are not the
+  whole resolution surface on PC**; reading a dvar from server GSC is proven on
+  PC, while its mechanism is unexplained and its Android availability is
+  unproven. Do not plan a server dvar-read path on Android from this PC evidence
+  alone.
+- **Guest handler symbols are unreliable.** The shared stub `0x3941cc` is labelled
+  `Recorder_GotoTime_f`; the table rows `quitlobby`/`quitparty` also point at it.
+  Cite the table name string (and the PC twin) instead of the guest symbol for any
+  builtin handler.
 
 ### Unverified
 
 Whether the guest ever sets the pause byte; hud rendering under the paused splash;
 command delivery while paused; the PC (stripped) pause gate; which stock menu emits
-which response string; old-UI rendering on the phone. Three ordered runtime
-experiments are in the owning document.
+which response string; old-UI rendering on the phone; how `getdvar` resolves on
+either target when it is in no scanned table (proven callable on PC, mechanism
+unknown, Android untested). Three ordered runtime experiments are in the owning
+document.
