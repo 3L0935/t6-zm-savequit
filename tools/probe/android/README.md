@@ -6,10 +6,17 @@ and never swapped.
 
 ## Install
 
-1. Copy the whole `build/probe-android/` folder to `<BO2 root>/mods/probe`
-   (`mod.ff`, `mod.iwd`, `mod.json`).
-2. Enable `probe` in the port's mod toggle.
-3. That is the only file operation. Everything below is launching maps.
+The port runs **one mod at a time**, so the probe cannot be active together with
+the DLC5 package. Two equivalent ways to install it:
+
+- **Stock map, no DLC5 needed** (simplest): copy `build/probe-android/` to
+  `<BO2 root>/mods/probe` (`mod.ff`, `mod.iwd`, `mod.json`) and enable `probe`.
+- **Any map, including the ported DLC5 ones**: unzip the compiled script out of
+  `build/probe-android/mod.iwd` (`scripts/zm/zzz_sq_multi.gsc`, already bytecode)
+  into `<BO2 root>/scripts/zm/`. Loose scripts coexist with a mod, which is how
+  the mobile DLC5 itself ships its fixes. No enable/disable step.
+
+Either way that is the only file operation. Everything below is launching maps.
 
 ## Launch 1 — writer
 

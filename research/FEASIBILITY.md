@@ -40,7 +40,10 @@ targets ([contract Unverified](save-format-v1.md#unverified)).
 
 PC's observed output is `players/mods/probe/plutonium_zm.cfg`; Android's traced
 config is `players/config_zm.cfg`, not a proven equivalent mod namespace
-([API](plutonium-gsc-api.md), [Android §4](android-port.md)).
+([API](plutonium-gsc-api.md), [Android §4](android-port.md)). The port runs one
+mod at a time, so the shipped artifact is a tree of compiled scripts in
+`scripts/zm/`, which composes with the DLC5 package; the mod package stays the
+PC and probe shape ([SPEC §1.2](../docs/SPEC-v1.md)).
 
 **Restore/build remaining:** hold a verified pre-spawn hook, initialize round N
 and saved scalars, replay player/map consequences, then release spawning once.

@@ -33,14 +33,41 @@ The port keeps the PC folder convention:
   enable or disable each one;
 - raw scripts go in `<BO2 root>/scripts/zm/` and are active as soon as you host.
 
-Decision: **ship a mod, not raw scripts.** A mod is toggleable, isolated, does
-not depend on hosting, and matches the deliverable shape we already build
-(`mod.json` + `mod.ff` + `mod.iwd`). The `scripts/zm/` route stays as a possible
-development shortcut only.
+Decision (revised 2026-10-29, after the user reported the limit): **ship compiled
+scripts in `<BO2 root>/scripts/zm/`, not a mod.**
 
-Still unknown: whether the port's loader reads the exact same manifest and
-fastfile shape as the PC, where it resolves the root folder, and how the
-mod list is enumerated.
+The port runs **one mod at a time**. The DLC5 package, which carries the ported
+BO1/WaW maps, is a mod; our mod could therefore never be active on a DLC5 map.
+That kills the "ship a mod" decision: a deliverable that silently does not exist
+on half the map catalogue is not a deliverable. The raw-script route has none of
+that problem, and it is the port's own convention: the mobile DLC5 ships its
+per-map fixes as compiled bytecode in `scripts/zm/zm_<map>/`, not as a fastfile
+rebuild.
+
+What the port does load is compiled bytecode (`gsc-tool -m comp -g t6 -s pc`,
+verified byte-identical header with the shipped DLC5 scripts). A plain-text
+`.gsc` dropped on the phone is ignored; that is what "uncompiled GSC is a known
+issue" means.
+
+Consequences to accept, compared with the mod package:
+
+- no launcher toggle and no per-mod player directory: the config namespace
+  becomes the profile config (`players/config_zm.cfg`), which we share with the
+  player's own settings. Our keys are prefixed, so no collision, but we no
+  longer get a private config file;
+- an install is a file drop, not an enable/disable switch, and an update
+  overwrites the previous scripts;
+- on the plus side, one install covers **every** map, stock and DLC5, and it
+  composes with whatever mod the player has enabled.
+
+The mod package (`mod.json` + `mod.ff` + `mod.iwd`) stays supported as the
+development and PC shape, and is what the probes use on PC. For the phone, the
+shipped artifact is the compiled script tree.
+
+Still unknown: which exact directory is scanned for loose scripts on the port
+(`scripts/zm/` is the documented convention), whether a per-map folder
+(`scripts/zm/zm_<map>/`) is loaded for stock maps too, and whether the port
+deduplicates a loose script against its packaged copy.
 
 The enable/disable toggle lives in the **launcher UI** (Plutonium's client on PC,
 the Android app's own screen), not in the game. It is therefore not a candidate
