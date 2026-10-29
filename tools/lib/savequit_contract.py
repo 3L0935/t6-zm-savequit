@@ -125,20 +125,41 @@ class Store:
                 and type(marker.get('generation')) is int
                 and 1 <= marker['generation'] <= 2147483647)
 
+    def reserved(self, slot):
+        """Whether a slot may not be handed to another map.
+
+        A positively dead marker with no pending reservation is free, even when
+        its identity key survived an interrupted burial: clearing writes the
+        dead marker first and the identity last, so an interruption leaves a
+        slot that is dead but still named. Treating it as occupied would leak
+        the slot for good and, after 64 such interruptions, leave the pool with
+        nothing allocatable.
+        """
+        if not self.keys.get(slot_key(slot, 'id')):
+            return False
+        try:
+            marker = self.marker(slot)
+        except ValueError:
+            return True
+        return marker.get('state') == 'committed' or bool(marker.get('pending'))
+
     def allocate(self, map_key):
         slot = self.locate(map_key)
         if slot is not None:
             return slot
         for i in range(SLOTS):
-            if not self.keys.get(slot_key(i, 'id')):
+            if not self.reserved(i):
                 return i
         # Repair indexes from payloads before choosing the oldest. An unreadable
         # live slot is counted, diagnosed and buried, never silently ignored.
         self.rebuild()
         for i in range(SLOTS):
-            if not self.keys.get(slot_key(i, 'id')):
+            if not self.reserved(i):
                 return i
-        return min((i for i in range(SLOTS) if self.live(i)), key=lambda i: (
+        live = [i for i in range(SLOTS) if self.live(i)]
+        if not live:
+            raise ValueError('no slot available and no live save to bury')
+        return min(live, key=lambda i: (
             self.index[self.keys[slot_key(i, 'id')]]['timestamp'], i))
 
     def plan(self, state, pending=False):
@@ -282,6 +303,10 @@ class Store:
         for slot in range(SLOTS):
             map_key = self.keys.get(slot_key(slot, 'id'))
             if not map_key:
+                continue
+            if not self.reserved(slot):
+                # Interrupted burial: finish it so the slot stops carrying a name.
+                self.keys.update(self.clear_plan(slot))
                 continue
             try:
                 if not self.live(slot):

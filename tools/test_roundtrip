@@ -328,6 +328,32 @@ class ContractTests(unittest.TestCase):
         self.store.prune(installed={'zm_test'})
         self.assertEqual(set(self.store.index), {'zm_test'})
 
+    def test_interrupted_burial_does_not_leak_the_pool(self):
+        store = Store()
+        for i in range(SLOTS):
+            store.write(dict(synthetic(f'm_{i}'), timestamp=i))
+        # Interruption right after the dead marker: the identity key survives.
+        for i in range(SLOTS):
+            store.keys.update(store.clear_plan(i)[:1])
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 0)
+        store.write(dict(synthetic('extra'), timestamp=100))
+        self.assertEqual(len(store.list_saves()), 1)
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 1)
+        self.assertLessEqual(len(store.keys), SLOTS * (3 + 2 * MAX_CHUNKS))
+
+    def test_interrupted_burial_every_cut_still_reuses_the_slot(self):
+        base = Store()
+        for i in range(SLOTS):
+            base.write(dict(synthetic(f'm_{i}'), timestamp=i))
+        cuts = len(base.clear_plan(5))
+        for cut in range(1, cuts):
+            with self.subTest(cut=cut):
+                store = copy.deepcopy(base)
+                store.keys.update(store.clear_plan(5)[:cut])
+                store.write(dict(synthetic('extra'), timestamp=100))
+                self.assertEqual(store.locate('extra'), 5)
+                self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
+
     def test_command_budget_and_safe_alphabet(self):
         maximal = dict(self.state, map='m' * 64, character='c' * 128)
         for key, value in self.store.plan(maximal):
