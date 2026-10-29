@@ -207,12 +207,16 @@ BO1/WaW maps.** Stock BO2 maps (TranZit, Buried, Mob of the Dead, Origins…) ar
 native T6 maps and may expose different entity names, different hooks, or no
 per-map script at all. Nothing above transfers to them by default.
 
-Second gap: our extraction covered `common_zm.ff` and `patch_zm.ff`, which give
-the *core* scripts (`_zm.gsc`, `_zm_hackables_doors.gsc`, `_zm_buildables.gsc`,
-`_zm_magicbox.gsc`…), but **not the per-map scripts**. Those live in the map
-fastfiles (`zm_<map>.ff` under `zone/all/`), which have not been extracted yet.
-So the stock-map conventions are an open question with a known, cheap experiment:
-extract a stock map fastfile and read its scripts.
+The per-map inventory now covers three of the seven native BO2 base/patch
+pairs on **PC x86**: `zm_transit`, `zm_prison`, and `zm_tomb`, alongside
+`patch_zm`. See [stock-maps.md](stock-maps.md) for exact GSC citations,
+script counts, authored door groups, power/craftable/quest owners, and
+reproduction commands. This narrows the gap; `zm_buried`, `zm_highrise`,
+`zm_nuked`, and `zm_transit_dr` remain unassessed. Static PC evidence does
+not establish Android parity or a working restore. Remaining uncertainties
+and the next three experiments are listed in that document's **Unverified**
+section.
+
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a

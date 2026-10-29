@@ -1,20 +1,11 @@
 # Stock BO2 map conventions and restore boundaries
 
-> **WARNING — this version was rejected on form by two reviews and merged anyway.**
-> The numbers and citations were verified, but six defects are open and tracked in
-> task `81b1f0d6`: a referenced artifact that does not exist
-> (`A/evidence-hashes.json`), a "Listed references" column that measures
-> reference-only names instead of listed scripts, a `mapents` procedure that is not
-> logged or reproducible, `script_noteworthy = default` invented for entities that
-> lack the key, and a header claiming to "close" the RECON §2.7 gap that it only
-> narrows. Read this document as raw material, not as an authority, until those are
-> fixed.
-
 Verified 2026-10-29 on owned **T6 PC x86 fastfiles**, not the Android/Wii U
 build. This is a static source/data inventory, not an implemented or runtime
 validated restore. Scope: TranZit, Mob of the Dead and Origins; other stock
-maps are inventoried by filename only. This report closes the stock-map
-inventory gap in RECON §2.7 for these three maps, not for the entire catalogue.
+maps are inventoried by filename only. This report narrows the stock-map
+inventory gap in RECON §2.7 to three of the seven native base/patch pairs;
+four pairs remain unassessed.
 
 ## Evidence and reproduction
 
@@ -32,16 +23,35 @@ For example `T/zm_transit.gsc:282` means
 `A/source/zm_transit_patch/maps/mp/zm_transit.gsc:282`. Line intervals are
 inclusive and refer to the frozen gsc-tool output, including its header.
 Raw bytecode, disassembly, binary exports/offsets and SHA-256 identities for
-**every script** are in `A/manifest.json`. Supplemental `.gsh` outputs and
-hashes are in `A/supplement.json`. `A/evidence-hashes.json` binds all readable
-sources, map entity dumps and inventory files to hashes. None of these owned
-game files is committed. Re-extraction is required if artifacts are removed.
+**every script** from the original pass were recorded in `A/manifest.json`. Supplemental `.gsh` outputs and
+hashes were recorded in `A/supplement.json`. No aggregate evidence-hash artifact is
+claimed. None of these owned game files is committed. The original script
+artifacts are absent from this correction worktree; script counts and citations
+below retain the first pass validated by review (commit `40a0aa8`). Re-extraction
+is required to regenerate those script artifacts, and was not repeated for
+these corrections. Only the three mapents extractions were rerun here.
+
+Use a new, previously nonexistent output directory for each reproduction.
+The tracked `artifacts/stock-maps/logs/` already makes `A` exist in a clean
+checkout, so do not use `A` as the GSC runner output or overwrite those logs.
+Run both blocks below in the same shell: `R` is the reproduction artifact root
+(the equivalent of `A` for that run). `mktemp` reserves a unique parent; its
+`stock-maps` child must remain absent until the GSC runner creates it.
+
+Both tools fail closed on redirection. An existing `logs/` or `mapents/`
+symlink under the output root is refused before anything is created, each
+intermediate is canonicalised through `tools/lib/path_guard.sh`, and every
+created directory is checked to resolve inside the output root. A planted link
+therefore cannot move a journal or a dump into the game or prefix tree.
+`tools/test_stock_mapents.py` covers both redirects, the exclusive index
+creation and the case where a pre-existing target must stay byte-identical.
 
 ```sh
+R="$(mktemp -d "$PWD/artifacts/stock-maps-repro.XXXXXX")/stock-maps"
 python3 tools/gsc_sources.py \
   --unlinker "$HOME/.local/share/t6-savequit/tools/oat/Unlinker" \
   --gsc-tool "$HOME/.local/share/t6-savequit/tools/gsc/gsc-tool" \
-  --output artifacts/stock-maps \
+  --output "$R" \
   /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/{zm_transit,zm_transit_patch,zm_prison,zm_prison_patch,zm_tomb,zm_tomb_patch,patch_zm}.ff
 ```
 
@@ -54,23 +64,74 @@ T6-v6 bytecode objects have `.gsh` suffixes, rejected by gsc-tool's CLI:
 unchanged raw bytes to temporary `.gsc` inputs recovered both assembly and
 source; original errors remain preserved. `supplement.json` records these
 normalizations. No claim of seven unexplained failures or of a zero-error
-pipeline is made. All **591 physical script assets** now have readable and
-assembly counterparts (589 in manifest, 2 in supplement).
+pipeline is made. The original pass recovered readable and
+assembly counterparts for all **591 physical script assets** (589 in manifest,
+2 in supplement).
 
-Map counts require map data, not guesses from GSC. For each base zone run:
+Map counts require map data, not guesses from GSC. After inspecting the
+expected nonzero GSC exit and its manifest, continue in the same shell. Run
+the three base zones and index their outputs under the same `R`:
 
 ```sh
-# Repeat with zm_prison and zm_tomb; output remains below A.
-"$HOME/.local/share/t6-savequit/tools/oat/Unlinker" --no-color \
-  --include-assets mapents --output-folder artifacts/stock-maps/mapents/zm_transit \
-  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit.ff
+python3 tools/extract_stock_mapents.py \
+  --unlinker "$HOME/.local/share/t6-savequit/tools/oat/Unlinker" \
+  --zone-dir /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all \
+  --output "$R"
+python3 tools/index_mapents.py --root "$R/mapents" \
+  --output "$R/entities-index.json"
 ```
+
+The extraction runner records argv, OAT output and exit status in
+`A/logs/mapents-<map>.extract.txt` for each of the three maps.
+`tools/index_mapents.py` builds `A/entities-index.json` from `.ents` alone,
+recording each file SHA-256, authored properties and opening-brace line; it
+does not inject GSC defaults. Both commands read game inputs without modifying them.
+The extraction runner requires an explicit output root and refuses any existing
+per-map output directory or mapents log before starting extraction. Existing
+unrelated GSC outputs/logs under `R` are allowed. The indexer refuses an existing
+output file or directory and uses exclusive creation. Failed runs retain their
+partial outputs; choose a fresh reproduction root rather than retrying over them.
+
+Safety correction verification (2026-10-29): `python3 tools/test_stock_mapents.py`
+passed eight refusal scenarios (each of three maps' log/directory targets, plus
+index file/directory), comparing the entire temporary tree before and after.
+The documented mapents extraction/index block was rerun with real OAT against
+all three base FFs under `artifacts/stock-maps-safety.ei6zka2f/stock-maps/`,
+with an existing unrelated log to verify shared-root compatibility. All three
+extractions exited zero, that log was unchanged, and the resulting index matched
+`A/entities-index.json` byte for byte. Fresh extraction journals are retained
+under that reproduction root's `logs/mapents-<map>.extract.txt`; the original
+tracked journals were preserved.
 
 Entity references `E/<map>:line` below mean
 `A/mapents/<map>/maps/mp/<map>.d3dbsp.ents:line`. Lines identify opening
 braces of entity blocks. `A/entities-index.json` records parsed properties and
 block lines. These are **authored base-map counts**, not measured live counts,
 not numbers of distinct physical door leaves. No patch zone lists mapents.
+
+Correction-run verification (2026-10-29): all three extraction logs end in
+`exit_code: 0` with zero OAT warnings/errors. The regenerated index confirms
+19/22/7 door triggers, 17/17/7 target groups and 16/14/7 absent noteworthy keys
+for prison/transit/tomb, plus 12 prison afterlife interactions and six tomb
+debris triggers. Every door-table entity line was checked against this index.
+Parser checks rejected truncated blocks, duplicate keys and invalid syntax.
+
+Review-correction verification (2026-10-29): indexing the three existing dumps
+into a fresh temporary output produced JSON identical to `A/entities-index.json`.
+The indexer now calls `gsc_sources.guarded_output` before creating directories
+or writing, and uses its canonical result. Six refusal checks covered direct
+and symlinked outputs under the game root, Plutonium prefix and `storage/t6`.
+Three additional checks with a temporary protected-root override confirmed
+that an existing file and its symlink were not truncated, and a missing output
+parent was not created. No protected game paths were written. The reproduction
+procedure reserves a unique parent and uses its initially absent `stock-maps`
+child for both extractors and the index, preserving tracked extraction logs.
+
+| Regenerated mapents | SHA-256 |
+|---|---|
+| `zm_prison` | `30a2a7f6d1fa055c916cecf4232e80c91df803c52fa615ddae8019672b72929b` |
+| `zm_tomb` | `3085e6c9c263fac28335f5fee070da6b017f681ccf126ce57b3bc662a4069de9` |
+| `zm_transit` | `5fb889e397111c87fcc11e797d11dc1dae979ecadc558699a4715e38ec041ff5` |
 
 ## Fastfile inventory
 
@@ -85,15 +146,15 @@ Load zones include `dlc{1,2,3,4}_load_zm.ff` and `dlczm0_load_zm.ff`;
 No `en_zm_*.ff` exists **in zone/all**; this says nothing about other language
 directories. No inference that a load zone contains map scripts is needed.
 
-| Zone | Physical scripts | Listed references | SHA-256 (before = after) |
-|---|---:|---:|---|
-| zm_transit.ff | 2 | 0 | `a77b22580d701c7206134003fc89468028e8f7f3ae520d5aa53b437aa2a7c38d` |
-| zm_transit_patch.ff | 95 | 6 | `71668a58dd0aa278f6cf47a5a579588c92279b6d98e7d61dbc345c0dde1f4d5b` |
-| zm_prison.ff | 15 | 0 | `ebfd53156542bc61e842087879475c7515851ddcc6d4f0ae743099590177dcb1` |
-| zm_prison_patch.ff | 91 | 2 | `9406051d93926944167af3824ddb9ba2f11c6b40b16df9d752dcb832b48ba109` |
-| zm_tomb.ff | 60 | 0 | `663c2f6e275fb6a8a2844bcc0e31808abe681ce7c2a2ddc6f616ef98fc7cd0b5` |
-| zm_tomb_patch.ff | 129 | 5 | `770d8a2c3558c9e4c981d8d6db6bd67698111f01e8be32423c66b71719b4c2ca` |
-| patch_zm.ff | 199 | 0 | `f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47` |
+| Zone | Physical scripts | Listed scripts | Reference-only entries (prefixed `,`) | SHA-256 (before = after) |
+|---|---:|---:|---:|---|
+| zm_transit.ff | 2 | 2 | 0 | `a77b22580d701c7206134003fc89468028e8f7f3ae520d5aa53b437aa2a7c38d` |
+| zm_transit_patch.ff | 95 | 101 | 6 | `71668a58dd0aa278f6cf47a5a579588c92279b6d98e7d61dbc345c0dde1f4d5b` |
+| zm_prison.ff | 15 | 15 | 0 | `ebfd53156542bc61e842087879475c7515851ddcc6d4f0ae743099590177dcb1` |
+| zm_prison_patch.ff | 91 | 93 | 2 | `9406051d93926944167af3824ddb9ba2f11c6b40b16df9d752dcb832b48ba109` |
+| zm_tomb.ff | 60 | 60 | 0 | `663c2f6e275fb6a8a2844bcc0e31808abe681ce7c2a2ddc6f616ef98fc7cd0b5` |
+| zm_tomb_patch.ff | 129 | 134 | 5 | `770d8a2c3558c9e4c981d8d6db6bd67698111f01e8be32423c66b71719b4c2ca` |
+| patch_zm.ff | 199 | 199 | 0 | `f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47` |
 
 ## Shared round and door conventions
 
@@ -138,7 +199,7 @@ mechanism interpreting `target` is cited above.
 
 ### zm_prison: 19 triggers, 17 target groups
 
-| Exact target | Trigger count | Entity block lines | script_noteworthy (when present) |
+| Exact target | Trigger count | Entity block lines | Effective script_noteworthy after door_init [1] |
 |---|---:|---|---|
 | `pf3642_auto2466` | 1 | `E/zm_prison:2278` | `default` |
 | `pf3642_auto2546` | 1 | `E/zm_prison:2306` | `default` |
@@ -160,7 +221,7 @@ mechanism interpreting `target` is cited above.
 
 ### zm_tomb: 7 triggers, 7 target groups
 
-| Exact target | Trigger count | Entity block lines | script_noteworthy (when present) |
+| Exact target | Trigger count | Entity block lines | Effective script_noteworthy after door_init [1] |
 |---|---:|---|---|
 | `door_bunker_1` | 1 | `E/zm_tomb:19969` | `default` |
 | `door_bunker_3a` | 1 | `E/zm_tomb:20075` | `default` |
@@ -172,7 +233,7 @@ mechanism interpreting `target` is cited above.
 
 ### zm_transit: 22 triggers, 17 target groups
 
-| Exact target | Trigger count | Entity block lines | script_noteworthy (when present) |
+| Exact target | Trigger count | Entity block lines | Effective script_noteworthy after door_init [1] |
 |---|---:|---|---|
 | `auto2279` | 2 | `E/zm_transit:3178, 3234` | `default` |
 | `auto2278` | 2 | `E/zm_transit:3188, 3244` | `default` |
@@ -191,6 +252,12 @@ mechanism interpreting `target` is cited above.
 | `pf1766_auto2355` | 1 | `E/zm_transit:30903` | `local_electric_door` |
 | `lab_secret_hatch` | 1 | `E/zm_transit:31053` | `local_electric_door` |
 | `pf1766_auto2356` | 1 | `E/zm_transit:31204` | `local_electric_door` |
+
+[1] These columns describe the effective value after initialization, not
+authored map data. `default` is absent from the authored key on 16 prison,
+14 transit and 7 tomb trigger entities. `C/_zm_blockers.gsc:44–63`
+(`door_init`) injects it when `script_noteworthy` is undefined. The other
+values shown are authored. The parser preserves the missing keys as missing.
 
 TranZit confirms the name directly in `T/zm_transit_achievement.gsc:75–83`;
 local electrical doors are inspected in `T/zm_transit.gsc:430–434`.
