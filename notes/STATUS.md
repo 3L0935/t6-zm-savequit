@@ -56,3 +56,11 @@ phone test.
 5. Menu: the route is settled (Lua LUI + stock `CoD.ListBox`, `.menu` assets are
    not buildable for T6 by OAT). What is left is a runtime validation in the
    Android frontend, not a feasibility question anymore.
+
+## Nuance added after the last static pass
+
+"Readers only" was too strong. `G_LoadLevelState` can reach
+`MemFile_WriteDataInternal` through `XAnimLoadAnimTree` / `XAnimLoadAnimInfo`, so
+the savegame readers do contain a write path — inside the animation loader, not
+a save serialiser. The bounded statement is: **no complete save writer is
+identified**, which is different from "no write path exists anywhere".
