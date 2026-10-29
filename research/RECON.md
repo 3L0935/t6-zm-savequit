@@ -721,9 +721,15 @@ was applied and no game file was written.
   0xf7af58` calls `SV_CheckPaused 0xf78fd0` (which derives the `sv_paused` dvar
   from `cl_paused`), then `SV_WaitServer 0xf7d6a8` instead of `SV_FrameInternal
   0x51f514`. `G_RunFrame 0xa40438` has exactly one caller, `SV_RunFrame
-  0xf7cbf0`, itself reached as job-table entry E19 (`0x526e48`) dispatched by
-  `jqAssistWithBatches`. The `svs+0x2fc` byte has no setter (single writer:
-  `SV_Shutdown`, clearing it).
+  0xf7cbf0`, itself reached from the block at `0x526e3c` whose only caller is
+  `0x527958` inside `SV_ServerThread` — not through a `jq*` job. The `svs+0x2fc`
+  byte has no setter (single writer: `SV_Shutdown`, clearing it).
+- **`wakeServerEvent` has a single `SetEvent` site.** `0x40e0890` (GOT
+  `0x1903288`) is set only by `SV_FrameInternal+0x170` (`0x51f684`), i.e. on the
+  unpaused branch of `SV_Frame`; `SV_WaitServer` sets only
+  `allowServerNetworkEvent` (`0xf7d700`). So no code on the paused path can wake
+  the server thread. Whether the thread's loop can still reach the frame block on
+  a timed-out wait is open (E1).
 - **`SV_WaitServer` parks on an event, it does not poll.** Its first wait is
   `WaitForSingleObject(serverNetworkCompletedEvent, -1)` (`0xf7d6d8–0xf7d6e0`,
   global `0x3b594a0`); the 0/1 ms loop only runs after a signalled return. No
@@ -739,19 +745,25 @@ was applied and no game file was written.
   `Scr_GetString` → `snprintf("%s")` → `scrcustom_cat("\n")` → `Cbuf_AddText(0,…)`,
   the same buffer `Engine.Exec` uses, so a mod can push `disconnect` itself after
   writing the save — no new builtin is needed for any variant.
-- **The binding pointer slot is consumed once, at registration.** The `0x19032e0`
-  slot holds `0x1091cd4` but is read only at `0x108a974` in
-  `LUI_CoD_RegisterFunctions`, which registers an `hks_pushcclosure` into the LUI
-  script table; the PC helper `0x97e290` does the same into `ds:0x32203a0`.
-  Swapping those 4 bytes would have to happen before registration, so a patch
-  applied after load cannot use it: interception is a byte patch at the function
-  entry (owning document §5.1).
-- Cost: **Android only, 1 site located** for "save then stock quit" — and that
-  shape is rejected; the viable shape is 2–3 sites (8–48 B on the guest, 7–14 B
-  on PC) plus ~0.6 KB of cave, and on Android it means repacking and re-signing
-  the APK. The PC `CL_Disconnect` site is not located. Verdict: feasible with
-  reservations, test the `endgamepopup.lua` mod override first. Three ordered
-  experiments in the owning document.
+- **The binding pointer slot is relocated, and one of the two bindings can be
+  swapped.** The `0x19032e0` slot holds `0x1091cd4`, is read only at `0x108a974`
+  in `LUI_CoD_RegisterFunctions` (entry `0x1089b5c`), and carries an
+  `R_AARCH64_P32_REL` relocation (`.rela.dyn` entry 130651 at file `0x17ed74`,
+  r_offset `0x19032e0`, addend `0x1091cd4` at file `0x17ed7c`): the loader writes
+  `base + addend` there, so a **file patch is a valid 8 B pointer swap** (addend
+  plus the slot word at `0x18f32e0`), applied before load, hence before
+  registration. `LUI_CoD_LuaCall_Exec` is a different case: its address is built
+  inline at `0x108a1cc` (`adrp 0x1081000` + `#0x8a8`), no slot holds it, so that
+  site needs a `.text` byte patch. PC registers both through `0x97e290` into
+  `ds:0x32203a0` (owning document §5.1).
+- Cost: on **Android**, "save then stock quit" has 1 site located (`CL_Disconnect`
+  is not a data slot: no swap applies) — that shape is rejected; the viable shape
+  is 2–3 sites: guest 8 B of file data (`SendMenuResponse` swap) + 4–16 B of
+  `.text` per remaining site, PC 7–14 B of `.text`, plus ~0.6 KB of cave per
+  target, and on Android it means repacking and re-signing the APK. The PC
+  `CL_Disconnect` site is not located. Verdict: feasible with reservations, test
+  the `endgamepopup.lua` mod override first. Three ordered experiments in the
+  owning document.
 
 ### Unverified
 

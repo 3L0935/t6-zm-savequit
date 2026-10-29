@@ -17,8 +17,8 @@ re-argue `docs/SPEC-v1.md` §3.5 (route D for v1).
 | Is a native hook on the pause Quit possible? | **Yes on both targets** — the whole click path is in-module code, the Android guest is unstripped, the PC binding table is recoverable by pattern. |
 | Is `CG_CloseInGameMenu_ClientHook` the intercept point? | **No.** It is the engine→LUI "close the menu" notification (`close_all_ingame_menus`), called while *closing* the menu. Hooking it observes every close, not the Quit decision. |
 | Cheapest native shape | **No single-site shape works.** A `CL_Disconnect` hook (§3.2 Variant 1) cannot promise that the save precedes the stock `endround` branch, and `CL_Disconnect` carries no intent. The minimum viable native shape is Variant 2: `LUI_CoD_LuaCall_SendMenuResponse` + a save-flush handshake, 2 sites (3 with the watchdog tick). |
-| Full-UX shape (save + straight to menu, no score pass) | **2–3 patch sites per target**: `LUI_CoD_LuaCall_SendMenuResponse`, `LUI_CoD_LuaCall_Exec`, one per-frame tick. ~8–48 B overwritten on the guest, 7–14 B on PC, plus ~0.5 KB of cave per target. |
-| Can GSC run during the pause? | **No.** `SV_Frame` calls `SV_WaitServer()` instead of `SV_FrameInternal` while paused, and `G_RunFrame` is reached only through `SV_RunFrame`, itself a job-table entry. |
+| Full-UX shape (save + straight to menu, no score pass) | **2–3 patch sites per target**: `LUI_CoD_LuaCall_SendMenuResponse`, `LUI_CoD_LuaCall_Exec`, one per-frame tick. Guest: `SendMenuResponse` is an **8 B pointer swap in file data** (relocation addend + slot, zero `.text`); `Exec` and the tick are `.text` patches (4–16 B each). PC: 7–14 B of `.text`. Plus ~0.6 KB of cave per target. |
+| Can GSC run during the pause? | **No frame signal reaches the server thread while paused; the VM itself is observed in E1.** `wakeServerEvent` (`0x40e0890`, GOT `0x1903288`) has exactly one `SetEvent` site in the binary, `SV_FrameInternal+0x170` (`0x51f684`); `SV_Frame` (`0xf7af58`) reaches `SV_FrameInternal` only when `SV_CheckPaused` (`0xf78fd0`) returns 0 (`0xf7b0b4`) and otherwise calls `SV_WaitServer`, whose only `SetEvent` is on `allowServerNetworkEvent` (`0xf7d700`). The block that calls `SV_RunFrame` (`0x526e3c`) is reached from one site, `0x527958` inside `SV_ServerThread`, and no `jq*` path reaches it. Whether the thread loop gets to `0x527958` without the wake is not established — §4.1, E1. |
 | Does `cl_paused = 0` resume the game by itself? | **Unknown, and not by itself.** The paused thread parks in `WaitForSingleObject(serverNetworkCompletedEvent, -1)`; no site on the unpause path signals that event. See §4.1 and E1. |
 | Recommended first step | **Test the Lua asset route first** (§5.2). It needs 0 native bytes, and the Android loader tries mod Lua before stock Lua. |
 
@@ -180,7 +180,7 @@ Pause state, which the design has to manipulate:
 | "may I pause" | `Com_SessionMode_CanPauseZombiesGame 0x8eefc4` (session-mode flag `&0x10`, two dvars, session state) | `0x457df0` |
 | pause on | `cl_paused` dvar object `0x1bd9420` (GOT slot `0x19017c0`), set to 1 by `Dvar_SetIntFromSource 0x9a7f64` at `0x101e908`, then `CL_ForceNewSnapshots` | same dvar, same idea |
 | pause off | `UI_SetActiveMenu(client, 0)` branch at `0x101e720`: **guard `[uiInfoArray+0x14f4] > 0`** (`0x101e724`, `b.gt 0x101e738`), else `return 0` at `0x101e734` without touching the dvar; then `Key_RemoveCatcher(client,-9)`, **`cl_paused = 0`** (`Dvar_SetIntFromSource` at `0x101e758`), `Menus_CloseAll 0xfd5110` | — |
-| server side | `SV_Frame 0xf7af58` → `SV_CheckPaused 0xf78fd0`; that function reads `cl_paused` and **writes the `sv_paused` dvar** (dvar object `0x3c691c4`, GOT slot `0x1900ef8`): 1 when pausing is allowed, 0 when more than one client is paused or `CanPauseZombiesGame` is false | `sv_paused` **string absent from `t6zm.exe`** (`strings | grep -x` = 0), only `cl_paused` |
+| server side | `SV_Frame 0xf7af58` → `SV_CheckPaused 0xf78fd0`; that function reads `cl_paused` and **writes the `sv_paused` dvar** (dvar object `0x3c691c4`, GOT slot `0x1900ef8`): 1 when pausing is allowed, 0 when more than one client is paused or `CanPauseZombiesGame` is false | `sv_paused` **string absent from `t6zm.exe`** (`strings \| grep -x` = 0), only `cl_paused` |
 
 So pause is a client dvar (`cl_paused`) which the engine derives `sv_paused`
 from, every `SV_Frame`.
@@ -297,12 +297,17 @@ Byte accounting:
 
 | Target | Site patch | Trampoline / cave |
 |---|---|---|
-| Guest | 4 B per site if a `b` (±128 MB) reaches a cave — whole `.text` is 0x18e000–0x1178960, and a segment after `.bss` (0x48dfcb4) is ~64 MB away, so yes. Or 16 B per site (`ldr x16,#8; br x16; .quad target`) if the cave has no fixed place. | ~64 B per site (replay `stp x29,x30,[sp,#-0xNN]!; mov x29,sp; …`, then `b back`), plus ~150 B of handshake/state. |
+| Guest, `SendMenuResponse` | **8 B of file data, zero `.text`**: the `.rela.dyn` addend at file `0x17ed7c` and, for safety, the slot word at file `0x18f32e0` (both currently `0x1091cd4`). The loader writes `base + addend` into `[0x19032e0]`, so the addend is the value that survives (§5.1). | none: the swapped pointer goes straight to the trampoline, no prologue to replay and no ±128 MB reach constraint. |
+| Guest, `Exec` | 4 B per site if a `b` (±128 MB) reaches a cave — whole `.text` is 0x18e000–0x1178960, and a segment after `.bss` (0x48dfcb4) is ~64 MB away, so yes. Or 16 B per site (`ldr x16,#8; br x16; .quad target`) if the cave has no fixed place. Its address is built inline at `0x108a1cc` (`adrp 0x1081000` + `#0x8a8`), not through a pointer slot, so no swap is possible here. | ~64 B per site (replay `stp x29,x30,[sp,#-0xNN]!; mov x29,sp; …`, then `b back`), plus ~150 B of handshake/state. |
+| Guest, tick | 4–16 B of `.text`, same two shapes as `Exec`. | shares the cave and the handshake block. |
 | PC | 7 B per site at `0x96fe30` (`53 55 56 8b 74 24 10`, replay 7 B, resume `0x96fe37`) and at `0x96d560` (`56 57 e8 …`, the 5-byte `E9` splits the `call` at `0x96d562`, so the aligned patch is 7 B, resume `0x96d567`). | ~40 B per site; free executable space exists in `.conceal` (VA `0xb50000`, size 0x12db4) and in `0xCC` padding runs (longest measured: 221 B at `0xb41623`, `0xb3c923`). |
 
-Totals: **Variant 2** ≈ 8–48 B of overwritten code + ~0.6 KB of cave per target
-(8 B = the single `SendMenuResponse` site on the guest, 48 B = three sites at
-16 B on the guest); the `Exec` swallow adds 4–16 B on guest, 7–14 B on PC.
+Totals: **Variant 2** = 8 B of file data (guest `SendMenuResponse` swap) + 4–16 B
+of overwritten `.text` per remaining site (guest `Exec`, guest tick, PC `Exec`,
+PC tick) + ~0.6 KB of cave per target. So 16–40 B on the guest (8 B of data plus
+8–32 B of `.text`) and 7–14 B on PC; only the `.text` patches need a prologue
+replay and the instruction-boundary re-check on every update.
+
 
 Guest `.text` contains **no run of zero bytes longer than 3** (measured over the
 whole 0xfea960-byte section, longest run at text+0xd768), so the guest cave cannot
@@ -314,15 +319,21 @@ packaging work, not just code.
 
 ### 4.1 Why nothing can run during the pause
 
-Verified on the guest, with a better mechanism than `gsc-input-and-pause.md` §3.1
-had:
+Verified on the guest. The previous version of this subsection answered with the
+`SV_RunFrame` byte gate and the job pump; both were the wrong level. The
+evidence that matters is below:
 
 ```
 SV_Frame (0xf7af58)
   0xf7b0a4  bl SV_CheckPaused           ; reads cl_paused, writes the sv_paused dvar
-  0xf7b0b8  bl SV_WaitServer            ; paused  -> pump job queues, no game frame
+  0xf7b0b8  bl SV_WaitServer            ; paused   -> no wakeServerEvent, no game frame
   0xf7b0c8  bl SV_FrameInternal         ; unpaused -> 0x51f514
-SV_RunFrame (0xf7cabc), reached as job-table entry E19 (0x526e48)
+SV_FrameInternal (0x51f514)
+  0x51f668  com_inServerFrame = 1
+  0x51f684  SetEvent(wakeServerEvent)              ; the ONLY SetEvent on this event
+  0x51f6a4  SetEvent(allowServerNetworkEvent)
+SV_RunFrame (0xf7cabc), reached from the block at 0x526e3c (bl at 0x526e48),
+itself reached only from 0x527958 inside SV_ServerThread
   0xf7cbd8  ldrb w0,[svs,#0x2fc] ; skip when non-zero
   0xf7cbf0  bl G_RunFrame(level.time)
 G_RunFrame (0xa40438) — exactly one caller (0xf7cbf0)
@@ -357,6 +368,13 @@ the `symtab` names as labels:
 | `allowServerNetworkEvent` | `0x1ad93dc` | `0x1907514` | SetEvent: `SV_FrameInternal+0x184` (`0x51f698`), `SV_SpawnServer`, the same helper, `SV_WaitServer` itself, `Com_SyncThreads`, `Com_ShutdownInternal`. Wait: `SV_RunEventLoop 0x526174` (INFINITE). |
 | `serverCompletedEvent` | `0x3b5949c` | `0x1906b08` | SetEvent: job-table lambdas E1 (entry `0x526bfc`, `SetEvent` at `0x526c50`) and E26 (entry `0x526f00`, `SetEvent` at `0x526f0c`), `Sys_Error`. ResetEvent: job-table lambdas, `SV_SpawnServer`, the helper. Wait: `SV_WaitServer`'s loop, `DB_Thread`, `Sys_DatabaseCompleted`, `DB_StopServerThread`. |
 | `com_inServerFrame` | `0x1d050a8` | `0x1904e38` | read/written only by `SV_WaitServer` and `SV_ClearServer` (`0xf6de20`), `SV_FrameInternal` (`0x51f668`). |
+| `wakeServerEvent` | `0x40e0890` | `0x1903288` | **SetEvent: exactly one site, `SV_FrameInternal+0x170` (`0x51f684`).** ResetEvent: `0x526bcc` and `0x526ef4` (server-thread blocks), `SV_SpawnServer` (`0xf749ec`), the restart helper (`0xf7b278`). Wait: four sites inside `SV_ServerThread` (`0x527408`, `0x527568`, `0x527614`, `0x527b3c`). This single-writer property is the load-bearing fact of §4.1: no code on the paused path can wake the server thread. |
+
+Note on the wording: the "job-table lambda E1/E2/E5/E19/E26" names in the
+disassembly are `_ZZ15SV_ServerThreadjENKUlvE*` blocks — inline code blocks of
+`SV_ServerThread`, each invoked by a `reg_capture` wrapper, not entries of a job
+queue. The names are the recompiler's, and the earlier "job-table" phrasing in
+this document came from them.
 
 Two consequences, and they are the substance of deliverable #3:
 
@@ -368,13 +386,23 @@ Two consequences, and they are the substance of deliverable #3:
    `WaitForSingleObject(serverNetworkCompletedEvent, INFINITE)`. The pause write
    changes what the *next* `SV_Frame` iteration would do; it does not release the
    one that is parked.
-2. **`G_RunFrame` runs wherever the job pump runs.** `SV_RunFrame` is not a
-   freestanding thread body: it is job-table entry E19 (entry `0x526e3c`,
-   `bl SV_RunFrame` at `0x526e48`) dispatched by `jqAssistWithBatches` — from
-   `SV_WaitServer`'s own post-wait loop (`0xf7d76c`) and from job-table lambda E5
-   (entry `0x526c8c`, `bl jqAssistWithBatches` at `0x526cb4`). So "the server
-   thread runs the game frame" is an approximation: the frame is a job, and the
-   pump that runs it is the one that gets past the event handshake.
+2. **`G_RunFrame` runs inside the server thread, in a block reached from one
+   site — not in a job pumped by `jqAssistWithBatches`.** `SV_RunFrame`
+   (`0xf7cabc`, `bl G_RunFrame` at `0xf7cbf0`) is reached from the block at
+   `0x526e3c`, whose only caller is the `reg_capture` wrapper `0x528738`, itself
+   called only from `0x527958` inside `SV_ServerThread` (`0x526f24`): one `bl`
+   site in the whole `.text`. The `jq*` layer pumps jq batches (physics,
+   `r_add_*` callbacks); no `jq*` path reaches `0x526e3c`. Corrected from the
+   previous version, which called this block a job dispatched by the pump.
+   What gates it is the thread's own loop, and the pause acts one level upstream:
+   `wakeServerEvent` (`0x40e0890`, GOT `0x1903288`) has exactly one `SetEvent`
+   site in the binary — `SV_FrameInternal+0x170` (`0x51f684`) — while the paused
+   branch of `SV_Frame` calls `SV_WaitServer`, which never signals it. Whether
+   the loop can still reach `0x527958` on a timed-out wait (the wait at
+   `0x527408` uses a 0 ms timeout and the code continues past it) is **not
+   established**: E1 logs `level.time` and a frame counter to settle it. Do not
+   read this paragraph as proof that the VM is frozen; read it as proof that
+   nothing *signals a frame* while the pause holds.
 
 Naming caveat, because it bites: this guest ELF is a **recompilation**, and its
 symbol names are heuristic. Evidence: `ghidra_engine_tls_array` (`0x288f0c`) is
@@ -386,7 +414,7 @@ address and a body; the names are labels, not ground truth.
 Consequences that shape the design:
 
 - the GSC VM is driven by `G_RunFrame` (the `VM_Resume` sites at `0xa40fb0` and
-  `0xa4132c`), which only runs inside the frame job;
+  `0xa4132c`), which only runs inside the server thread's frame block;
 - a LUI binding runs on the client thread, inside the client frame;
 - therefore the notification cannot be delivered "during" the pause and expected
   to run: the pause must be cleared and the event handshake must advance before
@@ -471,42 +499,68 @@ guest 0x108a974 (inside LUI_CoD_RegisterFunctions)
 ```
 
 So the GOT slot `0x19032e0` holds a static 4-byte pointer (`0x1091cd4`,
-file offset `0x18f32e0`) but it is **read exactly once**, at registration
+file offset `0x18f32e0`) and is **read exactly once**, at registration
 (`0x108a974` is its only `adrp`+`ldr` site in `.text` — scanned by decoding every
-`adrp` and its following access, exact address match). The call itself goes
-through the hks global table: a `TValue` in `hksState+…` whose C closure carries
-the function pointer on the heap. The PC build does the same thing through its
-own helper: `0x97e290` loads `hksState` from `ds:0x32203a0`, pushes the name
-(`0x590430`), `hks_gettable` (`0x532090`), then pushes the function and
-`hks_settable`-s it.
+`adrp` and its following access, exact address match). The slot is **relocated**,
+which the previous version of this subsection ignored:
+
+```
+.rela.dyn entry 130651, file offset 0x17ed74 (DT_RELA 0x130, DT_RELASZ 0x18deb4,
+DT_RELAENT 0xc, DT_RELACOUNT 135823):
+  r_offset 0x19032e0   r_info 0xb7 (R_AARCH64_P32_REL)   r_addend 0x1091cd4
+  -> the loader writes base + 0x1091cd4 into [0x19032e0] at load
+  -> the editable value is the addend at file 0x17ed7c; the word at 0x18f32e0
+     already equals it and is overwritten (or ignored) by the loader
+```
+
+That makes the **pointer swap a real option for this one site**: patch the
+addend (4 B) and, for safety, the slot word (4 B) — 8 B of file data, no `.text`,
+no trampoline, no prologue replay, no ±128 MB reach problem. The addend is written
+as a base-relative VA (the loader adds the load base), and the new pointer can
+target any mapped segment, including a cave appended as a new `PT_LOAD`. The "the write must
+land before `LUI_CoD_RegisterFunctions` runs" objection that the previous version
+used to rule this out was wrong on its own terms: the Android route *is* a file
+patch (repack + re-sign of the APK, "Distribution" row of the table below), and a
+file patch is in place before the image is loaded, hence before registration. The
+only residual doubt is an integrity control over `.data`/`.rela.dyn`, and the
+port's own signature check (§5.1 "Integrity"), not the load order.
+
+The second binding is **not** swappable: `LUI_CoD_LuaCall_Exec` is registered at
+`0x108a1cc` with its address materialised inline (`adrp 0x1081000` +
+`add #0x8a8`), never stored through a pointer slot — no `.rela.dyn` entry has
+`0x10818a8` as its addend, and no word in the image holds it (the only occurrence
+of that value in the file is its own `.symtab` entry). It therefore needs the
+`.text` byte patch with a prologue replay, exactly like the tick. On PC both
+bindings go through the same helper (`0x97e290` loads `hksState` from
+`ds:0x32203a0`, pushes the name (`0x590430`), `hks_gettable` (`0x532090`), then
+pushes the function and `hks_settable`-s it), so a pointer swap is possible there
+too if the hks table entry can be located — not done here.
 
 Consequences:
 
-- **The `0x19032e0` slot is consumed once, at registration.** The slot holds
-  `0x1091cd4`, and swapping those 4 bytes for a trampoline is technically
-  possible — but the write must land *before* `LUI_CoD_RegisterFunctions` runs,
-  i.e. before the patched ELF/exe image is loaded, which is out of reach of a
-  patch applied after load. Hence a **byte patch at the function entry**, with a
-  trampoline replaying the displaced instructions. The only runtime alternative
-  is a *heap* write (walk the script table, rewrite the closure's `f` field)
-  during or after init: not cheaper, not more stable, and it needs the hks object
-  layout.
+- **Two patch shapes, chosen per site.** `SendMenuResponse` (guest) = 8 B of file
+  data by relocation swap. `Exec` (both targets) and the watchdog tick = `.text`
+  byte patch with a trampoline. On the guest only two of the three sites
+  therefore carry the instruction-boundary fragility; on PC all of them do.
+- **No heap walk needed.** The runtime alternative (walk the hks table and
+  rewrite the closure's `f` field) would need the hks object layout and is not
+  cheaper than the relocation swap for the one site where it would apply.
 - The registration sites *are* a stable re-finding handle: on PC, the
   `push <func>; push "<Name>"; call 0x97e290` pattern gives the address of each
   binding without symbols (that is how `0x96fe30` / `0x96d560` were recovered);
-  on the guest, `LUI_CoD_RegisterFunctions` (`0x108a8xx…`) gives the same mapping
-  if a port update moves everything.
+  on the guest, `LUI_CoD_RegisterFunctions` (entry `0x1089b5c`; `0x108a974` is
+  `+0xe18` inside it, not a function entry) gives the same mapping if a port
+  update moves everything.
 - Pattern-based location, not hard-coded addresses:
-
-- **Guest**: the ELF is unstripped — locate by symbol (`LUI_CoD_LuaCall_Exec`,
-  `CL_Disconnect`), zero guesswork. Cost of a port update: re-read the symbol
-  table.
-- **PC**: no symbols. Locate the LUI bindings by the registration pattern
-  (`push <func>; push "<Name>"; call 0x97e290`) and the string table; locate
-  `CL_Disconnect` by its shape (the only function that references the
-  `"disconnect"` message string, calls `SV_Shutdown`, and has 14 callers) —
-  not yet done here. Cost of a Plutonium update: re-run the scanner, re-check
-  the trampoline instruction boundaries (they moved).
+  - **Guest**: the ELF is unstripped — locate by symbol (`LUI_CoD_LuaCall_Exec`,
+    `CL_Disconnect`), zero guesswork. Cost of a port update: re-read the symbol
+    table.
+  - **PC**: no symbols. Locate the LUI bindings by the registration pattern
+    (`push <func>; push "<Name>"; call 0x97e290`) and the string table; locate
+    `CL_Disconnect` by its shape (the only function that references the
+    `"disconnect"` message string, calls `SV_Shutdown`, and has 14 callers) —
+    not yet done here. Cost of a Plutonium update: re-run the scanner, re-check
+    the trampoline instruction boundaries (they moved).
 
 What breaks, concretely:
 
@@ -539,7 +593,7 @@ the only route that survives a port update.
 |---|---:|---|---|
 | **Lua asset override** (`endgamepopup.lua`) | 0 | 1–2 days to a yes/no, per target | unknown loader gate; PC side unproven |
 | **Variant 1** — `CL_Disconnect`, save then stock quit | 4–16 B + ~0.3 KB cave (plus a second site for a real intent discriminator) | PC 2–4 days; Android +1–2 weeks (repack, sign, re-find) | **rejected**: the `endround` thread is only queued at click time and races the save; no intent in `CL_Disconnect`; PC address not located |
-| **Variant 2** — SendMenuResponse (+ Exec, + tick) | 8–48 B guest, 7–14 B PC, + ~0.6 KB cave per target | PC 4–6 days; Android +2–3 weeks | cross-thread notify, unproven resume event, unpause flash, 2–3 patterns to maintain |
+| **Variant 2** — SendMenuResponse (+ Exec, + tick) | guest: 8 B of file data (relocation swap) + 4–16 B of `.text` per remaining site; PC: 7–14 B of `.text`; + ~0.6 KB of cave per target | PC 4–6 days; Android +2–3 weeks | cross-thread notify, unproven VM resume during pause, unpause flash, one pattern per `.text` site to maintain |
 | New GSC builtin | +3 sites (name, handler, table row/bounds) | not justified | worst of all |
 
 **Recommendation: feasible with reservations; do not start v2 with the hook.**
@@ -567,7 +621,9 @@ even tell a Quit from a map change.
    `cl_paused` is forced from a `setdvar` that no command drives. Repeat with the
    menu closed normally. Proves (or kills) step 4 of §4.2 on PC and tells whether
    the flash is as short as predicted. Fails closed: if the frame never resumes,
-   the design needs `SV_CheckPaused`/`sv_paused` manipulation too.
+   the design needs `SV_CheckPaused`/`sv_paused` manipulation too. Run E1 on PC
+   first, then repeat it on Android: the handshake evidence of §4.1 is guest
+   evidence, and PC is the fallback experiment, not the acceptance target.
 2. **E2 — does mod Lua replace a stock in-game Lua file? (Android, no patch).**
    Ship `ui_mp/t6/hud/endgamepopup.lua` in the mod package with one changed
    localized label id on the Yes button (no print, no save). Open the pause menu,
@@ -615,17 +671,21 @@ even tell a Quit from a map change.
   this document's first version, §4.1). First wait on
   `serverNetworkCompletedEvent` is INFINITE; the 0/1 ms loop only follows a
   signalled return. Writing `cl_paused` signals nothing.
-- **`G_RunFrame` is a job-table entry, not a thread body.** `SV_RunFrame` is
-  lambda E19 (`0x526e48`) dispatched by `jqAssistWithBatches`, called both from
-  `SV_WaitServer`'s post-wait loop (`0xf7d76c`) and from lambda E5 (`0x526cb4`).
-  `gsc-input-and-pause.md` §3.1's "the server thread runs the frame" is an
-  approximation of this.
+- **`G_RunFrame` is neither a thread body nor a job.** `SV_RunFrame` is reached
+  from the block at `0x526e3c` (`bl` at `0x526e48`), whose only caller is
+  `0x528738`, itself called only from `0x527958` inside `SV_ServerThread`. No
+  `jq*` path reaches it, so the earlier "dispatched by `jqAssistWithBatches`"
+  wording was wrong. The frame is gated by `wakeServerEvent`, whose only
+  `SetEvent` site in the binary is `SV_FrameInternal+0x170` (`0x51f684`) — the
+  branch `SV_Frame` takes when it is *not* paused (§4.1).
 - **The `Engine.*` bindings are Havok Script closures, not GOT thunks.** The
   `0x19032e0` slot is read once, at `0x108a974` inside
   `LUI_CoD_RegisterFunctions`, then handed to `hks_pushcclosure`/`hks_settable`
-  (`0x10813d8`). A 4-byte swap of that slot would have to precede registration,
-  so it is not available to a patch applied after load; the interception is a
-  byte patch at the function entry (§5.1).
+  (`0x10813d8`). The slot carries `R_AARCH64_P32_REL` (`.rela.dyn` entry 130651,
+  addend at file `0x17ed7c`), so a **pointer swap in file data** is available for
+  that binding: a file patch lands before load and before registration. The other
+  binding, `LUI_CoD_LuaCall_Exec`, is registered inline at `0x108a1cc` and has no
+  slot to swap (§5.1).
 - **`Cmd_MenuResponse_f` only queues the thread** (`Scr_ExecEntThreadNum`, entry
   `0x920b3c`, call site `0xa1fc58`). Any statement that the `endround` body "has
   already run" at menu-click time — including this document's own first version —
@@ -639,13 +699,18 @@ even tell a Quit from a map change.
   GSC VM keeps running during the pause) or the server pause is registered by
   the Plutonium bootstrapper. E1 decides; do not transfer the Android ordering
   to PC before it does.
-- **What releases `serverNetworkCompletedEvent` on a paused frame.** The three
-  SetEvent sites are `SV_RunEventLoop+0xb8`, job-table lambda E2 and
-  `SV_SpawnServer` (plus the restart helper); none is on the unpause path. Which
-  of them fires while the game is paused in solo, and therefore whether clearing
-  `cl_paused` is *sufficient* to resume the frame, is not established. E1 on PC,
-  then an Android run. Design consequence is already in §4.2 (observe the
-  resume, do not assume it).
+- **What releases `serverNetworkCompletedEvent` on a paused frame.** The
+  SetEvent sites are `SV_RunEventLoop+0xb8` (`0x52620c`), the `0x526c20` block
+  (`0x526c38`), `SV_SpawnServer` (`0xf74a1c`) and the restart helper
+  (`0xf7b2a8`); none is on the unpause path. Which of them fires while the game
+  is paused in solo, and therefore whether clearing `cl_paused` is *sufficient*
+  to resume the frame, is not established. E1 on PC, then an Android run. Design
+  consequence is already in §4.2 (observe the resume, do not assume it).
+- **Whether `SV_ServerThread` can run its frame block without `wakeServerEvent`.**
+  The event has a single `SetEvent` site (`0x51f684`, `SV_FrameInternal`) and four
+  waits inside the thread, but the wait at `0x527408` uses a 0 ms timeout and the
+  code continues past it, so reachability of `0x527958` on a timed-out wait is
+  not resolved here. E1's `level.time`/frame-counter probe settles it.
 - **PC `CL_Disconnect` address.** Not located on the stripped exe; Variant 1 is
   therefore proven on Android only. Variant 2 does not need it.
 - **The console handler of `disconnect`.** Neither target yielded a registration
