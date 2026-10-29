@@ -1,0 +1,14 @@
+argv: ["/home/elo/.local/share/t6-savequit/tools/oat/Unlinker", "--no-color", "--include-assets", "mapents", "--output-folder", "/home/elo/.timon/worktrees/81b1f0d6-769e-4736-abc8-28a207a7767b/artifacts/stock-maps/mapents/zm_transit", "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit.ff"]
+Loaded zone "zm_transit" (T6)
+Loaded search path "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all"
+Loaded search path "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/english"
+Loaded search path "/home/elo/SSD2TB/Games/pluto_t6_full_game/sound"
+Dumping zone zm_transit into folder "/home/elo/.timon/worktrees/81b1f0d6-769e-4736-abc8-28a207a7767b/artifacts/stock-maps/mapents/zm_transit"
+Dumped mapents "maps/mp/zm_transit.d3dbsp"
+Unloaded zone "zm_transit"
+Unloaded search path "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all"
+Unloaded search path "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/english"
+Unloaded search path "/home/elo/SSD2TB/Games/pluto_t6_full_game/sound"
+Finished with 0 warnings, 0 errors
+
+exit_code: 0
