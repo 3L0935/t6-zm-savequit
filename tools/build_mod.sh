@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: tools/build_mod.sh [options]
+
+Build a Plutonium T6 mod.ff + mod.iwd package without touching the game tree.
+
+Options:
+  --source DIR       Source directory (default: mod)
+  --output DIR       Build output directory (default: build/mod)
+  --linker PATH      OpenAssetTools Linker executable (or OAT_LINKER)
+  --gsc-tool PATH    Validate every .gsc with gsc-tool before packaging
+  --name NAME        Value written to generated mod.json (default: T6 Save & Quit)
+  --author NAME      Value written to generated mod.json (default: t6-zm-savequit)
+  --version VERSION  Value written to generated mod.json (default: 0.1.0-dev)
+  --keep-work        Keep the temporary staging directory and print its path
+  -h, --help         Show this help
+
+Source layout:
+  *.gsc              Packaged as scripts/zm/<filename>
+  iwd/**             Copied verbatim to the root of mod.iwd
+  mod.json           Used verbatim instead of generating metadata
+
+The FF contains only a project-owned build marker. GSC source is deliberately
+kept in the IWD because Plutonium T6 loads source scripts from raw.
+EOF
+}
+
+source_dir=mod
+output_dir=build/mod
+linker=${OAT_LINKER:-}
+gsc_tool=
+mod_name='T6 Save & Quit'
+mod_author='t6-zm-savequit'
+mod_version='0.1.0-dev'
+keep_work=0
+
+while (($#)); do
+  case "$1" in
+    --source) source_dir=${2:?missing value for --source}; shift 2 ;;
+    --output) output_dir=${2:?missing value for --output}; shift 2 ;;
+    --linker) linker=${2:?missing value for --linker}; shift 2 ;;
+    --gsc-tool) gsc_tool=${2:?missing value for --gsc-tool}; shift 2 ;;
+    --name) mod_name=${2:?missing value for --name}; shift 2 ;;
+    --author) mod_author=${2:?missing value for --author}; shift 2 ;;
+    --version) mod_version=${2:?missing value for --version}; shift 2 ;;
+    --keep-work) keep_work=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'error: unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+[[ -d "$source_dir" ]] || { printf 'error: source directory not found: %s\n' "$source_dir" >&2; exit 1; }
+[[ -n "$linker" ]] || linker=$(command -v Linker || true)
+[[ -n "$linker" && -x "$linker" ]] || {
+  printf 'error: OpenAssetTools Linker not found; use --linker or OAT_LINKER\n' >&2
+  exit 1
+}
+command -v python3 >/dev/null || { printf 'error: python3 is required\n' >&2; exit 1; }
+
+if [[ -n "$gsc_tool" ]]; then
+  [[ -x "$gsc_tool" ]] || { printf 'error: gsc-tool is not executable: %s\n' "$gsc_tool" >&2; exit 1; }
+  while IFS= read -r -d '' script; do
+    "$gsc_tool" -m parse -g t6 -s pc -w "$source_dir" -y "$script"
+  done < <(find "$source_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
+fi
+
+work_dir=$(mktemp -d)
+cleanup() {
+  if ((keep_work)); then
+    printf 'kept work directory: %s\n' "$work_dir"
+  else
+    rm -rf -- "$work_dir"
+  fi
+}
+trap cleanup EXIT
+
+mkdir -p "$work_dir/project/zone_source" \
+  "$work_dir/project/zone_raw/mod/savequit" \
+  "$work_dir/iwd/scripts/zm" "$output_dir"
+
+marker="savequit build ${mod_version}"
+printf '%s\n' "$marker" > "$work_dir/project/zone_raw/mod/savequit/build.txt"
+printf '>game,T6\n>name,mod\nrawfile,savequit/build.txt\n' > "$work_dir/project/zone_source/mod.zone"
+
+"$linker" --no-color --base-folder "$work_dir/project" \
+  --output-folder "$work_dir/zone_out" mod
+[[ -f "$work_dir/zone_out/mod.ff" ]] || { printf 'error: Linker did not create mod.ff\n' >&2; exit 1; }
+
+while IFS= read -r -d '' script; do
+  cp -- "$script" "$work_dir/iwd/scripts/zm/$(basename "$script")"
+done < <(find "$source_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
+
+if [[ -d "$source_dir/iwd" ]]; then
+  cp -a "$source_dir/iwd/." "$work_dir/iwd/"
+fi
+
+rm -f -- "$output_dir/mod.ff" "$output_dir/mod.iwd" "$output_dir/mod.json"
+cp -- "$work_dir/zone_out/mod.ff" "$output_dir/mod.ff"
+python3 - "$work_dir/iwd" "$output_dir/mod.iwd" <<'PY'
+import pathlib
+import sys
+import zipfile
+
+source = pathlib.Path(sys.argv[1])
+destination = pathlib.Path(sys.argv[2])
+with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    for path in sorted(item for item in source.rglob("*") if item.is_file()):
+        info = zipfile.ZipInfo(path.relative_to(source).as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = 0o100644 << 16
+        archive.writestr(info, path.read_bytes(), compresslevel=9)
+PY
+
+if [[ -f "$source_dir/mod.json" ]]; then
+  cp -- "$source_dir/mod.json" "$output_dir/mod.json"
+else
+  python3 - "$output_dir/mod.json" "$mod_name" "$mod_author" "$mod_version" <<'PY'
+import json
+import sys
+
+path, name, author, version = sys.argv[1:]
+with open(path, "w", encoding="utf-8") as stream:
+    json.dump({"name": name, "author": author, "description": "Inter-round Save & Quit for solo Zombies.", "version": version}, stream, indent=2)
+    stream.write("\n")
+PY
+fi
+
+sha256sum "$output_dir/mod.ff" "$output_dir/mod.iwd" "$output_dir/mod.json"

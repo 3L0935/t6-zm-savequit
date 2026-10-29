@@ -29,7 +29,7 @@ Extracted to `/tmp/opencode/t6/apk` (disposable).
 
 Observed contents:
 
-- `assets/guest/t6zm_guest.elf` — 32 187 732 B, **aarch64 ELF, NOT stripped,
+- `assets/guest/t6zm_guest.elf` — 32 187 732 B, **AArch64 ELF32, NOT stripped,
   108 269 symbols**. sha256 `6addeabea61ded13dc3b33a82197f287d29288e0a39549886530a50876925c71`
 - `assets/guest/t6mp_guest.elf` — same build, multiplayer, 32 178 212 B
 - `lib/arm64-v8a/` — `libt6host.so`, `libt6android.so`, `libmain_hook.so`,
@@ -122,6 +122,25 @@ to `zm` scripts.
 - The guest ELF being symbolized makes native work on the mobile target cheap;
   use it as the readable reference for engine semantics, then confirm the same
   behaviour on `t6zm.exe` before claiming PC parity.
-- `zone/all/*.ff` are the fastfiles; script sources are compiled into them. Any
-  GSC mod replaces them via a `mod.ff` + `mod.iwd` pair (see
-  `mods/mod_to_launch_mp_maps_in_zombies` as the working template).
+- `zone/all/*.ff` are the game fastfiles. Plutonium mods can pair a `mod.ff`
+  with a ZIP-format `mod.iwd`; the working `mod_to_launch_mp_maps_in_zombies`
+  witness keeps its GSC source under `scripts/zm/` in the IWD, and its log
+  proves source loading from raw.
+
+## 5. Build-chain findings
+
+The verified offline production route, current tool versions, witness hashes,
+and per-step commands are in `research/tooling.md`.
+
+- OpenAssetTools v0.34.0 Linker emits a T6 `mod.ff` from a zone containing a
+  project-owned marker rawfile. Its Unlinker successfully lists both witness
+  fastfiles.
+- gsc-tool 1.6.2.364 parses T6 PC source with
+  `-m parse -g t6 -s pc -y`; the source is then packaged under `scripts/zm/`
+  in the ZIP-format `mod.iwd` rather than packaging compiler output.
+- `mods/dlc5/console_zm.log:840-908` proves this Plutonium build loads GSC
+  source from raw. The working MP-map witness IWD contains seven such source
+  files.
+- Repository scripts build, deploy with an explicit `storage/t6` write guard,
+  inspect/extract FFs, and dump the guest ELF symbol table. No runtime test was
+  performed in this phase.
