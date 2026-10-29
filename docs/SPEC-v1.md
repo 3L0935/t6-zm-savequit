@@ -153,13 +153,16 @@ The game asks which of three intents applies:
   `_zm_equipment.gsc:149`, `_load.gsc:147`).
 - Snapshot is taken at the **inter-round boundary** (state is consistent there,
   see the round-lifecycle research).
-- The native pause menu's **Quit** is untouched and keeps today's behaviour:
-  summary, game-over-like bookkeeping, no save. It is **not** Save & Quit in v1.
-  The stock voluntary-quit path writes a death and freezes the players *before*
+- The native pause menu is a compiled `.menu` asset and cannot gain a line, so
+  the panel cannot be extended there (arbitration 2026-10-29). Its **Quit** entry
+  is therefore **intercepted**: pressing it opens our own confirmation panel with
+  two choices, *Quit* (today's behaviour) and *Save & Quit* (keep the save, then
+  quit). The label stays "Quit"; the choice is offered at the moment it matters.
+  This is the user's requested behaviour as closely as the asset allows; a
+  renamed entry and a suppressed scoreboard still need a native hook (v2, §3.5).
+- The stock voluntary-quit path writes a death and freezes the players *before*
   notifying `end_game` (`_zm_gametype.gsc:1661`), so the lifecycle code must not
-  treat it as a save, and must not let it destroy a save that the in-world entry
-  just confirmed. Making the pause Quit itself save is a v2 candidate that needs a
-  native hook (§3.5).
+  treat it as a game over, and must not let it destroy a save.
 - Saving therefore always resumes at the start of the round in progress. The cost
   is capped at one round, which is the floor of this design.
 - No mid-round save in v1.

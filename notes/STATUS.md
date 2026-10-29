@@ -53,11 +53,21 @@ phone test.
 2. Prove the resume injection point: before the spawner, not on `start_of_round`.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
 4. Ship compiled bytecode in the build.
-5. Menu: superseded by `docs/SPEC-v1.md` §3.1. The Lua LUI route is dead on the
-   phone (no frontend Lua loading from loose files), so the panel is drawn in
-   game from GSC. What is left is not a feasibility question but two unproven
-   input facts: directional navigation from GSC, and whether script time/HUD
-   survive the native pause menu. Owner: research task on the GSC input surface.
+5. Menu: superseded by `docs/SPEC-v1.md` §3.5. The Lua LUI route is dead on the
+   phone (no frontend Lua loading from loose files), so the Saved Games panel is
+   drawn in game from GSC with a one-bit button mapping: no builtin reads a
+   direction, a dpad, an axis or a key, and the pause menu is LUI with no script
+   running while the server frame is paused (`research/gsc-input-and-pause.md`).
+   Both surfaces therefore live on the in-world entry: the map-start intent
+   question and the consultation list. SPEC §3.5 (arbitration 2026-10-29) adds a
+   third one: the native pause Quit is to be **intercepted** so the Quit/Save &
+   Quit choice is offered at the moment it matters. That is not a panel change —
+   the library is callable and never hooks the compiled `.menu` asset — and how a
+   paused frame hands that press to a script is still open. The panel library
+   exists (`mod/_savequit_{index,panel,input,hud}.gsc`, offline tests green,
+   bytecode compile green); the entry points still depend on the integration
+   task, and `tools/probe/panel.sh` gives the in-game rendering proof without
+   it. See [research/saved-games-panel.md](../research/saved-games-panel.md).
 
 ## Board state after the Codex quota stop (2026-10-29, 16:00)
 
