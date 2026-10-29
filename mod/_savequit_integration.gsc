@@ -6,21 +6,30 @@
 //
 // Constraints (docs/SPEC-v1.md, AGENTS.md):
 //   - no PrintLine / println / iprintln: diagnostics go to level.sq_error and a
-//     small in-memory trace a HUD panel can read;
+//     small in-memory trace (_savequit_diag.gsc);
 //   - storage is written with setdvar only (the installer declares the keys);
 //   - nothing here waits, threads or notifies, so a seam can never hold the
 //     game; the caller decides when to call it.
 //
 // Seams, one entry point each:
 //   round_boundary()  after the round increment, before the next spawner
-//   map_start()       synchronous hold at map start, restore point
-//   final_death()     the only event that destroys a save
-//   voluntary_quit()  flush the last boundary save, then leave for the menu
+//   map_start()       synchronous hold at map start, the restore point
+//   final_death()     the match-end notification; destroys a save only on a real
+//                     game over (a stock menu quit never does)
+//   keep_save()       make the last boundary save durable, keep playing
+//   voluntary_quit()  keep_save() then leave for the menu
 //   panel(open)       open/close a HUD panel without blocking
+//
+// Intent (SPEC §3.2, asked in game at map start): install() seeds it from the
+// `sq_intent` dvar for a launch that already knows the answer; the panel calls
+// set_intent() for a decision taken during the level. A decision that arrives
+// after map_start() refused itself, so a mid-round restore can never half-apply.
 //
 // Every seam degrades to a no-op: no installer (sq_ready absent), no launch
 // intent, no capture adapter, or an unreadable save all leave the game exactly
 // as it is today. research/integration-seams.md is the reference document.
+
+#include scripts\zm\_savequit_diag;
 
 // Entry: idempotent per level. Reads the schema, the target, the store state and
 // the launch intent once, then every seam reads the cached runtime.
@@ -36,12 +45,17 @@ install()
     rt.intent = "none";
     rt.map = "";
     rt.disabled = 0;
+    rt.late = 0;
     rt.entered = 0;
     rt.quitting = 0;
     rt.pending = 0;
     rt.restored = 0;
     rt.writes = 0;
     rt.saved_round = 0;
+    rt.entry_armed = 0;
+    rt.entry_open = 0;
+    rt.entry_press = 0;
+    rt.entry_map = "";
     rt.adapters = [];
     rt.panels = [];
     rt.flusher = undefined;
@@ -66,9 +80,9 @@ install()
         return rt;
     }
 
-    // Open the store: one identity read proves the IO path and the transport
-    // decode answer. A platform that returns undefined for an undeclared dvar
-    // lands here instead of writing into a pool that cannot persist.
+    // Open the store: one identity read proves the transport decode answer. On
+    // the guest an undeclared dvar resolves to "" (integration-seams §6.1), so
+    // this branch observes a PC-style undefined; it is a guard, not the gate.
     if (!isdefined( scripts\zm\_savequit_store::raw( 0, "id" ) ))
     {
         rt.available = 0;
@@ -127,8 +141,8 @@ intent()
     return rt.intent;
 }
 
-// Launch intent, written by the panel before the map starts:
-//   "resume"      restore the committed save
+// Launch intent read from the dvar the panel writes before a launch:
+//   "resume"       restore the committed save
 //   "new_replace"  new run, replace the save at the end of round 1
 //   "new_nosave"   untouched: no write, no destroy
 // Anything else (including absent) leaves the mod inert for that level.
@@ -140,13 +154,47 @@ read_intent()
     return "none";
 }
 
-// Stable map key: the asset name stock scripts already read (`_zm_ffotd.gsc:10`,
-// `_zm_playerhealth.gsc:11`). Adapters that must remap it do so in their own
-// capture/restore pair.
+// The in-game panel's decision (SPEC §3.2: the three intents are asked at map
+// start, in game). Accepted until map_start() has passed the gate: a restore
+// decided after the round was released is refused instead of half-applied.
+// Returns 1 when the decision is now in force, 0 when it arrived too late.
+set_intent( value )
+{
+    rt = install();
+    if (!rt.available) return fail( "intent: save keys not declared" );
+    if (!rt.map.size) return fail( "intent: map unresolved" );
+    if (value != "resume" && value != "new_replace" && value != "new_nosave")
+        return fail( "intent: unknown value" );
+    rt.intent = value;
+    rt.disabled = 0;
+    if (value == "new_nosave") rt.disabled = 1;
+    if (rt.entered)
+    {
+        rt.late = 1;
+        note( "intent: " + value + " refused after the gate" );
+        return 0;
+    }
+    note( "intent: " + value );
+    return 1;
+}
+
+// The panel may still decide before the round gate releases.
+intent_decidable()
+{
+    rt = install();
+    if (!rt.available) return 0;
+    if (!rt.map.size) return 0;
+    return !rt.entered;
+}
+
+// Stable map key. `mapname` is the asset name stock scripts read at map start
+// (`_zm_ffotd.gsc:9`), and `level.script` is what `_zm_playerhealth.gsc:12` stores
+// from it. Adapters that must remap it do so in their capture/restore pair.
 map_key()
 {
     if (isdefined( level.sq_runtime ) && level.sq_runtime.map.size) return level.sq_runtime.map;
     name = getdvar( "mapname" );
+    if ((!isdefined( name ) || !name.size) && isdefined( level.script )) name = level.script;
     if (!isdefined( name ) || !name.size) return "";
     name = tolower( name );
     if (!scripts\zm\_savequit_store::map_valid( name )) return "";
@@ -166,84 +214,11 @@ active()
 {
     rt = install();
     if (!rt.available) return 0;
+    if (rt.late) return 0;
     if (rt.disabled) return 0;
     if (rt.intent == "none") return 0;
     if (!rt.map.size) return 0;
     return 1;
-}
-
-// --- adapters -------------------------------------------------------------
-
-// adapter = spawnstruct(); adapter.map = "" (generic) or an asset name;
-// adapter.capture(phase) -> state tree or undefined;
-// adapter.restore(state) -> 1 on success, 0 to decline;
-// adapter.exit() -> 1 if it handled the menu return, otherwise exitlevel(0).
-register_adapter( spec )
-{
-    rt = install();
-    if (!isdefined( spec )) return 0;
-    rt.adapters[rt.adapters.size] = spec;
-    return 1;
-}
-
-register_panel( fn )
-{
-    rt = install();
-    if (!isdefined( fn )) return 0;
-    rt.panels[rt.panels.size] = fn;
-    return 1;
-}
-
-// Platform flush. main.gsc registers the PC `writeconfig` path; the port has
-// none because the engine flushes archived dvars itself.
-register_flusher( fn )
-{
-    rt = install();
-    rt.flusher = fn;
-    return 1;
-}
-
-adapter()
-{
-    rt = install();
-    map = map_key();
-    generic = undefined;
-    for (i = 0; i < rt.adapters.size; i++)
-    {
-        candidate = rt.adapters[i];
-        if (!isdefined( candidate.map ) || !candidate.map.size)
-        {
-            if (!isdefined( generic )) generic = candidate;
-            continue;
-        }
-        if (candidate.map == map) return candidate;
-    }
-    return generic;
-}
-
-capture( phase )
-{
-    a = adapter();
-    if (!isdefined( a ) || !isdefined( a.capture ))
-    {
-        note( "capture: no adapter" );
-        return undefined;
-    }
-    return [[a.capture]]( phase );
-}
-
-apply_restore( state )
-{
-    a = adapter();
-    if (!isdefined( a ) || !isdefined( a.restore )) return 0;
-    return [[a.restore]]( state );
-}
-
-flush()
-{
-    rt = install();
-    if (!isdefined( rt.flusher )) return 0;
-    return [[rt.flusher]]();
 }
 
 // --- seam 1: round boundary ----------------------------------------------
@@ -262,7 +237,7 @@ round_boundary()
         note( "boundary: inert" );
         return 0;
     }
-    state = capture( "round_boundary" );
+    state = scripts\zm\_savequit_adapters::capture( "round_boundary" );
     if (!isdefined( state ))
     {
         note( "boundary: no capture" );
@@ -277,30 +252,33 @@ round_boundary()
     rt.pending = 0;
     rt.writes++;
     rt.saved_round = round_number();
-    flush();
+    scripts\zm\_savequit_adapters::flush();
+    scripts\zm\_savequit_entry::arm( rt.map );
     note( "boundary: saved round " + rt.saved_round );
     return 1;
 }
 
 // --- seam 2: map start with a save ---------------------------------------
 
-// Called from the chained `level.initial_round_wait_func` (`_zm.gsc:3400-3401`),
+// Called from the chained `level.initial_round_wait_func` (`_zm.gsc:3397-3401`),
 // the synchronous hold proven on the Android port (research/round-gate-android.md).
 // Runs before round_spawning recomputes health/budget at `_zm.gsc:2919`.
+// Marks the gate as passed whatever the intent, so a later set_intent() is
+// refused rather than restoring into a running round.
 map_start()
 {
     rt = install();
-    if (!active())
-    {
-        note( "map_start: inert" );
-        return 0;
-    }
     if (rt.entered)
     {
         note( "map_start: already entered" );
         return 0;
     }
     rt.entered = 1;
+    if (!active())
+    {
+        note( "map_start: inert" );
+        return 0;
+    }
     existing = scripts\zm\_savequit_store::read( rt.map );
     if (rt.intent == "new_replace")
     {
@@ -311,7 +289,7 @@ map_start()
             note( "map_start: replace with no prior save" );
             return 0;
         }
-        fresh = capture( "map_start" );
+        fresh = scripts\zm\_savequit_adapters::capture( "map_start" );
         if (!isdefined( fresh ))
         {
             note( "map_start: pending capture declined" );
@@ -322,7 +300,7 @@ map_start()
             fail( "map_start: pending write failed: " + level.sq_error );
             return 0;
         }
-        flush();
+        scripts\zm\_savequit_adapters::flush();
         note( "map_start: pending written" );
         return 0;
     }
@@ -331,9 +309,9 @@ map_start()
         note( "map_start: no readable save" );
         return 0;
     }
-    if (!apply_restore( existing ))
+    if (!scripts\zm\_savequit_adapters::apply_restore( existing ))
     {
-        note( "map_start: restore declined" );
+        note( "map_start: restore declined: " + level.sq_error );
         return 0;
     }
     rt.restored = 1;
@@ -342,13 +320,18 @@ map_start()
     return 1;
 }
 
-// --- seam 3: final death --------------------------------------------------
+// --- seam 3: match end ----------------------------------------------------
 
-// `end_game` is the match-ending notification: `_zm.gsc:4295/4308` (solo death
-// without a Quick Revive charge), `_zm.gsc:1284` (nobody left standing),
-// `_zm.gsc:1518` (solo out of playable area). A down with a revive available
-// returns at `_zm.gsc:4296-4298` without notifying, so a bleed-out that is
-// revived never reaches this seam.
+// `level.host_ended_game` is set by the stock menu quit branches only
+// (`_zm_gametype.gsc:1637` for "endgame", :1669 for "endround") and they notify
+// `end_game` right after. A real game over notifies `end_game` without it
+// (`_zm.gsc:4295/4308`), so this flag is the discriminator between "voluntary
+// quit" (keep the save) and "the match was lost" (destroy it). SPEC §3.3/§4.
+host_ended()
+{
+    return isdefined( level.host_ended_game ) && level.host_ended_game;
+}
+
 final_death()
 {
     rt = install();
@@ -357,73 +340,89 @@ final_death()
         note( "death: inert" );
         return 0;
     }
-    if (rt.quitting)
-    {
-        note( "death: suppressed during quit" );
-        return 0;
-    }
     map = map_key();
     if (!map.size) return 0;
+    if (host_ended() || rt.quitting)
+    {
+        // A stock pause-menu quit writes a death stat and freezes the players,
+        // then notifies end_game. It is an abandon, not a game over: the save
+        // survives. During round 1 of a replacing run the pending marker is
+        // dropped, exactly like the reference lifecycle's quit event.
+        if (rt.intent == "new_replace" && round_number() <= 1)
+        {
+            if (!isdefined( scripts\zm\_savequit_store::discard_pending( map ) ))
+                return fail( "death: pending discard failed: " + level.sq_error );
+            rt.pending = 0;
+        }
+        scripts\zm\_savequit_adapters::flush();
+        note( "death: voluntary end, save kept" );
+        return 0;
+    }
     // A replacing run that dies in round 1 discards its pending marker and lets
     // the previous committed save survive: that run never existed
     // (tools/lib/savequit_contract.py::Store.event, 'new' + round 1).
     if (rt.intent == "new_replace" && round_number() <= 1)
     {
-        scripts\zm\_savequit_store::discard_pending( map );
+        if (!isdefined( scripts\zm\_savequit_store::discard_pending( map ) ))
+            return fail( "death: pending discard failed: " + level.sq_error );
         rt.pending = 0;
-        flush();
+        scripts\zm\_savequit_adapters::flush();
         note( "death: pending discarded in round 1" );
         return 1;
     }
     if (!isdefined( scripts\zm\_savequit_store::destroy( map ) ))
-    {
-        fail( "final_death: " + level.sq_error );
-        return 0;
-    }
+        return fail( "final_death: " + level.sq_error );
     rt.pending = 0;
     rt.saved_round = 0;
-    flush();
+    scripts\zm\_savequit_adapters::flush();
     note( "death: save destroyed" );
     return 1;
 }
 
-// --- seam 4: voluntary quit ----------------------------------------------
+// --- seam 4: keep the run / leave the match ------------------------------
 
-// v1 stores at the inter-round boundary only (docs/SPEC-v1.md §3.3), so a quit
-// never invents a mid-round snapshot: it makes the last boundary write durable,
-// ends a replacing run that never completed round 1, then leaves for the menu.
-// `exitlevel(0)` is the engine's own leave-match call (`_zm.gsc:4709`,
-// `maps/mp/gametypes_zm/_callbacksetup.gsc:204`); an adapter may replace it.
-voluntary_quit()
+// v1 stores at the inter-round boundary only (docs/SPEC-v1.md §3.3), so keeping a
+// run never invents a mid-round snapshot: it makes the last boundary write
+// durable and ends a replacing run that never completed round 1. It does not
+// leave the match; the in-world entry confirms a save and play continues.
+keep_save()
 {
     rt = install();
     if (!active())
     {
-        note( "quit: inert" );
-        exit_to_menu();
+        note( "keep: inert" );
         return 0;
     }
     map = map_key();
-    if (!map.size)
-    {
-        exit_to_menu();
-        return 0;
-    }
+    if (!map.size) return fail( "keep: map unresolved" );
     if (rt.intent == "new_replace" && round_number() <= 1)
     {
-        scripts\zm\_savequit_store::discard_pending( map );
+        if (!isdefined( scripts\zm\_savequit_store::discard_pending( map ) ))
+            return fail( "keep: pending discard failed: " + level.sq_error );
         rt.pending = 0;
     }
-    flush();
-    rt.quitting = 1;
-    note( "quit: flush and exit at round " + round_number() );
-    exit_to_menu();
+    scripts\zm\_savequit_adapters::flush();
+    note( "keep: save kept at round " + round_number() );
     return 1;
+}
+
+// The explicit leave path (the panel calls it after a confirmed Save & Quit).
+// `exitlevel(0)` is the engine's own leave-match call (`_zm.gsc:4709`,
+// `_zm_gametype.gsc` game-over intermission); an adapter's exit hook may replace
+// it. Never called by a seam on its own.
+voluntary_quit()
+{
+    ok = keep_save();
+    rt = install();
+    rt.quitting = 1;
+    note( "quit: leave the match at round " + round_number() );
+    exit_to_menu();
+    return ok;
 }
 
 exit_to_menu()
 {
-    a = adapter();
+    a = scripts\zm\_savequit_adapters::adapter();
     if (isdefined( a ) && isdefined( a.exit ))
     {
         if ([[a.exit]]()) return 1;
@@ -446,82 +445,4 @@ panel( open )
     }
     fn = rt.panels[rt.panels.size - 1];
     return [[fn]]( open );
-}
-
-// Listing for the panel: identities, markers and metadata only, never chunks
-// (the documented listing contract of the store).
-saves()
-{
-    out = [];
-    rt = install();
-    if (!rt.available) return out;
-    count = scripts\zm\_savequit_store::slots();
-    for (i = 0; i < count; i++)
-    {
-        map = scripts\zm\_savequit_store::raw( i, "id" );
-        if (!isdefined( map ) || !map.size) continue;
-        head = scripts\zm\_savequit_store::marker( i );
-        if (!isdefined( head )) continue;
-        if (scripts\zm\_savequit_store::string( head, "state" ) != "committed") continue;
-        bank = scripts\zm\_savequit_store::number( head, "bank" );
-        index = scripts\zm\_savequit_store::json( i, "meta" );
-        entry = scripts\zm\_savequit_json::at( index, "" + bank );
-        row = spawnstruct();
-        row.slot = i;
-        row.map = map;
-        row.round = scripts\zm\_savequit_store::number( entry, "round" );
-        row.timestamp = scripts\zm\_savequit_store::number( entry, "timestamp" );
-        row.character = scripts\zm\_savequit_store::string( entry, "character" );
-        // A stale index is isolated, never listed (the store rebuilds it).
-        if (row.round < 1)
-        {
-            note( "saves: index needs repair for " + map );
-            continue;
-        }
-        out[out.size] = row;
-    }
-    return out;
-}
-
-// Snapshot for the panel and for diagnostics: no engine call, no side effect.
-status()
-{
-    rt = install();
-    out = spawnstruct();
-    out.ready = rt.ready;
-    out.target = rt.target;
-    out.available = rt.available;
-    out.intent = rt.intent;
-    out.map = map_key();
-    out.disabled = rt.disabled;
-    out.pending = rt.pending;
-    out.restored = rt.restored;
-    out.writes = rt.writes;
-    out.saved_round = rt.saved_round;
-    out.error = level.sq_error;
-    return out;
-}
-
-// --- diagnostics (never printed) -----------------------------------------
-
-note( tag )
-{
-    rt = level.sq_runtime;
-    if (!isdefined( rt )) return 0;
-    if (!isdefined( rt.trace )) rt.trace = [];
-    rt.trace[rt.trace.size] = tag;
-    if (rt.trace.size > 8)
-    {
-        keep = [];
-        for (i = rt.trace.size - 8; i < rt.trace.size; i++) keep[keep.size] = rt.trace[i];
-        rt.trace = keep;
-    }
-    return 1;
-}
-
-fail( message )
-{
-    level.sq_error = message;
-    note( message );
-    return 0;
 }

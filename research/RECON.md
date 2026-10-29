@@ -679,10 +679,13 @@ experiment for integration (`integration-seams.md` §10).
 
 ### Corrections
 
-- **`getdvar` is not a registered builtin** on either target. RECON §2.4 counted
-  strings; the server table has only `setdvar`/`setdvarint`/`makedvarserverinfo`
-  and the dvar *readers* are the client-only `getdebugdvar*`. Do not plan server
-  GSC on a dvar-read path.
+- **`getdvar` is absent from both dumped builtin inventories**, which is why
+  RECON §2.4's string count was not evidence of a registered row: the server table
+  lists only `setdvar`/`setdvarint`/`makedvarserverinfo` and the named readers are
+  the client-only `getdebugdvar*`. That is a limit of the dumps, not a negative on
+  the language — see "Reconciliation" above. Do not treat an inventory absence as
+  proof that a dvar cannot be read, and do not plan a *new* server read path without
+  the port probe.
 - Guest builtin handler symbols are attribution artefacts (`0x3941cc` is the shared
   `nop; ret` stub, printed as `Recorder_GotoTime_f`). Cite the table name string.
 

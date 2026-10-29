@@ -14,14 +14,20 @@ client is the development and evidence target.
 - One save per map (modded maps included), listed in a diegetic `Saved Games`
   panel **drawn in game from GSC** (the phone loads no frontend Lua: measured,
   `docs/SPEC-v1.md` §3.1). At map start the panel asks the three intents; the
-  pause menu carries the consultation list.
+  consultation list and the save entry are in world, **not** in the pause menu
+  (arbitration 2026-10-29, `docs/SPEC-v1.md` §3.3).
 - Snapshot at the inter-round boundary; loading resumes at the start of that round.
 - Launching a map that already has a save asks three ways: resume / new game that
   replaces it at the end of round 1 / new game without saving.
 - **Voluntary quit keeps the save, a game over destroys it.** Being downed and
   revived is not a game over. Details in `docs/SPEC-v1.md` §4.
-- Pause menu's Quit becomes **Save & Quit** and returns straight to the menu, no
-  scoreboard, no intermission screen.
+- ~~Pause menu's Quit becomes **Save & Quit**~~ — superseded by the arbitration:
+  the pause menu's Quit has no script hook and keeps its stock behaviour. The save
+  entry is an in-world `trigger_use` volume plus `usebuttonpressed()` at the
+  inter-round boundary (`docs/SPEC-v1.md` §3.3,
+  `research/gsc-input-and-pause.md` §4.3). A stock menu quit must never destroy the
+  save: it sets `level.host_ended_game` before notifying `end_game`, which is the
+  discriminator the lifecycle code uses (`research/integration-seams.md` §2.3).
 
 ## What is proven (with evidence)
 

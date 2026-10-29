@@ -62,10 +62,12 @@ class GSCStorageTests(unittest.TestCase):
         return result
 
     def seams(self, keys, actions, round_number=2, adapters=None, panel=None,
-              status=False, value=None):
-        return self.run_gsc(op='seams', keys=keys, actions=actions, round=round_number,
-                            adapters=adapters or [], panel=panel,
-                            state=value or state(), status=status)
+              status=False, value=None, **extra):
+        request = dict(op='seams', keys=keys, actions=actions, round=round_number,
+                       adapters=adapters or [], panel=panel,
+                       state=value or state(), status=status)
+        request.update(extra)
+        return self.run_gsc(**request)
 
     def test_gsc_sha_and_schema(self):
         self.assertEqual(self.run_gsc(op='fingerprint')['result'], SCHEMA)
@@ -228,8 +230,13 @@ class GSCStorageTests(unittest.TestCase):
         self.assertEqual(len(result['keys']),3+2*MAX_CHUNKS)
         sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc'))
         self.assertNotIn('println(',sources.lower())
-        self.assertNotIn('cmdexec(',sources.lower())
-        self.assertEqual(sources.count('setdvar('),1)
+        # One storage write site plus the cross-level intent clear, which is not
+        # a save key. One console command site, the PC flush.
+        self.assertEqual(sources.count('setdvar('),2)
+        self.assertEqual(sources.count('cmdexec('),1)
+        runtime = (ROOT/'mod/_savequit_main.gsc').read_text()
+        self.assertIn('setdvar( "sq_intent", "" )',runtime)
+        self.assertIn('cmdexec( "writeconfig" )',runtime)
 
     # --- integration seams -------------------------------------------------
 
@@ -255,14 +262,20 @@ class GSCStorageTests(unittest.TestCase):
         lowered = code.lower()
         for banned in ('println(', 'printline', 'iprintln', 'printf(', 'bbprint('):
             self.assertNotIn(banned, lowered)
-        # Storage writes go through the single setdvar in the store; main.gsc
-        # owns the one cross-level control dvar (the launch intent).
+        # Storage writes go through the single setdvar in the store; the wiring
+        # module owns the one cross-level control dvar (the launch intent) and the
+        # one console call (the PC flush). main.gsc only starts the three loops.
         storage = '\n'.join(p.read_text() for p in (ROOT / 'mod').glob('_savequit_*.gsc'))
-        self.assertEqual(storage.count('setdvar('), 1)
-        main = (ROOT / 'mod/main.gsc').read_text()
-        self.assertEqual(main.count('setdvar('), 1)
-        self.assertEqual(main.count('cmdexec('), 1)
-        self.assertIn('cmdexec( "writeconfig" )', main)
+        self.assertEqual(storage.count('setdvar('), 2)
+        wiring = (ROOT / 'mod/_savequit_main.gsc').read_text()
+        self.assertEqual(wiring.count('setdvar('), 1)
+        self.assertEqual(storage.count('cmdexec('), 1)
+        self.assertEqual(wiring.count('cmdexec('), 1)
+        self.assertIn('cmdexec( "writeconfig" )', wiring)
+        entry = (ROOT / 'mod/main.gsc').read_text()
+        self.assertNotIn('setdvar(', entry)
+        self.assertNotIn('cmdexec(', entry)
+        self.assertEqual(entry.count('level thread '), 3)
 
     def test_gsc_integration_seams_are_inert_without_installer(self):
         result = self.seams({'mapname': 'zm_test'},
@@ -366,6 +379,196 @@ class GSCStorageTests(unittest.TestCase):
         self.assertEqual(result['result'], [1, 1])
         self.assertEqual(result['panel'], [1, 0])
         self.assertEqual(self.seams(keys, ['panel_open'])['result'], [0])
+
+    # --- wiring (main.gsc / _savequit_main.gsc) -------------------------
+
+    def test_gsc_arm_installs_nothing_without_installer(self):
+        result = self.seams({}, ['arm', 'arm'], round_number=1, previous_wait=True)
+        self.assertEqual(result['result'], [0, 0])
+        self.assertEqual(result['writes'], [])
+        self.assertEqual(result['previous_calls'], 0)
+        self.assertEqual(result['keys'], {})
+        self.assertEqual(result['flushes'], [])
+
+    def test_gsc_arm_chains_the_wait_callback_once(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['arm', 'arm', 'map_start_hold', 'flusher'],
+                            round_number=5, previous_wait=True,
+                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+        self.assertEqual(result['result'][0], 1)
+        self.assertEqual(result['result'][1], 1)     # idempotent, second arming
+        self.assertEqual(result['previous_calls'], 1)
+        self.assertEqual(result['writes'], [['sq_intent', '']])
+        self.assertEqual(result['flushes'], ['writeconfig'])
+        self.assertEqual(result['spawned'], 0)
+
+    def test_gsc_port_has_no_console_flush(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test',
+                't6r_modspath': '/sdcard/BO2'}
+        result = self.seams(keys, ['arm', 'flusher'], round_number=2)
+        self.assertEqual(result['result'], [1, 0])
+        self.assertEqual(result['flushes'], [])
+
+    # --- match end: stock quit vs game over ------------------------------
+
+    def test_gsc_stock_menu_quit_keeps_the_save(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume',
+                    mapname='zm_test')
+        result = self.seams(keys, ['final_death'], round_number=5, host_ended=1)
+        self.assertEqual(result['result'], [0])
+        self.assertEqual(result['keys'], keys)
+        self.assertEqual(result['error'], '')
+        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], keys)
+        self.assertEqual(read['result'][0]['value'], state())
+        self.assertIn('voluntary end', ' '.join(result['trace']))
+
+    def test_gsc_game_over_still_destroys_the_save(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume',
+                    mapname='zm_test')
+        result = self.seams(keys, ['final_death'], round_number=5)
+        self.assertEqual(result['result'], [1])
+        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        self.assertIsNone(read['result'][0]['value'])
+
+    # --- intent decided in game (SPEC §3.2) ------------------------------
+
+    def test_gsc_panel_can_set_the_intent_before_the_gate(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', mapname='zm_test')
+        result = self.seams(keys, ['install', {'op': 'set_intent', 'value': 'resume'},
+                                   'map_start'], round_number=5,
+                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+        self.assertEqual(result['result'], [1, 1, 1])
+        self.assertEqual(result['restored'], [state()])
+
+    def test_gsc_intent_after_the_gate_is_refused(self):
+        keys = {'sq_ready': '1', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['map_start',
+                                   {'op': 'set_intent', 'value': 'new_replace'},
+                                   'round_boundary', 'saves'],
+                            round_number=1, status=True,
+                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+        self.assertEqual(result['result'], [0, 0, 0, []])
+        self.assertEqual(result['writes'], [])
+        self.assertTrue(result['status']['late'])
+        self.assertEqual(result['status']['intent'], 'new_replace')
+        self.assertFalse(result['status']['intent_decidable'])
+
+    def test_gsc_unknown_intent_value_is_refused(self):
+        keys = {'sq_ready': '1', 'mapname': 'zm_test'}
+        result = self.seams(keys, [{'op': 'set_intent', 'value': 'bogus'}])
+        self.assertEqual(result['result'], [0])
+        self.assertIn('unknown value', result['error'])
+
+    # --- map key ---------------------------------------------------------
+
+    def test_gsc_map_key_falls_back_to_level_script(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume'}
+        result = self.seams(keys, ['map_start'], round_number=3, status=True,
+                            script='ZM_Test')
+        self.assertEqual(result['status']['map'], 'zm_test')
+
+    def test_gsc_empty_or_invalid_map_key_leaves_the_level_stock(self):
+        for mapname, script in (('', None), ('x;quit', None), ('', 'not a map')):
+            with self.subTest(mapname=mapname, script=script):
+                keys = {'sq_ready': '1', 'sq_intent': 'resume'}
+                if mapname:
+                    keys['mapname'] = mapname
+                result = self.seams(keys, ['map_start', 'round_boundary'],
+                                    round_number=3, script=script,
+                                    adapters=[{'capture': 'ok'}])
+                self.assertEqual(result['result'], [0, 0])
+                self.assertEqual(result['writes'], [])
+                self.assertEqual(result['status'] if result['status'] else None,
+                                 None)
+
+    def test_gsc_store_with_undefined_identity_is_inert(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['map_start', 'round_boundary'], round_number=3,
+                            status=True, undefined_keys=['sq_slot00_id'])
+        self.assertEqual(result['result'], [0, 0])
+        self.assertFalse(result['status']['available'])
+        self.assertEqual(result['writes'], [])
+
+    # --- restore is all or nothing ---------------------------------------
+
+    def test_gsc_restore_refusal_writes_nothing(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume',
+                    mapname='zm_test')
+        refused = self.seams(keys, ['map_start'], round_number=5,
+                             adapters=[{'validate': 'fail', 'restore': 'ok'}])
+        self.assertEqual(refused['result'], [0])
+        self.assertEqual(refused['restored'], [])
+        self.assertIn('validation', refused['error'])
+        partial = self.seams(keys, ['map_start'], round_number=5,
+                             adapters=[{'restore': 'partial'}])
+        self.assertEqual(partial['result'], [0])
+        self.assertEqual(partial['restored'], ['partial'])
+        self.assertIn('did not complete', partial['error'])
+        self.assertEqual(partial['writes'], [])
+        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], partial['keys'])
+        self.assertEqual(read['result'][0]['value'], state())
+
+    # --- in-world save entry (SPEC §3.3) ----------------------------------
+
+    def test_gsc_entry_is_armed_at_the_boundary_and_debounces_the_press(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume',
+                    mapname='zm_test')
+        result = self.seams(keys, ['map_start', 'round_boundary', 'entry_poll',
+                                   'entry_poll', 'entry_poll', 'entry_poll'],
+                            round_number=5, panel='ok',
+                            players=[{'origin': [0, 0, 0]}],
+                            buttons=[1, 1, 0, 1],
+                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+        self.assertEqual(result['result'][0], 1)      # map_start restores
+        self.assertEqual(result['result'][1], 1)      # boundary writes
+        self.assertEqual(result['spawned'], 1)
+        self.assertEqual(result['result'][2:], [1, 0, 0, 1])
+        self.assertEqual(result['panel'], [1, 1])
+        self.assertEqual(result['status'] if result['status'] else None, None)
+
+    def test_gsc_entry_does_nothing_without_a_player_or_a_provider(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
+        no_player = self.seams(keys, ['round_boundary', 'entry_poll'],
+                                round_number=2, adapters=[{'capture': 'ok'}])
+        self.assertEqual(no_player['result'], [1, 0])
+        self.assertEqual(no_player['spawned'], 0)
+        no_provider = self.seams(keys, ['round_boundary', 'entry_poll'],
+                                 round_number=2, players=[{'origin': [0, 0, 0]}],
+                                 buttons=[1],
+                                 adapters=[{'capture': 'ok'}])
+        self.assertEqual(no_provider['result'], [1, 0])
+        self.assertEqual(no_provider['spawned'], 1)
+        self.assertEqual(no_provider['panel'], [])
+
+    def test_gsc_entry_confirm_keeps_the_save_and_stays_in_game(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume',
+                    mapname='zm_test')
+        result = self.seams(keys, ['map_start', 'round_boundary', 'entry_confirm'],
+                            round_number=6, panel='ok',
+                            players=[{'origin': [0, 0, 0]}],
+                            adapters=[{'capture': 'ok', 'restore': 'ok'}],
+                            status=True)
+        self.assertEqual(result['result'][-1], 1)
+        self.assertEqual(result['flushes'], ['flush', 'flush'])
+        self.assertEqual(result['exits'], [])
+        self.assertEqual(result['panel'], [0])
+        self.assertFalse(result['status']['entry_open'])
+        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        self.assertEqual(read['result'][0]['value']['map'], 'zm_test')
+
+    def test_gsc_status_exposes_the_trace_and_the_intent_window(self):
+        keys = {'sq_ready': '1', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['install', 'map_start'], round_number=2,
+                            status=True)
+        self.assertTrue(result['status']['trace'])
+        self.assertFalse(result['status']['intent_decidable'])
+        self.assertIn('install: pc zm_test none', result['status']['trace'][0])
 
     def test_gsc_integration_listing_isolates_a_stale_index(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])

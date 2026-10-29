@@ -1,0 +1,124 @@
+// T6 Save & Quit — in-world save entry (arbitration 2026-10-29, SPEC §3.3).
+//
+// A use volume is placed at the inter-round boundary and a debounced
+// `usebuttonpressed()` read opens the Save & Quit confirmation through the panel
+// seam. The entry never exits the match: confirming calls keep_save() and gives
+// control back. The panel decides whether to call voluntary_quit().
+//
+// Why these primitives (research/gsc-input-and-pause.md §1.1, §1.4):
+//   - `trigger_radius_use` is the runtime-spawnable member of the `trigger_use`
+//     family: `_zm_unitrigger.gsc:557` is the only runtime spawn site and passes
+//     ( origin, 0, radius, height ); `_load.gsc:146-147` lists the map-placed
+//     `trigger_use` classname.
+//   - `usebuttonpressed()` is one of the 16 real gameplay-button reads. Its body
+//     OR-s the current and previous button word, so a press stays true for at
+//     least two frames: `poll()` consumes a press only on the release edge.
+//
+// Degradation: no installer, no map key, no player or no panel provider means the
+// entry does nothing and the level plays exactly as stock.
+
+#include scripts\zm\_savequit_diag;
+
+entry_radius() { return 96; }
+entry_height() { return 48; }
+entry_tag() { return "savequit_entry"; }
+
+first_player()
+{
+    players = get_players();
+    if (!isdefined( players ) || !players.size) return undefined;
+    return players[0];
+}
+
+// Place (or refresh) the volume where the player stands when the boundary save
+// was written. Idempotent: the previous volume is removed first.
+arm( map )
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!scripts\zm\_savequit_integration::available()) return 0;
+    if (!isdefined( map ) || !map.size) return 0;
+    player = first_player();
+    if (!isdefined( player ))
+    {
+        note( "entry: no player" );
+        return 0;
+    }
+    disarm();
+    origin = player.origin;
+    volume = spawn( "trigger_radius_use", origin, 0, entry_radius(), entry_height() );
+    if (!isdefined( volume )) return fail( "entry: volume not spawned" );
+    volume.script_noteworthy = entry_tag();
+    level.sq_entry_volume = volume;
+    rt.entry_origin = origin;
+    rt.entry_map = map;
+    rt.entry_armed = 1;
+    rt.entry_open = 0;
+    rt.entry_press = 0;
+    note( "entry: armed at round " + scripts\zm\_savequit_integration::round_number() );
+    return 1;
+}
+
+// Remove the volume. Called before a refresh, on map teardown and on a refused
+// confirmation. Safe when nothing was placed.
+disarm()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    rt.entry_armed = 0;
+    rt.entry_open = 0;
+    rt.entry_press = 0;
+    if (isdefined( level.sq_entry_volume ))
+    {
+        level.sq_entry_volume delete();
+        level.sq_entry_volume = undefined;
+    }
+    return 1;
+}
+
+// One poll step. Returns 1 only when it opened the confirmation, so a caller can
+// count openings. Never waits, never blocks: the panel provider owns the HUD.
+poll()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!rt.available || !rt.entry_armed) return 0;
+    if (!rt.entry_map.size) return 0;
+    if (scripts\zm\_savequit_integration::map_key() != rt.entry_map) return 0;
+    player = first_player();
+    if (!isdefined( player )) return 0;
+    if (distance( player.origin, rt.entry_origin ) > entry_radius())
+    {
+        rt.entry_press = 0;
+        return 0;
+    }
+    if (!( player usebuttonpressed() ))
+    {
+        rt.entry_press = 0;
+        return 0;
+    }
+    if (rt.entry_press) return 0;   // held: the builtin OR-s two button words
+    rt.entry_press = 1;
+    rt.entry_open = 1;
+    return scripts\zm\_savequit_integration::panel( 1 );
+}
+
+// Confirmation accepted: make the boundary save durable and close the panel.
+// Does not leave the match and does not set the quitting flag, so a later real
+// death still destroys the save.
+confirm()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!rt.available || !rt.entry_armed) return 0;
+    note( "entry: confirmed" );
+    ok = scripts\zm\_savequit_integration::keep_save();
+    close();
+    return ok;
+}
+
+// Panel cancelled, or the seam wants the HUD back: keep the volume usable.
+close()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    rt.entry_open = 0;
+    rt.entry_press = 0;
+    scripts\zm\_savequit_integration::panel( 0 );
+    return 1;
+}

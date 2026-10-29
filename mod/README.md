@@ -1,10 +1,21 @@
 # Save & Quit v1 storage core
 
 The GSC storage library implements the Python protocol in
-`tools/lib/savequit_contract.py`. `main.gsc` installs the engine hooks and
-exposes one entry point per lifecycle seam; the field capture/restore adapters,
-the map replay and the HUD panel are still other tasks' deliverables, so this is
-not a playable release. Android runtime acceptance is still required.
+`tools/lib/savequit_contract.py`. `main.gsc` installs the engine hooks, exposes one
+entry point per lifecycle seam and ships the in-world save entry; the field
+capture/restore adapters and the HUD panel are still other tasks' deliverables,
+so this is not a playable release. Android runtime acceptance is still required.
+
+| Module | Role |
+|---|---|
+| `main.gsc` | engine entry point, the three loops |
+| `_savequit_main.gsc` | arming: gate, callback chain, PC flush, intent dvar |
+| `_savequit_integration.gsc` | the seams and the intent contract |
+| `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
+| `_savequit_entry.gsc` | in-world use volume and confirmation |
+| `_savequit_listing.gsc` | read side for the panel |
+| `_savequit_diag.gsc` | error and trace ring, never a developer print |
+| `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
 
 The seam contract, the exact engine moments and the degradation matrix are in
 [research/integration-seams.md](../research/integration-seams.md).
@@ -12,8 +23,8 @@ The seam contract, the exact engine moments and the degradation matrix are in
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip
-timeout 600 tools/build_mod.sh --compile-gsc
+timeout 600 tools/test_roundtrip              # 68 tests
+timeout 600 tools/build_mod.sh --compile-gsc  # 12 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
@@ -42,30 +53,58 @@ writes a game/profile nor establishes that this IWD layout loads on Android.
 
 ## Runtime wiring
 
-`main.gsc` installs the hooks and nothing else. It stays inert unless the
-installer marker is present *and* the panel asked for a saving mode for this
-launch; with no intent, or with `new_nosave`, no callback is chained and no
-thread is started. Entry points in `_savequit_integration.gsc`:
+`main.gsc` is the engine entry point and owns the only `thread`/`waittill`/`wait`
+in the mod: `init()` calls `_savequit_main::arm()` and, when the installer marker
+is present, starts three loops (round boundary, `end_game`, in-world entry).
+`arm()` chains the map's `level.initial_round_wait_func`, registers the PC flush
+and clears the launch dvar. Without the installer marker nothing is chained and
+no thread starts. Entry points:
 
 | Call | When the engine reaches it | Effect |
 |---|---|---|
-| `round_boundary()` | `between_round_over`, after `round_number++` and before the next spawner | capture, write, flush |
-| `map_start()` | chained `level.initial_round_wait_func`, before the first spawner | read a save and restore, or write the pending marker |
-| `final_death()` | `end_game` (a reviveable down never emits it) | destroy the save |
-| `voluntary_quit()` | Save & Quit action | flush, leave for the menu |
-| `panel( open )` | panel action | forward to the HUD provider, never block |
+| `_savequit_integration::round_boundary()` | `between_round_over`, after `round_number++` and before the next spawner | capture, write, flush, arm the entry |
+| `_savequit_integration::map_start()` | chained `level.initial_round_wait_func`, before the first spawner | read a save and restore it, or write the pending marker |
+| `_savequit_integration::final_death()` | `end_game` **without** `level.host_ended_game` | destroy the save (a real game over) |
+| `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
+| `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
+| `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
+| `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
+| `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
 
-A launch intent `sq_intent` (`resume`, `new_replace`, `new_nosave`) written by
-the panel before the map load is required for any of this to act; without it the
-game behaves exactly as today. Per-map behaviour is registered, never branched:
+A stock pause-menu quit also notifies `end_game`, but it sets
+`level.host_ended_game` first (`_zm_gametype.gsc:1637`, `:1669`), so it is an
+abandon and **keeps** the save. The pause menu's Quit itself is untouched: the
+save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
+at the inter-round boundary (SPEC §3.3), never a menu asset.
+
+### Intent, decided in game (SPEC §3.2)
+
+The three intents are asked at map start, in game. Two writers:
+
+- `sq_intent` (`resume`, `new_replace`, `new_nosave`) written before a launch by
+  the Saved Games path; `install()` reads it once and `arm()` clears it;
+- `_savequit_integration::set_intent( value )` from the panel, accepted **until
+  the round gate has passed**. Afterwards it is refused (`rt.late`) instead of
+  restoring into a running round; `intent_decidable()` / `status()` say whether
+  the question is still open.
+
+Without an intent, or with `new_nosave`, every seam is a no-op and the level is
+the stock one. Per-map behaviour is registered, never branched:
 
 ```c
 spec = spawnstruct();
 spec.map = "zm_transit";       // omit or "" for every map
+spec.validate = ::my_validate; // validate( state ) -> 1 | 0, before any write
 spec.capture = ::my_capture;   // capture( phase ) -> state tree | undefined
-spec.restore = ::my_restore;   // restore( state ) -> 1 | 0
-register_adapter( spec );
+spec.restore = ::my_restore;   // restore( state ) -> 1 | 0, all or nothing
+spec.exit = ::my_exit;         // optional: leave the match without exitlevel
+scripts\zm\_savequit_adapters::register_adapter( spec );
 ```
+
+`restore` must validate before its first write: the seam itself writes nothing,
+so a refusal leaves the level exactly as stock (SPEC §4.2, never a half-applied
+load). A panel provider is registered with
+`_savequit_adapters::register_panel( fn )`.
 
 ## State API
 
