@@ -1,5 +1,11 @@
 # Save format v1: executable offline contract
 
+Storage implementation update: [storage-core-gsc.md](storage-core-gsc.md)
+supersedes this report's old 64-slot/32-chunk capacity and future-GSC wording.
+The current Python reference uses 16 slots and 8 chunks of 256 bytes per bank,
+with archived keys declared by the installer and runtime `setdvar` writes.
+The remainder below is retained as historical protocol rationale.
+
 Owner: forge, task 12542700, 2026-10-29. This is project-owned protocol design,
 not newly discovered engine behavior. Supersedes the obsolete per-map-file,
 unlink, truncation and temporary-file wording in the original task brief.

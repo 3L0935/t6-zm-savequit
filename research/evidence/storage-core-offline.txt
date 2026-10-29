@@ -1,0 +1,82 @@
+Offline storage verification, 2026-10-29. No game/profile writes.
+timeout 600 tools/test_roundtrip
+test_9000_identities_constant_total_keys (__main__.ContractTests.test_9000_identities_constant_total_keys) ... ok
+test_all_slot_names_bounded (__main__.ContractTests.test_all_slot_names_bounded) ... ok
+test_bad_field_types_and_bounds (__main__.ContractTests.test_bad_field_types_and_bounds) ... ok
+test_command_budget_and_safe_alphabet (__main__.ContractTests.test_command_budget_and_safe_alphabet) ... ok
+test_destroy_interruptions (__main__.ContractTests.test_destroy_interruptions) ... ok
+test_down_revive_quit_kill_and_without_saving_do_not_write (__main__.ContractTests.test_down_revive_quit_kill_and_without_saving_do_not_write) ... ok
+test_empty_profile (__main__.ContractTests.test_empty_profile) ... ok
+test_empty_weapon_slots (__main__.ContractTests.test_empty_weapon_slots) ... ok
+test_every_field_roundtrips (__main__.ContractTests.test_every_field_roundtrips) ... ok
+test_every_written_key_is_declared (__main__.ContractTests.test_every_written_key_is_declared)
+A key the installer never declared would silently not persist. ... ok
+test_first_run_pending_is_not_loadable (__main__.ContractTests.test_first_run_pending_is_not_loadable) ... ok
+test_fixed_key_names_100_writes_and_reusable_tombstone (__main__.ContractTests.test_fixed_key_names_100_writes_and_reusable_tombstone) ... ok
+test_full_pool_corrupt_index_counts_and_repairs (__main__.ContractTests.test_full_pool_corrupt_index_counts_and_repairs) ... ok
+test_full_pool_unreadable_payload_buried (__main__.ContractTests.test_full_pool_unreadable_payload_buried) ... ok
+test_game_over_including_loaded_round_destroys (__main__.ContractTests.test_game_over_including_loaded_round_destroys) ... ok
+test_incompatible_and_malformed (__main__.ContractTests.test_incompatible_and_malformed) ... ok
+test_interrupted_burial_does_not_leak_the_pool (__main__.ContractTests.test_interrupted_burial_does_not_leak_the_pool) ... ok
+test_interrupted_burial_every_cut_still_reuses_the_slot (__main__.ContractTests.test_interrupted_burial_every_cut_still_reuses_the_slot) ... ok
+test_interruption_at_every_write (__main__.ContractTests.test_interruption_at_every_write) ... ok
+test_malformed_marker (__main__.ContractTests.test_malformed_marker) ... ok
+test_mixed_generations_and_corruption_rejected (__main__.ContractTests.test_mixed_generations_and_corruption_rejected) ... ok
+test_pending_promotes_after_first_round (__main__.ContractTests.test_pending_promotes_after_first_round) ... ok
+test_pending_quit_or_death_preserves_old (__main__.ContractTests.test_pending_quit_or_death_preserves_old) ... ok
+test_pending_reserves_slot (__main__.ContractTests.test_pending_reserves_slot) ... ok
+test_rebuild_index_and_prune (__main__.ContractTests.test_rebuild_index_and_prune) ... ok
+test_restart_listing_reads_no_payload_and_isolates_bad_index (__main__.ContractTests.test_restart_listing_reads_no_payload_and_isolates_bad_index) ... ok
+test_reuse_interruptions (__main__.ContractTests.test_reuse_interruptions) ... ok
+test_unknown_map_ids_skip_individually (__main__.ContractTests.test_unknown_map_ids_skip_individually) ... ok
+test_gsc_all_fields_and_null_weapons (gsc_storage_tests.GSCStorageTests.test_gsc_all_fields_and_null_weapons) ... ok
+test_gsc_full_pool_repair_oldest_and_prune (gsc_storage_tests.GSCStorageTests.test_gsc_full_pool_repair_oldest_and_prune) ... ok
+test_gsc_key_pool_matches_installer_and_only_setdvar (gsc_storage_tests.GSCStorageTests.test_gsc_key_pool_matches_installer_and_only_setdvar) ... ok
+test_gsc_marker_chunk_digest_and_transport_corruption (gsc_storage_tests.GSCStorageTests.test_gsc_marker_chunk_digest_and_transport_corruption) ... ok
+test_gsc_numeric_edges_and_generation_exhaustion (gsc_storage_tests.GSCStorageTests.test_gsc_numeric_edges_and_generation_exhaustion) ... ok
+test_gsc_pending_only_full_pool_and_repeated_pending (gsc_storage_tests.GSCStorageTests.test_gsc_pending_only_full_pool_and_repeated_pending) ... ok
+test_gsc_pending_promotion_discard_tombstone (gsc_storage_tests.GSCStorageTests.test_gsc_pending_promotion_discard_tombstone) ... ok
+test_gsc_publication_and_destruction_cuts (gsc_storage_tests.GSCStorageTests.test_gsc_publication_and_destruction_cuts) ... ok
+test_gsc_sha_and_schema (gsc_storage_tests.GSCStorageTests.test_gsc_sha_and_schema) ... ok
+test_gsc_strict_payload_rejection (gsc_storage_tests.GSCStorageTests.test_gsc_strict_payload_rejection) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 6.512s
+
+OK
+
+timeout 600 tools/build_mod.sh --compile-gsc
+Reading zone definition file: mod.zone
+Processing zone definition took 0ms
+Loaded rawfile "savequit/build.txt" (src: disk)
+Building zone "mod"
+Writing zone "mod" took 1 ms.
+Created zone "mod"
+Finished with 0 warnings, 0 errors
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_bytes.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_codec.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_json.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_schema.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_store.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/main.gsc
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/331ef24a-9b09-4e64-96da-2be950720751/build/mod/mod.ff
+ce19df4b5bd1195687918aa67889c61360ea2a59d2173bfafdb07b38dc4838fa  /home/elo/.timon/worktrees/331ef24a-9b09-4e64-96da-2be950720751/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/331ef24a-9b09-4e64-96da-2be950720751/build/mod/mod.json
+
+timeout 600 tools/test_build_mod.sh
+PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
+
+SHA-256 source artifacts
+651f877351c1c86ba8b5c53d6f2d157df73d574bae90b3be8b9f83acd748a332  mod/_savequit_bytes.gsc
+ddeaca2bac230b8a60f654e440410179d1b7668ae1c9397a009cd8e82c0efb85  mod/_savequit_codec.gsc
+f623b96daa3be0a761b813b1c36bc8b530cca2147b15fa1af6a9e2d79888e40e  mod/_savequit_json.gsc
+6d1fc1979f70085452b30459f5473b49c5980904869b0eda3a9e6ab8683e423d  mod/_savequit_schema.gsc
+322e5e7dc82f26cc05aa25b9c7e7f8f200c09d866656682a1dace9ced7f3e96a  mod/_savequit_store.gsc
+c80f1217b763be91f4c43c013f54b898dc11fb3eb6fc1ee6fc6b80d8195493ea  tools/lib/gsc_offline.js
+6eba68e27f14bbe1972040225fa46bf2c5311ea616d6f1486726c2feb3d14308  tools/lib/gsc_storage_tests.py

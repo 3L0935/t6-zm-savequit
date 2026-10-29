@@ -1,0 +1,311 @@
+#include scripts\zm\_savequit_json;
+
+slots() { return 16; }
+chunks() { return 8; }
+
+key(slot, suffix)
+{
+    if (slot < 0 || slot >= slots() || slot != int(slot)) return fail("invalid physical slot");
+    prefix = "sq_slot";
+    if (slot < 10) prefix += "0";
+    return prefix + slot + "_" + suffix;
+}
+
+// The only engine IO sites. Every value is encoded, including slot identity.
+raw(slot, suffix)
+{
+    return scripts\zm\_savequit_bytes::unb64(getdvar(key(slot, suffix)));
+}
+
+json(slot, suffix)
+{
+    s = raw(slot, suffix);
+    if (!isdefined(s)) return undefined;
+    if (!s.size) return obj();
+    return parse(s);
+}
+
+marker(slot)
+{
+    n = json(slot, "gen");
+    if (!isdefined(n) || n.kind != "object") return fail("corrupt marker");
+    return n;
+}
+
+number(n, name)
+{
+    v = at(n, name);
+    if (!scripts\zm\_savequit_codec::natural(v)) return -1;
+    return int(v.value);
+}
+
+string(n, name)
+{
+    v = at(n, name);
+    if (!isdefined(v) || v.kind != "string") return "";
+    return v.value;
+}
+
+map_valid(map)
+{
+    if (!map.size || map.size > 64) return 0;
+    for (i = 0; i < map.size; i++)
+    {
+        c = ord(getsubstr(map, i, i + 1));
+        if (c != 95 && !(c >= 48 && c <= 57) && !(c >= 65 && c <= 90) && !(c >= 97 && c <= 122)) return 0;
+    }
+    return 1;
+}
+
+locate(map)
+{
+    if (!map_valid(map)) return fail("unsupported map key");
+    for (i = 0; i < slots(); i++) if (raw(i, "id") == map) return i;
+    return -1;
+}
+
+live(head)
+{
+    return isdefined(head) && string(head, "state") == "committed" && number(head, "generation") >= 1;
+}
+
+reserved(slot)
+{
+    id = raw(slot, "id");
+    if (isdefined(id) && !id.size) return 0;
+    h = marker(slot);
+    if (!isdefined(h)) return 1;
+    return string(h, "state") == "committed" || isdefined(at(h, "pending"));
+}
+
+read(map)
+{
+    slot = locate(map);
+    if (!isdefined(slot) || slot < 0) return fail("no committed save");
+    return read_slot(slot, map);
+}
+
+read_slot(slot, map)
+{
+    h = marker(slot);
+    if (!live(h)) return fail("no committed save");
+    generation = number(h, "generation"); bank = number(h, "bank"); count = number(h, "count");
+    if (number(h, "version") != scripts\zm\_savequit_schema::version() || string(h, "schema") != scripts\zm\_savequit_codec::fingerprint() || bank < 0 || bank > 1 || count < 1 || count > chunks()) return fail("invalid marker");
+    payload = "";
+    for (i = 0; i < count; i++)
+    {
+        chunk = json(slot, "c" + (bank * chunks() + i));
+        if (!isdefined(chunk) || chunk.kind != "array" || chunk.items.size != 2) return fail("missing/corrupt chunk");
+        if (!scripts\zm\_savequit_codec::natural(chunk.items[0]) || int(chunk.items[0].value) != generation) return fail("mixed generation");
+        if (chunk.items[1].kind != "string" || chunk.items[1].value.size > 512) return fail("invalid chunk");
+        part = scripts\zm\_savequit_bytes::unhex(chunk.items[1].value);
+        if (!isdefined(part)) return undefined;
+        payload += part;
+    }
+    if (scripts\zm\_savequit_bytes::sha256(payload) != string(h, "digest")) return fail("corrupt payload digest");
+    state = scripts\zm\_savequit_codec::deserialize(payload);
+    if (!isdefined(state) || string(state, "map") != map) return fail("payload identity mismatch");
+    return state;
+}
+
+// Plans hold already encoded values: all sizes checked before the first setdvar.
+append(plan, slot, suffix, value)
+{
+    token = scripts\zm\_savequit_bytes::b64(value);
+    if (!isdefined(token) || token.size > 1024) return fail("value exceeds declared capacity");
+    row = spawnstruct(); row.key = key(slot, suffix); row.value = token;
+    plan[plan.size] = row;
+    return 1;
+}
+
+apply(plan)
+{
+    for (i = 0; i < plan.size; i++) setdvar(plan[i].key, plan[i].value);
+    return 1;
+}
+
+clear_plan(slot)
+{
+    plan = [];
+    append(plan, slot, "gen", "{\"state\":\"dead\",\"generation\":0}");
+    for (i = 0; i < 2 * chunks(); i++) append(plan, slot, "c" + i, "");
+    append(plan, slot, "meta", ""); append(plan, slot, "id", "");
+    return plan;
+}
+
+destroy(map)
+{
+    slot = locate(map);
+    if (!isdefined(slot)) return undefined;
+    if (slot >= 0) apply(clear_plan(slot));
+    return 1;
+}
+
+metadata(state, generation)
+{
+    out = obj();
+    put(out, "map", at(state, "map")); put(out, "round", at(state, "round"));
+    put(out, "timestamp", at(state, "timestamp")); put(out, "character", at(state, "character"));
+    put(out, "generation", num(generation));
+    return out;
+}
+
+// Repair before eviction: corrupt indexes cannot hide live slots.
+rebuild()
+{
+    for (slot = 0; slot < slots(); slot++)
+    {
+        map = raw(slot, "id");
+        if (isdefined(map) && !map.size) continue;
+        if (!isdefined(map) || !map_valid(map))
+        {
+            fail("unloadable identity buried"); apply(clear_plan(slot)); continue;
+        }
+        if (!reserved(slot)) { apply(clear_plan(slot)); continue; }
+        h = marker(slot);
+        if (isdefined(h) && !live(h)) continue;
+        state = read_slot(slot, map);
+        if (!isdefined(state))
+        {
+            fail("unloadable slot buried: " + map); apply(clear_plan(slot)); continue;
+        }
+        indexes = obj();
+        put(indexes, "" + number(h, "bank"), metadata(state, number(h, "generation")));
+        plan = [];
+        if (!isdefined(append(plan, slot, "meta", encode(indexes)))) return undefined;
+        apply(plan);
+    }
+    return 1;
+}
+
+allocate(map)
+{
+    found = locate(map);
+    if (!isdefined(found) || found >= 0) return found;
+    for (i = 0; i < slots(); i++) if (!reserved(i)) return i;
+    if (!isdefined(rebuild())) return undefined;
+    for (i = 0; i < slots(); i++) if (!reserved(i)) return i;
+    oldest = -1; timestamp = 2147483647;
+    for (i = 0; i < slots(); i++)
+    {
+        h = marker(i);
+        if (!live(h)) continue;
+        indexes = json(i, "meta"); meta = at(indexes, "" + number(h, "bank"));
+        stamp = number(meta, "timestamp");
+        if (stamp >= 0 && (oldest < 0 || stamp < timestamp)) { oldest = i; timestamp = stamp; }
+    }
+    if (oldest < 0) return fail("no slot available and no live save to bury");
+    return oldest;
+}
+
+plan(state, pending)
+{
+    payload = scripts\zm\_savequit_codec::serialize(state);
+    if (!isdefined(payload)) return undefined;
+    if (payload.size > 256 * chunks()) return fail("payload exceeds fixed bank capacity");
+    map = string(state, "map");
+    if (!map_valid(map)) return fail("unsupported map key");
+    slot = allocate(map);
+    if (!isdefined(slot)) return undefined;
+    old = marker(slot);
+    if (!isdefined(old)) return undefined;
+    same = raw(slot, "id") == map;
+    generation = number(old, "generation");
+    if (generation < 0) generation = 0;
+    previous_pending = number(old, "pending_generation");
+    if (previous_pending > generation) generation = previous_pending;
+    if (generation == 2147483647) return fail("generation exhausted");
+    generation++;
+    bank = 0;
+    if (same && number(old, "bank") >= 0) bank = 1 - number(old, "bank");
+    if (bank < 0 || bank > 1) return fail("invalid old bank");
+    count = int((payload.size + 255) / 256);
+    h = obj(); status = "committed";
+    if (pending) status = "pending";
+    put(h, "state", str(status)); put(h, "version", num(scripts\zm\_savequit_schema::version()));
+    put(h, "schema", str(scripts\zm\_savequit_codec::fingerprint())); put(h, "generation", num(generation));
+    put(h, "bank", num(bank)); put(h, "count", num(count));
+    put(h, "digest", str(scripts\zm\_savequit_bytes::sha256(payload)));
+    indexes = obj();
+    if (same)
+    {
+        candidate = json(slot, "meta");
+        if (isdefined(candidate) && candidate.kind == "object") indexes = candidate;
+    }
+    put(indexes, "" + bank, metadata(state, generation));
+    writes = [];
+    if (!same && raw(slot, "id") != "") writes = clear_plan(slot);
+    for (i = 0; i < chunks(); i++)
+    {
+        chunk_value = "";
+        if (i < count)
+        {
+            chunk = arr(); push(chunk, num(generation));
+            end = (i + 1) * 256;
+            if (end > payload.size) end = payload.size;
+            push(chunk, str(scripts\zm\_savequit_bytes::hex(getsubstr(payload, i * 256, end))));
+            chunk_value = encode(chunk);
+        }
+        if (!isdefined(append(writes, slot, "c" + (bank * chunks() + i), chunk_value))) return undefined;
+    }
+    if (!isdefined(append(writes, slot, "id", map))) return undefined;
+    if (!isdefined(append(writes, slot, "meta", encode(indexes)))) return undefined;
+    if (pending)
+    {
+        wrapper = obj();
+        if (same) wrapper = old;
+        put(wrapper, "pending", h); put(wrapper, "pending_generation", num(generation)); h = wrapper;
+    }
+    if (!isdefined(append(writes, slot, "gen", encode(h)))) return undefined;
+    return writes;
+}
+
+write(state, pending)
+{
+    level.sq_error = "";
+    writes = plan(state, pending);
+    if (!isdefined(writes)) return undefined;
+    return apply(writes);
+}
+
+// Promotion requires the fresh round-two state, never relabels round-one data.
+promote(state) { return write(state, 0); }
+
+discard_pending(map)
+{
+    slot = locate(map);
+    if (!isdefined(slot)) return undefined;
+    if (slot < 0) return 1;
+    old = marker(slot);
+    if (!isdefined(old)) return undefined;
+    if (!live(old)) return destroy(map);
+    clean = obj();
+    for (i = 0; i < old.keys.size; i++)
+        if (old.keys[i] != "pending" && old.keys[i] != "pending_generation") put(clean, old.keys[i], old.items[i]);
+    writes = [];
+    if (!isdefined(append(writes, slot, "gen", encode(clean)))) return undefined;
+    pending = at(old, "pending");
+    if (isdefined(pending))
+    {
+        bank = number(pending, "bank");
+        if (bank < 0 || bank > 1 || bank == number(old, "bank")) return fail("invalid pending bank");
+        for (i = 0; i < chunks(); i++) append(writes, slot, "c" + (bank * chunks() + i), "");
+    }
+    return apply(writes);
+}
+
+// Optional installed-map list is an array of strings; undefined means repair only.
+prune(installed)
+{
+    if (!isdefined(rebuild())) return undefined;
+    if (!isdefined(installed)) return 1;
+    for (slot = 0; slot < slots(); slot++)
+    {
+        map = raw(slot, "id");
+        if (!isdefined(map) || !map.size || !live(marker(slot))) continue;
+        found = 0;
+        for (i = 0; i < installed.size; i++) if (installed[i] == map) found = 1;
+        if (!found) apply(clear_plan(slot));
+    }
+    return 1;
+}

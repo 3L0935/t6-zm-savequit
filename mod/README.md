@@ -1,86 +1,94 @@
-# Save & Quit v1 format contract
+# Save & Quit v1 storage core
 
-This phase defines the format before engine integration. `_savequit_schema.gsc`
-is the sole field registry (key, candidate source, type, JSON default).
-`tools/lib/savequit_contract.py` is the executable **offline reference** writer,
-reader and key-set lifecycle model; both codecs iterate the GSC registry.
-There is no live GSC capture, byte encoder, persistence adapter or restore hook.
-`main.gsc` remains inert. This is not a playable Save & Quit release.
+The GSC storage library implements the Python protocol in
+`tools/lib/savequit_contract.py`. It does not install capture, round hooks,
+map replay, or a menu. `main.gsc` remains inert: this is not a playable release.
+Android runtime acceptance is still required.
 
-Run from the repository root, with Python 3 and no game:
+## Build and offline checks
 
 ```sh
-tools/test_roundtrip
-tools/build_mod.sh --compile-gsc
+timeout 600 tools/test_roundtrip
+timeout 600 tools/build_mod.sh --compile-gsc
+timeout 600 tools/test_build_mod.sh
 ```
 
-The build uses the existing OAT/gsc-tool installation, outputs to `build/mod`,
-and installs nothing. To inspect deployment, run
-`tools/deploy_mod.sh --destination /absolute/path/to/lab/mod` (dry run).
-Actual PC/phone deployment requires a separately planned test, profile backup
-and a supported mod-loader package. The current build compiles GSC into the IWD;
-it does **not** prove the port accepts that layout or puts scripts in the FF.
-Do not deploy this contract as a working mod.
+Python 3 and Node (standard library only) run the tests. The GSC differential
+runner executes a restricted source translation, not an engine VM. gsc-tool
+separately parses/compiles every script. Existing OAT/gsc-tool installations
+are discovered by the build; no dependency installation is necessary.
 
-## Fields and compatibility
+Build output is `build/mod`. Deployment is a separate planned lab test with
+profile backup. `tools/deploy_mod.sh --destination /absolute/path/to/lab/mod`
+previews copying. The installer must first declare all 304 archived keys in
+`players/config_zm.cfg` using `tools/install_save_keys.py`; runtime calls only
+`setdvar`, and relies on the engine's automatic config flush. This task neither
+writes a game/profile nor establishes that this IWD layout loads on Android.
 
-The schema reserves round, scoreboard, two logical primary weapons (id, clip,
-reserve, upgrade), perks, equipment, exact origin and angles, fallback zone,
-opened doors, distributed power, crafted items and known wonder-weapon milestones.
-Map, timestamp and character support menu metadata. Names in tests are synthetic,
-not game constants. A weapon slot is `null` when empty, otherwise a four-member record; `flags` maps runtime
-identities to booleans. Detailed piece/quest state must extend the schema once
-owl supplies evidence; an arbitrary numeric quest stage is not invented.
+## State API
 
-Format version is 1. The schema fingerprint is SHA-256 of the ordered registry
-including sources, types and defaults, encoded as compact JSON. A change of
-registry or version rejects the save. Defaults are for constructing new state,
-never for filling a missing saved field. The weapon default `[null,null]` represents two empty slots; replay skips
-empty slots without giving a weapon or assigning ammo. Unknown fields, missing
-fields, wrong types, duplicate keys and incompatible versions are errors before
-any gameplay operation. A future adapter must report these through a safe HUD
-or dvar diagnostic channel, never `PrintLine`.
+`_savequit_schema.gsc` is the only field registry. `_savequit_json.gsc` provides
+an explicit JSON tree so booleans, null weapons, objects, arrays, and decimal
+numbers retain their wire types in GSC. A node has `kind`, `value`, `items`,
+and `keys`; callers should use the constructors rather than mutate internals.
 
-See [the detailed storage contract](../research/save-format-v1.md) for the
-fixed physical pool, command encoding, generation checks and limitations.
+```c
+// Illustrative caller; obtain every required field from a future capture adapter.
+state = scripts\zm\_savequit_json::obj();
+scripts\zm\_savequit_json::put(state, "map", scripts\zm\_savequit_json::str("zm_test"));
+scripts\zm\_savequit_json::put(state, "round", scripts\zm\_savequit_json::num(23));
+// ...supply ALL remaining schema fields, then:
+ok = scripts\zm\_savequit_store::write(state, 0);
+```
 
-The pool has 64 slots named `sq_slot00` through `sq_slot63`. Each holds `_id`,
-`_gen`, `_meta` and `_c0` through `_c63` (two banks of 32 chunks).
-An absent slot is free; a new `Store` has exactly `{}` as its key table.
-There are no map-derived names or directory counters. The upper bound is
-4,288 keys, independent of maps ever played. This retains the 10,240-byte
-payload capacity per bank; actual engine archive capacity remains unverified.
+Construct strings with `str`, numbers with `num`, containers with `obj`/`arr`,
+and append using `put`/`push`. `parse` can construct the tree from ASCII JSON;
+`parse("true")`, `parse("false")`, and `parse("null")` construct distinct
+boolean/null nodes. `num` accepts a validated decimal string when exact text
+matters: e.g. `num("-123.125")`. Number lexemes are preserved rather than
+rounding coordinates via GSC float-to-string conversion. The capture adapter
+must choose its numeric conversion explicitly; this library cannot recover
+precision already lost by that conversion. Object insertion order is retained,
+matching Python's ordered JSON objects.
 
-`Store.list_saves()` reads slot identity, generation and metadata only.
-`Store.rebuild()` repairs metadata from validated payloads; unreadable live
-slots are diagnosed and buried. Allocation uses the first free slot, otherwise
-repairs the pool and replaces the oldest live save. Corrupt metadata never
-removes a live slot from capacity accounting. No map catalogue is needed for
-recovery. Startup orphan burial still requires the installed-map set.
+`_savequit_codec::serialize(state)` and `deserialize(payload)` drive the schema;
+they validate required keys/types, ordered field pairs, version and the runtime
+SHA-256 schema fingerprint. Defaults never fill a missing saved field.
 
-## Restore dependency order (future engine adapter)
+`_savequit_store` exports:
 
-1. Launch the map solo and hold the driver at a verified pre-spawn gate.
-2. Set script round **before** spawn budget, health and count calculations;
-   then points, kills, downs and headshots through legal script setters.
-3. Replay perks and equipment; give each occupied logical primary slot with upgrade
-   state, then set clip and reserve ammo for the resulting weapon identities.
-4. Replay opening doors, debris and gates through their legal callbacks.
-5. Replay map power and buildables/known quest consequences through adapters.
-6. Validate the exact origin, teleport and restore exact yaw/angles; use a
-   discovered zone only when the exact spot is invalid.
-7. Release the gate exactly once. Round-N HUD with round-1 spawns is a failure.
+- `write(state, pending)`: fully validate/encode a plan before applying it.
+- `read(map)`: return a validated state tree, or undefined.
+- `promote(fresh_state)`: write the fresh round-two snapshot as committed.
+- `discard_pending(map)`: preserve committed state; clear its pending bank.
+- `destroy(map)`: publish the tombstone first, then clear chunks, metadata, id.
+- `rebuild()`: repair metadata from validated payloads, bury unreadable slots.
+- `prune(installed)`: repair and optionally bury maps absent from an array of
+  installed map strings; undefined means repair only.
+- `plan(state, pending)`: return encoded write rows for diagnostics/testing;
+  callers normally use `write`. Full-pool allocation may repair/bury slots.
 
-Resolve and validate the entire generic payload before step 1. Runtime-discover
-map identities on the running build. An unknown door, craftable or zone id is
-reported and skipped individually, as required by SPEC §4.2. This task-specific
-rule supersedes the older generic instruction to abort on unknown craftables.
-A missing required generic field still rejects the whole load. No PC map
-constants are shipped. None of these steps is implemented in this phase.
+Failures return undefined and leave a diagnostic in `level.sq_error`.
+`write` clears it at entry; successful repair can leave a burial diagnostic.
+A caller must inspect the return value, show/report errors through its safe UI,
+and refuse to resume on failure. No PrintLine or command execution is used.
+The library validates identifiers structurally; checking discovered craftable
+identities belongs to the future replay adapter before applying game state.
 
-## Unverified
+## Pool and publication
 
-TODO source questions are recorded directly beside their fields for owl. See
-`research/save-format-v1.md` for exact source evidence and next experiments.
-Android command permissions, archive capacity, restart durability, physical
-config crash consistency, map identity and the legal pre-spawn gate remain open.
+There are 16 slots, each with `_id`, `_gen`, `_meta`, and `_c0` through `_c15`:
+304 names total. Two banks of 8 chunks hold up to 2,048 payload bytes each.
+Each raw 256-byte slice becomes `[generation, hex]`, then unpadded URL-safe
+base64. All stored values are capped at 1,024 characters before writing.
+
+Generation/chunk checks and SHA-256 reject mixed, incomplete, incompatible or
+corrupt saves. Inactive chunks, identity and bank-indexed metadata precede the
+publication marker. Pending saves reserve a slot and preserve an existing
+committed marker. Allocation repairs a full pool, then replaces the oldest
+committed timestamp (slot number breaks ties). Pending-only slots stay reserved.
+All writers must be serialized; `plan`/`apply` contain no waits or threads.
+
+These guarantees cover interruptions **between key assignments**. They do not
+make whole-config rewrites atomic or acknowledge durable disk flush. See
+[storage evidence and remaining experiments](../research/storage-core-gsc.md).
