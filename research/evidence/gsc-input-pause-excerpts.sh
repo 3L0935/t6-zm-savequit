@@ -55,8 +55,17 @@ s=$(grep -n '^00a40438 <' "$tmp" | cut -d: -f1)
 e=$(awk -v s="$s" 'NR>s && /^[0-9a-f]{8} </{print NR; exit}' "$tmp")
 sed -n "${s},${e}p" "$tmp" | grep -E '\bbl\b' | sed 's/^ *//' | sort -u | grep -E 'VM_Resume|G_UpdateHudElemsToClients|ClientEndFrame'
 rm -f "$tmp"
-printf '\n### guest: every instruction that touches svs+0x2fc\n'
-llvm-objdump -d "$GUEST" | grep -E '#0x2fc\]' | grep -vE 'sp, #' | head -20
+printf '\n### guest: writes to #0x2fc (svs pause byte) and total reference count\n'
+tmp2=$(mktemp)
+llvm-objdump -d "$GUEST" > "$tmp2"
+printf 'total non-stack references to #0x2fc: '
+grep -E '#0x2fc\]' "$tmp2" | grep -vcE 'sp, #'
+printf 'writes (str/strb) to #0x2fc, with enclosing symbol:\n'
+grep -nE '#0x2fc\]' "$tmp2" | grep -vE 'sp, #' | grep -E '\s(str|strb)\s' | while IFS=: read -r n line; do
+  hdr=$(awk -v n="$n" 'NR<=n && /^[0-9a-f]{8} </{last=$0} NR==n{print last}' "$tmp2")
+  echo "  ${line%%$'\t'*}  <- ${hdr}"
+done
+rm -f "$tmp2"
 g 0xf739c0 0xf73a00 "SV_Shutdown clears the pause byte"
 
 g 0xf78fd0 0xf79050 "SV_CheckPaused head"

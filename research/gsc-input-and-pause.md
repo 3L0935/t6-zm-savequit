@@ -257,11 +257,14 @@ server"* (`0x11b5310`), *"Pause the client"* (`0x11b5320`) and *"Draw paused
 screen"* (`0x11b3c8`). `SV_CheckPaused` (guest `0xf78fd0`) parses `sv_paused` and
 gates on a `0x10` client flag plus a further `Dvar_GetInt`.
 
-The **setter** of the `svs+0x2fc` byte was not located: a scan of the whole
-disassembly finds exactly one `strb` to that offset, the clear inside `SV_Shutdown`
-(`0xf739f0`); every other access found is a read. So the code path that turns the
-`sv_paused` dvar into that byte is not proven, and the guest could even be a build
-where the server side of the pause is inert.
+The **setter** of the `svs+0x2fc` byte was not located. Across the whole
+disassembly there are 215 non-stack references to offset `0x2fc`; only 14 are
+stores, and 13 of them are word stores in unrelated structs (`CG_ShutdownEntity`,
+`VEH_UpdateAim`, `CG_AllocClientVehicle`, `CL_InitKeyCommands`, `Load_GfxWorld`,
+`VEH_InitVehicle`, `NitrousVehicle__unpause_physics`, `hksi_lua_newstate`). The
+single byte store is the clear inside `SV_Shutdown` (`0xf739f0`). So the code path
+that turns the `sv_paused` dvar into that byte is not proven, and the guest could
+even be a build where the server side of the pause is inert.
 
 ### 3.3 The client side
 

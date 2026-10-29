@@ -1221,27 +1221,23 @@ a41628: 940003ad     	bl	0xa424dc <_Z25G_UpdateHudElemsToClientsv>
 a416a0: 97ff19ba     	bl	0xa07d88 <_Z14ClientEndFrameP9gentity_t>
 a41738: 97ff1994     	bl	0xa07d88 <_Z14ClientEndFrameP9gentity_t>
 
-### guest: every instruction that touches svs+0x2fc
-  2af994: b942fc00     	ldr	w0, [x0, #0x2fc]
-  34ccdc: b942fc00     	ldr	w0, [x0, #0x2fc]
-  34ccec: b942fc01     	ldr	w1, [x0, #0x2fc]
-  37cb10: b942fc00     	ldr	w0, [x0, #0x2fc]
-  38f1a4: b942fc00     	ldr	w0, [x0, #0x2fc]
-  38f1b4: b942fc01     	ldr	w1, [x0, #0x2fc]
-  38f810: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3a2a28: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3a2a38: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3a2a8c: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3a2a98: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3a2ad8: b902fc1f     	str	wzr, [x0, #0x2fc]
-  3aee50: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3af86c: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3af908: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3afafc: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3afdc4: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3b018c: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3b019c: b942fc00     	ldr	w0, [x0, #0x2fc]
-  3b03a0: b942fc00     	ldr	w0, [x0, #0x2fc]
+### guest: writes to #0x2fc (svs pause byte) and total reference count
+total non-stack references to #0x2fc: 215
+writes (str/strb) to #0x2fc, with enclosing symbol:
+    3a2ad8: b902fc1f       <- 003a2344 <_Z17CG_ShutdownEntityjP9centity_tb>:
+    5603dc: b902fc01       <- 005602f4 <_Z13VEH_UpdateAimP9gentity_t>:
+    5603f4: b902fc1f       <- 005602f4 <_Z13VEH_UpdateAimP9gentity_t>:
+    56115c: b902fc01       <- 005602f4 <_Z13VEH_UpdateAimP9gentity_t>:
+    561184: b902fc01       <- 005602f4 <_Z13VEH_UpdateAimP9gentity_t>:
+    5611b4: b902fc1f       <- 005602f4 <_Z13VEH_UpdateAimP9gentity_t>:
+    5c2fa8: b902fc01       <- 005c2f44 <_Z21CG_AllocClientVehicleP4DObjP9centity_t>:
+    8a25d4: b902fc01       <- 008a1acc <_Z18CL_InitKeyCommandsv>:
+    8a2ee4: b902fc01       <- 008a1acc <_Z18CL_InitKeyCommandsv>:
+    939cd4: b902fc01       <- 00938c00 <_Z13Load_GfxWorldv>:
+    aa0c84: b902fc1f       <- 00aa0be8 <_Z15VEH_InitVehicleP9gentity_tP9vehicle_ti>:
+    df4278: b902fc1f       <- 00df3da4 <_Z31NitrousVehicle__unpause_physicsP14NitrousVehicle>:
+    f739f0: 390bf01f       <- 00f738dc <_Z11SV_ShutdownPc>:
+   105257c: b902fc01       <- 01052500 <hksi_lua_newstate>:
 
 ### guest SV_Shutdown clears the pause byte  0xf739c0..0xf73a00
 
