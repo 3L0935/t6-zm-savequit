@@ -2,14 +2,21 @@
 
 ## 2026-10-29 — BO3 Save & Quit reference research
 
-Produced `research/bo3-savequit.md`. The public record corrects the task
-premise: Activision calls BO6's Solo Zombies save/load the first such Zombies
-feature, so retail BO3 has no Save & Quit schema to reconstruct. The document
-now has explicit UEM (2942053577) and Reforged (3667377161, plus Beta
-3694474709) dossiers, local package hashes and acquisition status. It separates
-UEM cloud progression and its credited “IO Saving Method” lead from Reforged
-implementation proof, and records the persistence, choreography and
-compatibility gaps plus concrete experiments.
+Produced `research/bo3-savequit.md`, which inspects the two references the task
+named: **UEM** (Workshop 2942053577, Public and Beta) and **BO3 Reforged**
+(3667377161, plus Beta 3694474709), both by Sphynx. What the material shows:
+
+- UEM's inspected material demonstrates **persistent progression** (its site
+  advertises cloud saves and an "IO Saving Method" credit), not an active-match
+  save.
+- Reforged Beta advertises **Save & Quit for an active match**, with weapons,
+  perks, equipment, player progression and "match state" restored; the exact
+  serialized fields, the persistence primitive and the resume choreography are
+  not public.
+
+The document records local package identities, the acquisition status (compiled
+fastfiles only, no GSC source shipped), the persistence and choreography gaps,
+and three concrete experiments that would close them.
 
 Evidence: `research/bo3-savequit.md` (source URLs embedded per claim).
 Open: controlled, authorised black-box validation of Reforged for individual
