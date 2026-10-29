@@ -5,11 +5,29 @@ Product spec for the first shippable version. Requirements come from the user
 
 ## 1. Scope
 
-- Solo zombies only, on the Plutonium T6 PC client. Android port parity is a
-  follow-up, not a v1 acceptance criterion.
+- **Primary target: the Android port (T6Requiem).** PC (Plutonium T6) is the
+  development and debugging target, not the acceptance target. A v1 that runs on
+  PC but not on the phone does not ship.
+- Solo zombies only.
 - One save per map. A save holds the run state at the **start of a round**.
 - Loading a save puts the player back on that map, at that round, with the
   scoreboard, inventory and craftable state restored.
+
+### 1.1 Platform constraints on the port (from the T6Requiem authors)
+
+The port is stricter than PC, and the mod must be built for the stricter one:
+
+- **`PrintLine` crashes the game.** No developer print in shipped code.
+  Diagnostics must go through a channel that does not crash: HUD prints, a dvar
+  ring buffer, or the save file itself. Any logging helper that can reach
+  `PrintLine`/developer print is banned.
+- **Uncompiled GSC is not supported yet** (quoted as a known issue by the port's
+  authors, along with PrintLine). A `.gsc` dropped as a raw file will not be
+  loaded: the mod must ship as a **compiled fastfile** (`mod.ff` carrying the
+  compiled scripts), not as loose scripts.
+- Mod installation on the port is not yet established in this repo: where a mod
+  is placed, in what form, and whether it is picked up at launch, is an open
+  question that gates the whole mobile target.
 
 ## 2. Slot model
 
