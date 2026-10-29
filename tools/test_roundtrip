@@ -383,5 +383,8 @@ class ContractTests(unittest.TestCase):
             self.assertIn(key, declared)
 
 
+from gsc_storage_tests import GSCStorageTests
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

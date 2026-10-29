@@ -562,3 +562,19 @@ payload reads forbidden. `tools/test_build_mod.sh` and
 `tools/build_mod.sh --compile-gsc` both exit 0 in the task worktree. These are
 protocol/build checks only; no new engine behavior or Android acceptance is
 claimed. Physical config durability and engine integration remain Unverified.
+
+## 14. GSC storage implementation (2026-10-29)
+
+[storage-core-gsc.md](storage-core-gsc.md) owns the implementation evidence for
+forge task 331ef24a. The unchanged Python reference's current 16-slot, 8-chunk
+banks are now implemented by the GSC codec/hash/slot libraries; 304 names match
+the installer exactly. The earlier 64-slot capacity text is historical.
+Retained source digests and 38 passing offline tests plus six-script compiled
+build output: [storage-core-offline.txt](evidence/storage-core-offline.txt).
+No game/profile writes or new native engine findings occurred.
+
+### Unverified
+
+The source-level runner and compiler do not prove T6 VM execution or Android
+acceptance. Capture/replay hooks remain absent, and physical config flush
+atomicity is not established. The owned report lists three runtime experiments.
