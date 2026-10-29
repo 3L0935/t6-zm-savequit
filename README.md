@@ -8,6 +8,9 @@ Inspired by BO3 Zombies, where Save & Quit ships as a mod (UEM, BO3 Reforged).
 
 Full product spec: `docs/SPEC-v1.md`. Short version below.
 
+**Resuming after a pause? Read `notes/HANDOFF.md` first** — one page, current state,
+proofs, open items, environment traps.
+
 ## Scope of v1
 
 Save, at the inter-round boundary, then restore on load:
