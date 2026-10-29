@@ -5,7 +5,7 @@ host unless marked **Hypothesis**. Update this file, do not fork it.
 
 ## 1. Targets
 
-### 1.1 PC — Plutonium T6 (primary target)
+### 1.1 PC — Plutonium T6 (comparison target)
 
 | Item | Path | Notes |
 |---|---|---|
@@ -21,7 +21,7 @@ Note: `storage/t6` also holds `players/`, `demos/`, `main/`, `zone/` — the
 Plutonium profile dir. Save files for an eventual mod fit here or in the mod's
 own folder; TBD.
 
-### 1.2 Android — T6Requiem 2.1.0-beta (secondary target)
+### 1.2 Android — T6Requiem 2.1.0-beta (acceptance target)
 
 APK `T6Requiem-2.1.0-beta.apk`, 34 901 125 B, sha256
 `5f49507caf46e6f3e00c5cc03a62c5768cb0d2d33bb692e367e219ccb6e2f628`.
@@ -256,3 +256,31 @@ and per-step commands are in `research/tooling.md`.
 - Repository scripts build, deploy with an explicit `storage/t6` write guard,
   inspect/extract FFs, and dump the guest ELF symbol table. No runtime test was
   performed in this phase.
+
+## 6. Android loader, printing and persistence audit
+
+Android is the project acceptance target (user direction, 2026-10-29).
+See [android-port.md](android-port.md) for artifact SHA-256 identities, exact
+symbols/instruction addresses, static findings and the three runtime experiments.
+
+- Host `libt6host.so:SDL_main`, `0x89f38–0x8a10c`, creates `/mods` and
+  supplies `t6r_modspath`; guest `Content_FindSingleMod`, `0x1022f0c`,
+  recognizes `mod_load.ff` or `mod.ff`. The frontend separately reads
+  `modload.txt` (`Content_PublishManifest`, `0x1023af0`). PC package equivalence
+  is not established; the current build packages source-text GSC.
+- Guest `scrcustom_load`, `0x90a2e4`, scans loose scripts before corresponding
+  loaded-zone assets. `scrcustom_scanZones:0x90a018–0x90a040` skips a canonical
+  path already loaded. This is not physical FF mount order or proof of stock
+  script replacement.
+- Guest common/server `println__dup1:0x43eb70` calls client-instance `print`
+  (`0x43e5c8`) rather than server `print__dup1` (`0x43e744`). This is a concrete
+  VM mismatch candidate; a runtime crash diagnosis remains **Unverified**.
+  `iprintln` uses a separate server-command path (`0x7c05cc`).
+- Host `nxhost_file_open:0xefc08` supports writes and checks game-folder
+  confinement through helper `0xf000c`; native capability is not a GSC builtin.
+- Guest `CL_WriteUserConfigIfModified:0x10203d0` is called per frame at
+  `0x1020b90`; it writes archived dvars to `players/config_zm.cfg` when fully
+  initialized and dirty. Profile writers `0x74dbd0` / `0x74dc98` separately
+  write 1000-byte `players/user_common.cgp` and `user_zm.cgp` buffers through
+  `GamerProfile_WriteSettings`. Physical phone permissions and GSC persistence
+  remain **Unverified**, with an explicit experiment in the linked report.

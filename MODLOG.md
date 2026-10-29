@@ -13,3 +13,15 @@
   filters are validated before output creation. End-to-end and negative-path
   tests used temporary roots only; evidence and commands are in
   `research/tooling.md`.
+
+## 2026-10-29 — Android port static compatibility audit
+
+- Applied the mod-any-game source-of-truth and journal workflow within this
+  research task; reused the installed APK and existing recon instead of
+  installing a loader or changing the game. Route remains compiled data/GSC.
+- Android is the acceptance target. Binary identities, loader/IO symbols,
+  the server println VM mismatch candidate and profile/config write paths
+  are documented in `research/android-port.md` and indexed in RECON §6.
+- No mod launch, phone input, installation, dependency change or profile
+  mutation occurred. Package compatibility and actual persistence remain
+  runtime acceptance gates; the report specifies the next three experiments.
