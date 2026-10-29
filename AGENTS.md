@@ -53,3 +53,11 @@ explicitly planned test run. Work in this repo; copy assets in.
 Each task closes with a comment stating: what was learned/produced, the evidence
 path, what remains open. A research task that returns "it depends" without a
 list of the next three experiments is a failed task.
+
+## Merge tasks
+
+A merge worktree is cut from `main` at the moment the code task finished, so it
+can be older than the current `main`. **Merge `main` into the merge branch and
+re-run the build before advancing `main`**, otherwise the guard builds against
+stale tooling and fails for the wrong reason (this happened twice: `mod/` absent
+from git, then the OAT/gsc-tool discovery path missing).
