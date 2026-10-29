@@ -1,0 +1,71 @@
+# Loose-script installer
+
+Python 3 standard library only. Close the game before **every** operation.
+This installs scripts alongside DLC5; it never selects or replaces the active
+mod. The current scripts define an offline format contract, not playable save/load.
+
+Build and install on PC (ROOT is Plutonium `storage/t6`):
+
+```sh
+bash tools/build_mod.sh --compile-gsc
+python3 tools/install_savequit.py install --target pc --root /path/to/storage/t6
+python3 tools/install_savequit.py verify --target pc --root /path/to/storage/t6
+python3 tools/install_savequit.py uninstall --target pc --root /path/to/storage/t6
+```
+
+PC destinations are `raw/scripts/zm/` and `players/plutonium_zm.cfg`.
+Android destinations are `scripts/zm/` and `players/config_zm.cfg` under the BO2
+root. Use `--config relative/path.cfg` for a deliberately selected alternative
+profile; repeat it for verification and uninstall.
+
+Android ZIP route (no adb required):
+
+```sh
+python3 tools/install_savequit.py zip --output build/savequit-installer.zip
+```
+
+Transfer and extract the ZIP **outside** BO2 on the phone. In an environment
+with Python 3 and access to the BO2 folder, run the following from the extracted
+folder (for example in Termux, after granting access to shared storage):
+
+```sh
+python3 tools/install_savequit.py install --target android --root /path/to/BO2
+python3 tools/install_savequit.py verify --target android --root /path/to/BO2
+python3 tools/install_savequit.py uninstall --target android --root /path/to/BO2
+```
+
+The ZIP is an executable installer bundle, **not** an overlay to unzip over BO2:
+a static config overlay would destroy player settings. It contains only compiled
+project scripts, a frozen declaration list and the standalone Python installer.
+The internal `mod.iwd` is a build container; do not copy it into the game's mods.
+No OAT, gsc-tool, repository checkout or game files are required on the phone.
+
+Installation prepends only missing `seta` declarations. Existing declarations,
+values, lines, order, encoding and final console commands are retained byte for
+byte. The declaration list comes from `savequit_contract.declarations()` at
+packaging time. A repeat installation with identical inputs writes nothing.
+Only compiled T6 PC-format GSC is accepted; source-only builds are refused.
+
+Before changing files, the installer stores snapshots in
+`ROOT/.savequit-install/backup-*/files.json` (base64 bytes; null means absent).
+`manifest.json` tracks installed script hashes, original script contents and
+which keys were added. Keep this directory: uninstall needs its manifest.
+Installation can replace a same-named script, retaining its original bytes for
+uninstall. Subsequent external script changes cause install/uninstall to refuse
+before deployment. A package changing its script list requires uninstall first.
+
+Uninstall restores original scripts and removes **only installer-added** archive
+declarations, including values subsequently written by saves. This deletes saves
+held in those keys. Pre-existing keys and unrelated player edits are retained.
+An originally absent config is removed only if nothing remains. Snapshots remain
+for manual recovery; uninstall does not delete other files or empty directories.
+
+On an ordinary write error, original files are restored. Installation is not a
+crash-atomic multi-file transaction: after power loss or termination inspect the
+latest snapshot before retrying. Do not run simultaneous installers or let the
+game rewrite its configuration during installation. `verify` is read-only and
+checks the selected package bytes, archive declarations and manifest presence;
+it does not launch the game or prove runtime execution.
+
+Tests: `timeout 600 python3 tools/test_install_savequit.py`.
+Evidence and Android acceptance limits: [installer-packaging](../research/installer-packaging.md).

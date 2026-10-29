@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Install loose compiled scripts, without occupying the game's mod slot."""
+import argparse
+import base64
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+MAGIC = bytes.fromhex('804753430d0a0006')
+STATE = '.savequit-install'
+
+
+def keys():
+    bundled = Path(__file__).with_name('savequit-keys.json')
+    if bundled.exists():
+        return json.loads(bundled.read_text())
+    sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
+    from savequit_contract import declarations
+    return declarations()
+
+
+def payload(path):
+    with zipfile.ZipFile(path) as archive:
+        result = {}
+        for name in archive.namelist():
+            if not name.startswith('scripts/zm/') or not name.endswith('.gsc'):
+                continue
+            if any(p in ('', '.', '..') for p in name.split('/')) or '\\' in name:
+                raise ValueError('unsafe script path: ' + name)
+            data = archive.read(name)
+            if not data.startswith(MAGIC):
+                raise ValueError('not compiled T6 PC bytecode: ' + name)
+            if name in result:
+                raise ValueError('duplicate script: ' + name)
+            result[name] = data
+        if not result:
+            raise ValueError('no compiled scripts in package')
+        return result
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def declaration(line):
+    match = re.match(rb'^\s*seta\s+([A-Za-z0-9_]+)\s+"[^"\r\n]*"\s*(?://[^\r\n]*)?(?:\r?\n)?$', line)
+    return match[1].decode() if match else None
+
+
+def present(data):
+    return {declaration(line) for line in data.splitlines(keepends=True)}
+
+
+def safe(root, relative):
+    path = root / relative
+    # Refuse symlinks, even when they point inside the root: never alter a link target.
+    if Path(relative).is_absolute() or '..' in Path(relative).parts:
+        raise ValueError('unsafe destination')
+    for part in [path, *path.parents]:
+        if part == root.parent:
+            break
+        if part.is_symlink():
+            raise ValueError('symlink destination: ' + str(part))
+    return path
+
+
+def apply(root, changes, state):
+    """Snapshot every affected file before writing; retain snapshots after uninstall."""
+    folder = safe(root, STATE)
+    folder.mkdir(parents=True, exist_ok=True)
+    import tempfile
+    backup = Path(tempfile.mkdtemp(prefix='backup-', dir=folder))
+    originals = {}
+    for relative in [*changes, STATE + '/manifest.json']:
+        path = safe(root, relative)
+        originals[relative] = path.read_bytes() if path.exists() else None
+    (backup / 'files.json').write_text(json.dumps({
+        name: None if data is None else base64.b64encode(data).decode()
+        for name, data in originals.items()}, indent=2) + '\n')
+    changes = dict(changes)
+    changes[STATE + '/manifest.json'] = state
+    try:
+        for relative, data in changes.items():
+            path = safe(root, relative)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if data is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(data)
+    except OSError:
+        for relative, data in originals.items():
+            path = safe(root, relative)
+            if data is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(data)
+        raise
+    print('backup: ' + str(backup))
+
+
+def operate(args):
+    root = args.root.absolute()
+    config = args.config or ('players/plutonium_zm.cfg' if args.target == 'pc'
+                             else 'players/config_zm.cfg')
+    cfg = safe(root, config)
+    manifest = safe(root, STATE + '/manifest.json')
+    record = json.loads(manifest.read_text()) if manifest.exists() else None
+    if record and (record['target'] != args.target or record['config'] != config):
+        raise ValueError('target/config differs from installed manifest')
+    current = cfg.read_bytes() if cfg.exists() else b''
+    if args.action == 'uninstall':
+        if record is None:
+            print('not installed; nothing to do')
+            return 0
+        changes = {}
+        for relative, item in record['scripts'].items():
+            path = safe(root, relative)
+            if not path.exists() or digest(path.read_bytes()) != item['sha256']:
+                raise ValueError('installed script changed or missing: ' + relative)
+            changes[relative] = (None if item['original'] is None else
+                                 base64.b64decode(item['original']))
+        owned = set(record['added_keys'])
+        cleaned = b''.join(line for line in current.splitlines(keepends=True)
+                           if declaration(line) not in owned)
+        changes[config] = None if not record['config_existed'] and not cleaned else cleaned
+        apply(root, changes, None)
+        print('uninstalled; pre-existing keys and player settings retained')
+        return 0
+    scripts = payload(args.build)
+    missing = sorted(set(keys()) - present(current))
+    destination = 'raw/' if args.target == 'pc' else ''
+    scripts = {destination + name: data for name, data in scripts.items()}
+    if args.action == 'verify':
+        errors = ['missing archive declaration: ' + key for key in missing]
+        for relative, data in scripts.items():
+            path = safe(root, relative)
+            if not path.exists() or path.read_bytes() != data:
+                errors.append('script absent or differs: ' + relative)
+        if record is None:
+            errors.append('installation manifest missing')
+        for error in errors:
+            print(error, file=sys.stderr)
+        if not errors:
+            print('verified scripts, declarations and manifest')
+        return int(bool(errors))
+    if record and set(scripts) != set(record['scripts']):
+        raise ValueError('script set changed; uninstall old package before installing')
+    record = record or {'target': args.target, 'config': config,
+                        'config_existed': cfg.exists(), 'added_keys': [], 'scripts': {}}
+    changes = {}
+    for relative, data in scripts.items():
+        path = safe(root, relative)
+        old = path.read_bytes() if path.exists() else None
+        item = record['scripts'].get(relative)
+        if item and (old is None or digest(old) != item['sha256']):
+            raise ValueError('installed script changed: ' + relative)
+        if not item:
+            item = {'original': None if old is None else base64.b64encode(old).decode()}
+            record['scripts'][relative] = item
+        item['sha256'] = digest(data)
+        if old != data:
+            changes[relative] = data
+    if missing:
+        newline = b'\r\n' if b'\r\n' in current else b'\n'
+        # Prefixing preserves every original byte, including a final console command.
+        changes[config] = b''.join(b'seta ' + key.encode() + b' ""' + newline
+                                   for key in missing) + current
+        record['added_keys'] = sorted(set(record['added_keys']) | set(missing))
+    serialized = (json.dumps(record, indent=2, sort_keys=True) + '\n').encode()
+    if changes or not manifest.exists() or manifest.read_bytes() != serialized:
+        apply(root, changes, serialized)
+    else:
+        print('already installed; nothing to do')
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['install', 'verify', 'uninstall', 'zip'])
+    parser.add_argument('--target', choices=['pc', 'android'], default='android')
+    parser.add_argument('--root', type=Path, help='PC storage/t6 or Android BO2 root')
+    parser.add_argument('--config', help='relative config path override')
+    parser.add_argument('--build', type=Path, default=Path(__file__).resolve().parent.parent / 'build/mod/mod.iwd')
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    try:
+        if args.action == 'zip':
+            if not args.output:
+                parser.error('zip requires --output')
+            scripts = payload(args.build)
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(args.output, 'w', zipfile.ZIP_DEFLATED) as archive:
+                archive.write(__file__, 'tools/install_savequit.py')
+                archive.writestr('tools/savequit-keys.json', json.dumps(keys()))
+                # Keep the internal build container, never deploy it as a mod.
+                import io
+                stream = io.BytesIO()
+                with zipfile.ZipFile(stream, 'w') as package:
+                    for name, data in scripts.items():
+                        package.writestr(name, data)
+                archive.writestr('build/mod/mod.iwd', stream.getvalue())
+                archive.writestr('INSTALL.txt', 'Extract outside BO2. Close game. Python 3 required.\n'
+                    'python3 tools/install_savequit.py install --target android --root /path/to/BO2\n'
+                    'Replace install with verify or uninstall for the other operations.\n'
+                    'Do not copy mod.iwd into mods. Backups: BO2/.savequit-install/.\n')
+            print(args.output)
+            return 0
+        if args.root is None:
+            parser.error('--root is required')
+        return operate(args)
+    except (OSError, ValueError, zipfile.BadZipFile, KeyError) as error:
+        print('error: ' + str(error), file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -562,3 +562,13 @@ payload reads forbidden. `tools/test_build_mod.sh` and
 `tools/build_mod.sh --compile-gsc` both exit 0 in the task worktree. These are
 protocol/build checks only; no new engine behavior or Android acceptance is
 claimed. Physical config durability and engine integration remain Unverified.
+
+## 14. Loose-script installer packaging (2026-10-29)
+
+[installer-packaging.md](installer-packaging.md) owns filesystem-only evidence
+for task ae6e2c8a. `tools/install_savequit.py` installs compiled scripts without
+using a mod slot, declares missing archive keys, snapshots affected files and
+supports verification, uninstall and a standalone Android ZIP. Copied real PC
+configuration and empty-config lifecycle evidence is recorded in
+`evidence/installer/config-lifecycle.json`. No live profile was changed.
+Android on-device application and runtime acceptance remain **Unverified**.
