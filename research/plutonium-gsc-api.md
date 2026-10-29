@@ -9,8 +9,8 @@ contracts and reported runtime observations.
 ## Decision
 
 Use the **archived dvar key-set route** as the candidate persistence backend.
-The existing PC experiment reports a successful restart/read-back, and its
-output markers were independently inspected read-only in this task. Android
+PC output markers were independently inspected read-only, but the historical
+restart/read-back accounts conflict (see Unverified). Android
 has a statically traced command/config chain but no phone restart acceptance.
 Do not build arbitrary storage on `setsaveddvar`: it is CSC-only and checks an
 existing dvar's flag `0x1000`, which differs from archive flag **1**.
@@ -18,9 +18,8 @@ existing dvar's flag `0x1000`, which differs from archive flag **1**.
 Sources: [engine audit §4](engine-notes.md#4-persistence-candidates-explicit-answers),
 [PC experiment log](../notes/STATUS.md), and
 [retained marker witness](evidence/gsc-api-pc-markers.txt).
-**Confidence: High** for static gates and current marker contents; **Medium**
-for the prior restart procedure, recorded by the earlier operator rather than
-repeated here. Bounds, crash safety and Android durability remain open.
+**Confidence: High** for static gates and current marker contents. PC restart
+choreography is unverified, as are bounds, crash safety and Android durability.
 
 ## Evidence identities and interpretation
 
@@ -75,26 +74,27 @@ persistence table. **Confidence: High, static Android evidence only.**
 
 For the tested **PC archived-dvar route**, the exact observed file is
 `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6/players/mods/probe/plutonium_zm.cfg`.
-It contains the old `t6sq_probe_a "early"` plus read-back markers
-`t6sq_read "early"` and `t6sq_v3_read "early"`. The previous operator records
-quit/relaunch between write and read. The witness retains only probe lines,
-line numbers and the original file digest, avoiding unrelated player settings.
-This is evidence for this mod's namespace, not an Android path contract or
-proof of isolation for every possible mod name. **Confidence: High for file
-contents; Medium for historical restart choreography.**
+It contains `t6sq_probe_a "early"`, `t6sq_read "early"` and
+`t6sq_v3_read "early"` at lines 203, 205 and 208. This establishes only current
+file contents. It does not identify the script version that wrote each marker,
+a process restart, or the origin of the v3 read-back. The contradictory operator
+accounts are detailed under Unverified. The witness retains only probe lines,
+line numbers and the original file digest. This observation concerns this mod's
+namespace, not an Android path contract or isolation for every mod name.
+**Confidence: High for file contents; restart round-trip unverified.**
 
-## Commands as the working PC workaround
+## Commands as the candidate PC workaround
 
 | Operation | Evidence / restrictions |
 | --- | --- |
 | `cmdexec(text)` | Guest extension server wrapper `0x90b9bc`, client wrapper `0x90b9d8`, one argument; implementation `0x90b82c` queues through `Cbuf_AddText 0x8d6094`. [Guest extension dump](evidence/guest-pluto-builtins.json), [engine audit](engine-notes.md). |
 | `seta key value` | Guest registration `0x9a9658`, handler `0x9aa708`, ORs archive bit 1 at `0x9aa780..0x9aa790`. PC handler `0x409dc0`, flag helper `0x4e8a00`. Creates the archive/config candidate; not equivalent to `setsaveddvar`. |
 | `writeconfig` | Guest `Com_WriteConfig_f 0x8faa90` → writer `0x664bc0` → `Dvar_WriteVariables 0x9ab578`; PC registration `0x88d130`, handler `0x49ea70`, callback `0x88df40` filters bit 1. Native file writer, bypassing script IO stubs. |
-| `getdvar(key)` | Present in the PC read-back probe [zzz_sq_probe.gsc](../tools/probe/zzz_sq_probe.gsc); result marker `early` survives the previously recorded relaunch. No claim that this is a native-table registration: its absence there is not proof the language cannot read dvars. |
+| `getdvar(key)` | Present in the PC read-back probe [zzz_sq_probe.gsc](../tools/probe/zzz_sq_probe.gsc); current config contains `early`, but a relaunch read-back is unverified. No claim that this is a native-table registration: its absence there is not proof the language cannot read dvars. |
 
-**Confidence: High** for static paths; PC write/read execution supported by the
-retained experiment/witness above. `writeconfig` without an explicit filename
-is the **tested** variant. A custom filename, `exec` reload, `dumpvars` output,
+**Confidence: High** for static paths and retained PC file contents only;
+script execution and restart chronology are not independently attributed.
+`writeconfig` without an explicit filename is the reported variant. A custom filename, `exec` reload, `dumpvars` output,
 all-command availability and unrestricted filesystem access are unverified.
 No whitelist inventory has been established. Queuing a command is not proof
 that it has drained, succeeded or become durable.
@@ -108,9 +108,8 @@ dvars. Neither a successful close nor a logical generation marker proves
 atomic disk replacement or safety against a truncated shared config.
 
 The inspected PC bootstrapper's candidate `cmdexec` sink selects **IW5 MP**,
-so that static candidate alone never proved T6 reachability. The later recorded
-PC probe supplies runtime evidence for the tested chain without resolving that
-candidate's disassembly. These findings are compatible, not interchangeable.
+so that static candidate alone never proved T6 reachability. The PC markers do not resolve that candidate's disassembly or independently
+prove which script/handler produced them.
 
 ## Dvars, strings and arrays
 
@@ -154,7 +153,7 @@ shipping-mode permissions, nor that a server can invoke CSC functions.
 
 `getdvarint`, `getdvarfloat`, `getdvarvector`, `.size`, indexing and conversions
 need language/compiler evidence rather than an invented builtin-table entry.
-Only `getdvar` has the recorded runtime witness here. No JSON encoder/decoder
+The current probe uses `getdvar`; its restart behavior is unverified here. No JSON encoder/decoder
 was identified in these tables; a schema codec would need explicit project
 implementation and offline round-trip tests, not an assumed `json` builtin.
 
@@ -243,6 +242,32 @@ unsupported. No leaked source or forum attachment was fetched.
 
 ## Unverified
 
+### Contradictory PC restart history and reproducible replacement test
+
+- `notes/STATUS.md:107–125`, headed **2026-10-29, 16:12**, claims v1 wrote
+  the source marker and v2 wrote `t6sq_read` after a relaunch. This is a dated
+  narrative, not a retained process log or versioned deployment record.
+- `tools/probe/zzz_sq_probe.gsc:1–9` instead says v2 left no trace. Its current
+  body reads the existing key at lines 35–39 and writes `t6sq_v3_read`, but
+  never clears/replaces `t6sq_probe_a`. Both accounts cannot establish the same
+  v2 history. The v3 comment also cannot prove the runtime origin of a marker.
+- `evidence/gsc-api-pc-markers.txt:6–11` records all six markers in one config.
+  No paired before/after config, deployed-bytecode digest, dated launch/exit
+  log or operator chronology linking that v3 marker to a separate process is
+  cited by either account. Therefore **PC round-trip after restart remains
+  unverified**. Pre-existing values and a same-process read are not excluded.
+
+Replacement experiment (planned, not run): use a dedicated isolated mod/profile
+and two distinct scripts. Writer A creates a fresh nonce key/value and flushes;
+retain source/compiled hashes, build identity, timestamped config before/after,
+process identity and clean process exit. Reader B must contain no assignment to
+that source key, read it before any setter, and write a separate fresh result
+key. Record a new process identity/start time, deployment hashes, logs and exact
+config diff. Require result equal to the nonce after restart, with a negative
+control using an absent key returning MISSING. Repeat on Android separately.
+Never reuse the current `early` keys as proof of a new test.
+
+
 | Question | Exact experiment / evidence needed |
 | --- | --- |
 | Does `setsaveddvar` persist, where, and when? | In a separately authorized isolated CSC test, select an existing eligible `0x1000` string dvar after recording its name/type/flags. Change a nonce, sample config/profile file hashes and timestamps before/after idle, menu return and clean quit, then relaunch and read it. Separately test a new name and an ineligible existing dvar, retaining errors. Do not overwrite gameplay settings without restoring them. |
@@ -255,10 +280,10 @@ unsupported. No leaked source or forum attachment was fetched.
 
 ### Next three experiments, in priority order
 
-1. **Android acceptance:** run the existing v3 probe in an explicitly planned
-   isolated phone mod/profile test. Require alive/late markers and `early`
-   read-back after process exit/relaunch; retain file path, phone/app version,
-   guest hash and diagnostics. This task did not authorize installation writes.
+1. **Isolated restart acceptance:** run the two-script nonce experiment above
+   on PC, then Android. Retain process/deployment chronology and the absent-key
+   control. Existing v3 markers alone cannot settle this. No installation writes
+   were performed or authorized by this documentary correction.
 2. **Capacity and parser safety:** measure per-command/per-value/key-count bounds
    independently on both targets; include spaces, quotes, backslashes, newlines
    and command separators. A payload must never execute unintended commands.
@@ -282,8 +307,8 @@ usable primary forum citation. The direct forum query above then met Cloudflare.
 Local prior knowledge was searched with `rg` in `research/` and the Timon vault;
 `um kb` is not required when the available project evidence already records the
 facts. Later checks of `notes/STATUS.md`, `notes/HANDOFF.md` and the actual probe
-config identified the newer PC runtime result that supersedes earlier static-only
-status. No archive replay was attempted because no concrete dead thread URL
+config identified current PC markers, but conflicting v2 accounts prevent
+promoting them to a verified restart result. No archive replay was attempted because no concrete dead thread URL
 was located; the Cloudflare search page is not classified as a dead thread.
 No screenshots were captured: claims are textual, and no visual behavior is
 asserted. Official docs are primary contract evidence; binary tables/bodies

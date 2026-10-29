@@ -81,8 +81,9 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
   CSC saved-dvar gates, archived-config route, official replacement/load order,
   stock-map boundaries and explicit unresolved experiments.
 - Read-only probe config observation retained in
-  research/evidence/gsc-api-pc-markers.txt; prior restart procedure is recorded
-  in notes/STATUS.md. Indexed in RECON §10. No new game test was run.
+  research/evidence/gsc-api-pc-markers.txt. The claimed restart procedure in
+  notes/STATUS.md conflicts with the probe v3 comment; restart round-trip is
+  Unverified. Indexed in RECON §11. No new game test was run.
 - Forum direct search met Cloudflare; queries, access gap, credibility and
   absence of archive/screenshot evidence are recorded in the API report.
 - Remaining: phone restart probe, capacity/escaping sweep, interrupted-write
@@ -102,3 +103,16 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
 - Verification: `git diff --check` and a four-document scope/link review. Open:
   counter semantics, Android/PC behavioral parity and the runtime installation
   and resume experiments already listed in `resume-sequence.md`.
+
+## 2026-10-29 — API review correction: PC restart provenance
+
+- Preserved both sides of MODLOG/RECON merge conflicts before this revision.
+- Corrected research/plutonium-gsc-api.md and RECON §11: current config markers
+  do not prove a restart. STATUS's dated v2 success account contradicts the v3
+  source comment saying v2 left no trace. Neither attributes v3's marker to a
+  logged separate process. Evidence: API report, Unverified section, and
+  research/evidence/gsc-api-pc-markers.txt.
+- Planned a fresh-nonce, separate writer/reader test with deployment hashes,
+  process chronology, before/after config and an absent-key control. Next:
+  isolated PC/Android restart test, capacity/escaping sweep, durability tests.
+- No game launch, game/profile write, dependency change or mod-code change.
