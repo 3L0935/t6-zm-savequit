@@ -230,3 +230,32 @@ Verification: `timeout 600 tools/test_roundtrip` -> 50 tests OK;
 `timeout 600 tools/build_mod.sh --compile-gsc` -> six scripts parsed, zero OAT
 warnings/errors. Offline only: no match was run, so capture, readback and the
 behavioural spawn-scalar acceptance remain open.
+
+## 2026-10-30 — restore by replay on Android TranZit (forge, 0c979825)
+
+Route: pure GSC, no native patch, no stock script replacement. Added the
+plan/apply replay (`_savequit_restore.gsc`), the chained initial-round hold
+(`_savequit_resume.gsc`), the one-round save hook on
+`level.zombie_round_change_custom` (`_savequit_boundary.gsc`), the shared
+entity identity module and the adapter dispatcher; schema gained `debris` and
+`melee`. Own report: research/restore-replay.md.
+
+Runtime proof on T6Requiem 2.1.0-beta / SM-F971B / TranZit: a synthetic round-10
+save was written through the real storage core, the app was restarted, and the
+resume replayed round 10 with 5400 points, the AK74u at 20/120, the Bowie knife,
+Juggernaut, the saved door, position, speed 72 and delay 1.2605. Spawn behaviour
+was verified, not just the HUD: zombie health 1045 at round 10, 10 actors nine
+seconds after release, max one-second displacement-squared 1404.59. Evidence:
+research/evidence/restore-android/.
+
+Two defects found in game and fixed: `takeallweapons()` dropped the melee weapon
+(now captured and restored, map-init fallback), and plain array arguments are
+not shared on the port (schema/store builders now carry a struct; the offline
+runner copies array parameters so it fails locally).
+
+Verification: `timeout 600 tools/test_roundtrip` 59 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` zero warnings/errors;
+`timeout 600 tools/test_build_mod.sh` PASS; `git diff --check` clean. The probe
+scripts were removed from the phone after the run. Open: the save hook's runtime
+ordering, a naturally completed round, other maps, PC parity, and the phone's
+config backup restore (probe declarations + save still in `config_zm.cfg`).

@@ -239,10 +239,12 @@ def world():
             'perks': ['specialty_armorvest', 'specialty_fastreload'],
             'primaries': ['ak74u_zm', 'pnz_zm_up'],
             'ammo': {'ak74u_zm': [17, 123], 'pnz_zm_up': [3, 0]},
-            'held': ['riotshield_zm'],
+            'held': ['riotshield_zm', 'bowie_knife_zm'],
         },
         'level': {
             'round_number': 23,
+            'zombie_melee_weapon_list': {'knife_zm': 'knife_zm',
+                                         'bowie_knife_zm': 'bowie_knife_zm'},
             'buildables_built': {'turbine': 1, 'shield': 0, 'jetgun_zm': 1},
             'zombie_equipment_list': {'riotshield_zm': 'riotshield_zm',
                                       'equip_turbine_zm': 'equip_turbine_zm'},
@@ -273,15 +275,218 @@ def expected_capture():
         equipment=['riotshield_zm'],
         weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 0},
                  {'id': 'pnz_zm_up', 'clip': 3, 'reserve': 0, 'upgrade': 1}],
+        melee='bowie_knife_zm',
         origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
         doors=['OnGasDoorGar@-483500_-749300_-1500',
                'OnGasDoorGar@-518700_-787300_-1500',
                'OnPriDoorYar2@-685100_505800_-1400',
-               'auto2279@100_200_300', 'door@400_500_600'],
+               'auto2279@100_200_300', 'entity@400_500_600'],
         power={'power_on': True},
         craftables={'turbine': True, 'jetgun_zm': True},
         wonder_quest={}, spawn_speed=1.15, spawn_delay=1.26)
     return result
+
+
+def restore_state(**changes):
+    result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(
+        map='zm_transit', round=10, timestamp=1234567, character='2',
+        points=5400, kills=120, downs=1, headshots=30,
+        perks=['specialty_armorvest'], equipment=['riotshield_zm'],
+        weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
+        melee='bowie_knife_zm',
+        origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
+        doors=['OnGasDoorGar@-483500_-749300_-1500'],
+        debris=['junk@100_100_100'],
+        power={}, craftables={}, wonder_quest={},
+        spawn_speed=1.15, spawn_delay=1.197474)
+    result.update(changes)
+    return result
+
+
+def restore_world():
+    return {
+        'map': 'zm_transit', 'time': 1000,
+        'player': {'characterindex': 2, 'score': 0, 'kills': 0, 'downs': 0,
+                   'headshots': 0, 'origin': [0, 0, 0], 'angles': [0, 0, 0],
+                   'perks': [], 'primaries': [], 'ammo': {}, 'held': []},
+        'level': {'round_number': 1, 'first_round': 1, 'zombie_move_speed': 1,
+                  'zombie_melee_weapon_player_init': 'knife_zm',
+                  'zombie_vars': {'zombie_spawn_delay': 2}},
+        'doors': [
+            {'script_flag': 'OnGasDoorGar', 'target': 'g1',
+             'origin': [-4835, -7493, -15], '_door_open': 0},
+            {'script_flag': 'OnGasDoorGar', 'target': 'g1',
+             'origin': [-4836, -7493, -15], '_door_open': 0},
+            {'script_flag': 'Untouched', 'target': 'g2',
+             'origin': [0, 0, 0], '_door_open': 0},
+        ],
+        'debris': [{'script_flag': 'junk', 'origin': [1, 1, 1], 'zombie_cost': 750},
+                   {'script_flag': 'solid', 'origin': [2, 2, 2], 'zombie_cost': 750}],
+    }
+
+
+class GSCRestoreTests(GSCRunner):
+    def restore(self, state=None, world_value=None, **request):
+        request.setdefault('state', state if state is not None else restore_state())
+        request.setdefault('world', world_value if world_value is not None else restore_world())
+        result = self.run_gsc(op='restore', **request)
+        return result
+
+    def test_restore_replays_in_order_and_reasserts_score(self):
+        result = self.restore()
+        self.assertEqual(result['error'], '')
+        report = result['result']['report']
+        self.assertEqual(report['unsupported'], ['character'])
+        self.assertEqual(report['skipped'], [])
+        for entry in ('round', 'scoreboard', 'weapons', 'perks', 'equipment',
+                      'doors', 'debris', 'position'):
+            self.assertIn(entry, report['restored'])
+
+        calls = result['calls']
+        names = [call[0] for call in calls]
+        self.assertLess(names.index('takeallweapons'), names.index('giveweapon'))
+        # The saved melee weapon removed by takeallweapons is granted again,
+        # not replaced by the stock knife.
+        self.assertIn(['giveweapon', 'bowie_knife_zm'], calls)
+        self.assertNotIn(['giveweapon', 'knife_zm'], calls)
+        self.assertLess(names.index('takeallweapons'),
+                        min(i for i, call in enumerate(calls)
+                            if call == ['giveweapon', 'bowie_knife_zm']))
+        self.assertLess(names.index('setweaponammostock'), names.index('give_perk'))
+        self.assertLess(names.index('give_perk'), names.index('door_opened'))
+        self.assertLess(names.index('door_opened'), names.index('notify'))
+        self.assertLess(names.index('notify'), names.index('setorigin'))
+
+        # Weapons: the saved slot was re-given with its own ammo.
+        self.assertIn(['giveweapon', 'ak74u_zm'], calls)
+        self.assertIn(['setweaponammoclip', 'ak74u_zm', 17], calls)
+        self.assertIn(['setweaponammostock', 'ak74u_zm', 123], calls)
+        self.assertIn(['switchtoweaponimmediate', 'ak74u_zm'], calls)
+
+        # The door group opened once even though two triggers belong to it, and
+        # the unrelated closed door was left alone.
+        opened = [call for call in calls if call[0] == 'door_opened']
+        self.assertEqual(len(opened), 1)
+        self.assertEqual(opened[0][1], 'OnGasDoorGar')
+        self.assertFalse([call for call in calls if call[0] == 'door_opened'
+                          and call[1] == 'Untouched'])
+
+        # Only the saved debris was forced open; the other one stays closed.
+        notified = [call for call in calls if call[0] == 'notify']
+        self.assertEqual(len(notified), 1)
+        self.assertEqual(notified[0][2], 'junk')
+
+        level = result['result']['level']
+        self.assertEqual(level['round_number'], 10)
+        self.assertEqual(level['first_round'], 0)
+        self.assertEqual(level['zombie_move_speed'], 1.15)
+        self.assertEqual(level['zombie_vars']['zombie_spawn_delay'], 1.197474)
+
+        player = result['result']['player']
+        self.assertEqual(player['score'], 5400)
+        self.assertEqual(player['kills'], 120)
+        self.assertEqual(player['downs'], 1)
+        self.assertEqual(player['headshots'], 30)
+        self.assertEqual(player['origin'], [-4835.125, -7493.5, -15])
+        self.assertEqual(player['angles'], [0, 179.875, 0])
+        # The world replay charged the debris cost before the final re-assert.
+        scores = [call[1] for call in calls if call[0] == 'score']
+        self.assertGreater(len(scores), 1)
+        self.assertEqual(scores[-1], 5400)
+        self.assertLess(scores.index(6150), len(scores) - 1)
+
+    def test_restore_falls_back_to_the_map_melee_when_none_was_saved(self):
+        world_value = restore_world()
+        world_value['level']['zombie_melee_weapon_player_init'] = 'bowie_knife_zm'
+        result = self.restore(state=restore_state(melee=''), world_value=world_value)
+        calls = result['calls']
+        self.assertIn(['giveweapon', 'bowie_knife_zm'], calls)
+        self.assertNotIn(['giveweapon', 'knife_zm'], calls)
+
+    def test_restore_reports_unknown_ids_without_aborting(self):
+        state = restore_state(doors=['OnGasDoorGar@-483500_-749300_-1500', 'gone@1_2_3'],
+                              debris=['junk@100_100_100', 'gone@4_5_6'])
+        result = self.restore(state=state)
+        self.assertEqual(result['error'], '')
+        self.assertIsNotNone(result['result']['report'])
+        self.assertIn('door:gone@1_2_3', result['result']['report']['skipped'])
+        self.assertIn('debris:gone@4_5_6', result['result']['report']['skipped'])
+        self.assertEqual(result['result']['level']['round_number'], 10)
+
+    def test_restore_clamped_position_is_reported(self):
+        world_value = restore_world()
+        world_value['player']['clamped'] = 1
+        world_value['player']['origin'] = [0, 0, 0]
+        result = self.restore(world_value=world_value)
+        # The mock keeps the stock origin when the saved spot is refused.
+        self.assertIn('position', result['result']['report']['skipped'])
+
+    def test_restore_refuses_plan_and_writes_nothing(self):
+        bad = {
+            'no round': restore_state(round=0),
+            'round too high': restore_state(round=256),
+            'negative points': restore_state(points=-1),
+            'short origin': restore_state(origin=[1, 2]),
+            'non-numeric angle': restore_state(angles=['a', 0, 0]),
+            'negative speed': restore_state(spawn_speed=-1),
+            'missing spawn delay': {k: v for k, v in restore_state().items()
+                                    if k != 'spawn_delay'},
+            'bad weapons': restore_state(weapons=[None]),
+            'bad perks': restore_state(perks=[1]),
+        }
+        for label, state in bad.items():
+            with self.subTest(label):
+                result = self.restore(state=state)
+                self.assertIsNone(result['result']['report'], result)
+                self.assertTrue(result['error'], result)
+                self.assertEqual(result['calls'], [])
+                self.assertEqual(result['writes'], [])
+                self.assertEqual(result['result']['level']['round_number'], 1)
+
+    def test_restore_routes_map_state_through_an_adapter(self):
+        state = restore_state(power={'power_on': True},
+                              craftables={'turbine': True, 'jetgun_zm': True})
+        without = self.restore(state=state)
+        self.assertEqual(without['result']['report']['unsupported'],
+                         ['power', 'craftable:turbine', 'craftable:jetgun_zm', 'character'])
+        self.assertFalse([call for call in without['calls']
+                          if call[0].startswith('adapter_') or call[0] == 'craftable_known'])
+
+        with_adapter = self.restore(state=state,
+                                    adapter={'name': 'fake',
+                                             'known': ['turbine', 'jetgun_zm']})
+        self.assertEqual(with_adapter['result']['report']['unsupported'], ['character'])
+        calls = with_adapter['calls']
+        self.assertIn(['adapter_power'], calls)
+        self.assertIn(['adapter_craftables', ['turbine', 'jetgun_zm']], calls)
+        self.assertEqual([call for call in calls if call[0] == 'craftable_known'],
+                         [['craftable_known', 'turbine'],
+                          ['craftable_known', 'jetgun_zm']])
+
+    def test_restore_refuses_unknown_craftable_with_an_adapter(self):
+        state = restore_state(craftables={'mystery': True})
+        result = self.restore(state=state, adapter={'name': 'fake', 'known': ['turbine']})
+        self.assertIsNone(result['result']['report'])
+        self.assertIn('unknown craftable mystery', result['error'])
+        self.assertEqual([call for call in result['calls'] if call[0] != 'craftable_known'], [])
+
+    def test_restore_already_open_door_is_not_toggled_closed(self):
+        world_value = restore_world()
+        world_value['doors'][0]['_door_open'] = 1
+        result = self.restore(world_value=world_value)
+        self.assertFalse([call for call in result['calls'] if call[0] == 'door_opened'])
+        self.assertTrue(any(entry.startswith('door-already-open:')
+                            for entry in result['result']['report']['skipped']))
+
+    def test_debris_snapshot_recovers_deleted_triggers(self):
+        captured = self.run_gsc(op='capture', world=restore_world(), snapshot=True)
+        self.assertEqual(captured['result']['debris'], [])
+        # The snapshot is taken at init; an opened debris deletes its trigger
+        # afterwards, so capture recovers it from the difference.
+        captured = self.run_gsc(op='capture', world=restore_world(), snapshot=True,
+                                open_debris=['junk'])
+        self.assertEqual(captured['result']['debris'], ['junk@100_100_100'])
 
 
 class GSCCaptureTests(GSCRunner):
@@ -369,7 +574,7 @@ class GSCCaptureTests(GSCRunner):
         empty = expected_capture()
         empty.update(map='zm_test', round=1, timestamp=1, character='0',
                      points=0, kills=0, downs=0, headshots=0, perks=[], equipment=[],
-                     weapons=[None, None], origin=[0, 0, 0], angles=[0, 0, 0],
+                     weapons=[None, None], melee='', origin=[0, 0, 0], angles=[0, 0, 0],
                      doors=[], power={}, craftables={}, spawn_speed=1, spawn_delay=2)
         self.assertEqual(captured['result'], empty)
         self.assertEqual(captured['skipped'], 0)

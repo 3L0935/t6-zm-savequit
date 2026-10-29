@@ -1,10 +1,17 @@
-# Save & Quit v1 (storage core + live capture)
+# Save & Quit v1 (storage core + capture + replay)
 
 The GSC storage library implements the Python protocol in
-`tools/lib/savequit_contract.py`. Live state capture is implemented in
-`_savequit_capture.gsc` and tested offline, but nothing installs it in a match:
-there is no round hook, map replay or menu. `main.gsc` remains inert: this is
-not a playable release. Android runtime acceptance is still required.
+`tools/lib/savequit_contract.py`. Live capture is implemented in
+`_savequit_capture.gsc`, the replay in `_savequit_restore.gsc`, and the round
+integration in `_savequit_resume.gsc` (load) and `_savequit_boundary.gsc`
+(save). The generic core is proven in game on TranZit/Android; the intent panel
+and the save hook's runtime ordering are not. See
+[research/restore-replay.md](../research/restore-replay.md) for the runtime
+evidence and the manual residue (power/craftables/character).
+
+`main.gsc` installs the resume hook only when the map-start intent asks for it
+(`sq_intent == "resume"` and a committed save exists); a fresh run leaves the
+stock driver untouched. The intent surface itself is a separate task.
 
 ## Build and offline checks
 
@@ -41,7 +48,9 @@ writes a game/profile nor establishes that this IWD layout loads on Android.
 through the storage core. The caller must hold the round driver:
 
 ```c
-// In the round driver, after the round counter increment and before round_over().
+// Synchronously, at the top of the round loop after the increment and the
+// speed/delay update, before the spawner: _savequit_boundary::arm(player) makes
+// the driver call it at exactly that point on the next round.
 ok = scripts\zm\_savequit_capture::capture_and_write(players[0], 0);
 if (!isdefined(ok)) { /* level.sq_error; do not quit */ }
 ```
@@ -59,6 +68,11 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
   `level.sq_capture_skipped`, never fatal;
 - `weapons` is exactly two slots; a third primary refuses the save instead of
   dropping it;
+- `melee` stores the held melee weapon (Bowie knife, taser knuckles, a map's
+  registered melee); without one, restore grants the map's initial melee;
+- `debris` is `init snapshot - still present`, because an opened debris deletes
+  its own trigger and cannot be enumerated afterwards; snapshotting happens in
+  `main.gsc` (or `_savequit_capture::snapshot_debris()`);
 - coordinates/angles are written as fixed 3-decimal strings chosen by the
   adapter, not by engine float formatting;
 - path-dependent spawn scalars (`spawn_speed`, `spawn_delay`) are captured and
@@ -69,6 +83,40 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
 The bounded in-game probe and its procedure live in
 `tools/probe/capture-boundary/`. It proves install/capture/read-back/release,
 not the post-increment boundary; do not ship it as the hook.
+
+## Restore (replay, not an engine snapshot)
+
+`_savequit_resume::install("resume")` chains `level.initial_round_wait_func`;
+the callback runs the map's own callback first, reads the save for
+`getdvar("mapname")`, restores, and returns so the stock driver releases the
+round. A refused plan applies nothing and sets `level.sq_restore_error`; the
+session then continues as a fresh round 1.
+
+`_savequit_restore::restore_state(state, player, adapter)` is plan/apply: every
+required field, saved door/debris id and adapter craftable is checked before the
+first write, so a bad save never half-applies. Apply order is round and
+scoreboard, weapons + ammo + melee, perks and equipment, doors/debris, adapter
+power/craftables, position, scoreboard re-assert, then the spawn speed/delay
+last. The result is `level.sq_restore_report` with `restored`, `skipped`,
+`unsupported`; use it to tell the player what stayed manual. Doors are opened
+through the stock `_zm_blockers::door_opened(0, 1)` entry, once per target group,
+and debris through the stock forced-purchase notification.
+
+What is not generic goes through `_savequit_adapters::adapter(map)`, which
+returns undefined in v1. The core never branches on a map name; a map without an
+adapter loads with its unsupported fields named in the report.
+
+Saving arms `_savequit_boundary::arm(player)`. The hook replaces
+`level.zombie_round_change_custom` for one round, captures synchronously at the
+top of the next round loop (after the increment and the speed/delay update,
+before the spawner), removes itself, then runs the map's callback or replays the
+stock branch. Do not arm it from a notification listener: `between_round_over`
+does not hold the driver.
+
+**Measured VM constraint:** a plain array passed to a function is not shared on
+the T6Requiem build (structs are). Builders therefore take a struct and return
+the array; `tools/lib/gsc_offline.js` copies array arguments to catch this
+offline. See `research/restore-replay.md`.
 
 ## State API
 

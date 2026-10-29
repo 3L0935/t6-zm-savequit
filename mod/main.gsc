@@ -1,18 +1,16 @@
 // T6 Save & Quit — mod entry point.
 //
-// This file exists so the build has a real source to package, and so the
-// merge guard's mandatory build has something valid to compile.
+// Runs on every map. It installs nothing unless the map-start intent asked to
+// resume, so a fresh run keeps the stock driver untouched.
 //
-// The format contract is declared in _savequit_schema.gsc and exercised by
-// tools/test_roundtrip. The storage library is available to explicit callers;
-// runtime capture and restore hooks are not installed. See README.md and
-// research/storage-core-gsc.md.
-//
-// Constraints that apply to everything added here later:
-//   - the target is the Android port: compiled bytecode only, and no
-//     PrintLine in shipped code (it is reported to crash the port);
+// Constraints that apply to everything here:
+//   - the target is the Android port: compiled bytecode only, and no PrintLine
+//     in shipped code (it is reported to crash the port);
 //   - one save per map, written at the inter-round boundary;
 //   - a game over destroys the save, a voluntary quit keeps it.
+#include scripts\zm\_savequit_store;
+#include scripts\zm\_savequit_capture;
+#include scripts\zm\_savequit_resume;
 
 main()
 {
@@ -20,4 +18,15 @@ main()
 
 init()
 {
+    map = getdvar("mapname");
+    if (!isdefined(map) || !scripts\zm\_savequit_store::map_valid(map)) return;
+
+    // Debris identity must be captured while every trigger still exists: an
+    // opened debris deletes its own trigger, so the set is only recoverable from
+    // this init snapshot.
+    scripts\zm\_savequit_capture::snapshot_debris();
+
+    if (getdvar("sq_intent") != "resume") return;
+    if (!isdefined(scripts\zm\_savequit_store::read(map))) return;
+    scripts\zm\_savequit_resume::install("resume");
 }

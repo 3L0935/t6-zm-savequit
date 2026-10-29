@@ -1,0 +1,3 @@
+  0:08 SQRESTORE SQ RESTORED round=10 points=5400 weapon=ak74u_zm melee=bowie_knife_zm speed=72 delay=1.2605 restored=8 skipped=0 unsupported=1
+  0:08 SQRESTORE SQ SKIPPED - | UNSUPPORTED character
+  0:17 SQRESTORE SQ SPAWNED round=10 zombie_health=1045 actors=10 max_health=1045 speed=72 delay=1.2605 moved2=1404.59

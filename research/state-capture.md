@@ -49,6 +49,23 @@ Tooling note: the Unlinker `--list` output marks six dependency entries as
 instead of failing the inventory comparison. Their empty-field semantics are
 not documented here (Unverified).
 
+## 2026-10-29 addendum (restore task `0c979825`)
+
+The schema gained two fields while the restore was implemented:
+
+- `debris`: opened debris deletes its own trigger, so the adapter snapshots the
+  full `zombie_debris` id set at init (`snapshot_debris()`, called from
+  `main.gsc`) and stores `snapshot - still present`;
+- `melee`: the held key of `level.zombie_melee_weapon_list`, else
+  `player.current_melee_weapon`. `takeallweapons()` removes it on restore, and a
+  purchased Bowie knife / taser knuckles must not be downgraded to the stock
+  knife (measured defect: the first restore resumed without a knife).
+
+Also measured on the T6Requiem VM: a plain array passed as a function argument
+is not shared with the caller, while a struct is. The schema and store builders
+now carry arrays in a struct and return them. Evidence and the runtime proof are
+in `research/restore-replay.md`.
+
 ## Capture contract
 
 `capture_state(player)` builds the schema tree; `capture_and_write(player,

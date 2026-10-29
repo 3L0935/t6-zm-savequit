@@ -157,7 +157,8 @@ valid(kind, n)
 validate(state)
 {
     rows = scripts\zm\_savequit_schema::fields();
-    if (!isdefined(state) || state.kind != "object" || state.keys.size != rows.size) return fail("missing/unexpected field");
+    if (!isdefined(state) || state.kind != "object") return fail("missing/unexpected field");
+    if (state.keys.size != rows.size) return fail("missing/unexpected field: " + state.keys.size + "/" + rows.size);
     for (i = 0; i < rows.size; i++)
         if (!valid(rows[i].type, at(state, rows[i].key))) return fail("invalid field: " + rows[i].key);
     return state;
