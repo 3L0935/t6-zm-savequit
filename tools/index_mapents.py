@@ -42,9 +42,12 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    output = guarded_output(args.output)
-    if output.exists() or output.is_symlink():
-        parser.error(f'output must be absent: {output}')
+    requested = args.output
+    if requested.parent.is_symlink():
+        parser.error(f'refusing symlinked parent directory: {requested.parent}')
+    if requested.exists() or requested.is_symlink():
+        parser.error(f'output must be absent: {requested}')
+    output = guarded_output(requested)
     files = sorted(args.root.rglob('*.ents'))
     if not files:
         parser.error('no .ents files found')
@@ -57,7 +60,10 @@ def main():
         records[name] = {'file': path.relative_to(args.root).as_posix(),
                          'sha256': hashlib.sha256(data).hexdigest(),
                          'entities': parse_entities(data.decode('utf-8'))}
-    output.parent.mkdir(parents=True, exist_ok=True)
+    parent = output.parent
+    if parent.is_symlink():
+        parser.error(f'refusing symlinked parent directory: {parent}')
+    parent.mkdir(parents=True, exist_ok=True)
     with output.open('x') as stream:
         stream.write(json.dumps(records, indent=2) + '\n')
     print(f'Indexed {len(records)} maps into {output}')

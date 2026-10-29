@@ -56,6 +56,42 @@ class EvidenceSafety(unittest.TestCase):
                 self.assertIn(b'output must be absent', result.stderr)
                 self.assertEqual(snapshot(root), before)
 
+    def test_extraction_refuses_symlinked_intermediates(self):
+        for name in ('logs', 'mapents'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp, \
+                    tempfile.TemporaryDirectory() as outside:
+                root = Path(temp) / 'out'
+                root.mkdir()
+                external = Path(outside)
+                (root / name).symlink_to(external, target_is_directory=True)
+                before_tree = snapshot(Path(temp))
+                before_outside = snapshot(external)
+                result = subprocess.run(
+                    ['python3', str(TOOLS / 'extract_stock_mapents.py'),
+                     '--unlinker', '/bin/false', '--zone-dir', temp, '--output', str(root)],
+                    capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b'refusing symlinked', result.stderr)
+                self.assertEqual(snapshot(Path(temp)), before_tree)
+                self.assertEqual(snapshot(external), before_outside)
+
+    def test_index_refuses_symlinked_parent(self):
+        with tempfile.TemporaryDirectory() as temp, \
+                tempfile.TemporaryDirectory() as outside:
+            root = Path(temp)
+            (root / 'sample.ents').write_text('{\n"classname" "worldspawn"\n}\n')
+            link = root / 'evidence'
+            link.symlink_to(Path(outside), target_is_directory=True)
+            before_tree = snapshot(root)
+            before_outside = snapshot(Path(outside))
+            result = subprocess.run(
+                ['python3', str(TOOLS / 'index_mapents.py'), '--root', temp,
+                 '--output', str(link / 'index.json')], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b'refusing symlinked parent', result.stderr)
+            self.assertEqual(snapshot(root), before_tree)
+            self.assertEqual(snapshot(Path(outside)), before_outside)
+
 
 if __name__ == '__main__':
     unittest.main()

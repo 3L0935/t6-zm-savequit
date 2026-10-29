@@ -38,6 +38,14 @@ Run both blocks below in the same shell: `R` is the reproduction artifact root
 (the equivalent of `A` for that run). `mktemp` reserves a unique parent; its
 `stock-maps` child must remain absent until the GSC runner creates it.
 
+Both tools fail closed on redirection. An existing `logs/` or `mapents/`
+symlink under the output root is refused before anything is created, each
+intermediate is canonicalised through `tools/lib/path_guard.sh`, and every
+created directory is checked to resolve inside the output root. A planted link
+therefore cannot move a journal or a dump into the game or prefix tree.
+`tools/test_stock_mapents.py` covers both redirects, the exclusive index
+creation and the case where a pre-existing target must stay byte-identical.
+
 ```sh
 R="$(mktemp -d "$PWD/artifacts/stock-maps-repro.XXXXXX")/stock-maps"
 python3 tools/gsc_sources.py \
