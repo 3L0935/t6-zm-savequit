@@ -145,8 +145,19 @@ dead marker (version 0 or a `state` field), which no loader accepts and the menu
 does not list. Same observable behaviour, and it only needs the write primitive
 we are already depending on.
 
-A real unlink (deleting the file from disk) is a native-only extra: it costs a
-hook on PC, and the tombstone makes it unnecessary for v1.
+**There is no per-map file to begin with.** The proven storage route writes
+archived dvars through `writeconfig` into the mod's own config
+(`players/mods/<modname>/plutonium_zm.cfg`), so a save is a *key set* inside a
+file the engine owns, not a file of its own. "Destroy" therefore means emptying
+that map's keys (and/or flagging them dead), never unlinking anything: the file
+belongs to the engine and is rewritten whole on every flush. The same slot is
+then **reused verbatim** by the next run on that map, because the dvar names are
+derived from the map key. Nothing accumulates, and the design has no cleanup
+pass to run.
+
+A real unlink is not even desirable here: it would mean owning the file, which
+means a native hook. The empty-key-set destroy is strictly cheaper and already
+covered by the write primitive.
 
 Known limitation to accept and document: if the process is killed between the
 final death event and the tombstone write (alt-F4, crash, power loss), the save
@@ -223,11 +234,16 @@ normal usage, and the design has to survive it without special-casing.
   player resumes at the start of the round they were in. Only the in-progress
   round is lost, which is the floor of this design and the reason mid-round
   saves are a v2 candidate, not a v1 requirement.
-- **The save write must be atomic.** A process kill in the middle of a write
-  must never leave a file that reads as valid. Write to a temporary file, flush,
-  then swap: the previous committed save is only replaced once the new one is
-  whole. A truncated or partially written file is rejected by the loader exactly
-  like a dead marker.
+- **The save write is atomic by ordering, not by rename.** We do not own the
+  file: `writeconfig` rewrites the whole mod config from the in-memory dvar
+  table, so a temp-file + swap is not reachable from GSC. Atomicity comes from
+  the write order instead: every chunk is written first, and a `committed`
+  marker carrying the schema version, the chunk count and a **generation
+  counter** is written last. The loader accepts a save only when the marker
+  matches its own generation, so a process kill mid-write leaves either the
+  previous save intact or nothing at all, never a half-applied state. Stale
+  chunks from the previous generation are ignored on read and overwritten by
+  the next write; nothing has to be cleaned up.
 - **The mobile flow is the normal flow.** Relaunching the app and being asked
   "resume or new game" is the common path, not the exception, which is why the
   prompt lives in the frontend before the map loads.
@@ -272,29 +288,31 @@ state: it must be rebuildable by scanning the saves.
 
 ### 5.1 Storage is bounded, and "no delete" does not make it grow
 
-The key is the map, so the number of files is bounded by the number of map
+The key is the map, so the number of slots is bounded by the number of map
 identifiers the game has seen, not by the number of runs:
 
-- one `save` file per map, one transient `pending` file for the map being
-  replaced, so at most `2 × maps` files exist at any instant;
-- a run does not create a new file, it rewrites its map's file;
-- a game over does not create a tombstone file, it **rewrites the existing
-  file** with a dead marker, so a dead save never costs more space than a live
-  one;
-- the tombstone is written as a **zero-byte or header-only file**, so a dead
-  save converges to the smallest possible footprint.
+- one key set per map, one transient `pending` key set for the map being
+  replaced, so at most `2 × distinct maps` key sets live in the mod config at
+  any instant;
+- a run does not create a new key set, it rewrites its map's;
+- a game over does not create anything, it **empties that map's key set** and
+  leaves a dead marker, so a dead save never costs more than a live one;
+- **the slot is reused, not garbage-collected**: the next run on that map writes
+  the same dvar names again, and the previous content is simply overwritten.
 
 Order of magnitude: a save is a few hundred bytes to ~2 KB of text; a hundred
 distinct maps is well under 1 MB. There is no scenario where a player ends up
-with 40 000 files unless we key saves by run or by timestamp, and we do not.
+with 40 000 slots unless we key saves by run or by timestamp, and we do not.
 
 Pruning policy (decided, not open): when the index exceeds **N = 64 live
-saves**, the oldest are tombstoned on write. Tombstoning is a write, so it
-works without a delete primitive. Orphan saves whose map is no longer installed
-are tombstoned the same way, on the next launch.
+saves**, the oldest are emptied on write (dead marker, chunks cleared).
+Emptying is a write, so it works without a delete primitive. Orphan saves whose
+map is no longer installed are emptied the same way, on the next launch. Their
+slot stays reusable, which is why pruning costs no space either.
 
-A real `unlink` (actually freeing the file) stays a native-only optional
-cleanup, never a v1 dependency.
+A real `unlink` stays a native-only optional cleanup and is never a v1
+dependency: it would only free the engine's own config file, which is not ours
+to shorten.
 
 ## 6. Non-goals for v1
 
