@@ -1,0 +1,2622 @@
+{
+  "tools": {
+    "unlinker": {
+      "path": "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+      "sha256": "fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23",
+      "version": {
+        "argv": [
+          "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+          "--version"
+        ],
+        "exit": 0,
+        "stdout": "\u001b[37mOpenAssetTools Unlinker v0.34.0\u001b[0m\n",
+        "stderr": ""
+      },
+      "help": {
+        "argv": [
+          "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+          "--help"
+        ],
+        "exit": 0,
+        "stdout": "\u001b[37mUsage:\nUnlinker [options] <pathToZone>...\n\nThe following options are available:\n  -?,           --help                    Displays usage information.\n             --version                    Prints the application version.\n  -v,        --verbose                    Outputs a lot more and more detailed messages.\n            --no-color                    Disables colored terminal output.\n-min,   --minimal-zone                    Minimizes the size of the zone file output by only including assets that are not a dependency of another asset.\n  -l,           --load         <zonePath> Loads an existing zone before trying to unlink any zone.\n                --list                    Lists the contents of a zone instead of writing them to the disk.\n  -o,  --output-folder <outputFolderPath> Specifies the output folder containing the contents of the unlinked zones. Supports ?game? and ?zone? placeholders. Defaults to \"zone_dump/?game?/?zone?\"\n         --search-path <searchPathString> Specifies a semi-colon separated list of paths to search for additional game files.\n        --image-format <imageFormatValue> Specifies the format of dumped image files. Valid values are: DDS, IWI\n        --model-format <modelFormatValue> Specifies the format of dumped model files. Valid values are: XMODEL_EXPORT, XMODEL_BIN, OBJ, GLTF, GLB\n            --skip-obj                    Skips loading raw obj data.\n                 --gdt                    Dumps assets in a GDT whenever possible.\n      --exclude-assets    <assetTypeList> Specify all asset types that should be excluded.\n      --include-assets    <assetTypeList> Specify all asset types that should be included.\n        --legacy-menus                    Dumps menus with a compatibility mode to work with applications not compatible with the newer dumping mode.\n\u001b[0m\n",
+        "stderr": ""
+      }
+    },
+    "gsc": {
+      "path": "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+      "sha256": "0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2",
+      "version": {
+        "argv": [
+          "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+          "--version"
+        ],
+        "exit": 0,
+        "stdout": "GSC Tool 1.6.2.364 created by xensik\n",
+        "stderr": ""
+      },
+      "help": {
+        "argv": [
+          "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+          "--help"
+        ],
+        "exit": 0,
+        "stdout": "GSC Tool 1.6.2.364 created by xensik\n\nUsage:\n  gsc-tool [OPTIONS...] <path>\n\n  -m, --mode <mode>          [REQUIRED] one of: asm, disasm, comp, decomp, parse, rename\n  -g, --game <game>          [REQUIRED] one of: iw5, iw6, iw7, iw8, iw9, s1, s2, s4, h1, h2, t6, t7, t8, t9, jup\n  -s, --system <system>      [REQUIRED] one of: pc, pc32, pc64, ps3, ps4, ps5, xb2 (360), xb3 (One), xb4 (Series X|S), \n                             wiiu\n  -i, --instance <instance>  Instance to use (server, client). (default: server)\n  -w, --workdir <path>       Working directory for includes or headers. (default: .)\n  -y, --dry                  Dry run (do not write files).\n  -d, --dev                  Enable developer mode (dev blocks & generate bytecode map).\n  -z, --zonetool             Enable zonetool mode (use .cgsc files).\n      --t6fixup              Decompile t6 files from broken compilers.\n  -h, --help                 Display help.\n  -v, --version              Display version.\n\n",
+        "stderr": ""
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged/assetlimits.txt",
+      "size": 2312,
+      "sha256": "0aeca1e6185f770a0f32af2f0bec26463e45abfbff75777ff916ab938e2406f8",
+      "head32_hex": "2f2f20696e646578206e616d65206f726967696e616c206e65770d0a2f2f2030",
+      "matches": [],
+      "sha256_after": "0aeca1e6185f770a0f32af2f0bec26463e45abfbff75777ff916ab938e2406f8"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged/config.cfg",
+      "size": 3448,
+      "sha256": "18fa5b66c58acd54ae92272342daad078e1d6742e19195e92544fcde7a4af259",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [],
+      "sha256_after": "18fa5b66c58acd54ae92272342daad078e1d6742e19195e92544fcde7a4af259"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged/dvar_list.txt",
+      "size": 176216,
+      "sha256": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3",
+      "head32_hex": "416d6d6f426f785069636b757054696d650d0a426f74436f756e740d0a436c69",
+      "matches": [
+        {
+          "offset": "0x85b6",
+          "encoding": "ascii",
+          "text": "com_saveSnapshotProfile"
+        },
+        {
+          "offset": "0xa6f9",
+          "encoding": "ascii",
+          "text": "demo_save_smp"
+        },
+        {
+          "offset": "0x11ef1",
+          "encoding": "ascii",
+          "text": "loc_languageSaved"
+        },
+        {
+          "offset": "0x13448",
+          "encoding": "ascii",
+          "text": "mods_SavePlayerBindingsToMod"
+        },
+        {
+          "offset": "0x152ee",
+          "encoding": "ascii",
+          "text": "playerJet_upSaveBoostAccel"
+        },
+        {
+          "offset": "0x16e4d",
+          "encoding": "ascii",
+          "text": "probation_league_quitScalar"
+        },
+        {
+          "offset": "0x16f6d",
+          "encoding": "ascii",
+          "text": "probation_public_quitScalar"
+        },
+        {
+          "offset": "0x17212",
+          "encoding": "ascii",
+          "text": "quit"
+        },
+        {
+          "offset": "0x17218",
+          "encoding": "ascii",
+          "text": "quit_on_error"
+        },
+        {
+          "offset": "0x19b67",
+          "encoding": "ascii",
+          "text": "r_saveDefaultRenderImages"
+        },
+        {
+          "offset": "0x1c424",
+          "encoding": "ascii",
+          "text": "saveLocalMatchRecordBinaryFile"
+        },
+        {
+          "offset": "0x1c444",
+          "encoding": "ascii",
+          "text": "saved_gameskill"
+        },
+        {
+          "offset": "0x26479",
+          "encoding": "ascii",
+          "text": "sv_saveGameSkipto"
+        },
+        {
+          "offset": "0x27c00",
+          "encoding": "ascii",
+          "text": "tu1_saveGameAiProximityCheck"
+        },
+        {
+          "offset": "0x27d14",
+          "encoding": "ascii",
+          "text": "tu3_onlineSavegameErrorFatal"
+        },
+        {
+          "offset": "0x287f9",
+          "encoding": "ascii",
+          "text": "ui_blocksaves"
+        },
+        {
+          "offset": "0x2932f",
+          "encoding": "ascii",
+          "text": "ui_readingSaveDevice"
+        },
+        {
+          "offset": "0x29352",
+          "encoding": "ascii",
+          "text": "ui_saveMessageMinTime"
+        },
+        {
+          "offset": "0x2ad92",
+          "encoding": "ascii",
+          "text": "winvoice_save_voice"
+        }
+      ],
+      "sha256_after": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged.ff",
+      "size": 3030016,
+      "sha256": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153",
+      "head32_hex": "4d5a90000300000004000000ffff0000b8000000000000004000000000000000",
+      "matches": [
+        {
+          "offset": "0xa28a",
+          "encoding": "ascii",
+          "text": "\".lua"
+        },
+        {
+          "offset": "0x4337a",
+          "encoding": "ascii",
+          "text": "io.ou"
+        },
+        {
+          "offset": "0x1b3b6c",
+          "encoding": "ascii",
+          "text": "eabio.db"
+        }
+      ],
+      "pe_header": {
+        "offset": "0x120",
+        "machine": "0x8664",
+        "characteristics": "0x2022"
+      },
+      "sha256_after": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/UEM/config.cfg",
+      "size": 4459,
+      "sha256": "04d21ad3266ce94cd26ccd588fa01749388db896f16aad8fee72b110a21fdee9",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [
+        {
+          "offset": "0x1144",
+          "encoding": "ascii",
+          "text": "set savedata \"\""
+        }
+      ],
+      "sha256_after": "04d21ad3266ce94cd26ccd588fa01749388db896f16aad8fee72b110a21fdee9"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/bp_core_mod.ff",
+      "size": 1536,
+      "sha256": "1ce53aa740939312afb73b815472a802c79bef6b47a705bfddfa93235b67d39f",
+      "head32_hex": "544166663030303051020000000100007332c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "1ce53aa740939312afb73b815472a802c79bef6b47a705bfddfa93235b67d39f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/bp_zm_mod.ff",
+      "size": 1536,
+      "sha256": "b57731867fd92fbc547d1ab4345a8ea9ac17e546bb37ec6cedce28dd36b295f6",
+      "head32_hex": "544166663030303051020000000100008a32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "b57731867fd92fbc547d1ab4345a8ea9ac17e546bb37ec6cedce28dd36b295f6"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/core_mod.ff",
+      "size": 1251264,
+      "sha256": "dc799210609415d6c6370280a3666b00a35fe11394a695564fac1e3650624e88",
+      "head32_hex": "544166663030303051020000000100006a32c56a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x12c3f7",
+          "encoding": "ascii",
+          "text": "RqIO:"
+        }
+      ],
+      "sha256_after": "dc799210609415d6c6370280a3666b00a35fe11394a695564fac1e3650624e88"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ea_core_mod.ff",
+      "size": 1536,
+      "sha256": "932dbce6fc8a96a0344ff9d2fec4d695289094ce384915cf35b8d798452c7d28",
+      "head32_hex": "544166663030303051020000000100007b32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "932dbce6fc8a96a0344ff9d2fec4d695289094ce384915cf35b8d798452c7d28"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ea_zm_mod.ff",
+      "size": 1536,
+      "sha256": "8d25dfb36df6367f721e1482f04c2470dc583710f531c475e8d9188bb5e1963a",
+      "head32_hex": "544166663030303051020000000100009332c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "8d25dfb36df6367f721e1482f04c2470dc583710f531c475e8d9188bb5e1963a"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/en_core_mod.ff",
+      "size": 1536,
+      "sha256": "1ecf0b1ba8bdb5f6e8352b9b6232912d5a78611152c2541ecd74c87291deff10",
+      "head32_hex": "544166663030303051020000000100006b32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "1ecf0b1ba8bdb5f6e8352b9b6232912d5a78611152c2541ecd74c87291deff10"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/en_gsc_startup_diag.ff",
+      "size": 896,
+      "sha256": "080baa9338b136b17ae4870bec6b8909462d49ee1f42ff9e5b44df2634a74417",
+      "head32_hex": "5441666630303030510200000001000014d0c26a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "080baa9338b136b17ae4870bec6b8909462d49ee1f42ff9e5b44df2634a74417"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/en_zm_mod.ff",
+      "size": 1536,
+      "sha256": "e7aa475165557e1e51ea3206fbe4f7bd47234fbc3b9636095d6618b59dd6c4d6",
+      "head32_hex": "544166663030303051020000000100008332c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "e7aa475165557e1e51ea3206fbe4f7bd47234fbc3b9636095d6618b59dd6c4d6"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/es_core_mod.ff",
+      "size": 1536,
+      "sha256": "693dcf51ac333658e04d4181fe35eef6e117b269dd93bc3fc7de7665de58edd0",
+      "head32_hex": "544166663030303051020000000100007032c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "693dcf51ac333658e04d4181fe35eef6e117b269dd93bc3fc7de7665de58edd0"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/es_zm_mod.ff",
+      "size": 1536,
+      "sha256": "335111efa064b1b2e8bc0ed3945ee2f9de4fe283d5006923190974c1a6f300fb",
+      "head32_hex": "544166663030303051020000000100008732c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "335111efa064b1b2e8bc0ed3945ee2f9de4fe283d5006923190974c1a6f300fb"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/fr_core_mod.ff",
+      "size": 1536,
+      "sha256": "579932ea22327070847e5c272455cdc0e937803b39a7c6d4924010c9718c7e75",
+      "head32_hex": "544166663030303051020000000100006d32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "579932ea22327070847e5c272455cdc0e937803b39a7c6d4924010c9718c7e75"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/fr_zm_mod.ff",
+      "size": 1536,
+      "sha256": "73c507fda6f7f64bcd76769e8e3fbd923d00c52b630b4e426ceccdbdba987497",
+      "head32_hex": "544166663030303051020000000100008432c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "73c507fda6f7f64bcd76769e8e3fbd923d00c52b630b4e426ceccdbdba987497"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ge_core_mod.ff",
+      "size": 1536,
+      "sha256": "7cd79e8092a3d119e27ae9f86744fe84febedc6ca25f95f7249ccd455806db25",
+      "head32_hex": "544166663030303051020000000100007132c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "7cd79e8092a3d119e27ae9f86744fe84febedc6ca25f95f7249ccd455806db25"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ge_zm_mod.ff",
+      "size": 1536,
+      "sha256": "b338c178b30555c2c1787ad37b822bc384f69bea9d93832a8a330d6285023eaf",
+      "head32_hex": "544166663030303051020000000100008932c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "b338c178b30555c2c1787ad37b822bc384f69bea9d93832a8a330d6285023eaf"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/it_core_mod.ff",
+      "size": 1536,
+      "sha256": "87c233160ad9b7d7133fe8d0de3bebb87d0b22bf3000cd38357cde29641ef2e5",
+      "head32_hex": "544166663030303051020000000100006e32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "87c233160ad9b7d7133fe8d0de3bebb87d0b22bf3000cd38357cde29641ef2e5"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/it_zm_mod.ff",
+      "size": 1536,
+      "sha256": "eaba5c18bfdd1c9c44ab46b686ab3597bfdb30189e20e4f64007543b4035a980",
+      "head32_hex": "544166663030303051020000000100008632c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "eaba5c18bfdd1c9c44ab46b686ab3597bfdb30189e20e4f64007543b4035a980"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ja_core_mod.ff",
+      "size": 1536,
+      "sha256": "7aab0b89b5df3f37ae589ecd3d762994375fab44e3a53124369f9a1e5f2ee163",
+      "head32_hex": "544166663030303051020000000100007732c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "7aab0b89b5df3f37ae589ecd3d762994375fab44e3a53124369f9a1e5f2ee163"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ja_zm_mod.ff",
+      "size": 1536,
+      "sha256": "57a011e7f81f2293cb85eea83352ecb28060c21d6ed2b986ec8520ea86b464f5",
+      "head32_hex": "544166663030303051020000000100008e32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "57a011e7f81f2293cb85eea83352ecb28060c21d6ed2b986ec8520ea86b464f5"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/po_core_mod.ff",
+      "size": 1536,
+      "sha256": "bc6dcd5377d5331a10ec817077d3836c6ed5d5c4cdb93b40370bd360dc5a249b",
+      "head32_hex": "544166663030303051020000000100007532c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "bc6dcd5377d5331a10ec817077d3836c6ed5d5c4cdb93b40370bd360dc5a249b"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/po_zm_mod.ff",
+      "size": 1536,
+      "sha256": "a0b44e6557c8f9a8cdb10dad0bf4a69fcd1215ce0406598625e5112616fdaf2f",
+      "head32_hex": "544166663030303051020000000100008d32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "a0b44e6557c8f9a8cdb10dad0bf4a69fcd1215ce0406598625e5112616fdaf2f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ru_core_mod.ff",
+      "size": 1536,
+      "sha256": "d6f21a211372fa9c5d7efabe1ba14d6aefdbb949c099271c883a2042d365a7e1",
+      "head32_hex": "544166663030303051020000000100007432c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "d6f21a211372fa9c5d7efabe1ba14d6aefdbb949c099271c883a2042d365a7e1"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/ru_zm_mod.ff",
+      "size": 1536,
+      "sha256": "12af4492416e5ad5469cfb4dbeba3b279410fb770b2c5bd8fba54cbebf78b18b",
+      "head32_hex": "544166663030303051020000000100008b32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "12af4492416e5ad5469cfb4dbeba3b279410fb770b2c5bd8fba54cbebf78b18b"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/sc_core_mod.ff",
+      "size": 1536,
+      "sha256": "8436b50edc1d6fa8cb11116df27fb1e14f1dc15def3291c7bfe33f2530bf2230",
+      "head32_hex": "544166663030303051020000000100007a32c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "8436b50edc1d6fa8cb11116df27fb1e14f1dc15def3291c7bfe33f2530bf2230"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/sc_zm_mod.ff",
+      "size": 1536,
+      "sha256": "01cb4067509b05e67aa15c0b87df35f9caf47516516d3f609c5b55b4d8f76179",
+      "head32_hex": "544166663030303051020000000100009132c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "01cb4067509b05e67aa15c0b87df35f9caf47516516d3f609c5b55b4d8f76179"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/tc_core_mod.ff",
+      "size": 1536,
+      "sha256": "4d653b379f915e354f18c5fbaa031af2e1231f3d1a9eabed62e66a62a62ce357",
+      "head32_hex": "544166663030303051020000000100007832c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "4d653b379f915e354f18c5fbaa031af2e1231f3d1a9eabed62e66a62a62ce357"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/tc_zm_mod.ff",
+      "size": 1536,
+      "sha256": "4bb1ce781103871247cfac7ed605205d48922dc170c1d29d48f92310da4176b2",
+      "head32_hex": "544166663030303051020000000100009032c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "4bb1ce781103871247cfac7ed605205d48922dc170c1d29d48f92310da4176b2"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/workshop.json",
+      "size": 4136,
+      "sha256": "6646c7d3f0282007875a6382369e40042fc8998292f9ce2f8d8898781492afa6",
+      "head32_hex": "7b0a20202020224465736372697074696f6e223a2022222c0a2020202022466f",
+      "matches": [
+        {
+          "offset": "0x5f",
+          "encoding": "ascii",
+          "length": 3799
+        },
+        {
+          "offset": "0xf5b",
+          "encoding": "ascii",
+          "length": 130
+        }
+      ],
+      "sha256_after": "6646c7d3f0282007875a6382369e40042fc8998292f9ce2f8d8898781492afa6"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff",
+      "size": 35733312,
+      "sha256": "7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030",
+      "head32_hex": "544166663030303051020000000100008132c56a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x7daf74",
+          "encoding": "ascii",
+          "text": "Io:l"
+        },
+        {
+          "offset": "0x1056b2d",
+          "encoding": "ascii",
+          "text": "*Io:s"
+        },
+        {
+          "offset": "0x15363d9",
+          "encoding": "ascii",
+          "text": "yIO."
+        },
+        {
+          "offset": "0x1d1e2e7",
+          "encoding": "ascii",
+          "text": "[iO."
+        },
+        {
+          "offset": "0x1d42e4a",
+          "encoding": "ascii",
+          "text": "T4iO:\\"
+        }
+      ],
+      "sha256_after": "7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged/assetlimits.txt",
+      "size": 2314,
+      "sha256": "99511bb85e3950b056cba1a7a115903b5b7df1541dc28bab2cf970c13746c957",
+      "head32_hex": "2f2f20696e646578206e616d65206f726967696e616c206e65770d0a2f2f2030",
+      "matches": [],
+      "sha256_after": "99511bb85e3950b056cba1a7a115903b5b7df1541dc28bab2cf970c13746c957"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged/config.cfg",
+      "size": 3448,
+      "sha256": "70597cb3098cd21e8a01306f43cf5670e3aaa284ba320f74441c26d5316fe310",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [],
+      "sha256_after": "70597cb3098cd21e8a01306f43cf5670e3aaa284ba320f74441c26d5316fe310"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged/dvar_list.txt",
+      "size": 176216,
+      "sha256": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3",
+      "head32_hex": "416d6d6f426f785069636b757054696d650d0a426f74436f756e740d0a436c69",
+      "matches": [
+        {
+          "offset": "0x85b6",
+          "encoding": "ascii",
+          "text": "com_saveSnapshotProfile"
+        },
+        {
+          "offset": "0xa6f9",
+          "encoding": "ascii",
+          "text": "demo_save_smp"
+        },
+        {
+          "offset": "0x11ef1",
+          "encoding": "ascii",
+          "text": "loc_languageSaved"
+        },
+        {
+          "offset": "0x13448",
+          "encoding": "ascii",
+          "text": "mods_SavePlayerBindingsToMod"
+        },
+        {
+          "offset": "0x152ee",
+          "encoding": "ascii",
+          "text": "playerJet_upSaveBoostAccel"
+        },
+        {
+          "offset": "0x16e4d",
+          "encoding": "ascii",
+          "text": "probation_league_quitScalar"
+        },
+        {
+          "offset": "0x16f6d",
+          "encoding": "ascii",
+          "text": "probation_public_quitScalar"
+        },
+        {
+          "offset": "0x17212",
+          "encoding": "ascii",
+          "text": "quit"
+        },
+        {
+          "offset": "0x17218",
+          "encoding": "ascii",
+          "text": "quit_on_error"
+        },
+        {
+          "offset": "0x19b67",
+          "encoding": "ascii",
+          "text": "r_saveDefaultRenderImages"
+        },
+        {
+          "offset": "0x1c424",
+          "encoding": "ascii",
+          "text": "saveLocalMatchRecordBinaryFile"
+        },
+        {
+          "offset": "0x1c444",
+          "encoding": "ascii",
+          "text": "saved_gameskill"
+        },
+        {
+          "offset": "0x26479",
+          "encoding": "ascii",
+          "text": "sv_saveGameSkipto"
+        },
+        {
+          "offset": "0x27c00",
+          "encoding": "ascii",
+          "text": "tu1_saveGameAiProximityCheck"
+        },
+        {
+          "offset": "0x27d14",
+          "encoding": "ascii",
+          "text": "tu3_onlineSavegameErrorFatal"
+        },
+        {
+          "offset": "0x287f9",
+          "encoding": "ascii",
+          "text": "ui_blocksaves"
+        },
+        {
+          "offset": "0x2932f",
+          "encoding": "ascii",
+          "text": "ui_readingSaveDevice"
+        },
+        {
+          "offset": "0x29352",
+          "encoding": "ascii",
+          "text": "ui_saveMessageMinTime"
+        },
+        {
+          "offset": "0x2ad92",
+          "encoding": "ascii",
+          "text": "winvoice_save_voice"
+        }
+      ],
+      "sha256_after": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged.ff",
+      "size": 3030016,
+      "sha256": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153",
+      "head32_hex": "4d5a90000300000004000000ffff0000b8000000000000004000000000000000",
+      "matches": [
+        {
+          "offset": "0xa28a",
+          "encoding": "ascii",
+          "text": "\".lua"
+        },
+        {
+          "offset": "0x4337a",
+          "encoding": "ascii",
+          "text": "io.ou"
+        },
+        {
+          "offset": "0x1b3b6c",
+          "encoding": "ascii",
+          "text": "eabio.db"
+        }
+      ],
+      "pe_header": {
+        "offset": "0x120",
+        "machine": "0x8664",
+        "characteristics": "0x2022"
+      },
+      "sha256_after": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/UEM/config.cfg",
+      "size": 4459,
+      "sha256": "e259817260f514bd2ca012a666abb88a50b1a8817be91a93f7b81eaabe0590d0",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [
+        {
+          "offset": "0x1144",
+          "encoding": "ascii",
+          "text": "set savedata \"\""
+        }
+      ],
+      "sha256_after": "e259817260f514bd2ca012a666abb88a50b1a8817be91a93f7b81eaabe0590d0"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/bp_core_mod.ff",
+      "size": 896,
+      "sha256": "186f427ad149a1a349170490073c0d28637b8fdc008b36eaf65cd6c9a3368b6f",
+      "head32_hex": "544166663030303051020000000100008771c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "186f427ad149a1a349170490073c0d28637b8fdc008b36eaf65cd6c9a3368b6f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/bp_zm_mod.ff",
+      "size": 216704,
+      "sha256": "24217caffef3b1120cb3ed72bfe1e00fce80f9091fbe223e4223c03dae29580e",
+      "head32_hex": "54416666303030305102000000010000f471c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "24217caffef3b1120cb3ed72bfe1e00fce80f9091fbe223e4223c03dae29580e"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/core_mod.ff",
+      "size": 22204224,
+      "sha256": "04e38823bf6967d1809d26c98cf5a242d1ad2e5c4201cbd56f657294b92dd637",
+      "head32_hex": "544166663030303051020000000100008171c76a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x273a43",
+          "encoding": "ascii",
+          "text": "/=GiO."
+        },
+        {
+          "offset": "0x51c259",
+          "encoding": "ascii",
+          "text": "R\\SAVe"
+        },
+        {
+          "offset": "0x8dba8a",
+          "encoding": "ascii",
+          "text": "Io.["
+        },
+        {
+          "offset": "0xa42f55",
+          "encoding": "ascii",
+          "text": "pIO:"
+        },
+        {
+          "offset": "0xca490e",
+          "encoding": "ascii",
+          "text": "tS+}io:Sly"
+        },
+        {
+          "offset": "0xf14b6c",
+          "encoding": "ascii",
+          "text": "iO:*"
+        },
+        {
+          "offset": "0x11a3731",
+          "encoding": "ascii",
+          "text": "Io:k"
+        },
+        {
+          "offset": "0x12a3a9c",
+          "encoding": "ascii",
+          "text": "m;>>io./"
+        },
+        {
+          "offset": "0x13d7a77",
+          "encoding": "ascii",
+          "text": "}io:8"
+        },
+        {
+          "offset": "0x142af3d",
+          "encoding": "ascii",
+          "text": ":<>iO."
+        }
+      ],
+      "sha256_after": "04e38823bf6967d1809d26c98cf5a242d1ad2e5c4201cbd56f657294b92dd637"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ea_core_mod.ff",
+      "size": 896,
+      "sha256": "8dc538a8cb3da3213cf3b53c16481ac680bac01a7a328ff31c2d8988caeefcdd",
+      "head32_hex": "544166663030303051020000000100008d71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "8dc538a8cb3da3213cf3b53c16481ac680bac01a7a328ff31c2d8988caeefcdd"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ea_zm_mod.ff",
+      "size": 216832,
+      "sha256": "248f54ee4eba40b1cc6cb729fea39aa155d5006a544857585af7888e8e349a87",
+      "head32_hex": "544166663030303051020000000100000072c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "248f54ee4eba40b1cc6cb729fea39aa155d5006a544857585af7888e8e349a87"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/en_core_mod.ff",
+      "size": 896,
+      "sha256": "f8b03b0d15cadddd039c16e6de12c34ae1a57681d1b3ac297a96564eb4c8078f",
+      "head32_hex": "544166663030303051020000000100008271c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "f8b03b0d15cadddd039c16e6de12c34ae1a57681d1b3ac297a96564eb4c8078f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/en_zm_mod.ff",
+      "size": 217920,
+      "sha256": "eed49bab153892b1054533ee692e5c78be3239757c36a437c8a3183f33baab45",
+      "head32_hex": "54416666303030305102000000010000ea71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "eed49bab153892b1054533ee692e5c78be3239757c36a437c8a3183f33baab45"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/es_core_mod.ff",
+      "size": 896,
+      "sha256": "f3951440fe001a8f4486430b49e501288c093776843295761e6f05bf8800399d",
+      "head32_hex": "544166663030303051020000000100008571c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "f3951440fe001a8f4486430b49e501288c093776843295761e6f05bf8800399d"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/es_zm_mod.ff",
+      "size": 217216,
+      "sha256": "abf53ca736fde887dbbd38943dbc14e44e1d8c43be2cd3975bd497970408549d",
+      "head32_hex": "54416666303030305102000000010000f071c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "abf53ca736fde887dbbd38943dbc14e44e1d8c43be2cd3975bd497970408549d"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/fr_core_mod.ff",
+      "size": 896,
+      "sha256": "c56f2f7768ed47d56381f7c1aeda9e7604e58552f60f86b085789ca748b788ad",
+      "head32_hex": "544166663030303051020000000100008371c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "c56f2f7768ed47d56381f7c1aeda9e7604e58552f60f86b085789ca748b788ad"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/fr_zm_mod.ff",
+      "size": 217280,
+      "sha256": "7c33d587968a56dac58fa54d0d562a63aadf943f3d3753318e32f59dbe2913e2",
+      "head32_hex": "54416666303030305102000000010000ec71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "7c33d587968a56dac58fa54d0d562a63aadf943f3d3753318e32f59dbe2913e2"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ge_core_mod.ff",
+      "size": 896,
+      "sha256": "7f0879e039afacc6295472250c1c79e865c2ac1030f016e61efc7ba27770cc62",
+      "head32_hex": "544166663030303051020000000100008671c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "7f0879e039afacc6295472250c1c79e865c2ac1030f016e61efc7ba27770cc62"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ge_zm_mod.ff",
+      "size": 217344,
+      "sha256": "94dde7c2c8c6963af415d79684bd5c13b40ae76de0eb8002efc649c2121cf8ae",
+      "head32_hex": "54416666303030305102000000010000f271c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "94dde7c2c8c6963af415d79684bd5c13b40ae76de0eb8002efc649c2121cf8ae"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/it_core_mod.ff",
+      "size": 896,
+      "sha256": "6769f54529dddd835472de05586e893f312fd53d12848558cfd00bd93416d35a",
+      "head32_hex": "544166663030303051020000000100008471c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "6769f54529dddd835472de05586e893f312fd53d12848558cfd00bd93416d35a"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/it_zm_mod.ff",
+      "size": 216704,
+      "sha256": "72b658523f7ee1491e883d73004bcfaf243731caa47696df480b1b7964439721",
+      "head32_hex": "54416666303030305102000000010000ee71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "72b658523f7ee1491e883d73004bcfaf243731caa47696df480b1b7964439721"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ja_core_mod.ff",
+      "size": 896,
+      "sha256": "b90ba6d5c3557a4b5f77cf615c3803e1ef304623510f7f26c0d7feceedb1a2c8",
+      "head32_hex": "544166663030303051020000000100008a71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "b90ba6d5c3557a4b5f77cf615c3803e1ef304623510f7f26c0d7feceedb1a2c8"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ja_zm_mod.ff",
+      "size": 362880,
+      "sha256": "7c3af833b72f228ddad6c5f335b9fd4e783004f4239b93f45aae1c293298b68b",
+      "head32_hex": "54416666303030305102000000010000fa71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "7c3af833b72f228ddad6c5f335b9fd4e783004f4239b93f45aae1c293298b68b"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/po_core_mod.ff",
+      "size": 896,
+      "sha256": "06cf268cf3fa8064c7b6b5bbb043659e5dc3ea0ae7fab9fa6a1b2c710baa8767",
+      "head32_hex": "544166663030303051020000000100008971c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "06cf268cf3fa8064c7b6b5bbb043659e5dc3ea0ae7fab9fa6a1b2c710baa8767"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/po_zm_mod.ff",
+      "size": 216000,
+      "sha256": "a222da542cc191c3a5e1dafa371183128d7e120a1968e1a399f6f6ff41837785",
+      "head32_hex": "54416666303030305102000000010000f871c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "a222da542cc191c3a5e1dafa371183128d7e120a1968e1a399f6f6ff41837785"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ru_core_mod.ff",
+      "size": 896,
+      "sha256": "cde76ddc2e42487ebefe45dc3fbcbc12919230f5227a0a094afb948478b94d1d",
+      "head32_hex": "544166663030303051020000000100008871c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "cde76ddc2e42487ebefe45dc3fbcbc12919230f5227a0a094afb948478b94d1d"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/ru_zm_mod.ff",
+      "size": 216704,
+      "sha256": "3888ac13b700e251c1306be38596cd18466c91321a81c038d6712af9bd6a46c1",
+      "head32_hex": "54416666303030305102000000010000f671c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "3888ac13b700e251c1306be38596cd18466c91321a81c038d6712af9bd6a46c1"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/sc_core_mod.ff",
+      "size": 896,
+      "sha256": "d95dcbbb8b4503e32a6496e29cc7b414144455d2ff5f6ef04e54f102977cccac",
+      "head32_hex": "544166663030303051020000000100008c71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "d95dcbbb8b4503e32a6496e29cc7b414144455d2ff5f6ef04e54f102977cccac"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/sc_zm_mod.ff",
+      "size": 216704,
+      "sha256": "6487e51b6175c79fe7c1424a4ecae88ba0a64d5df1a5de381355123c70c278ab",
+      "head32_hex": "54416666303030305102000000010000fe71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "6487e51b6175c79fe7c1424a4ecae88ba0a64d5df1a5de381355123c70c278ab"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/tc_core_mod.ff",
+      "size": 896,
+      "sha256": "7b95c75eafc986b3b7d76bf530b4ef1a86fb808e3d508864a625116be24865e3",
+      "head32_hex": "544166663030303051020000000100008b71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "7b95c75eafc986b3b7d76bf530b4ef1a86fb808e3d508864a625116be24865e3"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/tc_zm_mod.ff",
+      "size": 216640,
+      "sha256": "d4a0ce3cc51bcc05b2e387537dc38ab2bb1e7b1a3fad6a34bc2ca9c97b145cdd",
+      "head32_hex": "54416666303030305102000000010000fc71c76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "d4a0ce3cc51bcc05b2e387537dc38ab2bb1e7b1a3fad6a34bc2ca9c97b145cdd"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/workshop.json",
+      "size": 14347,
+      "sha256": "8bea4750175cc56a64c895fd97bdf5bc65c19b755f844d1a80769c94132d672b",
+      "head32_hex": "7b0a20202020224465736372697074696f6e223a20225b55524c3d6874747073",
+      "matches": [
+        {
+          "offset": "0x2",
+          "encoding": "ascii",
+          "length": 4333
+        },
+        {
+          "offset": "0x1baf",
+          "encoding": "ascii",
+          "length": 4338
+        },
+        {
+          "offset": "0x373b",
+          "encoding": "ascii",
+          "length": 119
+        }
+      ],
+      "sha256_after": "8bea4750175cc56a64c895fd97bdf5bc65c19b755f844d1a80769c94132d672b"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/zm_mod.ff",
+      "size": 124263168,
+      "sha256": "07788bfa29a23ed799cafbd5ef325fe2bb89d55b48564a5661b6bc9c8ae4bb36",
+      "head32_hex": "54416666303030305102000000010000e671c76a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x642b23",
+          "encoding": "ascii",
+          "text": "IO.D[S"
+        },
+        {
+          "offset": "0x64a6e0",
+          "encoding": "ascii",
+          "text": "IO.D["
+        },
+        {
+          "offset": "0x79dafd",
+          "encoding": "ascii",
+          "text": "TIO."
+        },
+        {
+          "offset": "0x7c40f4",
+          "encoding": "ascii",
+          "text": "=io."
+        },
+        {
+          "offset": "0xf52cf3",
+          "encoding": "ascii",
+          "text": "XIo:"
+        },
+        {
+          "offset": "0x121b049",
+          "encoding": "ascii",
+          "text": "io:U"
+        },
+        {
+          "offset": "0x122dcc5",
+          "encoding": "ascii",
+          "text": "iO.M"
+        },
+        {
+          "offset": "0x1231d0e",
+          "encoding": "ascii",
+          "text": "iO.M"
+        },
+        {
+          "offset": "0x12ab5ee",
+          "encoding": "ascii",
+          "text": "jMgiO:"
+        },
+        {
+          "offset": "0x1451aa9",
+          "encoding": "ascii",
+          "text": "fIO.["
+        },
+        {
+          "offset": "0x16125cc",
+          "encoding": "ascii",
+          "text": "*Io:"
+        },
+        {
+          "offset": "0x16c73e6",
+          "encoding": "ascii",
+          "text": "iO:I"
+        },
+        {
+          "offset": "0x1a6a49a",
+          "encoding": "ascii",
+          "text": "69Io.r"
+        },
+        {
+          "offset": "0x1d96b1c",
+          "encoding": "ascii",
+          "text": "io. "
+        },
+        {
+          "offset": "0x2296484",
+          "encoding": "ascii",
+          "text": "io:+["
+        },
+        {
+          "offset": "0x232b37b",
+          "encoding": "ascii",
+          "text": "3io:"
+        },
+        {
+          "offset": "0x2503b7a",
+          "encoding": "ascii",
+          "text": "io.o"
+        },
+        {
+          "offset": "0x25b5679",
+          "encoding": "ascii",
+          "text": "jiO.["
+        },
+        {
+          "offset": "0x2b85c1f",
+          "encoding": "ascii",
+          "text": "lIO."
+        },
+        {
+          "offset": "0x2d0cd39",
+          "encoding": "ascii",
+          "text": "6Io:"
+        },
+        {
+          "offset": "0x2ebbd02",
+          "encoding": "ascii",
+          "text": "Io.F"
+        },
+        {
+          "offset": "0x2f0d050",
+          "encoding": "ascii",
+          "text": "IO.?z"
+        },
+        {
+          "offset": "0x2f224e4",
+          "encoding": "ascii",
+          "text": "UPio:"
+        },
+        {
+          "offset": "0x31f5eaf",
+          "encoding": "ascii",
+          "text": "pIO:"
+        },
+        {
+          "offset": "0x365707a",
+          "encoding": "ascii",
+          "text": "Eio.b6"
+        },
+        {
+          "offset": "0x3979c59",
+          "encoding": "ascii",
+          "text": "}sIo:E&_"
+        },
+        {
+          "offset": "0x3a6ece9",
+          "encoding": "ascii",
+          "text": "u}*nxUEm\\b"
+        },
+        {
+          "offset": "0x435d274",
+          "encoding": "ascii",
+          "text": "^/xVniO:4"
+        },
+        {
+          "offset": "0x4543d71",
+          "encoding": "ascii",
+          "text": "y{`sio:>"
+        },
+        {
+          "offset": "0x45c9599",
+          "encoding": "ascii",
+          "text": "6IO:"
+        },
+        {
+          "offset": "0x483a3e8",
+          "encoding": "ascii",
+          "text": "/iO.d"
+        },
+        {
+          "offset": "0x501ec71",
+          "encoding": "ascii",
+          "text": "iO:4"
+        },
+        {
+          "offset": "0x58dd94d",
+          "encoding": "ascii",
+          "text": "Io:O2"
+        },
+        {
+          "offset": "0x5e14f19",
+          "encoding": "ascii",
+          "text": "iO.?"
+        },
+        {
+          "offset": "0x5ea0d46",
+          "encoding": "ascii",
+          "text": "Io.|"
+        },
+        {
+          "offset": "0x62215e1",
+          "encoding": "ascii",
+          "text": "2IO:W1"
+        },
+        {
+          "offset": "0x625e3ba",
+          "encoding": "ascii",
+          "text": "iO.^"
+        },
+        {
+          "offset": "0x62f12bb",
+          "encoding": "ascii",
+          "text": "io:N"
+        },
+        {
+          "offset": "0x6421173",
+          "encoding": "ascii",
+          "text": "miO:"
+        },
+        {
+          "offset": "0x693e4ac",
+          "encoding": "ascii",
+          "text": "dI+riO.S"
+        },
+        {
+          "offset": "0x6c5b630",
+          "encoding": "ascii",
+          "text": "YIo:"
+        },
+        {
+          "offset": "0x726c566",
+          "encoding": "ascii",
+          "text": "IO.="
+        }
+      ],
+      "sha256_after": "07788bfa29a23ed799cafbd5ef325fe2bb89d55b48564a5661b6bc9c8ae4bb36"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged/assetlimits.txt",
+      "size": 2312,
+      "sha256": "0aeca1e6185f770a0f32af2f0bec26463e45abfbff75777ff916ab938e2406f8",
+      "head32_hex": "2f2f20696e646578206e616d65206f726967696e616c206e65770d0a2f2f2030",
+      "matches": [],
+      "sha256_after": "0aeca1e6185f770a0f32af2f0bec26463e45abfbff75777ff916ab938e2406f8"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged/config.cfg",
+      "size": 3448,
+      "sha256": "18fa5b66c58acd54ae92272342daad078e1d6742e19195e92544fcde7a4af259",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [],
+      "sha256_after": "18fa5b66c58acd54ae92272342daad078e1d6742e19195e92544fcde7a4af259"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged/dvar_list.txt",
+      "size": 176216,
+      "sha256": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3",
+      "head32_hex": "416d6d6f426f785069636b757054696d650d0a426f74436f756e740d0a436c69",
+      "matches": [
+        {
+          "offset": "0x85b6",
+          "encoding": "ascii",
+          "text": "com_saveSnapshotProfile"
+        },
+        {
+          "offset": "0xa6f9",
+          "encoding": "ascii",
+          "text": "demo_save_smp"
+        },
+        {
+          "offset": "0x11ef1",
+          "encoding": "ascii",
+          "text": "loc_languageSaved"
+        },
+        {
+          "offset": "0x13448",
+          "encoding": "ascii",
+          "text": "mods_SavePlayerBindingsToMod"
+        },
+        {
+          "offset": "0x152ee",
+          "encoding": "ascii",
+          "text": "playerJet_upSaveBoostAccel"
+        },
+        {
+          "offset": "0x16e4d",
+          "encoding": "ascii",
+          "text": "probation_league_quitScalar"
+        },
+        {
+          "offset": "0x16f6d",
+          "encoding": "ascii",
+          "text": "probation_public_quitScalar"
+        },
+        {
+          "offset": "0x17212",
+          "encoding": "ascii",
+          "text": "quit"
+        },
+        {
+          "offset": "0x17218",
+          "encoding": "ascii",
+          "text": "quit_on_error"
+        },
+        {
+          "offset": "0x19b67",
+          "encoding": "ascii",
+          "text": "r_saveDefaultRenderImages"
+        },
+        {
+          "offset": "0x1c424",
+          "encoding": "ascii",
+          "text": "saveLocalMatchRecordBinaryFile"
+        },
+        {
+          "offset": "0x1c444",
+          "encoding": "ascii",
+          "text": "saved_gameskill"
+        },
+        {
+          "offset": "0x26479",
+          "encoding": "ascii",
+          "text": "sv_saveGameSkipto"
+        },
+        {
+          "offset": "0x27c00",
+          "encoding": "ascii",
+          "text": "tu1_saveGameAiProximityCheck"
+        },
+        {
+          "offset": "0x27d14",
+          "encoding": "ascii",
+          "text": "tu3_onlineSavegameErrorFatal"
+        },
+        {
+          "offset": "0x287f9",
+          "encoding": "ascii",
+          "text": "ui_blocksaves"
+        },
+        {
+          "offset": "0x2932f",
+          "encoding": "ascii",
+          "text": "ui_readingSaveDevice"
+        },
+        {
+          "offset": "0x29352",
+          "encoding": "ascii",
+          "text": "ui_saveMessageMinTime"
+        },
+        {
+          "offset": "0x2ad92",
+          "encoding": "ascii",
+          "text": "winvoice_save_voice"
+        }
+      ],
+      "sha256_after": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged.ff",
+      "size": 3030016,
+      "sha256": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153",
+      "head32_hex": "4d5a90000300000004000000ffff0000b8000000000000004000000000000000",
+      "matches": [
+        {
+          "offset": "0xa28a",
+          "encoding": "ascii",
+          "text": "\".lua"
+        },
+        {
+          "offset": "0x4337a",
+          "encoding": "ascii",
+          "text": "io.ou"
+        },
+        {
+          "offset": "0x1b3b6c",
+          "encoding": "ascii",
+          "text": "eabio.db"
+        }
+      ],
+      "pe_header": {
+        "offset": "0x120",
+        "machine": "0x8664",
+        "characteristics": "0x2022"
+      },
+      "sha256_after": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/UEM/config.cfg",
+      "size": 4459,
+      "sha256": "04d21ad3266ce94cd26ccd588fa01749388db896f16aad8fee72b110a21fdee9",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [
+        {
+          "offset": "0x1144",
+          "encoding": "ascii",
+          "text": "set savedata \"\""
+        }
+      ],
+      "sha256_after": "04d21ad3266ce94cd26ccd588fa01749388db896f16aad8fee72b110a21fdee9"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/bp_core_mod.ff",
+      "size": 1536,
+      "sha256": "9b14deba0d8d3dea3f28be3016a47a316b57226994d1a7fa3149c1ef7e2e2162",
+      "head32_hex": "544166663030303051020000000100002635c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "9b14deba0d8d3dea3f28be3016a47a316b57226994d1a7fa3149c1ef7e2e2162"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/bp_zm_mod.ff",
+      "size": 1536,
+      "sha256": "62eda78cde13462d8c32df670b8cad5b730cb72a440c0a94a8045c5aef3b39fe",
+      "head32_hex": "544166663030303051020000000100004535c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "62eda78cde13462d8c32df670b8cad5b730cb72a440c0a94a8045c5aef3b39fe"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/core_mod.ff",
+      "size": 1251264,
+      "sha256": "7061a2cc86c505767e2ed9f06bed12224b825d5d2d6ea5e4bf576c28b968fd14",
+      "head32_hex": "544166663030303051020000000100001a35c56a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x12c3f7",
+          "encoding": "ascii",
+          "text": "RqIO:"
+        }
+      ],
+      "sha256_after": "7061a2cc86c505767e2ed9f06bed12224b825d5d2d6ea5e4bf576c28b968fd14"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ea_core_mod.ff",
+      "size": 1536,
+      "sha256": "96a8aa3397472c3cd914b5b8faba222c6721cee7f3fbd50af8013aee6bd35cd9",
+      "head32_hex": "544166663030303051020000000100003135c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "96a8aa3397472c3cd914b5b8faba222c6721cee7f3fbd50af8013aee6bd35cd9"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ea_zm_mod.ff",
+      "size": 1536,
+      "sha256": "eb442935380b14d92296dce7305351bc901088e9ad8d5b38215f8674cbd72a85",
+      "head32_hex": "544166663030303051020000000100005135c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "eb442935380b14d92296dce7305351bc901088e9ad8d5b38215f8674cbd72a85"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/en_core_mod.ff",
+      "size": 1536,
+      "sha256": "464151c379d6c967feea6c84835d2a486f5394c028a9e9a145a2cfb3bbfa9caf",
+      "head32_hex": "544166663030303051020000000100001c35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "464151c379d6c967feea6c84835d2a486f5394c028a9e9a145a2cfb3bbfa9caf"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/en_gsc_startup_diag.ff",
+      "size": 896,
+      "sha256": "080baa9338b136b17ae4870bec6b8909462d49ee1f42ff9e5b44df2634a74417",
+      "head32_hex": "5441666630303030510200000001000014d0c26a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "080baa9338b136b17ae4870bec6b8909462d49ee1f42ff9e5b44df2634a74417"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/en_zm_mod.ff",
+      "size": 1536,
+      "sha256": "afe1a41d6f6fff2ac6a64f4d5c4de14531fde3b7bc227d9acb78c647431ac518",
+      "head32_hex": "544166663030303051020000000100003b35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "afe1a41d6f6fff2ac6a64f4d5c4de14531fde3b7bc227d9acb78c647431ac518"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/es_core_mod.ff",
+      "size": 1536,
+      "sha256": "8b5155ec33d9b801dd93901b0a580fee11c92511aa7ca7bf7d42be315dde5291",
+      "head32_hex": "544166663030303051020000000100002235c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "8b5155ec33d9b801dd93901b0a580fee11c92511aa7ca7bf7d42be315dde5291"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/es_zm_mod.ff",
+      "size": 1536,
+      "sha256": "d86d886d748cea6e75c7ea979a670b807780168a949d790a761a4e17e6a59a37",
+      "head32_hex": "544166663030303051020000000100004235c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "d86d886d748cea6e75c7ea979a670b807780168a949d790a761a4e17e6a59a37"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/fr_core_mod.ff",
+      "size": 1536,
+      "sha256": "04af5785d6af407ce3fc5702aa8085a1b20983bfdeabd0fd765fde1a8cdb4ee6",
+      "head32_hex": "544166663030303051020000000100001e35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "04af5785d6af407ce3fc5702aa8085a1b20983bfdeabd0fd765fde1a8cdb4ee6"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/fr_zm_mod.ff",
+      "size": 1536,
+      "sha256": "f4eb1d6b01c6aa11b953553ce1ac12db9c04b5a8decc5ee63d04ffaa0ccb1dad",
+      "head32_hex": "544166663030303051020000000100003d35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "f4eb1d6b01c6aa11b953553ce1ac12db9c04b5a8decc5ee63d04ffaa0ccb1dad"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ge_core_mod.ff",
+      "size": 1536,
+      "sha256": "bbc88fd58f6ca2c209be7f92b6d499c9c8e272baeb065884c5ff58fb8bcf1b87",
+      "head32_hex": "544166663030303051020000000100002435c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "bbc88fd58f6ca2c209be7f92b6d499c9c8e272baeb065884c5ff58fb8bcf1b87"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ge_zm_mod.ff",
+      "size": 1536,
+      "sha256": "470392aafcce549f48f744be98693ee38dbadfc7ea4e29cf87f7c44eeaba9e2e",
+      "head32_hex": "544166663030303051020000000100004435c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "470392aafcce549f48f744be98693ee38dbadfc7ea4e29cf87f7c44eeaba9e2e"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/it_core_mod.ff",
+      "size": 1536,
+      "sha256": "7f90c8a09707a7adaff9345978fae21397b88bd2ed0f18823bce669240bd4486",
+      "head32_hex": "544166663030303051020000000100002035c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "7f90c8a09707a7adaff9345978fae21397b88bd2ed0f18823bce669240bd4486"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/it_zm_mod.ff",
+      "size": 1536,
+      "sha256": "4f23d7d2fb153ede7e3530af58f4af2317904dd840516e00961a9a100c0143d6",
+      "head32_hex": "544166663030303051020000000100004035c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "4f23d7d2fb153ede7e3530af58f4af2317904dd840516e00961a9a100c0143d6"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ja_core_mod.ff",
+      "size": 1536,
+      "sha256": "ce4841c9e8fa6a5decaa62439ad3cca098f8ca15e7fc6d0cf48f9fd7e41390cd",
+      "head32_hex": "544166663030303051020000000100002c35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "ce4841c9e8fa6a5decaa62439ad3cca098f8ca15e7fc6d0cf48f9fd7e41390cd"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ja_zm_mod.ff",
+      "size": 1536,
+      "sha256": "59f91fd0d84550ee395820e9f5c173666f3e398de1f33d746621ced52eb94835",
+      "head32_hex": "544166663030303051020000000100004b35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "59f91fd0d84550ee395820e9f5c173666f3e398de1f33d746621ced52eb94835"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/po_core_mod.ff",
+      "size": 1536,
+      "sha256": "86addd16f024e324f5ac935f3cae19fcdd341abed37100dbfdef73d5ba2db9d6",
+      "head32_hex": "544166663030303051020000000100002a35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "86addd16f024e324f5ac935f3cae19fcdd341abed37100dbfdef73d5ba2db9d6"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/po_zm_mod.ff",
+      "size": 1536,
+      "sha256": "0dd642070931816053345e55192417eb6dc62842c8b0f507751e4062d2131cfa",
+      "head32_hex": "544166663030303051020000000100004935c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "0dd642070931816053345e55192417eb6dc62842c8b0f507751e4062d2131cfa"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ru_core_mod.ff",
+      "size": 1536,
+      "sha256": "2967d384353981a4c7e7e92d17d29951135eb61cb1ce48b8d5d59e4f0736b358",
+      "head32_hex": "544166663030303051020000000100002835c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "2967d384353981a4c7e7e92d17d29951135eb61cb1ce48b8d5d59e4f0736b358"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/ru_zm_mod.ff",
+      "size": 1536,
+      "sha256": "9fff82b3f70da8b178a98db29a3ee91e70d383f839ac89b6ddd4a54fe274ea5c",
+      "head32_hex": "544166663030303051020000000100004735c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "9fff82b3f70da8b178a98db29a3ee91e70d383f839ac89b6ddd4a54fe274ea5c"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/sc_core_mod.ff",
+      "size": 1536,
+      "sha256": "250304638b800460ce8dbc966c98f5b60604d2fc305b1a5e9904a77e55f0c845",
+      "head32_hex": "544166663030303051020000000100002f35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "250304638b800460ce8dbc966c98f5b60604d2fc305b1a5e9904a77e55f0c845"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/sc_zm_mod.ff",
+      "size": 1536,
+      "sha256": "718c8a89d5c6e09be0061d756512218395d6d74d8435ae91948c84acb0feec12",
+      "head32_hex": "544166663030303051020000000100004f35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "718c8a89d5c6e09be0061d756512218395d6d74d8435ae91948c84acb0feec12"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/tc_core_mod.ff",
+      "size": 1536,
+      "sha256": "f582541b95f1c19bc65292491a35a57f7f807cfd0b03aa48c575c6a659f881dd",
+      "head32_hex": "544166663030303051020000000100002e35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "f582541b95f1c19bc65292491a35a57f7f807cfd0b03aa48c575c6a659f881dd"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/tc_zm_mod.ff",
+      "size": 1536,
+      "sha256": "141a8255946ac4ddc761bf608fcee6a605a5702ede296179455b902b06ea8856",
+      "head32_hex": "544166663030303051020000000100004d35c56a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "141a8255946ac4ddc761bf608fcee6a605a5702ede296179455b902b06ea8856"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/workshop.json",
+      "size": 4193,
+      "sha256": "828b4f9a9a4a3795cce2f21b974ad751002ba97346f5eb802725bc40e088f48f",
+      "head32_hex": "7b0a20202020224465736372697074696f6e223a20224920616d20776f726b69",
+      "matches": [
+        {
+          "offset": "0x9f",
+          "encoding": "ascii",
+          "length": 3799
+        },
+        {
+          "offset": "0xf92",
+          "encoding": "ascii",
+          "length": 130
+        }
+      ],
+      "sha256_after": "828b4f9a9a4a3795cce2f21b974ad751002ba97346f5eb802725bc40e088f48f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/zm_mod.ff",
+      "size": 35733312,
+      "sha256": "93737870d052b67e3265e6453e5e01612efba098318919731960af79c8ac4b50",
+      "head32_hex": "544166663030303051020000000100003935c56a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x7daf58",
+          "encoding": "ascii",
+          "text": "Io:l"
+        },
+        {
+          "offset": "0x1056b2d",
+          "encoding": "ascii",
+          "text": "*Io:s"
+        },
+        {
+          "offset": "0x15363d9",
+          "encoding": "ascii",
+          "text": "yIO."
+        },
+        {
+          "offset": "0x1a0aa14",
+          "encoding": "ascii",
+          "text": "s;OPzwIo."
+        },
+        {
+          "offset": "0x1d1e31b",
+          "encoding": "ascii",
+          "text": "[iO."
+        },
+        {
+          "offset": "0x1d42e7e",
+          "encoding": "ascii",
+          "text": "T4iO:\\"
+        }
+      ],
+      "sha256_after": "93737870d052b67e3265e6453e5e01612efba098318919731960af79c8ac4b50"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged/assetlimits.txt",
+      "size": 2314,
+      "sha256": "99511bb85e3950b056cba1a7a115903b5b7df1541dc28bab2cf970c13746c957",
+      "head32_hex": "2f2f20696e646578206e616d65206f726967696e616c206e65770d0a2f2f2030",
+      "matches": [],
+      "sha256_after": "99511bb85e3950b056cba1a7a115903b5b7df1541dc28bab2cf970c13746c957"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged/config.cfg",
+      "size": 3448,
+      "sha256": "70597cb3098cd21e8a01306f43cf5670e3aaa284ba320f74441c26d5316fe310",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [],
+      "sha256_after": "70597cb3098cd21e8a01306f43cf5670e3aaa284ba320f74441c26d5316fe310"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged/dvar_list.txt",
+      "size": 176216,
+      "sha256": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3",
+      "head32_hex": "416d6d6f426f785069636b757054696d650d0a426f74436f756e740d0a436c69",
+      "matches": [
+        {
+          "offset": "0x85b6",
+          "encoding": "ascii",
+          "text": "com_saveSnapshotProfile"
+        },
+        {
+          "offset": "0xa6f9",
+          "encoding": "ascii",
+          "text": "demo_save_smp"
+        },
+        {
+          "offset": "0x11ef1",
+          "encoding": "ascii",
+          "text": "loc_languageSaved"
+        },
+        {
+          "offset": "0x13448",
+          "encoding": "ascii",
+          "text": "mods_SavePlayerBindingsToMod"
+        },
+        {
+          "offset": "0x152ee",
+          "encoding": "ascii",
+          "text": "playerJet_upSaveBoostAccel"
+        },
+        {
+          "offset": "0x16e4d",
+          "encoding": "ascii",
+          "text": "probation_league_quitScalar"
+        },
+        {
+          "offset": "0x16f6d",
+          "encoding": "ascii",
+          "text": "probation_public_quitScalar"
+        },
+        {
+          "offset": "0x17212",
+          "encoding": "ascii",
+          "text": "quit"
+        },
+        {
+          "offset": "0x17218",
+          "encoding": "ascii",
+          "text": "quit_on_error"
+        },
+        {
+          "offset": "0x19b67",
+          "encoding": "ascii",
+          "text": "r_saveDefaultRenderImages"
+        },
+        {
+          "offset": "0x1c424",
+          "encoding": "ascii",
+          "text": "saveLocalMatchRecordBinaryFile"
+        },
+        {
+          "offset": "0x1c444",
+          "encoding": "ascii",
+          "text": "saved_gameskill"
+        },
+        {
+          "offset": "0x26479",
+          "encoding": "ascii",
+          "text": "sv_saveGameSkipto"
+        },
+        {
+          "offset": "0x27c00",
+          "encoding": "ascii",
+          "text": "tu1_saveGameAiProximityCheck"
+        },
+        {
+          "offset": "0x27d14",
+          "encoding": "ascii",
+          "text": "tu3_onlineSavegameErrorFatal"
+        },
+        {
+          "offset": "0x287f9",
+          "encoding": "ascii",
+          "text": "ui_blocksaves"
+        },
+        {
+          "offset": "0x2932f",
+          "encoding": "ascii",
+          "text": "ui_readingSaveDevice"
+        },
+        {
+          "offset": "0x29352",
+          "encoding": "ascii",
+          "text": "ui_saveMessageMinTime"
+        },
+        {
+          "offset": "0x2ad92",
+          "encoding": "ascii",
+          "text": "winvoice_save_voice"
+        }
+      ],
+      "sha256_after": "7bc0d41e020fbaa9e2d2da35dac2677cf87472c3bb67e3387c7b3e159f91d8a3"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged.ff",
+      "size": 3030016,
+      "sha256": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153",
+      "head32_hex": "4d5a90000300000004000000ffff0000b8000000000000004000000000000000",
+      "matches": [
+        {
+          "offset": "0xa28a",
+          "encoding": "ascii",
+          "text": "\".lua"
+        },
+        {
+          "offset": "0x4337a",
+          "encoding": "ascii",
+          "text": "io.ou"
+        },
+        {
+          "offset": "0x1b3b6c",
+          "encoding": "ascii",
+          "text": "eabio.db"
+        }
+      ],
+      "pe_header": {
+        "offset": "0x120",
+        "machine": "0x8664",
+        "characteristics": "0x2022"
+      },
+      "sha256_after": "a2a8d492f1fabcf3f1a3912f46a8ac790570569208232e87fbda4f360a294153"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/UEM/config.cfg",
+      "size": 4459,
+      "sha256": "e259817260f514bd2ca012a666abb88a50b1a8817be91a93f7b81eaabe0590d0",
+      "head32_hex": "7365742063675f666f765f64656661756c742022313230220a7365742063675f",
+      "matches": [
+        {
+          "offset": "0x1144",
+          "encoding": "ascii",
+          "text": "set savedata \"\""
+        }
+      ],
+      "sha256_after": "e259817260f514bd2ca012a666abb88a50b1a8817be91a93f7b81eaabe0590d0"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/bp_core_mod.ff",
+      "size": 896,
+      "sha256": "524e3558d6ab0ea6adc7ce36ff0e9256310373310eb5277419080a0ab3606fdd",
+      "head32_hex": "54416666303030305102000000010000717fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "524e3558d6ab0ea6adc7ce36ff0e9256310373310eb5277419080a0ab3606fdd"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/bp_zm_mod.ff",
+      "size": 216704,
+      "sha256": "d72330925c52450955e46dcd48bc858500b91740627f17fa40bddc4296e53ed6",
+      "head32_hex": "54416666303030305102000000010000a37fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "d72330925c52450955e46dcd48bc858500b91740627f17fa40bddc4296e53ed6"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/core_mod.ff",
+      "size": 22204608,
+      "sha256": "b0c8aa0394ec075c75b52fed78212e50b04bcd7f7a984a9dceb67da0a8431399",
+      "head32_hex": "544166663030303051020000000100006b7fc76a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x39636a",
+          "encoding": "ascii",
+          "text": "IO.M"
+        },
+        {
+          "offset": "0xb852a3",
+          "encoding": "ascii",
+          "text": "io:l"
+        },
+        {
+          "offset": "0xcae5cb",
+          "encoding": "ascii",
+          "text": "Io:rf"
+        },
+        {
+          "offset": "0x12a3c39",
+          "encoding": "ascii",
+          "text": "m;>>io./"
+        },
+        {
+          "offset": "0x12be70e",
+          "encoding": "ascii",
+          "text": "is=IO.r"
+        }
+      ],
+      "sha256_after": "b0c8aa0394ec075c75b52fed78212e50b04bcd7f7a984a9dceb67da0a8431399"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ea_core_mod.ff",
+      "size": 896,
+      "sha256": "cc45d280aefeb868dbd08954e0b3a4344c160064d09e6c1599289d8e9d22c0e0",
+      "head32_hex": "54416666303030305102000000010000767fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "cc45d280aefeb868dbd08954e0b3a4344c160064d09e6c1599289d8e9d22c0e0"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ea_zm_mod.ff",
+      "size": 216832,
+      "sha256": "c4bce0ff9cfdc6b66b7f9e194b68b819323833ab9c8f1615d8f508d61f556ceb",
+      "head32_hex": "54416666303030305102000000010000b07fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "c4bce0ff9cfdc6b66b7f9e194b68b819323833ab9c8f1615d8f508d61f556ceb"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/en_core_mod.ff",
+      "size": 896,
+      "sha256": "a019894c2061126f0a53ec1d6b30b7200bd3fdf75013b768e85ad73ad9d4b61f",
+      "head32_hex": "544166663030303051020000000100006c7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "a019894c2061126f0a53ec1d6b30b7200bd3fdf75013b768e85ad73ad9d4b61f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/en_zm_mod.ff",
+      "size": 217920,
+      "sha256": "485395fdcaa81948af997e9cf98c5c607c35eb31296486b2d4dc9af4c1e7e3cd",
+      "head32_hex": "54416666303030305102000000010000997fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "485395fdcaa81948af997e9cf98c5c607c35eb31296486b2d4dc9af4c1e7e3cd"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/es_core_mod.ff",
+      "size": 896,
+      "sha256": "9352f238b5dec7ace5654044e4e1dd5e5f147bc10bf2b29600e9ee91b6f3750e",
+      "head32_hex": "544166663030303051020000000100006f7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "9352f238b5dec7ace5654044e4e1dd5e5f147bc10bf2b29600e9ee91b6f3750e"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/es_zm_mod.ff",
+      "size": 217216,
+      "sha256": "3bb18c303f0e2a718b804981b2b9dfe296dfcc315510efc532fcc43c5083da7e",
+      "head32_hex": "544166663030303051020000000100009f7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "3bb18c303f0e2a718b804981b2b9dfe296dfcc315510efc532fcc43c5083da7e"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/fr_core_mod.ff",
+      "size": 896,
+      "sha256": "9879a9aba9ed947151f803aa294bf2d5727aa931650b1ecf36a5e7111a1affdf",
+      "head32_hex": "544166663030303051020000000100006d7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "9879a9aba9ed947151f803aa294bf2d5727aa931650b1ecf36a5e7111a1affdf"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/fr_zm_mod.ff",
+      "size": 217280,
+      "sha256": "89c21fd6b1ee2dff9d0056e01f4123b069c33617b6937a723cb7372ce810f5fe",
+      "head32_hex": "544166663030303051020000000100009b7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "89c21fd6b1ee2dff9d0056e01f4123b069c33617b6937a723cb7372ce810f5fe"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ge_core_mod.ff",
+      "size": 896,
+      "sha256": "35a8b3d7d9316428d2bdadd25b902e6a5ac12e842e3aeb64f3b1e279c911290e",
+      "head32_hex": "54416666303030305102000000010000707fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "35a8b3d7d9316428d2bdadd25b902e6a5ac12e842e3aeb64f3b1e279c911290e"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ge_zm_mod.ff",
+      "size": 217344,
+      "sha256": "b921d278562c56113970de3b3e4c30afce727f5e53e31c043d119b58a78a0598",
+      "head32_hex": "54416666303030305102000000010000a17fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "b921d278562c56113970de3b3e4c30afce727f5e53e31c043d119b58a78a0598"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/it_core_mod.ff",
+      "size": 896,
+      "sha256": "62a3243a247eabfe80fabed56203e6738077fbfe2bee448bb66ce42aaa94437a",
+      "head32_hex": "544166663030303051020000000100006e7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "62a3243a247eabfe80fabed56203e6738077fbfe2bee448bb66ce42aaa94437a"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/it_zm_mod.ff",
+      "size": 216704,
+      "sha256": "91a72a13240a73ea83f846e337977c5f93d8045f4ae1d3c1e2bab7e3a8d053f4",
+      "head32_hex": "544166663030303051020000000100009d7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "91a72a13240a73ea83f846e337977c5f93d8045f4ae1d3c1e2bab7e3a8d053f4"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ja_core_mod.ff",
+      "size": 896,
+      "sha256": "93627f38f5f91f920555395324298d2041a0017c34b015406053afe00bd67f95",
+      "head32_hex": "54416666303030305102000000010000737fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "93627f38f5f91f920555395324298d2041a0017c34b015406053afe00bd67f95"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ja_zm_mod.ff",
+      "size": 362880,
+      "sha256": "eea579d932ea318b5b736073d7c64b07062439e84c88a6d04e7aea48dfef7f0f",
+      "head32_hex": "54416666303030305102000000010000aa7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "eea579d932ea318b5b736073d7c64b07062439e84c88a6d04e7aea48dfef7f0f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/po_core_mod.ff",
+      "size": 896,
+      "sha256": "284bad69ff8923e8007fac3874d852b0657d6db2d2e6389629d267967c9f0c8f",
+      "head32_hex": "54416666303030305102000000010000727fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "284bad69ff8923e8007fac3874d852b0657d6db2d2e6389629d267967c9f0c8f"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/po_zm_mod.ff",
+      "size": 216000,
+      "sha256": "5e0b19e4129826f80d9b503137d54141ead5599b0d3a18cade5d934f47119da9",
+      "head32_hex": "54416666303030305102000000010000a77fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "5e0b19e4129826f80d9b503137d54141ead5599b0d3a18cade5d934f47119da9"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ru_core_mod.ff",
+      "size": 896,
+      "sha256": "4f4339e3f7752ee3da37797d213b0e3815fbf0a4472e0ec290d3b71b96588c4d",
+      "head32_hex": "54416666303030305102000000010000717fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "4f4339e3f7752ee3da37797d213b0e3815fbf0a4472e0ec290d3b71b96588c4d"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/ru_zm_mod.ff",
+      "size": 216704,
+      "sha256": "d4a7dbd1738813032125c31a24f7b3f4d3703f89026229748ff85f4b875122bb",
+      "head32_hex": "54416666303030305102000000010000a57fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "d4a7dbd1738813032125c31a24f7b3f4d3703f89026229748ff85f4b875122bb"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/sc_core_mod.ff",
+      "size": 896,
+      "sha256": "12f5df0f6021c04a9e6ad44e88fe85e6d01ef127854ad47e02a4db0743617fc2",
+      "head32_hex": "54416666303030305102000000010000757fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "12f5df0f6021c04a9e6ad44e88fe85e6d01ef127854ad47e02a4db0743617fc2"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/sc_zm_mod.ff",
+      "size": 216640,
+      "sha256": "79b318de27e74b2dcaff293f3ba9f3e65b3feae93387985eeb7b9f125bd10a07",
+      "head32_hex": "54416666303030305102000000010000ae7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "79b318de27e74b2dcaff293f3ba9f3e65b3feae93387985eeb7b9f125bd10a07"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/tc_core_mod.ff",
+      "size": 896,
+      "sha256": "f21876ce74039402586612596abca61b9a5c9e11f947d7c4e2a253cba20c4fbe",
+      "head32_hex": "54416666303030305102000000010000747fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "f21876ce74039402586612596abca61b9a5c9e11f947d7c4e2a253cba20c4fbe"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/tc_zm_mod.ff",
+      "size": 216640,
+      "sha256": "b1c57efa433f260a3acbd8dae354f45ac3614d5bdcf49d943d0a3428f1c4f421",
+      "head32_hex": "54416666303030305102000000010000ac7fc76a00000000013734003a5725b4",
+      "matches": [],
+      "sha256_after": "b1c57efa433f260a3acbd8dae354f45ac3614d5bdcf49d943d0a3428f1c4f421"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/workshop.json",
+      "size": 9671,
+      "sha256": "a423ce6c82fff08c70dfb2ca15825d6791b2ebedddd5d0a04d66fff8e7704ee8",
+      "head32_hex": "7b0a20202020224465736372697074696f6e223a20225b55524c3d6874747073",
+      "matches": [
+        {
+          "offset": "0x2",
+          "encoding": "ascii",
+          "length": 4669
+        },
+        {
+          "offset": "0x1281",
+          "encoding": "ascii",
+          "length": 4674
+        },
+        {
+          "offset": "0x24e8",
+          "encoding": "ascii",
+          "length": 132
+        }
+      ],
+      "sha256_after": "a423ce6c82fff08c70dfb2ca15825d6791b2ebedddd5d0a04d66fff8e7704ee8"
+    },
+    {
+      "path": "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/zm_mod.ff",
+      "size": 133278592,
+      "sha256": "d1857aee6dbd16ae141c7de92f931a18bd490a46e7f4e95a3e146590489e639c",
+      "head32_hex": "54416666303030305102000000010000957fc76a00000000013734003a5725b4",
+      "matches": [
+        {
+          "offset": "0x9c54a",
+          "encoding": "ascii",
+          "text": "ZMgio:"
+        },
+        {
+          "offset": "0x333e0d",
+          "encoding": "ascii",
+          "text": "+O6io:<"
+        },
+        {
+          "offset": "0x4b9c59",
+          "encoding": "ascii",
+          "text": "Io.^"
+        },
+        {
+          "offset": "0x8fdbdc",
+          "encoding": "ascii",
+          "text": "Io.a"
+        },
+        {
+          "offset": "0x12ed3ad",
+          "encoding": "ascii",
+          "text": "GIo.a"
+        },
+        {
+          "offset": "0x13ee2fa",
+          "encoding": "ascii",
+          "text": "WIo:n"
+        },
+        {
+          "offset": "0x13f034d",
+          "encoding": "ascii",
+          "text": "p$Io:"
+        },
+        {
+          "offset": "0x1638b2e",
+          "encoding": "ascii",
+          "text": "EIO."
+        },
+        {
+          "offset": "0x16415b6",
+          "encoding": "ascii",
+          "text": "5iO."
+        },
+        {
+          "offset": "0x17f8f5b",
+          "encoding": "ascii",
+          "text": "aiO."
+        },
+        {
+          "offset": "0x1a06bce",
+          "encoding": "ascii",
+          "text": "9Q?io:V"
+        },
+        {
+          "offset": "0x1c21f09",
+          "encoding": "ascii",
+          "text": "DXyIo."
+        },
+        {
+          "offset": "0x1d34099",
+          "encoding": "ascii",
+          "text": "Io:W"
+        },
+        {
+          "offset": "0x21b223e",
+          "encoding": "ascii",
+          "text": ".LuA"
+        },
+        {
+          "offset": "0x248e466",
+          "encoding": "ascii",
+          "text": "wnIO."
+        },
+        {
+          "offset": "0x284321b",
+          "encoding": "ascii",
+          "text": "Io:_Y"
+        },
+        {
+          "offset": "0x28dc42e",
+          "encoding": "ascii",
+          "text": "baw7oIO:"
+        },
+        {
+          "offset": "0x2bdc2c7",
+          "encoding": "ascii",
+          "text": "EIO:"
+        },
+        {
+          "offset": "0x30a9877",
+          "encoding": "ascii",
+          "text": "5IO.5"
+        },
+        {
+          "offset": "0x3273231",
+          "encoding": "ascii",
+          "text": "Io:>"
+        },
+        {
+          "offset": "0x358c063",
+          "encoding": "ascii",
+          "text": "Io:g"
+        },
+        {
+          "offset": "0x38e98f3",
+          "encoding": "ascii",
+          "text": "TIo:"
+        },
+        {
+          "offset": "0x3c2faac",
+          "encoding": "ascii",
+          "text": "ZiO:"
+        },
+        {
+          "offset": "0x41f3a42",
+          "encoding": "ascii",
+          "text": "QiO.\\]y"
+        },
+        {
+          "offset": "0x4871235",
+          "encoding": "ascii",
+          "text": "vio:i"
+        },
+        {
+          "offset": "0x4ef9c60",
+          "encoding": "ascii",
+          "text": "Io:w"
+        },
+        {
+          "offset": "0x5551ff8",
+          "encoding": "ascii",
+          "text": "^KGuIO:%"
+        },
+        {
+          "offset": "0x5736325",
+          "encoding": "ascii",
+          "text": "y.Io:"
+        },
+        {
+          "offset": "0x573c356",
+          "encoding": "ascii",
+          "text": "DIO:7"
+        },
+        {
+          "offset": "0x587f6a2",
+          "encoding": "ascii",
+          "text": "io:w"
+        },
+        {
+          "offset": "0x5997e4a",
+          "encoding": "ascii",
+          "text": "iO.y^"
+        },
+        {
+          "offset": "0x5e6522d",
+          "encoding": "ascii",
+          "text": "iO.="
+        },
+        {
+          "offset": "0x6043ea4",
+          "encoding": "ascii",
+          "text": "5io:"
+        },
+        {
+          "offset": "0x6d5984c",
+          "encoding": "ascii",
+          "text": "<iO:f"
+        },
+        {
+          "offset": "0x705cd07",
+          "encoding": "ascii",
+          "text": "k0io:"
+        },
+        {
+          "offset": "0x70a550d",
+          "encoding": "ascii",
+          "text": "IO.M"
+        },
+        {
+          "offset": "0x72e6ad5",
+          "encoding": "ascii",
+          "text": "YCiO:"
+        },
+        {
+          "offset": "0x77252a1",
+          "encoding": "ascii",
+          "text": "iO.1"
+        }
+      ],
+      "sha256_after": "d1857aee6dbd16ae141c7de92f931a18bd490a46e7f4e95a3e146590489e639c"
+    }
+  ],
+  "probes": [
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3694474709/core_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "3694474709",
+      "asset": "core_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3694474709/core_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "3694474709",
+      "asset": "core_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3694474709/zm_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "3694474709",
+      "asset": "zm_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3694474709/zm_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "3694474709",
+      "asset": "zm_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3694474709/T7Overcharged/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "3694474709",
+      "asset": "T7Overcharged.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3694474709/T7Overcharged/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "3694474709",
+      "asset": "T7Overcharged.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3035353403/core_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "3035353403",
+      "asset": "core_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3035353403/core_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "3035353403",
+      "asset": "core_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3035353403/zm_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "3035353403",
+      "asset": "zm_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3035353403/zm_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "3035353403",
+      "asset": "zm_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3035353403/T7Overcharged/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "3035353403",
+      "asset": "T7Overcharged.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3035353403/T7Overcharged/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3035353403/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "3035353403",
+      "asset": "T7Overcharged.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3667377161/core_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "3667377161",
+      "asset": "core_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3667377161/core_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "3667377161",
+      "asset": "core_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3667377161/zm_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "3667377161",
+      "asset": "zm_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3667377161/zm_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "3667377161",
+      "asset": "zm_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3667377161/T7Overcharged/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "3667377161",
+      "asset": "T7Overcharged.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/3667377161/T7Overcharged/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3667377161/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "3667377161",
+      "asset": "T7Overcharged.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/2942053577/core_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "2942053577",
+      "asset": "core_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/2942053577/core_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/core_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/core_mod.ff\": Could not create factory for zone 'core_mod'.\n",
+      "item": "2942053577",
+      "asset": "core_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/2942053577/zm_mod/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "2942053577",
+      "asset": "zm_mod.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/2942053577/zm_mod/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/zm_mod.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/zm_mod.ff\": Could not create factory for zone 'zm_mod'.\n",
+      "item": "2942053577",
+      "asset": "zm_mod.ff",
+      "mode": "extract",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/2942053577/T7Overcharged/list",
+        "--list",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "2942053577",
+      "asset": "T7Overcharged.ff",
+      "mode": "list",
+      "produced": []
+    },
+    {
+      "argv": [
+        "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+        "--no-color",
+        "--verbose",
+        "--output-folder",
+        "/home/elo/.timon/worktrees/e7eb0174-929b-425c-939b-5201e1f3f1e3/artifacts/bo3-mod-internals-verified/2942053577/T7Overcharged/extract",
+        "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged.ff"
+      ],
+      "exit": 1,
+      "stdout": "Failed with 0 warnings, 1 errors\n",
+      "stderr": "ERROR: Failed to load zone \"/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/2942053577/T7Overcharged.ff\": Could not create factory for zone 'T7Overcharged'.\n",
+      "item": "2942053577",
+      "asset": "T7Overcharged.ff",
+      "mode": "extract",
+      "produced": []
+    }
+  ],
+  "gsc_container_probe": {
+    "argv": [
+      "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+      "-m",
+      "decomp",
+      "-g",
+      "t7",
+      "-s",
+      "pc",
+      "-y",
+      "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff"
+    ],
+    "exit": 1,
+    "stdout": "GSC Tool 1.6.2.364 created by xensik\n",
+    "stderr": "bad extension '.ff'\n"
+  }
+}

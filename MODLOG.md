@@ -74,3 +74,14 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
 - No game launch, profile write, deployment or dependency installation.
   Next: isolated Android frontend list/input probe, then persistent index
   handoff, then stock/DLC5/custom map catalog and coexistence checks.
+
+## 2026-10-29 — BO3 compiled-mod internals
+
+Selected route: existing OAT reader, then gsc-tool only if actual scripts can
+be recovered; no native patch or tooling installation. Produced
+`tools/probe_bo3_mods.py`, `research/bo3-mod-internals.md` and its retained JSON
+evidence. OAT cannot create a factory for the requested T7 zones; no scripts
+were extracted. `UEM/config.cfg:0x1144` assigns an empty `savedata` value;
+T7Overcharged.ff is a PE DLL. These findings do not identify the Save & Quit
+primitive. The report lists the next three experiments. No game launch,
+profile write, dependency change, or deployment occurred.

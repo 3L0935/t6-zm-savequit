@@ -478,3 +478,16 @@ Recommended route is Lua LUI with the stock list. Package loading before
 hosting, persistent-index IO, Android controller/visual behavior, custom map
 launch context and complete map discovery remain runtime acceptance gates.
 No end-to-end frontend route has been demonstrated on both targets.
+
+## 10. BO3 compiled-mod persistence probe (2026-10-29)
+
+[bo3-mod-internals.md](bo3-mod-internals.md) and
+[evidence/bo3-mod-internals.json](evidence/bo3-mod-internals.json) retain the
+four-package inventory, 110 FF hashes, exact tool calls and plaintext offsets.
+OAT 0.34.0 fails all 24 individual list/extract probes; gsc-tool 1.6.2.364
+advertises T7 but rejects the FF container. No script asset was recovered.
+All four `UEM/config.cfg` assign `set savedata ""` at byte offset `0x1144`.
+All four `T7Overcharged.ff` are identical PE x86-64 DLLs (PE header `0x120`,
+machine `0x8664`), not fastfiles. Save & Quit's actual persistence primitive,
+script owners and builtin calls remain **Unverified**. The report records
+three next experiments; no game launch or installed-file mutation occurred.
