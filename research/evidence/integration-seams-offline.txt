@@ -1,0 +1,70 @@
+Integration seams — offline evidence, 2026-10-29T22:04:29Z
+Host: Linux 7.3.0-2-cachyos-bore x86_64; no game launched, no install/profile written.
+GSC source runs through tools/lib/gsc_offline.js (source translation, not a
+T6 VM). Bytecode is produced and disassembled by gsc-tool 1.6.2.364.
+
+== Source digests ==
+150a950bdf96a17072eb64d0496dd30410011208547e04ec7ac8d1f27f45a0ae  mod/main.gsc
+04d952a04e128c7130344006fb669360340b7f6705a26497b2330469ca512220  mod/_savequit_integration.gsc
+3688e2a15d74c96abfd4b488384ff73124c968b82d38dc7abb01c6a479a5de30  mod/_savequit_store.gsc
+3361b904dc7b39e718c7bd61f90d16dd5353b82c4d9dfd5a63aa433f87c48b0b  tools/lib/gsc_offline.js
+ebcc8f34582ae1e2b6e2225f8eabe5ff5238db44251e11a7b4df6f650a2d49ac  tools/lib/gsc_storage_tests.py
+a6c62aed9b42f18ba1ed193c1aadaff74290e5e82da898a7d619fa74491ce8bc  tools/lib/savequit_contract.py
+46805901f59ee580a11e4dd3ba0804fd54e4d7ee977cb9424fd3315de0ec3c7c  tools/install_save_keys.py
+0c8e5338979671fe0c4689ba334e7abf62b5f748061190561d09f3237156d5ea  tools/install_savequit.py
+8612081febccad31c22ebe8c88b19954f40c6064334d7cd601caaf534e0fcd0e  research/integration-seams.md
+
+== tools/test_roundtrip ==
+----------------------------------------------------------------------
+Ran 52 tests in 7.818s
+
+OK
+
+== tools/build_mod.sh --compile-gsc (tail) ==
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_store.gsc
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/36ccef6d-bd39-4f47-9145-9f6b77497fb6/build/mod/mod.ff
+483c114ddbc6b2e0d8e2fc5a38a1a29f839bcae964aedf5089bea2612d8b9f90  /home/elo/.timon/worktrees/36ccef6d-bd39-4f47-9145-9f6b77497fb6/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/36ccef6d-bd39-4f47-9145-9f6b77497fb6/build/mod/mod.json
+
+== tools/test_build_mod.sh ==
+PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
+
+== python3 tools/test_install_savequit.py ==
+Ran 22 tests in 0.636s
+
+OK
+
+== Nothing installed: every seam through the actual GSC ==
+sq_ready absent; sq_intent=resume; adapters and panel registered
+seam returns      : [1, 0, 0, 0, 0, 1] (install, map_start, boundary, death, quit, panel)
+dvar writes       : []
+adapter captures  : []
+adapter restores  : []
+flushes           : []
+exit calls        : ['exitlevel']
+panel calls       : [1]
+available         : 0
+trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'quit: inert']
+
+== Installer readiness marker ==
+added 305 declarations to /tmp/sqmark/players/config_zm.cfg (28 -> 6646 bytes)
+307:seta sq_ready "1"
+0 missing of 305
+
+== Compiled package ==
+scripts/zm/_savequit_bytes.gsc                 4225 B  804753430d0a0006
+scripts/zm/_savequit_codec.gsc                 5309 B  804753430d0a0006
+scripts/zm/_savequit_integration.gsc           7283 B  804753430d0a0006
+scripts/zm/_savequit_json.gsc                  5353 B  804753430d0a0006
+scripts/zm/_savequit_schema.gsc                2361 B  804753430d0a0006
+scripts/zm/_savequit_store.gsc                 8835 B  804753430d0a0006
+scripts/zm/main.gsc                            1168 B  804753430d0a0006
+
+== Function-pointer dispatch in compiled main.gsc ==
+		OP_GetFunction "" sq_flush 0 1
+		OP_GetFunction "" sq_map_start_hold 0 1
+		OP_ScriptFunctionCallPointer 0
+		OP_EndOn
+		OP_WaitTill
+		OP_WaitTill

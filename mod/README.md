@@ -1,9 +1,13 @@
 # Save & Quit v1 storage core
 
 The GSC storage library implements the Python protocol in
-`tools/lib/savequit_contract.py`. It does not install capture, round hooks,
-map replay, or a menu. `main.gsc` remains inert: this is not a playable release.
-Android runtime acceptance is still required.
+`tools/lib/savequit_contract.py`. `main.gsc` installs the engine hooks and
+exposes one entry point per lifecycle seam; the field capture/restore adapters,
+the map replay and the HUD panel are still other tasks' deliverables, so this is
+not a playable release. Android runtime acceptance is still required.
+
+The seam contract, the exact engine moments and the degradation matrix are in
+[research/integration-seams.md](../research/integration-seams.md).
 
 ## Build and offline checks
 
@@ -29,10 +33,39 @@ turn this offline contract into a playable Save & Quit release.
 
 Build output is `build/mod`. Deployment is a separate planned lab test with
 profile backup. `tools/deploy_mod.sh --destination /absolute/path/to/lab/mod`
-previews copying. The installer must first declare all 304 archived keys in
-`players/config_zm.cfg` using `tools/install_save_keys.py`; runtime calls only
-`setdvar`, and relies on the engine's automatic config flush. This task neither
+previews copying. The installer must first declare all 304 archived keys plus
+the `sq_ready "1"` readiness marker in `players/config_zm.cfg` using
+`tools/install_save_keys.py`; runtime calls only `setdvar`, and relies on the
+engine's automatic config flush. Without that marker the mod stays inert (it
+cannot tell an undeclared key from a declared empty one). This task neither
 writes a game/profile nor establishes that this IWD layout loads on Android.
+
+## Runtime wiring
+
+`main.gsc` installs the hooks and nothing else. It stays inert unless the
+installer marker is present *and* the panel asked for a saving mode for this
+launch; with no intent, or with `new_nosave`, no callback is chained and no
+thread is started. Entry points in `_savequit_integration.gsc`:
+
+| Call | When the engine reaches it | Effect |
+|---|---|---|
+| `round_boundary()` | `between_round_over`, after `round_number++` and before the next spawner | capture, write, flush |
+| `map_start()` | chained `level.initial_round_wait_func`, before the first spawner | read a save and restore, or write the pending marker |
+| `final_death()` | `end_game` (a reviveable down never emits it) | destroy the save |
+| `voluntary_quit()` | Save & Quit action | flush, leave for the menu |
+| `panel( open )` | panel action | forward to the HUD provider, never block |
+
+A launch intent `sq_intent` (`resume`, `new_replace`, `new_nosave`) written by
+the panel before the map load is required for any of this to act; without it the
+game behaves exactly as today. Per-map behaviour is registered, never branched:
+
+```c
+spec = spawnstruct();
+spec.map = "zm_transit";       // omit or "" for every map
+spec.capture = ::my_capture;   // capture( phase ) -> state tree | undefined
+spec.restore = ::my_restore;   // restore( state ) -> 1 | 0
+register_adapter( spec );
+```
 
 ## State API
 

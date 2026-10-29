@@ -100,7 +100,8 @@ back (or set it explicitly to `gpt-6.1-sol`).
 ## Where things are
 
 ```
-mod/            entry stub only (main.gsc + mod.json), deliberately empty logic
+mod/            storage core + main.gsc (installs hooks) + integration seams;
+                capture/restore adapters and the HUD panel are still missing
 tools/          build_mod.sh (--compile-gsc for the port), deploy_mod.sh,
                 extract_ff.sh, dump_guest_symbols.sh, gsc_sources.py, probe/
 docs/SPEC-v1.md the product contract

@@ -601,3 +601,39 @@ supports verification, uninstall and a standalone Android ZIP. Copied real PC
 configuration and empty-config lifecycle evidence is recorded in
 `evidence/installer/config-lifecycle.json`. No live profile was changed.
 Android on-device application and runtime acceptance remain **Unverified**.
+
+## 15. Runtime wiring and seam contract (2026-10-29)
+
+[integration-seams.md](integration-seams.md) owns the runtime wiring: the five
+entry points, their engine bindings and the degradation matrix. `mod/main.gsc`
+installs hooks only; `mod/_savequit_integration.gsc` holds every decision.
+Facts added by that task:
+
+- Guest `Scr_GetDvar` (`0x004cfb50`) resolves a missing dvar to the empty
+  string constant at `0x11a6f18` (all-zero bytes) after `Dvar_FindMalleableVar`
+  returns null; the adjacent `getdvar* expecting string or hash…` string
+  identifies the helper. Consequence: a readiness dvar is required to tell
+  "installer absent" from "declared empty". The installer now writes
+  `seta sq_ready "1"`; the storage pool is unchanged and
+  `declarations()` still equals the 304 store keys.
+- `end_game` (`_zm.gsc:4282-4312`) is emitted only when no player is left
+  standing; with a Quick Revive charge `_zm.gsc:4296-4298` returns without
+  notifying. `player_downed` is therefore not a destruction trigger.
+- `exitlevel( 0 )` is the engine's own leave-match call (`_zm.gsc:4709`,
+  `maps/mp/gametypes_zm/_callbacksetup.gsc:204`).
+- Seam bindings: `between_round_over` (`_zm.gsc:3527-3528`, post-increment,
+  pre-spawner), `initial_round_wait_func` (`_zm.gsc:3397-3401`, the Android-held
+  restore point), `end_game`, and a panel entry point that never waits.
+
+Offline verification: `tools/test_roundtrip` 52 tests OK,
+`tools/build_mod.sh --compile-gsc` 7 scripts compiled with 0 warnings/errors,
+`tools/test_build_mod.sh` PASS, `tools/test_install_savequit.py` 22 tests OK.
+No game launch, no install or profile write.
+
+### Unverified
+
+PC persistence through `setdvar` + `writeconfig` (the proven PC route used
+`cmdexec seta`), direct-to-frontend behaviour of `exitlevel( 0 )`, whether a
+stock menu quit emits `end_game`, notification-capture coherence without a
+`_zm.gsc` replacement, PC/Android hook ordering at runtime, map-key stability
+for modded maps, and the VM cost of the per-level schema fingerprint.

@@ -96,6 +96,14 @@ class InstallerTests(unittest.TestCase):
         cfg.write_bytes(b'')
         self.assertEqual(self.run_action('verify'), 1)
 
+    def test_declares_runtime_marker_for_the_mod(self):
+        self.run_action('install')
+        cfg = self.root / 'players/config_zm.cfg'
+        self.assertIn(b'seta sq_ready "1"\n', cfg.read_bytes())
+        self.assertEqual(self.run_action('verify'), 0)
+        self.run_action('uninstall')
+        self.assertFalse(cfg.exists())
+
     def test_pc_layout(self):
         self.args.target = 'pc'
         self.run_action('install')

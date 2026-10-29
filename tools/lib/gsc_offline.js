@@ -44,17 +44,22 @@ function transform(name) {
       }
     }
     return t;
-  }).join('').replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
+  }).join('').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
+    .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
     const params = s.slice(s.indexOf('(')+1,s.indexOf(')')).split(',').map(x=>x.trim());
     const vars = [...locals].filter(x => !params.includes(x));
     return s + '\nvar ' + vars.join(',') + ';\n';
   });
 }
+let exits = [], flushes = [];
 const ctx = {
   level: {}, spawnstruct: () => ({}),
   isdefined: x => x !== undefined,
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
   int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
+  tolower: x => String(x).toLowerCase(),
+  exitlevel: () => { exits.push('exitlevel'); },
+  cmdexec: cmd => { flushes.push(cmd); },
 };
 let keys = {}, writes = [];
 ctx.getdvar = key => keys[key] || '';
@@ -69,7 +74,7 @@ function call(module, fn, ...args) { return ctx['_savequit_'+module+'__'+fn](...
 function tree(x) { return call('json','parse',JSON.stringify(x)); }
 function plain(x) { return x === undefined ? null : JSON.parse(call('json','encode',x)); }
 function execute(input) {
-  keys = {...(input.keys || {})}; writes = []; ctx.level.sq_error = '';
+  keys = {...(input.keys || {})}; writes = []; exits = []; flushes = []; ctx.level.sq_error = '';
   let result;
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
@@ -93,6 +98,40 @@ function execute(input) {
       if (action.op === 'prune') value = call('store','prune',action.installed);
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
+  }
+  if (input.op === 'seams') {
+    ctx.level = {sq_error: ''};
+    if (input.round !== undefined) ctx.level.round_number = input.round;
+    const captured = [], restored = [], panelCalls = [];
+    const adapterOf = spec => {
+      const a = {};
+      if (spec.map) a.map = spec.map;
+      if (spec.capture === 'ok') a.capture = phase => { captured.push(phase); return tree(input.state); };
+      if (spec.capture === 'fail') a.capture = () => { captured.push('declined'); return undefined; };
+      if (spec.restore === 'ok') a.restore = state => { restored.push(plain(state)); return 1; };
+      if (spec.restore === 'fail') a.restore = () => 0;
+      if (spec.exit === 'ok') a.exit = () => { exits.push('adapter'); return 1; };
+      return a;
+    };
+    call('integration','register_flusher', () => { flushes.push('flush'); return 1; });
+    for (const spec of input.adapters || []) call('integration','register_adapter',adapterOf(spec));
+    if (input.panel === 'ok') call('integration','register_panel', open => { panelCalls.push(open); return 1; });
+    result = [];
+    for (const action of input.actions || []) {
+      let value;
+      if (action === 'install') value = call('integration','install') ? 1 : 0;
+      if (action === 'map_start') value = call('integration','map_start');
+      if (action === 'round_boundary') value = call('integration','round_boundary');
+      if (action === 'final_death') value = call('integration','final_death');
+      if (action === 'voluntary_quit') value = call('integration','voluntary_quit');
+      if (action === 'panel_open') value = call('integration','panel',1);
+      if (action === 'panel_close') value = call('integration','panel',0);
+      if (action === 'saves') value = JSON.parse(JSON.stringify(call('integration','saves')));
+      result.push(value === undefined ? null : value);
+    }
+    const status = input.status ? JSON.parse(JSON.stringify(call('integration','status'))) : null;
+    return {result, keys, writes, error:ctx.level.sq_error, captured, restored, exits,
+            flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : []};
   }
   return {result:result === undefined ? null : result, keys, writes, error:ctx.level.sq_error};
 }
