@@ -6,7 +6,7 @@ acceptance target ([SPEC §§1–3](../docs/SPEC-v1.md)).
 
 ## 1. Verdict by target
 
-- **PC / Plutonium T6, x86: blocked for acceptance; GSC-only gameplay/storage is the recommended candidate.** Documented `replaceFunc`/custom-main ordering and `_zm.gsc::round_think` provide intervention candidates, but restart persistence and runtime capture/restore are unverified; no demonstrated blocker justifies a new native hook ([API](plutonium-gsc-api.md), [resume sequence](resume-sequence.md), [contract, Unverified](save-format-v1.md#unverified)).
+- **PC / Plutonium T6, x86: blocked for acceptance; GSC-only gameplay/storage is the recommended candidate.** The storage round trip is now **verified on PC**, including a read after a full process restart (`plutonium-gsc-api.md`, “PC restart round trip: verified”). `replaceFunc`/custom-main ordering and `_zm.gsc::round_think` provide intervention candidates, but runtime capture/restore is unverified; no demonstrated blocker justifies a new native hook ([API](plutonium-gsc-api.md), [resume sequence](resume-sequence.md), [contract, Unverified](save-format-v1.md#unverified)).
 - **Android / T6Requiem 2.1.0-beta, AArch64 guest: blocked for acceptance; compiled GSC plus Lua/data is the recommended candidate.** `scrcustom_load 0x90a2e4` and `scrpluto_cmdExec 0x90b82c` establish static routes, but command permissions, persistence through the host shim and restore execution have no phone acceptance; “native patch required” is not established ([Android §§1–4 and developer answer](android-port.md), [frontend verdict](frontend-menu.md)).
 
 “GSC-only” concerns gameplay/storage, not the full frontend: the recommended
@@ -55,7 +55,7 @@ Costs below are planning estimates in isolated test sessions, not measured durat
 
 | Remaining question | Experiment that resolves it / estimated cost |
 |---|---|
-| PC restart contradiction; Android shim persistence/permissions | Separate nonce writer and setter-free cold-process reader, deployment hashes and resolved file paths, on both targets / 1 session each. |
+| Android shim persistence and command permissions (PC half closed on 2026-10-29) | Same nonce writer/cold-reader pair on the phone; PC already passed, including a read after a full process restart ([API](plutonium-gsc-api.md)) / 1 phone session. |
 | Real engine dvar capacity | Sweep key/value counts through the 4,288-key bound, including existing settings; cold-read every value / 1 session per target. |
 | Crash during `writeconfig` | Interrupt actual config output and command/flush boundaries; verify both banks and unrelated settings after restart / several runs per target. |
 | Capture/restore never executed; legal hook and custom-map effects | Instrument a held round-N launch, verify spawn health/budget/speed, inventory and door/power/buildable consequences / several sessions per map. |

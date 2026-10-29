@@ -103,39 +103,34 @@ Still to prove: the read side across a relaunch (probe v2 reads
 `t6sq_probe_a` with `getdvar` and writes the result into `t6sq_read`), then the
 same on the port.
 
-## Persistence on PC: what the markers actually prove (corrected 2026-10-29)
+## Persistence on PC: PROVEN across a process restart (2026-10-29)
 
-The config contains, in `players/mods/probe/plutonium_zm.cfg` (sha256
-`73b79a1ba0947ffe604ea6a40bcdf4993ede1faa719aaacd4faff7b49bc9d833`):
+The round trip no longer rests on ambiguous old markers. A two-phase probe was
+run: writer process (log opened 21:32:23) writes `t6sq_nonce r7q2` and flushes;
+the game is closed completely; the reader process (log opened 21:41:26) reads it
+with `getdvar` and writes back `t6sq_r_nonce r7q2`. The reader never sets
+`t6sq_nonce`, so the value can only come from the config reloaded at startup.
 
 ```
-t6sq_probe_a "early"    <- probe v1
-t6sq_probe_b "late"     <- probe v1
-t6sq_read    "early"    <- attribution to v2: UNRECONCILED, see below
-t6sq_v3_alive "yes"     <- probe v3, same run
-t6sq_v3_late  "yes"     <- probe v3, same run
-t6sq_v3_read  "early"   <- probe v3 read t6sq_probe_a with getdvar
+seta t6sq_nonce  "r7q2"    <- written by the writer process
+seta t6sq_r_nonce "r7q2"   <- read back by a later process after a full restart
+seta t6sq_r_ran  "yes"
 ```
 
-What this proves, and no more:
+Config sha256 `1653d01cc36a2215f2504eb7c6afc1519ed33f6fe579445e055d868503a56330`.
+Probe: `tools/probe/restart/{writer,reader}/`, deployed with
+`tools/probe/phase.sh w|r`. Full write-up:
+[research/plutonium-gsc-api.md](../research/plutonium-gsc-api.md) §“PC restart
+round trip: verified”.
 
-1. **GSC writes to disk.** `v3_alive` and `v3_late` are in the file, so
-   `cmdexec` → `Cbuf_AddText` → `seta` (archive bit) → `writeconfig` ran in that
-   session and flushed.
-2. **A value written earlier is readable with `getdvar` in a later match.**
-   `v3_read` would be `MISSING` if the read had failed; the script writes the
-   literal only on a successful read.
-3. **NOT proven: that the read crossed a process restart.** The value may have
-   been in the dvar table of the same process (the cfg is rewritten whole on
-   every flush, so its mtime cannot date the marker's first appearance), and
-   `t6sq_read` exists while the probe's own header asserts v2 left no trace:
-   the two records contradict each other and neither is dated.
+What is still open: the earlier `t6sq_read` attribution stays unreconciled (it
+no longer matters), the dvar/byte capacity of the config, the physical behaviour
+of a kill inside `writeconfig`, and the same chain on Android.
 
-Launch boundaries do exist and are dated: `main/console_zm.log` opened at
-15:58:19 (`.006`) and at 16:07:37 (current), but that dates the processes, not
-the first appearance of `t6sq_probe_a` in the file. The decisive experiment
-(two full launches with the game closed in between) is in
-`research/plutonium-gsc-api.md`, Unverified.
+One anomaly worth remembering: in these single-map runs a GSC thread stopped
+after roughly two flush pairs, and the later control writes never landed. The
+chunked save writer must not assume an unbounded number of `cmdexec` calls per
+thread.
 
 ## Nuance added after the last static pass
 

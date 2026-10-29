@@ -1,13 +1,12 @@
-// Restart probe, phase W (writer).
+// Restart probe, phase W (writer), with retries and a progress counter.
 //
-// Protocol, two launches with the game fully closed in between:
-//   1. this phase: one solo map, wait ~10 s, quit the game COMPLETELY;
-//   2. phase R (reader): relaunch, one solo map, wait ~10 s, quit.
+// Observed on 2026-10-29: the first write landed (t6sq_w_ran) but the following
+// ones did not, so the thread stops early. This version writes the critical
+// nonce first and keeps a counter of how far the thread got, which tells us
+// exactly where it stops while still doing the job.
 //
-// Phase W writes a fresh nonce and flushes it with writeconfig. It never reads,
-// so anything phase R finds can only come from the config on disk reloaded at
-// the next process start. No PrintLine: it is reported to crash the port, and
-// this file is also the template for the Android probe.
+// Protocol: one solo map, wait ~12 s, quit the game COMPLETELY, then phase R.
+// No PrintLine: it is reported to crash the port.
 
 main()
 {
@@ -15,22 +14,29 @@ main()
 
 init()
 {
-    level thread sq_writer();
+    level thread sq_probe_w();
 }
 
-sq_writer()
+sq_probe_w()
 {
-    wait 1.0;
-    sq_cmd( "seta t6sq_nonce r7q2" );
-    sq_cmd( "writeconfig" );
-
     wait 0.5;
-    sq_cmd( "seta t6sq_w_ran yes" );
-    sq_cmd( "writeconfig" );
+    sq_write( "t6sq_nonce", "r7q2" );
+    sq_write( "t6sq_try", "1" );
+
+    wait 1.0;
+    sq_write( "t6sq_try", "2" );
+
+    wait 2.0;
+    sq_write( "t6sq_try", "3" );
+
+    wait 3.0;
+    sq_write( "t6sq_try", "4" );
+    sq_write( "t6sq_w_ran", "yes" );
 }
 
-sq_cmd( text )
+sq_write( key, value )
 {
-    cmdexec( text );
+    cmdexec( "seta " + key + " " + value );
     wait 0.3;
+    cmdexec( "writeconfig" );
 }

@@ -275,10 +275,12 @@ Statics now settle the storage question, and the answer is narrower than hoped.
   **1,022 bytes per command**. A save payload must therefore be chunked into
   sub-1 KB commands, or spread across several archived dvars, and reassembled
   on load. The save format has to be designed for that from the start.
-- **Proven on PC (2026-10-29)**: the full round trip works. A marker written with
-  `seta` + `writeconfig` is still readable with `getdvar` after a relaunch, and
-  each mod has its own `players/mods/<modname>/` config, which is our namespace.
-  See `notes/STATUS.md`.
+- **Proven on PC (2026-10-29)**: the full round trip works, across a complete
+  process restart. A nonce written with `seta` + `writeconfig` by one game
+  process was read back with `getdvar` by a later process, after the game had
+  been closed and restarted. Each mod has its own `players/mods/<modname>/`
+  config, which is our namespace. See `notes/STATUS.md` and
+  `research/plutonium-gsc-api.md`.
 - Still unproven, and now with a named risk: the same chain on the port. A
   Requiem developer confirms `cmdexec` "will require some testing; many dvars are
   still set to read-only", so `seta` may simply be refused there. There is no

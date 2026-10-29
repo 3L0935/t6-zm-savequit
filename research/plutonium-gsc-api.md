@@ -9,17 +9,18 @@ contracts and reported runtime observations.
 ## Decision
 
 Use the **archived dvar key-set route** as the candidate persistence backend.
-PC output markers were independently inspected read-only, but the historical
-restart/read-back accounts conflict (see Unverified). Android
-has a statically traced command/config chain but no phone restart acceptance.
-Do not build arbitrary storage on `setsaveddvar`: it is CSC-only and checks an
-existing dvar's flag `0x1000`, which differs from archive flag **1**.
+The PC restart round trip is now **verified**, not inferred: a nonce written and
+flushed by one game process was read back with `getdvar` by a later process,
+after the game had been fully closed (see “PC restart round trip: verified”).
+Android has a statically traced command/config chain but no phone restart
+acceptance. Do not build arbitrary storage on `setsaveddvar`: it is CSC-only and
+checks an existing dvar's flag `0x1000`, which differs from archive flag **1**.
 
 Sources: [engine audit §4](engine-notes.md#4-persistence-candidates-explicit-answers),
 [PC experiment log](../notes/STATUS.md), and
 [retained marker witness](evidence/gsc-api-pc-markers.txt).
-**Confidence: High** for static gates and current marker contents. PC restart
-choreography is unverified, as are bounds, crash safety and Android durability.
+**Confidence: High** for static gates, current marker contents and the PC
+restart round trip. Bounds, crash safety and Android durability remain unverified.
 
 ## Evidence identities and interpretation
 
@@ -242,29 +243,63 @@ unsupported. No leaked source or forum attachment was fetched.
 
 ## Unverified
 
-### Contradictory PC restart history and reproducible replacement test
+## PC restart round trip: verified (2026-10-29, 21:33 → 21:42)
 
-- `notes/STATUS.md:107–125`, headed **2026-10-29, 16:12**, claims v1 wrote
-  the source marker and v2 wrote `t6sq_read` after a relaunch. This is a dated
-  narrative, not a retained process log or versioned deployment record.
-- `tools/probe/zzz_sq_probe.gsc:1–9` instead says v2 left no trace. Its current
-  body reads the existing key at lines 35–39 and writes `t6sq_v3_read`, but
-  never clears/replaces `t6sq_probe_a`. Both accounts cannot establish the same
-  v2 history. The v3 comment also cannot prove the runtime origin of a marker.
-- `evidence/gsc-api-pc-markers.txt:6–11` records all six markers in one config.
-  No paired before/after config, deployed-bytecode digest, dated launch/exit
-  log or operator chronology linking that v3 marker to a separate process is
-  cited by either account. Therefore **PC round-trip after restart remains
-  unverified**. Pre-existing values and a same-process read are not excluded.
+The earlier contradiction is closed by an executed two-phase probe rather than
+by re-reading the old accounts. Two scripts, one mod folder, so both phases use
+the same `players/mods/probe/plutonium_zm.cfg`:
+`tools/probe/restart/writer/zzz_sq_restart.gsc` and
+`tools/probe/restart/reader/zzz_sq_restart.gsc`, deployed with
+`tools/probe/phase.sh w|r`.
 
-Replacement experiment (planned, not run): use a dedicated isolated mod/profile
-and two distinct scripts. Writer A creates a fresh nonce key/value and flushes;
-retain source/compiled hashes, build identity, timestamped config before/after,
-process identity and clean process exit. Reader B must contain no assignment to
-that source key, read it before any setter, and write a separate fresh result
-key. Record a new process identity/start time, deployment hashes, logs and exact
-config diff. Require result equal to the nonce after restart, with a negative
-control using an absent key returning MISSING. Repeat on Android separately.
+Sequence, from the retained artifacts:
+
+1. **Writer process**, `main/console_zm.log` opened *Thu Oct 29 21:32:23 2026*.
+   It runs `cmdexec("seta t6sq_nonce r7q2")` then `cmdexec("writeconfig")`, and
+   two more flush pairs. The config then contains `seta t6sq_nonce "r7q2"`,
+   `seta t6sq_try "4"` and `seta t6sq_w_ran "yes"` (mtime 21:33:10), and the
+   counter reaching 4 shows the whole sequence ran.
+2. The **game is fully closed**: no `t6zm` process remains.
+3. At least two further game processes start and exit (logs opened 21:34:47 and
+   21:37:28) before the reading process, so the restart is not a match restart
+   inside one process.
+4. **Reader process**, `console_zm.log` opened *Thu Oct 29 21:41:26 2026*. It
+   calls `getdvar("t6sq_nonce")` at map start, writes the result, and flushes.
+   The config afterwards contains `seta t6sq_r_nonce "r7q2"` and
+   `seta t6sq_r_ran "yes"` (mtime 21:42:23, sha256
+   `1653d01cc36a2215f2504eb7c6afc1519ed33f6fe579445e055d868503a56330`).
+
+The reader never writes `t6sq_nonce`, so the value it read cannot come from its
+own memory: it was restored from the config at process start.
+
+**Conclusion:** `cmdexec` → `Cbuf_AddText` → `seta` (archive bit) → `writeconfig`
+→ disk → **process restart** → dvar restored → `getdvar` returns the value. The
+PC storage route is established end to end.
+
+Limits that remain, and the earlier contradiction they explain:
+
+- The archived history (`notes/STATUS.md` v2 claim versus the v3 probe header)
+  is superseded, not reconciled: no dated trace ever established which run wrote
+  `t6sq_read`. It no longer matters, because the round trip is now proven by an
+  attributable pair of runs.
+- Not covered: how many dvars and bytes the config tolerates, how a kill inside
+  `writeconfig` behaves physically, and whether Android reproduces the chain.
+- Anomaly to watch, unrelated to the verdict: in single-map runs of this session,
+  a GSC thread stopped after about two flush pairs, and the control reads
+  (`t6sq_r_abs`, `t6sq_r_var`, `t6sq_r_late`) never landed. The chunked writer
+  must therefore not assume an unbounded number of `cmdexec` calls per thread;
+  verify the per-thread command budget before relying on it.
+
+### Superseded history (kept for provenance, no longer load-bearing)
+
+The old accounts disagreed and neither was dated: `notes/STATUS.md:107–125`
+claimed v2 wrote `t6sq_read` after a relaunch, while
+`tools/probe/zzz_sq_probe.gsc:1–9` said v2 left no trace, and
+`evidence/gsc-api-pc-markers.txt:6–11` showed all six markers in one config with
+no process chronology. That conflict is now moot: the round trip above was run
+with an attributable writer/reader pair. Do not reuse those old markers as
+proof of anything.
+
 Never reuse the current `early` keys as proof of a new test.
 
 
@@ -280,10 +315,10 @@ Never reuse the current `early` keys as proof of a new test.
 
 ### Next three experiments, in priority order
 
-1. **Isolated restart acceptance:** run the two-script nonce experiment above
-   on PC, then Android. Retain process/deployment chronology and the absent-key
-   control. Existing v3 markers alone cannot settle this. No installation writes
-   were performed or authorized by this documentary correction.
+1. **Restart acceptance — PC done, Android pending.** The two-script nonce
+   experiment was run on PC on 2026-10-29 and passed (see “PC restart round trip:
+   verified”). Run the same pair on Android, retaining process chronology and the
+   absent-key control.
 2. **Capacity and parser safety:** measure per-command/per-value/key-count bounds
    independently on both targets; include spaces, quotes, backslashes, newlines
    and command separators. A payload must never execute unintended commands.

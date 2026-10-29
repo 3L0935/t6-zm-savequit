@@ -1,16 +1,19 @@
-// Restart probe, phase R (reader).
+// Restart probe, phase R (reader), one-pass matrix.
 //
-// Deploy ONLY after the game has been fully closed since phase W. It reads at
-// map start what the previous process left on disk, writes the value it found,
-// then a second marker proving its own writeconfig ran.
+// One launch answers every open question, each on its own dvar name:
+//   t6sq_r_nonce  the value read back for t6sq_nonce. "r7q2" means the archived
+//                 dvar survived the process boundary; "MISSING" means the config
+//                 is written but not restored at startup.
+//   t6sq_r_abs    control: getdvar of a name never written. Must be MISSING; if
+//                 it returns a value, the read path is not trustworthy.
+//   t6sq_r_var    a local variable round-trip, no engine read involved.
+//   t6sq_r_ran    proof the first sq_write pair completed.
+//   t6sq_r_late   proof the thread was still alive two seconds later.
 //
-// Expected after a real restart:
-//   t6sq_r_nonce "r7q2"      <- the archived dvar survived the process boundary
-//   t6sq_r_ran   "yes"
-// If t6sq_r_nonce is MISSING while t6sq_r_ran is yes, the config is written but
-// the value is not restored as a dvar at startup: the storage route is
-// match-scoped and the design has to change.
-// No PrintLine anywhere.
+// The answer is written FIRST so it lands even if the thread stops early.
+// This process never writes t6sq_nonce itself, so anything read for it can only
+// come from the config reloaded at startup.
+// No PrintLine: it is reported to crash the port.
 
 main()
 {
@@ -18,26 +21,34 @@ main()
 
 init()
 {
-    level thread sq_reader();
+    level thread sq_probe_r();
 }
 
-sq_reader()
+sq_probe_r()
 {
-    wait 1.0;
-    value = getdvar( "t6sq_nonce" );
-    if ( !isdefined( value ) || value == "" )
-        value = "MISSING";
-
-    sq_cmd( "seta t6sq_r_nonce " + value );
-    sq_cmd( "writeconfig" );
-
     wait 0.5;
-    sq_cmd( "seta t6sq_r_ran yes" );
-    sq_cmd( "writeconfig" );
+
+    found = getdvar( "t6sq_nonce" );
+    if ( !isdefined( found ) || found == "" )
+        found = "MISSING";
+    sq_write( "t6sq_r_nonce", found );
+
+    missing = getdvar( "t6sq_absent_xyz" );
+    if ( !isdefined( missing ) || missing == "" )
+        missing = "MISSING";
+    sq_write( "t6sq_r_abs", missing );
+
+    tag = "probe";
+    sq_write( "t6sq_r_var", tag );
+    sq_write( "t6sq_r_ran", "yes" );
+
+    wait 2.0;
+    sq_write( "t6sq_r_late", "yes" );
 }
 
-sq_cmd( text )
+sq_write( key, value )
 {
-    cmdexec( text );
+    cmdexec( "seta " + key + " " + value );
     wait 0.3;
+    cmdexec( "writeconfig" );
 }
