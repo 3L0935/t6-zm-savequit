@@ -25,9 +25,22 @@ The port is stricter than PC, and the mod must be built for the stricter one:
   authors, along with PrintLine). A `.gsc` dropped as a raw file will not be
   loaded: the mod must ship as a **compiled fastfile** (`mod.ff` carrying the
   compiled scripts), not as loose scripts.
-- Mod installation on the port is not yet established in this repo: where a mod
-  is placed, in what form, and whether it is picked up at launch, is an open
-  question that gates the whole mobile target.
+### 1.2 Installing the mod on the port (answered by the user, 2026-10-29)
+
+The port keeps the PC folder convention:
+
+- mods go in `<BO2 root on the phone>/mods`, and the port has a **toggle** to
+  enable or disable each one;
+- raw scripts go in `<BO2 root>/scripts/zm/` and are active as soon as you host.
+
+Decision: **ship a mod, not raw scripts.** A mod is toggleable, isolated, does
+not depend on hosting, and matches the deliverable shape we already build
+(`mod.json` + `mod.ff` + `mod.iwd`). The `scripts/zm/` route stays as a possible
+development shortcut only.
+
+Still unknown: whether the port's loader reads the exact same manifest and
+fastfile shape as the PC, where it resolves the root folder, and how the toggle
+list is produced.
 
 ## 2. Slot model
 

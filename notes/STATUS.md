@@ -25,8 +25,10 @@ whatever they wrote and can be committed on resume.
    a relaunch on PC, does it survive on the port, what are the size limits, and
    when does the engine flush it (an app kill before the flush loses the save).
    If both routes fail, the fallback is a native hook.
-2. **Mod installation on the Android port.** Where, in what form, loaded at
-   launch? No mod route = no mobile target.
+2. **Mod installation on the Android port: ANSWERED.** `<BO2 root>/mods` with a
+   toggle, `<BO2 root>/scripts/zm/` for raw scripts (active when hosting). We
+   ship a mod. Remaining unknown: whether the port reads the same `mod.json` +
+   `mod.ff` + `mod.iwd` shape as the PC.
 3. **Menu feasibility** (`.menu` asset vs GSC HUD). UX risk, not a blocker.
 4. Per-map data: doors, craftables, power. Long tail, no unknowns.
 
