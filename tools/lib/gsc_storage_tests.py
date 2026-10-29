@@ -31,7 +31,7 @@ def tokens(keys):
     return {k: write_call(k, v)[2] for k, v in keys.items()}
 
 
-class GSCStorageTests(unittest.TestCase):
+class GSCRunner(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.node = subprocess.Popen(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
@@ -61,6 +61,7 @@ class GSCStorageTests(unittest.TestCase):
             decode_token(value)
         return result
 
+class GSCStorageTests(GSCRunner):
     def test_gsc_sha_and_schema(self):
         self.assertEqual(self.run_gsc(op='fingerprint')['result'], SCHEMA)
         for text in ('', 'abc', 'x' * 55, 'x' * 56, 'x' * 64, 'x' * 2048):
@@ -93,7 +94,8 @@ class GSCStorageTests(unittest.TestCase):
             self.assertIsNone(self.run_gsc(op='deserialize', payload=bad)['result'])
         for key, value in [('round', 0), ('points', True), ('points', 2147483648),
                            ('perks', ['x', 'x']), ('power', {'x': 1}), ('weapons', [{}]),
-                           ('origin', [1e39, 0, 0]), ('character', '\n')]:
+                           ('origin', [1e39, 0, 0]), ('character', '\n'),
+                           ('spawn_speed', -1), ('spawn_delay', True)]:
             result = self.sequence([{'op': 'write', 'state': state(**{key: value})}])
             self.assertIsNone(result['result'][0]['value'])
             self.assertFalse(result['writes'])
@@ -224,3 +226,202 @@ class GSCStorageTests(unittest.TestCase):
         self.assertNotIn('println(',sources.lower())
         self.assertNotIn('cmdexec(',sources.lower())
         self.assertEqual(sources.count('setdvar('),1)
+
+def world():
+    """Synthetic TranZit-shaped world. Values are fixtures, not map claims."""
+    return {
+        'map': 'zm_transit',
+        'time': 1234567,
+        'player': {
+            'characterindex': 2, 'score': 12540, 'kills': 313, 'downs': 2,
+            'headshots': 127, 'origin': [-4835.125, -7493.5, -15],
+            'angles': [0, 179.875, 0],
+            'perks': ['specialty_armorvest', 'specialty_fastreload'],
+            'primaries': ['ak74u_zm', 'pnz_zm_up'],
+            'ammo': {'ak74u_zm': [17, 123], 'pnz_zm_up': [3, 0]},
+            'held': ['riotshield_zm'],
+        },
+        'level': {
+            'round_number': 23,
+            'buildables_built': {'turbine': 1, 'shield': 0, 'jetgun_zm': 1},
+            'zombie_equipment_list': {'riotshield_zm': 'riotshield_zm',
+                                      'equip_turbine_zm': 'equip_turbine_zm'},
+            'zombie_weapons_upgraded': {'pnz_zm_up': 'pnz_zm'},
+            'flag': {'power_on': 1, 'door_can_close': 0},
+            'zombie_move_speed': 1.15,
+            'zombie_vars': {'zombie_spawn_delay': 1.26},
+        },
+        'doors': [
+            {'script_flag': 'OnGasDoorGar', 'origin': [-4835, -7493, -15], '_door_open': 1},
+            {'script_flag': 'OnGasDoorGar', 'origin': [-5187, -7873, -15], '_door_open': 1},
+            {'script_flag': 'OnFarm_enter', 'origin': [7031, -5724, -6], '_door_open': 0},
+            {'script_flag': 'OnPriDoorYar2', 'target': 'busstop_doors',
+             'origin': [-6851, 5058, -14], '_door_open': 1},
+            {'target': 'auto2279', 'origin': [1, 2, 3], '_door_open': 1},
+            {'origin': [4, 5, 6], '_door_open': 1},
+            {'script_flag': 'NoOrigin', '_door_open': 1},
+        ],
+    }
+
+
+def expected_capture():
+    result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(
+        map='zm_transit', round=23, timestamp=1234567, character='2',
+        points=12540, kills=313, downs=2, headshots=127,
+        perks=['specialty_armorvest', 'specialty_fastreload'],
+        equipment=['riotshield_zm'],
+        weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 0},
+                 {'id': 'pnz_zm_up', 'clip': 3, 'reserve': 0, 'upgrade': 1}],
+        origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
+        doors=['OnGasDoorGar@-483500_-749300_-1500',
+               'OnGasDoorGar@-518700_-787300_-1500',
+               'OnPriDoorYar2@-685100_505800_-1400',
+               'auto2279@100_200_300', 'door@400_500_600'],
+        power={'power_on': True},
+        craftables={'turbine': True, 'jetgun_zm': True},
+        wonder_quest={}, spawn_speed=1.15, spawn_delay=1.26)
+    return result
+
+
+class GSCCaptureTests(GSCRunner):
+    def capture(self, world_value=None, **request):
+        request.setdefault('world', world_value if world_value is not None else world())
+        return self.run_gsc(op='capture', **request)
+
+    def test_capture_fills_every_schema_field(self):
+        result = self.capture()
+        self.assertEqual(result['error'], '')
+        self.assertEqual(result['result'], expected_capture())
+        self.assertEqual(set(result['result']), {row[0] for row in ROWS})
+        self.assertEqual(result['skipped'], 1)
+
+    def test_capture_write_then_read_matches(self):
+        captured = self.run_gsc(op='capture_write', world=world())
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result'], {'state': expected_capture(), 'write': 1})
+        self.assertTrue(captured['writes'])
+        for key, value in captured['writes']:
+            self.assertIn(key, declarations())
+            decode_token(value)
+        read = self.sequence([{'op': 'read', 'map': 'zm_transit'}], captured['keys'])
+        self.assertEqual(read['result'][0]['value'], expected_capture())
+
+    def test_capture_skips_duplicate_and_unidentifiable_entities(self):
+        value = world()
+        value['doors'] = value['doors'][:1] + [
+            {'script_flag': 'OnGasDoorGar', 'origin': [-4835, -7493, -15], '_door_open': 1},
+            {'script_flag': 'NoOrigin', '_door_open': 1},
+            {'script_flag': 'Closed', 'origin': [9, 9, 9], '_door_open': 0},
+        ]
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['doors'], ['OnGasDoorGar@-483500_-749300_-1500'])
+        self.assertEqual(captured['skipped'], 2)
+
+    def test_capture_aborts_on_required_field_errors(self):
+        cases = {
+            'no map': lambda w: w.update(map=''),
+            'bad map': lambda w: w.update(map='zm transit'),
+            'no round': lambda w: w['level'].pop('round_number'),
+            'round zero': lambda w: w['level'].update(round_number=0),
+            'no score': lambda w: w['player'].pop('score'),
+            'no character': lambda w: w['player'].pop('characterindex'),
+            'no origin': lambda w: w['player'].pop('origin'),
+            'no angles': lambda w: w['player'].pop('angles'),
+            'negative clip': lambda w: w['player']['ammo'].update(ak74u_zm=[-1, 123]),
+            'short origin': lambda w: w['player'].update(origin=[1, 2]),
+            'no ammo entry': lambda w: w['player']['ammo'].pop('ak74u_zm'),
+            'non-array perks': lambda w: w['player'].update(perks=7),
+            'non-array primaries': lambda w: w['player'].update(primaries='ak74u_zm'),
+            'no spawn speed': lambda w: w['level'].pop('zombie_move_speed'),
+            'no spawn delay': lambda w: w['level'].pop('zombie_vars'),
+            'negative spawn speed': lambda w: w['level'].update(zombie_move_speed=-1),
+        }
+        for label, mutate in cases.items():
+            with self.subTest(label):
+                value = world()
+                mutate(value)
+                captured = self.run_gsc(op='capture_write', world=value)
+                self.assertIsNone(captured['result']['state'], captured)
+                self.assertIsNone(captured['result']['write'], captured)
+                self.assertTrue(captured['error'], captured)
+                self.assertEqual(captured['writes'], [])
+
+    def test_capture_rejects_three_primaries(self):
+        value = world()
+        value['player']['primaries'] = ['ak74u_zm', 'pnz_zm_up', 'third_zm']
+        value['player']['ammo']['third_zm'] = [1, 2]
+        captured = self.run_gsc(op='capture_write', world=value)
+        self.assertIsNone(captured['result']['state'])
+        self.assertIn('more than two primaries', captured['error'])
+        self.assertEqual(captured['writes'], [])
+
+    def test_capture_minimal_world(self):
+        value = {'map': 'zm_test', 'time': 1,
+                 'player': {'characterindex': 0, 'score': 0, 'kills': 0, 'downs': 0,
+                            'headshots': 0, 'origin': [0, 0, 0], 'angles': [0, 0, 0],
+                            'perks': [], 'primaries': [], 'ammo': {}, 'held': []},
+                 'level': {'round_number': 1, 'zombie_move_speed': 1,
+                           'zombie_vars': {'zombie_spawn_delay': 2}}}
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        empty = expected_capture()
+        empty.update(map='zm_test', round=1, timestamp=1, character='0',
+                     points=0, kills=0, downs=0, headshots=0, perks=[], equipment=[],
+                     weapons=[None, None], origin=[0, 0, 0], angles=[0, 0, 0],
+                     doors=[], power={}, craftables={}, spawn_speed=1, spawn_delay=2)
+        self.assertEqual(captured['result'], empty)
+        self.assertEqual(captured['skipped'], 0)
+
+    def test_capture_equipment_in_slot_is_not_duplicated(self):
+        value = world()
+        value['player']['primaries'] = ['riotshield_zm', 'ak74u_zm']
+        value['player']['ammo']['riotshield_zm'] = [0, 0]
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['equipment'], [])
+        self.assertEqual(captured['result']['weapons'][0]['id'], 'riotshield_zm')
+
+    def test_capture_deduplicates_perks(self):
+        value = world()
+        value['player']['perks'] = ['specialty_armorvest', 'specialty_armorvest',
+                                    'specialty_fastreload']
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['perks'],
+                         ['specialty_armorvest', 'specialty_fastreload'])
+
+    def test_capture_skips_unrepresentable_craftable_key(self):
+        oversized = 'x' * 129
+        value = world()
+        value['level']['buildables_built'][oversized] = 1
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['craftables'],
+                         {'turbine': True, 'jetgun_zm': True})
+        # One unidentifiable door plus the oversized key, skipped individually.
+        self.assertEqual(captured['skipped'], 2)
+
+    def test_capture_rejects_out_of_range_decimal(self):
+        value = world()
+        value['player']['origin'] = [1e39, 0, 0]
+        captured = self.run_gsc(op='capture_write', world=value)
+        self.assertIsNone(captured['result']['state'])
+        self.assertIn('out of range', captured['error'])
+        self.assertEqual(captured['writes'], [])
+
+    def test_capture_never_measures_a_vector(self):
+        """A vector has no size on the T6 VM: measuring one kills the caller."""
+        source = (ROOT / 'mod/_savequit_capture.gsc').read_text()
+        for name in ('origin', 'angles', 'value'):
+            self.assertNotRegex(source, rf'\b{name}\.size')
+
+    def test_capture_decimal_representation(self):
+        value = world()
+        value['player']['origin'] = [0.0004, -12345.6789, 12345.6789]
+        value['player']['angles'] = [-179.9999, 179.9994, 0.0004]
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['origin'], [0, -12345.679, 12345.679])
+        self.assertEqual(captured['result']['angles'], [-180, 179.999, 0])

@@ -207,3 +207,26 @@ standalone ZIP. Tests exercise filesystem lifecycles, not engine acceptance.
 Real PC config was read and copied only; its original hash stayed unchanged.
 Android phone application and gameplay acceptance remain open; next experiments
 are in the owned report. No game launch, profile write or dependency changes.
+
+## 2026-10-29 — inter-round state capture (forge, fb74dac5)
+
+Route: GSC adapter over the existing storage core, no native patch, no game or
+profile write. `mod/_savequit_capture.gsc` fills every schema field from live
+state, validates through the codec and publishes with `_savequit_store::write`;
+any required failure sets `level.sq_error` and writes no key. Doors and craftable
+keys are runtime-discovered (no per-map table) and an unrepresentable one is
+skipped individually and counted. Spawn speed and delay are first-class schema
+fields because the Android Town probe showed that round assignment alone leaves
+them at round 1. Own report: research/state-capture.md.
+
+Iteration 2 fixed a fatal defect: the adapter measured vectors with `.size`,
+which the T6 VM rejects with a script error (Scr_EvalSizeValue only accepts
+strings and object refs), killing the round driver that calls capture
+synchronously. Vectors are now indexed only, perk ids are de-duplicated, a
+craftable key the codec cannot carry is skipped instead of failing, and an
+out-of-range decimal is refused instead of silently wrapped.
+
+Verification: `timeout 600 tools/test_roundtrip` -> 50 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` -> six scripts parsed, zero OAT
+warnings/errors. Offline only: no match was run, so capture, readback and the
+behavioural spawn-scalar acceptance remain open.
