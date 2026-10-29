@@ -37,7 +37,10 @@ explicitly planned test run. Work in this repo; copy assets in.
 ## Scope discipline
 
 - v1 is **solo zombies, inter-round save**. Anything that drifts (co-op, Grief,
-  custom maps, mid-round saves) is written in `notes/BACKLOG.md`, not coded.
+  mid-round saves) is written in `notes/BACKLOG.md`, not coded. Modded maps are
+  in scope: generic restore first, optional per-map adapter when a map needs it.
+- The **Android port is the acceptance target**; PC is the development target.
+  Do not call a feature done on PC alone.
 - Prefer a data/GSC solution that runs on both PC and Android over a native
   patch. A native patch must be justified by a blocker found on the data route.
 
@@ -53,3 +56,19 @@ explicitly planned test run. Work in this repo; copy assets in.
 Each task closes with a comment stating: what was learned/produced, the evidence
 path, what remains open. A research task that returns "it depends" without a
 list of the next three experiments is a failed task.
+
+## Merge tasks
+
+A merge worktree is cut from `main` at the moment the code task finished, so it
+can be older than the current `main`. **Merge `main` into the merge branch and
+re-run the build before advancing `main`**, otherwise the guard builds against
+stale tooling and fails for the wrong reason (this happened twice: `mod/` absent
+from git, then the OAT/gsc-tool discovery path missing).
+
+## Documents have one owner
+
+Two tasks must never write the same research file: it produces two competing
+versions, and a reviewer judging one of them against a scope the other now
+covers. Before starting, check `research/` and claim a filename by mentioning it
+in the task brief. If a document is superseded, say so at its top instead of
+leaving a promise of future work.

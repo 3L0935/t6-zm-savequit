@@ -266,11 +266,17 @@ cleanup, never a v1 dependency.
 
 ## 7. Open questions
 
-1. **Menu feasibility.** T6 frontend menus are `.menu` assets referenced by path
-   (`ui/default.menu` and 66 menu-ish names in the guest ELF); `openmenu` /
-   `closemenu` exist in both binaries. Whether a mod can ship a new `.menu`
-   asset with a list widget, and whether script can open it, decides the whole
-   UX. Owner: `ghost`.
+1. **Menu feasibility — answered in principle: Lua LUI, not `.menu` assets.**
+   OAT 0.34.0 cannot build `.menu`/`.menulist` for T6 (loaders disabled in the
+   pinned source), so a native menu asset is out. What works: Lua rawfiles
+   (build/extract/byte-compare of a Lua fastfile succeeded) plus the stock
+   `CoD.ListBox` widget, extracted from `patch_zm.ff`. The PC contract is
+   `menuresponse(menu, response)` in `_menus.gsc`; on the port, the `openmenu` /
+   response handlers and a mod-Lua loader were located with addresses.
+   Remaining: runtime validation in the Android frontend (render a 20-row list,
+   select row 20, close and reopen), controller navigation, the exhaustive
+   custom/DLC5 map catalogue, and addon coexistence. Detail in
+   `research/frontend-menu.md`.
 2. **Map key for modded maps.** Which identifier is stable across a relaunch
    (`level.script`? the mod folder? the zone name). Owner: `owl`.
 3. **Cap / pruning** when many maps have saves. Proposal: keep all, prune

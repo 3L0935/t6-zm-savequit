@@ -5,7 +5,7 @@ host unless marked **Hypothesis**. Update this file, do not fork it.
 
 ## 1. Targets
 
-### 1.1 PC — Plutonium T6 (primary target)
+### 1.1 PC — Plutonium T6 (comparison target)
 
 | Item | Path | Notes |
 |---|---|---|
@@ -21,7 +21,7 @@ Note: `storage/t6` also holds `players/`, `demos/`, `main/`, `zone/` — the
 Plutonium profile dir. Save files for an eventual mod fit here or in the mod's
 own folder; TBD.
 
-### 1.2 Android — T6Requiem 2.1.0-beta (secondary target)
+### 1.2 Android — T6Requiem 2.1.0-beta (acceptance target)
 
 APK `T6Requiem-2.1.0-beta.apk`, 34 901 125 B, sha256
 `5f49507caf46e6f3e00c5cc03a62c5768cb0d2d33bb692e367e219ccb6e2f628`.
@@ -149,6 +149,24 @@ plus UEM's `zm_mod.rar` which contains a single stale `zm_mod.ff` (190 MB,
 bytecode inside the fastfile. Reading the implementation therefore requires a
 T7 `.ff` unpack + GSC decompile, which is a side quest, not the main line.
 
+Exact local evidence, inspected 2026-10-29:
+
+| Workshop item | Installed title | `zm_mod.ff` mtime | SHA-256 |
+|---|---|---|---|
+| `2942053577` | UEM Public v1.3.4 Build-001 | `2026-10-09 22:36:17 +0200` | `d1857aee6dbd16ae141c7de92f931a18bd490a46e7f4e95a3e146590489e639c` |
+| `3667377161` | Reforged Public 0.0.6-001 | `2026-10-09 22:24:58 +0200` | `93737870d052b67e3265e6453e5e01612efba098318919731960af79c8ac4b50` |
+| `3694474709` | Reforged Beta-0.0.6-001 | `2026-10-09 22:24:56 +0200` | `7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030` |
+
+The installed `workshop.json` for Beta `3694474709` explicitly advertises
+match Save & Quit; UEM's inspected public text advertises cloud persistence of
+player progression. Neither package provides a source-level persistence
+primitive, file path, or Save & Quit field schema. See `research/bo3-savequit.md`
+for URLs and the experiments required to prove those implementation details.
+
+### 2.6 BO3 Reforged Beta: reported save error
+
+The [Beta Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709), accessed 2026-10-29, contain Glassy's 23 August 2026 report that Save & Quit failed with “file unfound”; Sphynx's 24 August reply acknowledges issues after changes, without identifying a file or cause. This is a user report, not a reproduced engine finding. The controlled reproduction protocol and confidence assessment are in `research/bo3-savequit.md`, section 6.
+
 ## 2.7 The mobile DLC5 package (user-supplied, `/home/elo/Downloads/Requiem_DLC5`)
 
 This is the **mobile** build of DLC5, i.e. the adapted one, 9.1 GB. Its layout is
@@ -195,7 +213,6 @@ the *core* scripts (`_zm.gsc`, `_zm_hackables_doors.gsc`, `_zm_buildables.gsc`,
 fastfiles (`zm_<map>.ff` under `zone/all/`), which have not been extracted yet.
 So the stock-map conventions are an open question with a known, cheap experiment:
 extract a stock map fastfile and read its scripts.
-
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a
@@ -256,7 +273,7 @@ and per-step commands are in `research/tooling.md`.
   inspect/extract FFs, and dump the guest ELF symbol table. No runtime test was
   performed in this phase.
 
-## 6. State layouts and persistence audit (2026-10-29)
+## 6a. State layouts and persistence audit (2026-10-29)
 
 [engine-notes.md](engine-notes.md) records the independently checked guest/PC
 scoreboard offsets, held weapon/ammo/perk/offhand layouts, reader limitations,
@@ -343,3 +360,86 @@ retains exact inputs and limitations; it is not a finished per-map schema.
   `c5d53663`. The next three concrete experiments and estimated effort are in
   `engine-notes.md` §Unverified. No runtime parity or feature acceptance follows
   from this static delivery.
+
+## 6. PC Zombies GSC extraction and round-driver source
+
+Verified extraction, hashes, public-dump comparison, symbol/file offsets and
+reproduction commands are in [gsc-sources.md](gsc-sources.md).
+
+- OAT Unlinker v0.34.0 lists then extracts 209 ScriptParseTree assets from
+  `common_zm.ff` (10), `patch_zm.ff` (199), `code_post_gfx_zm.ff` (0).
+  They are T6 v6 bytecode, not source. gsc-tool 1.6.2.364 disassembles and
+  decompiles all 209 with zero errors; the input FF hashes stay unchanged.
+- `patch_zm.ff` owns `maps/mp/zombies/_zm.gsc`, raw SHA-256
+  `ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf`.
+  Its 168 binary export names/order agree with the disassembly and the public
+  Plutonium dump at commit `2d8440321602f22f63f5335817110d60ddf223d5`.
+- In this **PC** script, `round_think` (bytecode file offset `0xed14`) launches
+  spawning before notifying `start_of_round`, calls round_wait, notifies
+  `end_of_round`, performs state changes, increments round_number, waits in
+  round_over, then notifies `between_round_over`. Android parity and a safe
+  runtime save/restore hook remain **Unverified** in the linked report.
+- Reusable pipeline: `python3 tools/gsc_sources.py --help`. Verified artifacts
+  in the extraction task's worktree: `artifacts/gsc-sources-verified/`.
+## 7. PC script resume sequence (2026-10-29)
+
+[resume-sequence.md](resume-sequence.md) records the supplied `patch_zm/_zm.gsc`
+source and disassembly identities, function/line references and code-position
+labels. `init_player_levelvars`, not `init_levelvars`, waits at line 933;
+line 1130 initializes the gate, whereas lines 349/513 set it on alternative
+startup paths. The synchronous initial-wait callback precedes the round loop
+(3400–3401); `start_of_round` follows threaded spawner launch (3459–3460).
+Direct `startRound=10` reconstructs health/budget but differs from progression
+from 1 in spawn-delay reduction count and transition speed scalar
+(835–925 versus 3496–3508). Restore actual saved scalars for that contract.
+Mod loader ordering, concrete settings setter and Android parity remain
+unverified; the report lists the next three experiments. No runtime test ran.
+
+## 7b. Android loader, printing and persistence audit
+
+Android is the project acceptance target (user direction, 2026-10-29).
+See [android-port.md](android-port.md) for artifact SHA-256 identities, exact
+symbols/instruction addresses, static findings and the three runtime experiments.
+
+- Host `libt6host.so:SDL_main`, `0x89f38–0x8a10c`, creates `/mods` and
+  supplies `t6r_modspath`; guest `Content_FindSingleMod`, `0x1022f0c`,
+  recognizes `mod_load.ff` or `mod.ff`. The frontend separately reads
+  `modload.txt` (`Content_PublishManifest`, `0x1023af0`). PC package equivalence
+  is not established; the current build packages source-text GSC.
+- Guest `scrcustom_load`, `0x90a2e4`, scans loose scripts before corresponding
+  loaded-zone assets. `scrcustom_scanZones:0x90a018–0x90a040` skips a canonical
+  path already loaded. This is not physical FF mount order or proof of stock
+  script replacement.
+- Guest common/server `println__dup1:0x43eb70` calls client-instance `print`
+  (`0x43e5c8`) rather than server `print__dup1` (`0x43e744`). This is a concrete
+  VM mismatch candidate; a runtime crash diagnosis remains **Unverified**.
+  `iprintln` uses a separate server-command path (`0x7c05cc`).
+- Host `nxhost_file_open:0xefc08` supports writes and checks game-folder
+  confinement through helper `0xf000c`; native capability is not a GSC builtin.
+- Guest `CL_WriteUserConfigIfModified:0x10203d0` is called per frame at
+  `0x1020b90`; it writes archived dvars to `players/config_zm.cfg` when fully
+  initialized and dirty. Profile writers `0x74dbd0` / `0x74dc98` separately
+  write 1000-byte `players/user_common.cgp` and `user_zm.cgp` buffers through
+  `GamerProfile_WriteSettings`. Physical phone permissions and GSC persistence
+  remain **Unverified**, with an explicit experiment in the linked report.
+## 8. Artifact availability check (2026-10-29)
+
+- The historical `artifacts/gsc-sources-verified/` extraction described in
+  `gsc-sources.md` was not found in the main checkout or any of the seven
+  registered worktrees during this check. A targeted `find` for
+  `source/patch_zm/maps/mp/zombies/_zm.gsc` and the verified manifest returned
+  no paths; a search for `_zm.gsc` under `/tmp/opencode/t6` also returned none.
+  The recorded hashes remain provenance, not a claim of current availability.
+- PC candidate for further runtime analysis:
+  `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe`,
+  19,154,736 bytes, SHA-256
+  `684e8844ec6a7451e13a68afcf12a23436404a63ed6f1b4099cf3329205c257c`.
+  Presence, size and digest were checked with `ls -l` and `sha256sum`.
+- The BO3 Reforged beta directory in section 2.5 still contains `core_mod.ff`,
+  `zm_mod.ff`, `en_core_mod.ff`, `en_zm_mod.ff` and `T7Overcharged.ff`, confirmed
+  by a local file listing. No extraction or game launch was performed.
+
+### Unverified
+
+The bootstrapper's precise runtime role and builtin-handler registration are
+not established by this availability check; they require binary evidence.
