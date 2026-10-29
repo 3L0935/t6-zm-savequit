@@ -207,3 +207,26 @@ standalone ZIP. Tests exercise filesystem lifecycles, not engine acceptance.
 Real PC config was read and copied only; its original hash stayed unchanged.
 Android phone application and gameplay acceptance remain open; next experiments
 are in the owned report. No game launch, profile write or dependency changes.
+
+## 2026-10-29 — panel iteration 2 (forge, 41237448)
+
+Review of iteration 1 found the rendering and two runtime guards wrong: the
+empty-list caption was created at alpha 0 and never shown, every element shared
+`sort = 2`/`foreground = 1` including the backdrop, the columns sat at x ±350
+outside the 640x480 HUD space (-320..320), long modded map keys crossed the
+other columns, events queued in the same frame could reach a panel already
+closed, and a held `use` confirmed on the first poll. The panel now: pins the
+MAP/DATE columns to the safe-area edges (`horzalign` left + 40 / right - 40,
+stock `_zm_timer.gsc:26-30`), keeps the footer above the bottom edge,
+separates layers (backdrop 0, body 2, status 3) like `_zm_gametype.gsc:950` and
+`_zm_utility.gsc:329`, truncates map keys to 16 characters, switches alpha for
+empty strings, seeds the debounce with the buttons held at open and re-checks
+`is_open` plus the session token before every event. Offline: 57 tests OK
+(`panel::live`, open-state seeding, empty caption, 64-character key), plus
+`tools/lib/hud_lint.py` which checks every engine call of `_savequit_hud.gsc`
+against `research/evidence/{guest,pc}-builtins.json`. The iteration-1 input
+citation was wrong for `actionslotone/threebuttonpressed` (absent from the PC
+source dump) and is replaced by the table entries in both builds; the d-pad
+semantics stay unverified. Compiled build: mod.iwd
+1b2163cf5c7398261a3cf9168331d1de9ec676d53eba0c0f0b03cafdd86a573e. No game
+launch, no write into the install, no dependency change.

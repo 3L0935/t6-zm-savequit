@@ -96,6 +96,10 @@ after(a, b)
     return a.slot > b.slot;
 }
 
+// Integration helper, not used by the panel: "is there a save for this map?"
+// returns the row or undefined. It scans the rows the caller already has, so it
+// never reads the store again; a caller that needs persistence must recheck the
+// returned row before resuming.
 find(rows, map)
 {
     for (i = 0; i < rows.size; i++) if (rows[i].map == map) return rows[i];

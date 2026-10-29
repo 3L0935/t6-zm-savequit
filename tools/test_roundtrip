@@ -385,6 +385,7 @@ class ContractTests(unittest.TestCase):
 
 from gsc_storage_tests import GSCStorageTests
 from panel_tests import PanelTests
+from hud_lint import HudLintTests
 
 
 if __name__ == '__main__':

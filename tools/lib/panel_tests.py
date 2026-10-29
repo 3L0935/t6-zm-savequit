@@ -141,6 +141,56 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(result['states'][0]['scroll'], '')
         self.assertEqual(result['states'][0]['cursor'], 0)
 
+    def test_empty_list_shows_its_caption_and_hides_spare_lines(self):
+        empty = self.run_gsc(op='panel', keys={}, mode='list',
+                             events=['down'])['result']['states'][-1]
+        self.assertEqual(empty['empty'], 'NO SAVED GAMES')
+        self.assertEqual(empty['opacity'], {'scroll': 0, 'message': 0, 'empty': 1})
+        self.assertEqual(empty['cells'], [['', '', '']] * 7)
+        self.assertEqual(empty['cursor'], 0)
+
+        store = Store()
+        store.write(sample('zm_a'))
+        filled = self.run_gsc(op='panel', keys=tokens(store), mode='list',
+                              events=['down'])['result']['states'][-1]
+        self.assertEqual(filled['empty'], '')
+        self.assertEqual(filled['opacity'], {'scroll': 0, 'message': 0, 'empty': 0})
+
+        for i in range(12):
+            store.write(dict(sample(f'zm_{i}'), timestamp=1000 + i))
+        scrolling = self.run_gsc(op='panel', keys=tokens(store), mode='list',
+                                 events=['down'])['result']['states'][-1]
+        self.assertEqual(scrolling['opacity'], {'scroll': 1, 'message': 0, 'empty': 0})
+
+    def test_map_column_truncates_a_long_modded_key(self):
+        key = 'm' * 64
+        store = Store()
+        store.write(sample(key))
+        shown = self.run_gsc(op='panel', keys=tokens(store), mode='list',
+                             events=['down'])['result']['states'][-1]['cells'][0]
+        self.assertEqual(shown[0], '>  ' + 'm' * 13 + '...')
+        self.assertEqual(len(shown[0]), 3 + 16)
+        self.assertNotIn(key, ' '.join(shown))
+        self.assertEqual(shown[1], 'ROUND 23')
+
+    def test_guard_rejects_closed_panel_or_new_session(self):
+        cases = [{'open': 1, 'token': 3, 'current': 3},
+                 {'open': 0, 'token': 3, 'current': 3},
+                 {'open': 1, 'token': 3, 'current': 4},
+                 {'open': 1, 'token': 4, 'current': 4}]
+        self.assertEqual(self.run_gsc(op='guard', cases=cases)['result'],
+                         [1, 0, 0, 1])
+
+    def test_find_is_the_integration_helper(self):
+        store = Store()
+        store.write(sample('zm_a'))
+        found = self.run_gsc(op='sequence', keys=tokens(store), actions=[
+            {'op': 'find', 'map': 'zm_a'},
+            {'op': 'find', 'map': 'zm_missing'}])['result']
+        self.assertEqual(found[0]['value']['map'], 'zm_a')
+        self.assertEqual(found[0]['value']['generation'], 1)
+        self.assertEqual(found[1]['value'], None)
+
     def test_confirm_and_back_actions(self):
         store = Store()
         store.write(sample('zm_a'))
@@ -209,6 +259,16 @@ class PanelTests(unittest.TestCase):
         self.assertEqual([frame['tick'] for frame in rows],
                          [1, 8, 9, 10, 11, 12, 13, 14, 34])
 
+    def test_input_held_at_open_only_fires_after_release(self):
+        rows = self.run_gsc(op='input', initial_down=[1, 0, 1, 0], frames=[
+            {'down': [1, 0, 1, 0], 'dt': 1},
+            {'down': [1, 0, 1, 0], 'dt': 20},
+            {'down': [0, 0, 0, 0], 'dt': 1},
+            {'down': [1, 0, 1, 0], 'dt': 1},
+        ])['result']
+        self.assertEqual([frame['events'] for frame in rows],
+                         [[], [], [], ['up', 'confirm']])
+
     def test_recheck_rejects_replaced_generation(self):
         store = Store()
         store.write(sample('zm_a'))
@@ -240,10 +300,6 @@ class PanelTests(unittest.TestCase):
              'generation': row['generation']}])
         self.assertEqual(result['result'][0]['value'], [])
         self.assertEqual(result['result'][1]['value'], 0)
-
-
-def empty():
-    return Store().keys
 
 
 if __name__ == '__main__':

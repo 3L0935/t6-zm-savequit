@@ -36,6 +36,26 @@ replace(m, rows)
 
 set_message(m, text) { m.message = text; }
 
+// A callback may close this panel, or open a new one on the same player. The
+// think loop owns one session token, so it must re-check both facts before it
+// handles the next event of the same frame: otherwise it would act on a panel
+// it no longer owns (or on the model of the panel that just replaced it).
+live(open, token, current)
+{
+    if (!open) return 0;
+    return token == current;
+}
+
+// The HUD pool is fixed at open, so an empty string must also drop its alpha:
+// a text element left visible keeps the previous frame's caption painted. The
+// same rule applies to the empty-list caption, the message and the scroll label.
+opacity(text)
+{
+    if (!isdefined(text)) return 0;
+    if (text.size) return 1;
+    return 0;
+}
+
 move(m, delta)
 {
     if (!m.rows.size) return;
@@ -77,8 +97,6 @@ selected(m)
     return m.rows[m.cursor];
 }
 
-position(m, index) { return index - m.top; }
-
 title(m)
 {
     if (m.mode == "choice") return "START GAME";
@@ -102,6 +120,11 @@ columns(m)
 }
 
 // One visible cell. position is the on-screen row (0..visible-1).
+//
+// The map column is truncated to MAP_WIDTH characters: modded map keys are in
+// scope and _savequit_store::map_valid accepts up to 64, so a long key would
+// run through the ROUND and DATE columns. ASCII "..." rather than an ellipsis
+// glyph, which is not proven present in the game font.
 cell(m, position, column)
 {
     index = m.top + position;
@@ -116,12 +139,21 @@ cell(m, position, column)
     }
     if (column == 0)
     {
-        if (selected_here) return ">  " + row.map;
-        return "   " + row.map;
+        if (selected_here) return ">  " + map_text(row.map);
+        return "   " + map_text(row.map);
     }
     if (column == 1) return "ROUND " + row.round;
     if (column == 2) return date(row.timestamp);
     return "";
+}
+
+map_width() { return 16; }
+
+map_text(id)
+{
+    if (!isdefined(id)) return "";
+    if (id.size <= map_width()) return id;
+    return getsubstr(id, 0, map_width() - 3) + "...";
 }
 
 scroll(m)

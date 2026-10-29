@@ -10,12 +10,40 @@
 //
 // Field names and element calls are copied from PC stock scripts:
 // _zm.gsc 4588 (newclienthudelem, alignx/aligny/horzalign/vertalign/y/
-// foreground/fontscale/alpha/color/hidewheninmenu/settext), _zm_game_module.gsc
-// 373 (fullscreen black shader) and _zm_utility.gsc 313 (create_simple_hud).
+// foreground/fontscale/alpha/color/hidewheninmenu/settext), _zm_gametype.gsc
+// 946/950 (fullscreen black backdrop at sort 0), _zm_utility.gsc 313/329
+// (create_simple_hud, sort 1), _zm_timer.gsc 26-30 (edge anchoring: horzalign
+// left + x = 10) and _zm_laststand.gsc 495-496 (vertalign bottom + negative y).
 // No PrintLine: failures stay in level.sq_error / level.sq_index_diag.
 
-rows_y() { return 34; }
-choice_y() { return 54; }
+// Layers. A full-screen backdrop must sit behind every text element, and the
+// sort order between two elements at the same value is not specified: the
+// backdrop is sort 0 like the stock fade-to-black, body text starts at 2, and
+// status lines that must stay readable above the grid use 3.
+layer_back() { return 0; }
+layer_body() { return 2; }
+layer_front() { return 3; }
+
+// Layout inside the 640x480 HUD space (-320..320 horizontally, -240..240
+// vertically). Anchors follow the stock pattern rather than absolute x values:
+// left/right columns are pinned to the safe-area edge, the footer stays 26
+// units above the bottom edge so no line straddles it.
+edge() { return 40; }
+title_y() { return -160; }
+head_y() { return -112; }
+row0_y() { return -80; }
+row_step() { return 30; }
+scroll_y() { return 128; }
+message_y() { return 156; }
+prompt_y() { return 188; }
+prompt_step() { return 24; }
+
+choice_title_y() { return -150; }
+choice_head_y() { return -110; }
+choice_row0_y() { return -70; }
+choice_step() { return 54; }
+choice_scroll_y() { return 110; }
+choice_message_y() { return 140; }
 
 is_open(player)
 {
@@ -44,7 +72,9 @@ open(player, mode, rows, on_select, on_close)
     player.sq_panel_select = on_select;
     player.sq_panel_back = on_close;
     player.sq_panel_bindings = scripts\zm\_savequit_input::bindings();
-    player.sq_panel_input = scripts\zm\_savequit_input::state(player.sq_panel_bindings);
+    // Seed the debounce with the buttons held right now: a use already down
+    // when the panel opens must not confirm an intent on the first poll.
+    player.sq_panel_input = scripts\zm\_savequit_input::state(player.sq_panel_bindings, read_buttons(player));
     player.sq_panel_tick = 0;
     player.sq_panel_hud = build(player, mode);
     player.sq_panel_open = 1;
@@ -68,15 +98,21 @@ close(player)
 }
 
 // A callback may open a new panel on the same player. The session token makes
-// the previous loop stop without releasing the new panel's HUD.
+// the previous loop stop without releasing the new panel's HUD. Every event of
+// a frame is re-checked against both facts: an event queued after a confirm or
+// a back must not be delivered to a model the panel no longer owns.
 panel_loop(token)
 {
     self endon("disconnect");
-    while (is_open(self) && session(self) == token && isalive(self))
+    while (scripts\zm\_savequit_panel::live(is_open(self), token, session(self)) && isalive(self))
     {
         self.sq_panel_tick++;
         events = scripts\zm\_savequit_input::step(self.sq_panel_bindings, read_buttons(self), self.sq_panel_input, self.sq_panel_tick);
-        for (i = 0; i < events.size; i++) handle(self, events[i]);
+        for (i = 0; i < events.size; i++)
+        {
+            if (!scripts\zm\_savequit_panel::live(is_open(self), token, session(self))) break;
+            handle(self, events[i]);
+        }
         wait 0.05;
     }
     if (session(self) == token) release(self);
@@ -139,14 +175,13 @@ read_buttons(player)
     return down;
 }
 
+// Only the buttons present in bindings(); the mapping stays the single table.
 pressed(player, button)
 {
     if (button == "use") return player usebuttonpressed();
     if (button == "frag") return player fragbuttonpressed();
     if (button == "actionslotone") return player actionslotonebuttonpressed();
     if (button == "actionslotthree") return player actionslotthreebuttonpressed();
-    if (button == "melee") return player meleebuttonpressed();
-    if (button == "ads") return player adsbuttonpressed();
     return 0;
 }
 
@@ -154,74 +189,96 @@ pressed(player, button)
 build(player, mode)
 {
     p = spawnstruct();
-    p.bg = make(player, "center", 0, 0, 1, 1);
-    p.bg.horzalign = "fullscreen";
-    p.bg.vertalign = "fullscreen";
-    p.bg setshader("black", 640, 480);
-    p.bg.alpha = 0.62;
+    p.bg = backdrop(player);
 
     if (mode == "choice")
     {
-        p.title = make(player, "center", 0, -140, 2.2, 1);
+        p.title = make(player, "center", 0, choice_title_y(), 2.2, 1, layer_body());
         p.head = [];
-        p.head[0] = make(player, "center", 0, -100, 1.1, 0.6);
-        p.head[1] = make(player, "center", 0, -100, 1.1, 0.6);
-        p.head[2] = make(player, "center", 0, -100, 1.1, 0.6);
+        p.head[0] = make(player, "center", 0, choice_head_y(), 1.1, 0.6, layer_body());
+        p.head[1] = make(player, "center", 0, choice_head_y(), 1.1, 0.6, layer_body());
+        p.head[2] = make(player, "center", 0, choice_head_y(), 1.1, 0.6, layer_body());
         p.cells = [];
         for (i = 0; i < scripts\zm\_savequit_panel::visible(); i++)
         {
-            y = -40 + i * choice_y();
-            p.cells[i * 3] = make(player, "center", 0, y, 1.7, 1);
-            p.cells[i * 3 + 1] = make(player, "center", 0, y, 1.7, 0);
-            p.cells[i * 3 + 2] = make(player, "center", 0, y, 1.7, 0);
+            y = choice_row0_y() + i * choice_step();
+            p.cells[i * 3] = make(player, "center", 0, y, 1.7, 1, layer_body());
+            p.cells[i * 3 + 1] = make(player, "center", 0, y, 1.7, 0, layer_body());
+            p.cells[i * 3 + 2] = make(player, "center", 0, y, 1.7, 0, layer_body());
         }
-        p.scroll = make(player, "center", 0, 120, 1.1, 0.7);
-        p.message = make(player, "center", 0, 120, 1.2, 1);
+        p.scroll = make(player, "center", 0, choice_scroll_y(), 1.1, 0.7, layer_body());
+        p.message = make(player, "center", 0, choice_message_y(), 1.2, 1, layer_front());
         p.prompt = [];
-        p.prompt[0] = make(player, "center", 0, 160, 1.1, 0.7);
-        p.prompt[1] = make(player, "center", 0, 187, 1.1, 0.7);
-        p.empty = make(player, "center", 0, 0, 1.8, 0);
+        p.prompt[0] = make(player, "center", 0, prompt_y(), 1.1, 0.7, layer_body());
+        p.prompt[1] = make(player, "center", 0, prompt_y() + prompt_step(), 1.1, 0.7, layer_body());
+        p.empty = make(player, "center", 0, 0, 1.8, 0, layer_front());
         return p;
     }
 
-    p.title = make(player, "center", 0, -170, 2.2, 1);
+    p.title = make(player, "center", 0, title_y(), 2.2, 1, layer_body());
     p.head = [];
-    p.head[0] = make(player, "left", -350, -126, 1.1, 0.6);
-    p.head[1] = make(player, "center", 80, -126, 1.1, 0.6);
-    p.head[2] = make(player, "right", 350, -126, 1.1, 0.6);
+    p.head[0] = make(player, "left", edge(), head_y(), 1.1, 0.6, layer_body());
+    p.head[1] = make(player, "center", 0, head_y(), 1.1, 0.6, layer_body());
+    p.head[2] = make(player, "right", -edge(), head_y(), 1.1, 0.6, layer_body());
+    p.head[0].horzalign = "left";
+    p.head[1].horzalign = "center";
+    p.head[2].horzalign = "right";
     p.cells = [];
     for (i = 0; i < scripts\zm\_savequit_panel::visible(); i++)
     {
-        y = -88 + i * rows_y();
-        p.cells[i * 3] = make(player, "left", -350, y, 1.5, 1);
-        p.cells[i * 3 + 1] = make(player, "center", 80, y, 1.5, 1);
-        p.cells[i * 3 + 2] = make(player, "right", 350, y, 1.5, 1);
+        y = row0_y() + i * row_step();
+        p.cells[i * 3] = make(player, "left", edge(), y, 1.5, 1, layer_body());
+        p.cells[i * 3 + 1] = make(player, "center", 0, y, 1.5, 1, layer_body());
+        p.cells[i * 3 + 2] = make(player, "right", -edge(), y, 1.5, 1, layer_body());
+        p.cells[i * 3].horzalign = "left";
+        p.cells[i * 3 + 1].horzalign = "center";
+        p.cells[i * 3 + 2].horzalign = "right";
     }
-    p.scroll = make(player, "center", 0, 152, 1.1, 0.7);
-    p.message = make(player, "center", 0, 178, 1.2, 1);
+    p.scroll = make(player, "center", 0, scroll_y(), 1.1, 0.7, layer_body());
+    p.message = make(player, "center", 0, message_y(), 1.2, 1, layer_front());
     p.prompt = [];
-    p.prompt[0] = make(player, "center", 0, 212, 1.1, 0.7);
-    p.prompt[1] = make(player, "center", 0, 239, 1.1, 0.7);
-    p.empty = make(player, "center", 0, 0, 1.8, 0);
+    p.prompt[0] = make(player, "center", 0, prompt_y(), 1.1, 0.7, layer_body());
+    p.prompt[1] = make(player, "center", 0, prompt_y() + prompt_step(), 1.1, 0.7, layer_body());
+    p.empty = make(player, "center", 0, 0, 1.8, 0, layer_front());
     return p;
 }
 
-make(player, alignx, x, y, scale, alpha)
+// Full-screen dimmed black, the stock fade-to-black shader at sort 0.
+backdrop(player)
 {
-    e = newclienthudelem(player);
+    e = layer_elem(player, layer_back());
+    e.horzalign = "fullscreen";
+    e.vertalign = "fullscreen";
+    e.x = 0;
+    e.y = 0;
+    e.color = (0, 0, 0);
+    e.alpha = 0.62;
+    e setshader("black", 640, 480);
+    return e;
+}
+
+make(player, alignx, x, y, scale, alpha, sort)
+{
+    e = layer_elem(player, sort);
     e.alignx = alignx;
     e.aligny = "middle";
     e.horzalign = "center";
     e.vertalign = "middle";
     e.x = x;
     e.y = y;
-    e.foreground = 1;
     e.font = "default";
     e.fontscale = scale;
     e.alpha = alpha;
     e.color = (1, 1, 1);
-    e.sort = 2;
     e.hidewheninmenu = 0;
+    return e;
+}
+
+layer_elem(player, sort)
+{
+    e = newclienthudelem(player);
+    e.foreground = 1;
+    e.sort = sort;
     return e;
 }
 
@@ -247,9 +304,20 @@ draw(player)
         }
     }
 
-    p.scroll settext(scripts\zm\_savequit_panel::scroll(m));
-    p.message settext(m.message);
-    p.empty settext(scripts\zm\_savequit_panel::empty_text(m));
+    // The pool is fixed at open, so every spare line must also drop its alpha:
+    // an empty caption left opaque keeps the previous text on screen.
+    text = scripts\zm\_savequit_panel::scroll(m);
+    p.scroll settext(text);
+    p.scroll.alpha = scripts\zm\_savequit_panel::opacity(text) * 0.7;
+
+    text = m.message;
+    p.message settext(text);
+    p.message.alpha = scripts\zm\_savequit_panel::opacity(text);
+
+    text = scripts\zm\_savequit_panel::empty_text(m);
+    p.empty settext(text);
+    p.empty.alpha = scripts\zm\_savequit_panel::opacity(text);
+
     prompts = scripts\zm\_savequit_panel::prompts();
     p.prompt[0] settext(prompts[0]);
     p.prompt[1] settext(prompts[1]);

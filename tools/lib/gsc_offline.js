@@ -85,6 +85,10 @@ function cells(m) {
 function panel_state(m, action, event) {
   return {event, action: action === undefined ? null : action, cursor: m.cursor,
           top: m.top, scroll: call('panel','scroll',m),
+          empty: call('panel','empty_text',m),
+          opacity: {scroll: call('panel','opacity',call('panel','scroll',m)),
+                    message: call('panel','opacity',m.message),
+                    empty: call('panel','opacity',call('panel','empty_text',m))},
           selected: struct(call('panel','selected',m)), cells: cells(m)};
 }
 function execute(input) {
@@ -114,13 +118,16 @@ function execute(input) {
   }
   if (input.op === 'input') {
     const bindings = call('input','bindings');
-    const s = call('input','state', bindings);
+    const s = call('input','state', bindings, input.initial_down);
     let tick = 0;
     result = [];
     for (const frame of (input.frames || [])) {
       tick += frame.dt || 1;
       result.push({tick, events: call('input','step', bindings, frame.down, s, tick)});
     }
+  }
+  if (input.op === 'guard') {
+    result = (input.cases || []).map(c => call('panel','live', c.open ? 1 : 0, c.token, c.current));
   }
   if (input.op === 'keyset') {
     result = [];
@@ -139,6 +146,7 @@ function execute(input) {
       if (action.op === 'rebuild') value = call('store','rebuild');
       if (action.op === 'prune') value = call('store','prune',action.installed);
       if (action.op === 'index') value = struct(call('index','scan'));
+      if (action.op === 'find') value = struct(call('index','find', call('index','scan'), action.map));
       if (action.op === 'recheck') value = call('index','recheck',
         {slot: action.slot, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});

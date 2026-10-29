@@ -26,11 +26,12 @@ navigate and select; it installs no hook and knows nothing about pause.
 
 | File | Role |
 | --- | --- |
-| `mod/_savequit_index.gsc` | metadata-only index and generation recheck |
-| `mod/_savequit_panel.gsc` | pure model, window, texts, UTC date |
-| `mod/_savequit_input.gsc` | single binding table and debounce |
-| `mod/_savequit_hud.gsc` | HUD elements, button polling, think loop |
+| `mod/_savequit_index.gsc` | metadata-only index, generation recheck, `find()` helper |
+| `mod/_savequit_panel.gsc` | pure model, window, texts, UTC date, map truncation, opacity |
+| `mod/_savequit_input.gsc` | single binding table, debounce and open-state seeding |
+| `mod/_savequit_hud.gsc` | HUD elements, layers, button polling, think loop |
 | `tools/lib/panel_tests.py` | offline acceptance for index/model/input |
+| `tools/lib/hud_lint.py` | engine-call lint against both builtin tables |
 
 Public surface (`scripts\zm\_savequit_hud`):
 
@@ -69,25 +70,80 @@ generation and never half-applies one.
 
 ## Rendering and input
 
-Centred safe-area layout: dimmed full-screen backdrop, title, three columns
-(map, round, date), 7 rows of 34 px, scroll label (`2-8 / 12`), message line and
-two footer lines. The selected row is amber and prefixed `>  `. The choice
-surface reuses the same renderer with 3 rows and one column. Font scales 1.5 for
-rows, 2.2 for the title, 1.1 for prompts. Element field names and calls are
-copied from PC stock scripts: `_zm.gsc:4588` (`newclienthudelem`, `alignx`,
-`aligny`, `horzalign`, `vertalign`, `y`, `foreground`, `fontscale`, `alpha`,
-`color`, `hidewheninmenu`, `settext`), `_zm_game_module.gsc:373` (fullscreen
-`black` shader) and `_zm_utility.gsc:313`.
+The layout is anchored the way the stock scripts anchor, not with absolute
+coordinates. The 640x480 HUD space spans **-320..320** horizontally and
+**-240..240** vertically (largest stock x seen: `_zm_sidequests.gsc:712`,
+x = 320). The MAP column uses `horzalign = "left"` + `x = 40`, following
+`_zm_timer.gsc:26-30` (left + `x = 10`); ROUND is centred at `x = 0`; DATE uses
+`horzalign = "right"` + `x = -40`, the mirror of the left anchor (a positive x
+from a right anchor would sit outside the safe area). The footer ends at
+y = 212, inside the bottom edge, instead of straddling it: stock anchors the
+footer by the bottom edge (`_zm_laststand.gsc:495-496`, `vertalign = "bottom"`,
+`y = -170`).
+
+Layers are explicit, because two elements at the same `sort` have no defined
+draw order. The backdrop is a full-screen `black` shader at `sort = 0`, the
+value of the stock fade-to-black (`_zm_gametype.gsc:946/950`); body text starts
+at `sort = 2`, the value of `create_simple_hud` (`_zm_utility.gsc:329`), and the
+status lines (message, empty-list caption) use `sort = 3`. Stock examples of
+increasing sort for stacked elements: `_zm_sidequests.gsc:711` (sort 20 for a
+modal stage text) and `_hud_util.gsc:490/506/545` (backdrop/frame/bar at
+-3/-2/-1).
+
+The element pool is fixed at open, so drawing also switches alpha:
+`_savequit_panel::opacity()` returns 1 for a non-empty string and 0 otherwise,
+and `draw()` applies it to the empty-list caption, the message and the scroll
+label. Without that, the "NO SAVED GAMES" caption (created at alpha 0) would
+never appear, and a cleared message would keep the previous text painted.
+
+Map keys are truncated: `_savequit_store::map_valid` accepts up to 64
+characters and modded maps are in scope, so the MAP cell renders at most 16
+characters (`getsubstr(0, 13)` + `...`) to keep the ROUND and DATE columns
+readable. ASCII dots rather than U+2026, whose glyph is not proven in the game
+font.
+
+Element field names and calls are copied from PC stock scripts: `_zm.gsc:4588`
+(`newclienthudelem`, `alignx`, `aligny`, `horzalign`, `vertalign`, `y`,
+`foreground`, `fontscale`, `alpha`, `color`, `hidewheninmenu`, `settext`),
+`_zm_gametype.gsc:946/950` (fullscreen `black` shader) and
+`_zm_utility.gsc:313`.
 
 Input goes through one table: `actionslotone` = up, `actionslotthree` = down,
 `use` = confirm, `frag` = back, with press edge, 8-tick delay and 3-tick repeat
 on a frame counter. That counter, not `gettime()`, drives the repeat so a paused
-clock cannot freeze the debounce. The polling primitives are proven on PC stock
-scripts (`_zm_devgui.gsc:387` polls an action slot with exactly this
-press-then-wait-while-held pattern; `_zm_utility.gsc:448` waits on the use
-button). The mapping is a deliberate fallback: no directional or axis builtin is
-registered on either build, and nothing proves these four actions are the d-pad
-on the port. Replacing `bindings()` is the only change a proven mapping needs.
+clock cannot freeze the debounce.
+
+The four polling methods are **registered on both builds**, checked against the
+extracted tables rather than inferred from stock scripts:
+
+| Method | Guest (Android) | PC |
+| --- | --- | --- |
+| `actionslotonebuttonpressed` | 0x3089380, handler 0xa14590 | 0xc686f8, handler 0x44aa10 |
+| `actionslotthreebuttonpressed` | 0x30893b0, handler 0xa146f0 | 0xc68728, handler 0x537090 |
+| `usebuttonpressed` | `methods__00acc988` | `player_methods` |
+| `fragbuttonpressed` | `methods__00acc988` | `player_methods` |
+
+`tools/lib/hud_lint.py` re-checks every engine call in `_savequit_hud.gsc`
+against `research/evidence/{guest,pc}-builtins.json`, so a call that exists on
+only one build fails the offline suite. What stays unproven is the semantic
+part: that these four actions are the d-pad or left stick on the port, and that
+a keyboard can reach them. No directional or axis builtin is registered on
+either build, so replacing `bindings()` is the only change a proven mapping
+needs.
+
+The debounce is seeded at open: `open()` reads the buttons once and passes that
+vector to `input::state(rows, down)`, which marks them held and suppressed
+(`next = -1`) until they are released. A `use` already held when the panel
+appears therefore cannot confirm an intent by itself, which matters most on the
+map-start choice where the first entry is "resume" and the second replaces the
+save. A released-to-pressed transition is required, as in `_zm_devgui.gsc`.
+
+Each think tick re-checks `is_open(self)` and the session token
+(`panel::live`) **before every event**, not only around the loop. A confirm or a
+back closes the panel and may invoke a callback that opens another one; an event
+queued in the same frame would otherwise reach `action(undefined, …)` or act on
+the new panel's model. The test harness exercises the predicate directly
+(`op = guard`) because the loop itself is engine-only.
 
 The panel never pauses, never calls `setmatchflag` and never touches the native
 pause menu. The loop runs at 20 Hz, yields on every iteration and leaves on
@@ -96,18 +152,17 @@ idempotent.
 
 ## Evidence
 
-Offline, 2026-10-29:
+Offline, 2026-10-29 (iteration 2):
 
 ```
-timeout 600 tools/test_roundtrip        -> Ran 50 tests, OK
-timeout 600 tools/build_mod.sh --compile-gsc --output /tmp/opencode/sq-build
+timeout 600 tools/test_roundtrip        -> Ran 57 tests, OK
+timeout 600 tools/build_mod.sh --compile-gsc --output /tmp/opencode/sq-build-it2b
                                         -> mod.ff   c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d
-                                           mod.iwd  0642a5151a8641514e62d0b2fdc31cd28e628b69581aa386bf2a082fe612609e
-                                           scripts in the IWD start with 80 47 53 43 (compiled GSC)
+                                           mod.iwd   1b2163cf5c7398261a3cf9168331d1de9ec676d53eba0c0f0b03cafdd86a573e
 timeout 600 tools/test_build_mod.sh     -> PASS
 ```
 
-The 12 panel tests execute the real `_savequit_index`, `_savequit_panel` and
+The panel tests execute the real `_savequit_index`, `_savequit_panel` and
 `_savequit_input` sources through `tools/lib/gsc_offline.js`. They assert: index
 matches the Python `Store.list_saves` metadata for 12 saves; no `_c*` dvar is
 read while listing; corrupt metadata, incompatible version, pending-only and
@@ -116,8 +171,19 @@ window and wrap to row 12 going up; a short list does not scroll; confirm/back
 actions; the 3-entry choice reuses the model; UTC dates match Python at 0, 1,
 `1793300000` and `2147483647`; press/repeat/release/debounce ticks; recheck
 rejects a replaced generation and a destroyed save without reading payload.
-`_savequit_hud.gsc` is engine-only (HUD, buttons, threads, `[[ ]]`) and is
-excluded from the source runner; gsc-tool compiles it.
+
+Iteration 2 added: the empty list renders `NO SAVED GAMES` with
+`opacity(empty) = 1` while the message and scroll label are at 0, and a filled
+list flips all three the other way; a 64-character modded map key renders as 16
+characters ending in `...` and never reaches the ROUND column; `panel::live`
+rejects a closed panel and a replaced session token; a button held at open
+produces no event until it is released and pressed again; `find()` returns the
+row for a known map and null otherwise; and `hud_lint` verifies every engine
+call of `_savequit_hud.gsc` against both builtin tables, plus that every button
+in `bindings()` has a polling branch in `pressed()`.
+
+`_savequit_hud.gsc` itself stays engine-only (HUD, buttons, threads, `[[ ]]`)
+and is excluded from the source runner; gsc-tool compiles it.
 
 ## Expected interface from the integration task (36ccef6d)
 
@@ -140,7 +206,15 @@ generation the panel rechecked; the loader must read that generation and refuse
 if it moved again. `savequit_on_close( player )` must restore whatever the
 integration covered (the pause menu stays a LUI surface; reopening it from GSC is
 not this task's claim). Nothing else from the integration is assumed: no global
-name, no level field, no main.gsc include.
+name, no level field, no main.gsc include. The integration can ask whether a
+save exists for the map it is starting with
+`scripts\zm\_savequit_index::find(scripts\zm\_savequit_index::scan(), map)` and
+still has to recheck the returned row before resuming.
+
+`open_list`/`open_choice` return 0 and draw nothing when the player or the rows
+are missing, and the choice refuses more than three entries. Opening while a
+panel is already open closes the old one first and bumps the session token, so
+the old loop cannot release the new HUD.
 
 ## Unverified
 
@@ -150,14 +224,30 @@ name, no level field, no main.gsc include.
 - Whether script time and script input keep running while the native pause menu
   is open; whether `hidewheninmenu = 0` keeps the panel visible over it.
 - Whether `actionslotone`/`actionslotthree` are reachable with a controller and
-  keyboard on PC and on the port; whether `usebuttonpressed()` is consumed by
-  gameplay while the panel is open.
-- The exact geometry: `alignx`/`x` anchoring, column positions, font scales and
-  TV readability are a reading of stock scripts, not a screenshot.
+  keyboard on PC and on the port, and whether they are the d-pad there; whether
+  `usebuttonpressed()` is consumed by gameplay while the panel is open. The
+  methods themselves are registered on both builds (table above), which is not
+  the same fact.
+- The exact geometry: the anchors, column positions and font scales follow the
+  stock pattern, but no screenshot proves TV readability, that a 16-character
+  map key and the centred ROUND column do not collide at the real glyph width,
+  or that the backdrop alpha is right over a bright scene.
+- Whether the sort values chosen for the text (2 and 3) sit above every stock
+  HUD element drawn at the same time; no stock script was run to compare.
 - UTC date: the stored `timestamp` is still a schema TODO
   (`TODO:owl:restart-stable wall clock`); the panel treats it as epoch seconds
   and prints `--` for 0.
-- Android compile/load/rendering path.
+- Android compile/load/rendering path: the HUD calls are registered in the guest
+  image, but no frame was ever drawn there.
+
+## Superseded
+
+The iteration-1 report claimed the four polling methods were "proven on PC stock
+scripts". That was wrong for `actionslotonebuttonpressed` and
+`actionslotthreebuttonpressed`: they do not appear anywhere in the recovered PC
+source dump (only `actionslottwobuttonpressed`, inside a dev block, at
+`_zm_devgui.gsc:387`). The evidence is the builtin tables in
+`research/evidence/`, as cited above.
 
 ## Next experiments
 
