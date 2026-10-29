@@ -614,3 +614,81 @@ inventory comparison, so `zm_transit_patch.ff` now extracts with 0 errors.
 No live capture, readback or probe installation was run. Android parity of the
 getters, `getperks()` semantics, door-id stability across restarts, and the
 post-increment boundary all remain open; see the owned report.
+
+## 16. Android initial-round hold (2026-10-29)
+
+Town solo runtime: custom `initial_round_wait_func` enters at 2050 ms, startup
+flag waiter returns at 3850 ms while held; release at 27450 ms sees no axis
+actors. Assigning round 10 yields HUD 10 and sampled actor health 1045, but
+speed=1 and spawn delay=2 remain from round-1 initialization. Remaining spawn
+budget observed at its notification is 32, not an exact initial-total sample.
+Evidence, scope, reproduction and next experiments:
+[round-gate-android.md](round-gate-android.md),
+[evidence/android-gate/markers.log](evidence/android-gate/markers.log).
+This proves a Town callback hold, not interception of the startup flag producer
+or exact/full Android resume acceptance.
+
+## 17. Loose-script installer packaging (2026-10-29)
+
+[installer-packaging.md](installer-packaging.md) owns filesystem-only evidence
+for task ae6e2c8a. `tools/install_savequit.py` installs compiled scripts without
+using a mod slot, declares missing archive keys, snapshots affected files and
+supports verification, uninstall and a standalone Android ZIP. Copied real PC
+configuration and empty-config lifecycle evidence is recorded in
+`evidence/installer/config-lifecycle.json`. No live profile was changed.
+Android on-device application and runtime acceptance remain **Unverified**.
+
+## 18. GSC input surface and pause-menu context (2026-10-29)
+
+[gsc-input-and-pause.md](gsc-input-and-pause.md) owns the evidence for task
+b8406a41. Generated excerpts:
+`evidence/gsc-input-pause-excerpts.{sh,txt}`, `evidence/gsc-input-builtins.txt`.
+
+- Both targets register the **same 1 760 builtin ids** (2 069 rows over 14 tables).
+  Guest table names are lost; join on the id, not on the guest symbol.
+- **No direction/dpad/axis/key-state builtin exists** on either target. The input
+  vocabulary scan returns 35 rows: 16 real gameplay-button reads, one device-class
+  query (`gamepadusedlast`), one label (`getenterbutton`), a `buttonpressed` that
+  always returns `0`, and stubs for `getnormalizedmovement`,
+  `getnormalizedcameramovement`, `getcontrollertype`.
+- **`precachemenu` registers a menu name at runtime** into server configstrings
+  `0x80a`–`0x829` (32 slots); `openmenu` indexes that block and sends `"N <i>"`
+  plus a LUI `"D … open_ingame_menu …"` notify. The zone-level menu list is not a
+  prerequisite; the client-side menu/LUI **asset** still is.
+- **The native pause gates the whole server game frame**: `SV_RunFrame`
+  (`0xf7cabc`) skips `G_RunFrame` (`0xa40438`) when `svs+0x2fc != 0`, and
+  `G_RunFrame` is where `VM_Resume` (`0xa40fb0`, `0xa4132c`) and
+  `G_UpdateHudElemsToClients` (`0xa41628`) run. No setter of that byte was located.
+- **No script hook on the pause menu's Quit.** The only script-visible voluntary
+  quit is the stock `menuresponse == "endround"` branch
+  (`_zm_gametype.gsc:1661`), which writes a death stat and freezes players before
+  `level notify("end_game")`. `exitlevel()` (guest `0x77ffe0`, PC `0x852f70`) is
+  the script-level end-of-match, used by stock only at game over.
+
+- **`getdvar` is absent from both scanned builtin tables** — that is a limit of the
+  scan, not proof that server GSC cannot read a dvar. `RECON.md` §2.4 counted the
+  *string* `getdvar` in both binaries and implied a table entry; neither
+  inventory registers one (server side has only
+  `setdvar`/`setdvarint`/`makedvarserverinfo`; the named readers are the
+  client-only `getdebugdvar*`). But §15 reports a PC runtime call path that
+  returned a value across a process restart (`getdvar("mapname")` in
+  `_zm_ffotd.gsc:10,13`; `getdvar("t6sq_nonce")` in the restart probe,
+  [plutonium-gsc-api.md](plutonium-gsc-api.md)), and SPEC §4.4 records the same
+  read-back as proven. So the honest statement is: **the name tables are not the
+  whole resolution surface on PC**; reading a dvar from server GSC is proven on
+  PC, while its mechanism is unexplained and its Android availability is
+  unproven. Do not plan a server dvar-read path on Android from this PC evidence
+  alone.
+- **Guest handler symbols are unreliable.** The shared stub `0x3941cc` is labelled
+  `Recorder_GotoTime_f`; the table rows `quitlobby`/`quitparty` also point at it.
+  Cite the table name string (and the PC twin) instead of the guest symbol for any
+  builtin handler.
+
+### Unverified
+
+Whether the guest ever sets the pause byte; hud rendering under the paused splash;
+command delivery while paused; the PC (stripped) pause gate; which stock menu emits
+which response string; old-UI rendering on the phone; how `getdvar` resolves on
+either target when it is in no scanned table (proven callable on PC, mechanism
+unknown, Android untested). Three ordered runtime experiments are in the owning
+document.
