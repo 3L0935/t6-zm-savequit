@@ -28,6 +28,16 @@ contract fixes **64 physical slots**, `sq_slot<ii>_*`, two banks of 32 chunks,
 When full, bury the oldest live slot on allocation. Listing reads identity,
 marker and metadata; payload validation rejects version/schema/missing-field
 errors before gameplay ([storage contract](save-format-v1.md), [README](../mod/README.md)).
+
+**Publication order is not durability.** `_gen` last protects the logical key
+protocol, not the engine's whole-file rewrite of the config: a kill inside
+`writeconfig` can take both banks and the identities with it. Before this path
+is treated as implementable, a persistence barrier has to be established and
+observed: command queue drained and flush acknowledged, chunks durable, and only
+then the head published; a failed barrier must report and refuse to quit as if
+saved, never claim a save it did not make. That barrier is unverified on both
+targets ([contract Unverified](save-format-v1.md#unverified)).
+
 PC's observed output is `players/mods/probe/plutonium_zm.cfg`; Android's traced
 config is `players/config_zm.cfg`, not a proven equivalent mod namespace
 ([API](plutonium-gsc-api.md), [Android §4](android-port.md)).
@@ -66,6 +76,6 @@ T6 serializer ([BO3](bo3-savequit.md)).
 
 1. **One task:** build an isolated compiled nonce writer/reader probe with hashes, cold-restart acceptance and safe dvar diagnostics; stop expansion if storage fails ([API experiments](plutonium-gsc-api.md)).
 2. Validate Android package/shim, capacity and physical crash behavior; decide whether a precise native blocker exists ([Android](android-port.md), [contract](save-format-v1.md)).
-3. Port codec/storage and lifecycle from the offline reference; preserve schema-driven validation ([contract](save-format-v1.md)).
+3. Port codec/storage and lifecycle from the offline reference; preserve schema-driven validation, and wire the persistence barrier first — drain, flush acknowledgement, chunks durable before the head, fail closed ([contract](save-format-v1.md#unverified)). Without it, publishing `_gen` last is only a logical order.
 4. Prove synchronous capture and round-N gate; implement generic restore, then map adapters on both targets ([resume sequence](resume-sequence.md), [stock maps](stock-maps.md)).
 5. Integrate LUI Saved Games, launch intents and direct voluntary quit; accept on Android with cold restart, death/revive and custom-map cases ([frontend](frontend-menu.md), [SPEC](../docs/SPEC-v1.md)).
