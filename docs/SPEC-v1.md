@@ -253,9 +253,12 @@ Statics now settle the storage question, and the answer is narrower than hoped.
   **1,022 bytes per command**. A save payload must therefore be chunked into
   sub-1 KB commands, or spread across several archived dvars, and reassembled
   on load. The save format has to be designed for that from the start.
-- Durability across a relaunch, the actual output path, ordering against a
-  process kill, and the total space allowed for archived dvars are **unproven**
-  and need a probe on the target, not more static reading.
+- **Proven on PC (2026-10-29)**: the full round trip works. A marker written with
+  `seta` + `writeconfig` is still readable with `getdvar` after a relaunch, and
+  each mod has its own `players/mods/<modname>/` config, which is our namespace.
+  See `notes/STATUS.md`.
+- Still unproven: the same chain on the port, the total space allowed for
+  archived dvars, and the ordering against a process kill mid-write.
 
 ## 5. Data the menu needs
 

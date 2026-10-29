@@ -103,6 +103,27 @@ Still to prove: the read side across a relaunch (probe v2 reads
 `t6sq_probe_a` with `getdvar` and writes the result into `t6sq_read`), then the
 same on the port.
 
+## Persistence on PC: PROVEN end to end (2026-10-29, 16:12)
+
+`players/mods/probe/plutonium_zm.cfg` now contains:
+
+```
+seta t6sq_probe_a "early"   <- written by probe v1, before a restart
+seta t6sq_probe_b "late"
+seta t6sq_read   "early"    <- written by probe v2 AFTER a relaunch
+```
+
+The third line is the proof: after restarting the game, the script read
+`t6sq_probe_a` with `getdvar`, got `early` back, and wrote it into the config
+again. So the full round trip works from GSC on PC:
+
+`cmdexec` -> `Cbuf_AddText` -> `seta` (archive bit) -> `writeconfig` -> disk ->
+restart -> dvar restored -> `getdvar` returns the value.
+
+Remaining unknowns: the 1,022-byte per-command payload cap (chunking), total
+space allowed for archived dvars, whether the same chain exists on the port, and
+the durability behaviour under an app kill mid-write.
+
 ## Nuance added after the last static pass
 
 "Readers only" was too strong. `G_LoadLevelState` can reach
