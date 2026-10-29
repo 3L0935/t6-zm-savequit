@@ -238,6 +238,9 @@ the in-world entry. Added the in-game proof path that needs neither the pause
 menu nor the integration code: `tools/probe/panel.sh` assembles a probe from the
 shipped library plus `tools/probe/panel/`, seeds two committed saves from the
 schema's own fallbacks, opens the list at map start and the three-intent choice
-at the next round boundary, and flushes a trace through
-cmdexec/seta/writeconfig (no PrintLine). The probe compiles; the screenshots are
-the remaining step and need a host game session (this mission has no display).
+at the next round boundary, and writes one logprint line per surface (no
+PrintLine; cmdexec is not in either builtin table). The probe compiles; the
+screenshots are the remaining step and need a host game session (this mission
+has no display). Wiring it also showed that `_savequit_store::raw` reads with
+`getdvar`, which is absent from the guest builtin table while `setdvar` is
+present: the populated list on Android is blocked on that storage read path.

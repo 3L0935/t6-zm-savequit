@@ -174,6 +174,14 @@ bindings; there is no mouse path. The footer still prints action names
 (`UP`, `DOWN`, `USE`, `FRAG`), not the localized button glyphs the stock HUD
 uses, because the mapping itself is provisional.
 
+**Storage read caveat.** `_savequit_store::raw` reads every key with
+`getdvar`. That call is not in the extracted guest builtin table
+(`research/evidence/guest-builtins.json`; `setdvar`/`setdvarint` are), while it
+is proven on Plutonium PC across a restart. Until the storage core shows the
+port registers it at runtime or replaces it, `open_list` cannot scan on Android
+and the phone run stops at the first read. That is a storage-layer dependency,
+not a panel bug.
+
 ## Pool and publication
 
 There are 16 slots, each with `_id`, `_gen`, `_meta`, and `_c0` through `_c15`:

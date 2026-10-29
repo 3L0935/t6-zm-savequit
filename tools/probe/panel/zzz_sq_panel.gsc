@@ -12,9 +12,9 @@
 // They are destroyed at the end of the run to leave no state behind.
 //
 // No PrintLine (reported to crash the port). Progress accumulates in
-// level.sq_panel_trace and is flushed to the mod's player config through the
-// proven cmdexec -> seta -> writeconfig chain, so a run leaves an audit trail
-// even without a screenshot.
+// level.sq_panel_trace and is written with logprint (registered on both builds,
+// proven on the port by tools/probe/android-gate), so a run leaves an audit
+// trail next to the screenshots. cmdexec is not in either builtin table.
 
 #include scripts\zm\_savequit_json;
 #include scripts\zm\_savequit_schema;
@@ -101,12 +101,10 @@ sq_note(text)
     else level.sq_panel_trace = level.sq_panel_trace + "|" + text;
 }
 
-// One flush pair per surface: the restart probe showed a GSC thread can stop
-// after roughly two, so the trace is not written after every event.
+// One log line per surface. logprint is registered on PC and in the Android
+// guest, unlike cmdexec, and the round-gate probe proved it lands in
+// games_mp.log on the port.
 sq_flush(label)
 {
-    cmdexec("seta t6sq_panel_" + label + " \"" + level.sq_panel_trace + "\"");
-    wait 0.3;
-    cmdexec("writeconfig");
-    wait 0.3;
+    logprint("t6sq_panel_" + label + " " + level.sq_panel_trace);
 }

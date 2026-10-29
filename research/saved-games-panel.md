@@ -232,16 +232,24 @@ the old loop cannot release the new HUD.
 library) plus `tools/probe/panel/`. It seeds two committed saves from
 `_savequit_schema::fields()` fallbacks (map/round/timestamp only), opens the
 list at map start, then the three-intent choice at the next `start_of_round`,
-and destroys the seeds afterwards. No pause menu is involved. Progress is
-flushed to the probe mod's config as `t6sq_panel_list`, `t6sq_panel_choice` and
-`t6sq_panel_done` (cmdexec -> seta -> writeconfig, no PrintLine), so a run
-leaves an audit trail next to the screenshots. Run protocol:
-`tools/probe/panel/README.md`.
+and destroys the seeds afterwards. No pause menu is involved. Progress goes to
+one `logprint` line per surface (`t6sq_panel_list`, `t6sq_panel_choice`,
+`t6sq_panel_done`), which is registered on both builds and proven on the port by
+`tools/probe/android-gate`; `cmdexec` is not in either table and is not used.
+Run protocol: `tools/probe/panel/README.md`.
 
 Status: the probe **builds and compiles** (gsc-tool, 2026-10-29, probe build
-`mod.iwd` sha256 `6e2aa953756a0c30ec926195538aaba4dc86ad3de3f128c3c0c3daf26698a5fe`)
+`mod.iwd` sha256 `906b3d98b43450ae8c120fa808bcab7114edbf49971d4c9f398793d370328290`)
 but has not been launched. The screenshots are the remaining acceptance step,
 and they need a game session on the host.
+
+One portability limit found while wiring the probe: `_savequit_store::raw` reads
+every key with `getdvar`, and `getdvar` is **not** in
+`research/evidence/guest-builtins.json` (`setdvar` and `setdvarint` are). It works
+on Plutonium PC (the persistence probe read a value across a restart), so this
+is a port question owned by the storage core: if the port does not register it
+at runtime, `open_list` cannot scan there at all, not even to show its empty
+state. The first phone run answers it.
 
 ## Unverified
 

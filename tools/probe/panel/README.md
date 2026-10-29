@@ -45,26 +45,32 @@ Then, with the game **closed** before the deploy:
 
 ## Reading the audit trail
 
-No `PrintLine` is used (it is reported to crash the port). Each surface flushes
-one trace to the panel-probe mod's player config through the proven
-`cmdexec -> seta -> writeconfig` chain:
+No `PrintLine` is used (it is reported to crash the port). Each surface writes
+one `logprint` line, so the trace lands in the game's script log:
+`players/mods/panel-probe/games_mp.log` on Android (the round-gate probe proved
+that path) and the PC console log.
 
 ```
-seta t6sq_panel_list   "seeded 2|list_open|select zm_transit 1|close"
-seta t6sq_panel_choice "choice_open|intent resume|close"
-seta t6sq_panel_done   "done"
+t6sq_panel_list seeded 2|list_open|select zm_transit 1|close
+t6sq_panel_choice choice_open|intent resume|close
+t6sq_panel_done done
 ```
 
-The config lives under `players/mods/panel-probe/` in the Plutonium storage root. A
-`seed_failed <level.sq_error>` trace means the seeded save did not validate and
-the list will show its empty state instead — attach that text to the report.
+A `seed_failed <level.sq_error>` trace means the seeded save did not validate
+and the list will show its empty state instead — attach that text to the
+report. `cmdexec` is not used: it is registered in neither builtin table, it is
+a Plutonium runtime addition proven on PC only.
 
 ## Limits
 
 - PC first (source scripts load), then the port with the compiled build. On the
-  port the seeded saves depend on the storage core's dvar read path, which is
-  still unproven there; if it fails, the run still proves the empty-state
-  rendering, not the populated list.
+  port the seeded saves and the list itself depend on `_savequit_store::raw`,
+  which reads every key with `getdvar`; `getdvar` is **not** in the extracted
+  guest builtin table (`setdvar` is). If the port does not register it at
+  runtime, `open_list` cannot even show its empty state there. That is a storage
+  core question, not a panel one, and the first phone run answers it: a
+  `seed_failed` line or an aborted thread means the read path needs a different
+  accessor before the populated list can be accepted on Android.
 - The probe does not install the real save lifecycle: a seeded save is a
   schema-valid row, not a captured game state. Loading it is out of scope.
 - A screenshot proves the rendering; it does not prove TV readability at
