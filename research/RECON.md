@@ -277,3 +277,25 @@ reproduction commands are in [gsc-sources.md](gsc-sources.md).
   runtime save/restore hook remain **Unverified** in the linked report.
 - Reusable pipeline: `python3 tools/gsc_sources.py --help`. Verified artifacts
   in the extraction task's worktree: `artifacts/gsc-sources-verified/`.
+
+## 7. Artifact availability check (2026-10-29)
+
+- The historical `artifacts/gsc-sources-verified/` extraction described in
+  `gsc-sources.md` was not found in the main checkout or any of the seven
+  registered worktrees during this check. A targeted `find` for
+  `source/patch_zm/maps/mp/zombies/_zm.gsc` and the verified manifest returned
+  no paths; a search for `_zm.gsc` under `/tmp/opencode/t6` also returned none.
+  The recorded hashes remain provenance, not a claim of current availability.
+- PC candidate for further runtime analysis:
+  `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe`,
+  19,154,736 bytes, SHA-256
+  `684e8844ec6a7451e13a68afcf12a23436404a63ed6f1b4099cf3329205c257c`.
+  Presence, size and digest were checked with `ls -l` and `sha256sum`.
+- The BO3 Reforged beta directory in section 2.5 still contains `core_mod.ff`,
+  `zm_mod.ff`, `en_core_mod.ff`, `en_zm_mod.ff` and `T7Overcharged.ff`, confirmed
+  by a local file listing. No extraction or game launch was performed.
+
+### Unverified
+
+The bootstrapper's precise runtime role and builtin-handler registration are
+not established by this availability check; they require binary evidence.

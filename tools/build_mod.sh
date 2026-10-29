@@ -59,13 +59,21 @@ done
 [[ -d "$source_dir" ]] || { printf 'error: source directory not found: %s\n' "$source_dir" >&2; exit 1; }
 output_dir=$(guard_output_path "$output_dir" 'build output') || exit 1
 [[ -n "$linker" ]] || linker=$(command -v Linker || true)
+# Default install location used by this project on this host (see research/tooling.md).
+tool_root=${T6_MODTOOLS_DIR:-$HOME/.local/share/t6-savequit/tools}
+if [[ -z "$linker" && -x "$tool_root/oat/Linker" ]]; then
+  linker=$tool_root/oat/Linker
+fi
 [[ -n "$linker" && -x "$linker" ]] || {
-  printf 'error: OpenAssetTools Linker not found; use --linker or OAT_LINKER\n' >&2
+  printf 'error: OpenAssetTools Linker not found; use --linker, OAT_LINKER, or install it in %s/oat\n' "$tool_root" >&2
   exit 1
 }
 [[ -n "$gsc_tool" ]] || gsc_tool=$(command -v gsc-tool || true)
+if [[ -z "$gsc_tool" && -x "$tool_root/gsc/gsc-tool" ]]; then
+  gsc_tool=$tool_root/gsc/gsc-tool
+fi
 [[ -n "$gsc_tool" && -x "$gsc_tool" ]] || {
-  printf 'error: gsc-tool is required; use --gsc-tool or GSC_TOOL\n' >&2
+  printf 'error: gsc-tool is required; use --gsc-tool, GSC_TOOL, or install it in %s/gsc\n' "$tool_root" >&2
   exit 1
 }
 command -v python3 >/dev/null || { printf 'error: python3 is required\n' >&2; exit 1; }
