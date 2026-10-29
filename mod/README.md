@@ -41,16 +41,22 @@ fields, wrong types, duplicate keys and incompatible versions are errors before
 any gameplay operation. A future adapter must report these through a safe HUD
 or dvar diagnostic channel, never `PrintLine`.
 
-See [the detailed storage contract](../research/save-format-v1.md) for bank
-names, command encoding, generation checks, directory recovery and limitations.
+See [the detailed storage contract](../research/save-format-v1.md) for the
+fixed physical pool, command encoding, generation checks and limitations.
 
-The menu reference operation is `Store.list_saves()`: after restarting with the
-same keys it reads only directory, head and persisted bank-index keys, never
-payload chunks. Missing/corrupt entries are diagnosed; invoke `Store.rebuild()`
-explicitly to validate payloads and repair their indexes. Dead directory entries
-are reused before appending; corrupt or pending entries stay reserved. This
-prevents directory growth from historical dead map identities. Payload dvar
-names still derive from map identity and are cleared, not deleted.
+The pool has 64 slots named `sq_slot00` through `sq_slot63`. Each holds `_id`,
+`_gen`, `_meta` and `_c0` through `_c63` (two banks of 32 chunks).
+An absent slot is free; a new `Store` has exactly `{}` as its key table.
+There are no map-derived names or directory counters. The upper bound is
+4,288 keys, independent of maps ever played. This retains the 10,240-byte
+payload capacity per bank; actual engine archive capacity remains unverified.
+
+`Store.list_saves()` reads slot identity, generation and metadata only.
+`Store.rebuild()` repairs metadata from validated payloads; unreadable live
+slots are diagnosed and buried. Allocation uses the first free slot, otherwise
+repairs the pool and replaces the oldest live save. Corrupt metadata never
+removes a live slot from capacity accounting. No map catalogue is needed for
+recovery. Startup orphan burial still requires the installed-map set.
 
 ## Restore dependency order (future engine adapter)
 

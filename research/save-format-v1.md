@@ -57,108 +57,72 @@ round is positive, vectors contain three finite numbers. Booleans are not ints.
 The limit is 32 chunks of 320 raw bytes per bank (10,240-byte payload).
 Overflow or an oversized command is rejected before writing any key.
 
-Prefix: `sq_<hex ASCII map asset name>_`. Each map has fixed `head`, `pending`,
-and two banks `b0_0` through `b0_31`, `b1_0` through `b1_31`. Chunk value is
-compact JSON `[generation, hex_payload_slice]`. The marker holds `state`,
-`version`, `schema`, `generation`, `bank`, `count`, SHA-256 `digest`, and `meta`
-(map, round, timestamp, character). The index adds `version` from the marker.
-Console values use URL-safe base64 of the entire ASCII value, without padding;
-empty values use `seta key ""`. Readers must reverse that console encoding
-before interpreting JSON. `Store.keys` models decoded values, not raw getdvar
-strings. Every generated command is checked against 1,022 bytes including its
-name and value; unsafe payload punctuation never reaches command syntax.
+## Fixed physical pool (iteration 4)
 
-Two additional keys per map, `index0` and `index1`, persist menu metadata
-in their own keys. Each stores the corresponding marker (including map, round,
-timestamp, character, version and state). Write the inactive bank's index after
-its chunks and before publishing head. Promotion likewise updates that index
-before head. `list_saves()` is the normal restart/menu path: read the directory,
-head and selected index only, require exact agreement and validate metadata.
-It never reads a payload chunk. Missing, stale or corrupt indexes/heads are
-logged and isolated, without preventing other rows from being listed.
-`rebuild()` is explicit repair: read and validate committed payloads, then
-persist their index entries. Payload corruption is discovered on repair/load,
-not by the lightweight menu path. Dead and pending saves are not listed.
+This section supersedes the earlier map-derived namespace and directory model.
+There are exactly 64 addressable slots. Slot ii owns `sq_slot<ii>_id`, `_gen`,
+`_meta`, and `_c0` through `_c63`. Two banks of 32 chunks preserve the existing
+10,240-byte payload bound. Thus the complete namespace has 4,288 possible keys,
+not a few hundred. No player action can create another name. The fresh key
+table is strictly empty; absent slots read as free, with no bootstrap writes.
+Engine capacity for this bound remains unverified, not inferred from PC tests.
 
-Because script dvar enumeration is unproven, a persistent directory is required:
-`sq_directory_count`, redundant `sq_directory_highwater`, and
-`sq_directory_<ordinal>` retain discoverable map names. Registration first looks
-for an entry with a dead or absent head and no pending marker. It replaces that
-single entry directly with the new map identity, before writing the new save.
-There is no separate release step and no interval in which a live identity is
-removed. The prior head must already be invalidated by destruction, purge or
-orphan burial. An unreadable head or payload is never proof of death; corrupt
-entries and pending saves remain reserved. An unpublished registration with no
-head or pending marker is reusable after interruption. Operations are serialized,
-with no concurrent writer or resumption of an interrupted old operation.
+`_gen` is the publication marker: state, version, schema fingerprint, generation,
+bank, count and digest. A pending marker is nested in it, preserving the committed
+marker; `pending_generation` prevents reuse while pending exists. `_meta` holds
+bank-indexed map, round, timestamp, character and generation. List reads only
+identities, markers and metadata, never chunks. A stale index is diagnosed and
+isolated until explicit repair. Metadata is derived and is not required to read
+the payload: repair recreates it from validated state.
 
-If there is no reusable entry, append entry first, highwater second, count last,
-before any first committed head. Use the larger valid bound; canonical decimals
-in 0..4096 bound the scan. This is a concurrent reserved-entry guard, not a
-lifetime identity limit: arbitrarily many sequential dead identities reuse the
-same ordinal without adding directory keys. Invalid entries are isolated and
-reserved because they might conceal a live identity. Within the bound, validate
-every entry, log holes and duplicates, and never stop at a hole. An interruption
-before a new bound leaves no published save; an interruption after highwater is
-recoverable even with stale count. A replacement needs no bound change. Before
-its head is published the new entry is simply not loadable; every unrelated
-active entry remains discoverable without a catalogue.
+Chunks are JSON `[generation, hex_payload_slice]`. Console values use URL-safe
+base64 without padding; empty values use `seta key ""`. Store.keys represents
+decoded values. Every command is checked against 1,022 bytes before publication.
+Write inactive chunks, then identity and metadata, then `_gen` last. Interruptions
+leave the prior committed payload loadable or no published replacement. Commands
+are serialized; there is no concurrent writer or replay of interrupted plans.
 
-`rebuild(candidates=known_map_ids)` also probes deterministic heads for an
-explicit catalogue, validates payloads, and unions them with valid directory
-entries. This recovers missing-entry saves without enumerating dvars or parsing
-the config. The catalogue may come from installed maps or operator-supplied
-known asset ids; it need not be complete. It repairs validated index keys but does not
-repair counters or rewrite directory entries. An adapter must expose diagnostics
-and allow a recovered save to load by map identity.
+Allocation finds the map's existing slot or the first free identity. If full,
+repair indexes from payload, count live markers independently of metadata, bury
+unreadable slots with a diagnostic, and replace the oldest remaining committed
+save (slot number breaks equal timestamps). Pending-only slots stay reserved.
+No index corruption can permit a 65th save: every write addresses one of 64 slots.
+Rebuild scans those slots without a map catalogue. An installed-map set is needed
+only to bury orphan maps on startup.
 
-A fresh store explicitly starts with both bounds equal to zero; absence is
-never interpreted as an empty store. If both bounds are absent/corrupt, directory reading
-fails explicitly and registration refuses to overwrite unknown ordinals.
-`rebuild` still processes supplied candidates and logs the bounds failure. Without
-any catalogue, the recoverable menu is empty in that case: unknown map ids cannot
-be discovered through `getdvar`. If both counters are corrupted to plausible
-smaller numbers, entries beyond them likewise require candidate probing. No
-checksum can recover lost map identities, and no automatic total recovery is
-claimed. With a valid bound and no catalogue, intact entries on both sides of a
-hole remain recoverable. Dead directory entries are reusable; 64 limits live saves. Map-derived payload
-and tombstone names remain in the engine dvar table even after clearing: the
-no-growth guarantee across different map identities applies to directory keys,
-not the engine dvar namespace. No engine key-deletion primitive is assumed.
+Destroy invalidates `_gen` first, clears chunks and metadata, then identity last.
+It writes a fixed dead marker with generation zero; subsequent reuse starts a new
+identity lifetime. No unlink, truncation, temp file, direct config rewrite or key
+deletion is involved. Round-1 new-run quit/game over clears pending only; the old
+committed remains. Promotion publishes a fresh start-of-round-2 snapshot through
+the same inactive-bank protocol. Resumed-run game over and exfill destroy the
+slot; down/revive, voluntary quit and app kill preserve committed. Without-saving
+runs never call write and their lifecycle events make no changes.
 
-## Lifecycle and ordering
+## Verification
 
-A committed bank is immutable until its replacement head is published. Write
-into the other bank, clear unused tail chunks, publish the generation-bearing
-head last (after the inactive index key). A pending new run uses that same inactive bank and its `pending`
-marker, leaving the old head untouched. End of round 1 records start of round 2
-into the inactive bank, then promotes its marker to head and clears pending.
-There is at most one transient pending run. Generation counters never wrap;
-exhaustion rejects writes. The entire payload must match head count, generation,
-digest, schema, map and metadata before any gameplay application.
+`tools/test_roundtrip` contains 25 offline cases, porting lifecycle/schema,
+null weapons, generation corruption, publication cuts, metadata-only listing,
+repair, orphan burial, safe command encoding and tombstone reuse. Directory-only
+cases are replaced by physical-pool cases. The three regressions start from an
+empty dictionary, write/destroy 9,000 different identities while comparing the
+entire key-name set, and fill 64 slots with one corrupt index before adding a
+65th identity. A separate case covers an unreadable payload in that full pool.
+These checks model key assignment interruptions, not engine file durability.
 
-Round-1 quit/death in a **new** run clears pending and its inactive bank only.
-A resumed run, including one loaded at round 1, has no such exception. Real
-game over/exfill destroys committed immediately; down/revive does nothing.
-Voluntary quit or app kill preserves committed. `without_saving` has no writes
-or destruction throughout the session; callers must not schedule snapshots.
+Fresh worktree verification on 2026-10-29:
 
-Destroy writes a dead head first, then empties both banks, pending and index keys. This
-ordering also prevents a partially cleared bank from remaining loadable. It
-never deletes keys or files. Later runs reuse exactly those names. The dead
-marker keeps the generation counter, so its decimal width can grow by a few
-bytes over the lifetime of the slot; it does not accumulate records or chunks.
-
-On committed writes/promotion, prune oldest metadata timestamps, map name as
-stable tie-break, until at most 64 live saves remain. On startup supply the
-runtime installed-map set to `prune(installed=...)` to bury orphan saves. The
-harness models this; no actual installed-map enumeration is implemented.
+- `timeout 600 tools/test_roundtrip`: 25 tests, OK.
+- `timeout 600 tools/build_mod.sh --compile-gsc`: exit 0, zero warnings/errors.
+- `timeout 600 tools/test_build_mod.sh`: PASS.
+- `git diff --check`: clean after removing trailing whitespace.
+- Synthetic committed-plus-pending command maximum: 881 bytes (cap 1,022).
 
 ## Unverified
 
 Ordering protects the logical key protocol, **not** the physical rewrite of
 `plutonium_zm.cfg`. A kill during whole-file `writeconfig` may truncate/corrupt
-the entire config, including both banks and directory. No rename, temp file,
+the entire config, including both banks and slot identities. No rename, temp file,
 unlink or manual config rewrite exists in this design. The harness interrupts
 between key assignments, not inside the engine's file writer. A future engine
 adapter must establish command queue/drain and flush acknowledgement, with
@@ -178,29 +142,8 @@ Next three experiments:
    the new process; measure permission failures, maximum name/value count and
    all generated command encodings.
 2. Interrupt actual writes at chunk/marker/flush boundaries and during config
-   output; restart and validate both banks/directory and unrelated archived
+   output; restart and validate both banks/slot identities and unrelated archived
    dvars. Record partial-file outcomes, without claiming filesystem atomicity.
 3. Resolve TODO source identities and the pre-spawn gate with owl; demonstrate
    round-N spawn budget/health/count and replay inventory/map consequences on
    both targets. Only then wire capture/restore and the menu index to the codec.
-
-## Iteration 3 verification
-
-`tools/test_roundtrip` adds 9,000 successive real save/write/destroy cycles after
-burying all saves, real purge/orphan reuse, cuts at every replacement/write and
-destruction assignment, and restart listing with chunk access configured to
-raise. Repair restores missing/corrupt persisted indexes; bad rows remain
-isolated. Existing schema, weapon, lifecycle, generation and command-budget
-checks remain in the suite. These are offline protocol tests only.
-
-Fresh checks in this worktree on 2026-10-29:
-
-- `timeout 600 tools/test_roundtrip`: 22 tests, OK (the prior 19 retained).
-- `timeout 600 tools/test_build_mod.sh`: PASS, exit 0.
-- `timeout 600 tools/build_mod.sh --compile-gsc`: exit 0, zero linker warnings
-  or errors; both GSC files parsed and compiled. IWD SHA-256:
-  `8de336e438011b87ba41c60d2e18a7b8244a81f757dd48a5df22258625e32922`.
-- `git diff --check`: exit 0.
-
-The earlier review's linker `Bad system call` was not reproduced here. This
-build is packaging verification only, without a PC or Android game launch.

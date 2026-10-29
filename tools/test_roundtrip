@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
-from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, Store,
+from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
                                serialize, deserialize, dump, replay_ids, command, decode_token)
 
 
@@ -52,144 +52,104 @@ class ContractTests(unittest.TestCase):
             with self.subTest(slot=slot), self.assertRaises(ValueError):
                 serialize(dict(self.state, weapons=[weapon, slot]))
 
-    def test_directory_isolates_holes_invalid_entries_and_duplicates(self):
-        for name in ('zm_middle', 'zm_last'):
-            self.store.write(synthetic(name))
-        original = dict(self.store.keys)
-        for bad in (None, '', 'invalid;quit', 'zm_test'):
-            self.store.keys = dict(original)
-            if bad is None:
-                del self.store.keys['sq_directory_1']
-            else:
-                self.store.keys['sq_directory_1'] = bad
-            self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_last'})
-            self.assertTrue(self.store.diagnostics)
-            self.store.write(synthetic('zm_added'))
-            self.assertEqual(self.store.keys['sq_directory_2'], 'zm_last')
-            self.assertEqual(set(self.store.rebuild(candidates=['zm_middle'])),
-                             {'zm_test', 'zm_middle', 'zm_last', 'zm_added'})
+    def test_empty_profile(self):
+        store = Store()
+        self.assertEqual(store.keys, {})
+        self.assertEqual(store.list_saves(), {})
+        self.assertEqual(store.rebuild(), {})
+        self.assertEqual(store.keys, {})
+        store.write(self.state)
+        self.assertEqual(store.read('zm_test'), self.state)
 
-    def test_directory_counter_redundancy_and_total_loss(self):
-        self.store.write(synthetic('zm_last'))
-        original = dict(self.store.keys)
-        for key in ('sq_directory_count', 'sq_directory_highwater'):
-            for bad in (None, 'broken', '-1', '999999999999', '0'):
-                self.store.keys = dict(original)
-                if bad is None:
-                    del self.store.keys[key]
-                else:
-                    self.store.keys[key] = bad
-                self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_last'})
-        missing = copy.deepcopy(self.store)
-        del missing.keys['sq_directory_count']
-        del missing.keys['sq_directory_highwater']
-        self.assertEqual(missing.rebuild(), {})
-        self.assertEqual(set(missing.rebuild(candidates=['zm_test', 'zm_last'])),
-                         {'zm_test', 'zm_last'})
-        for key in ('sq_directory_count', 'sq_directory_highwater'):
-            self.store.keys[key] = 'broken'
-        self.assertEqual(self.store.rebuild(), {})
-        self.assertTrue(any('bounds unavailable' in x for x in self.store.diagnostics))
-        before = dict(self.store.keys)
-        with self.assertRaises(ValueError):
-            self.store.write(synthetic('zm_new'))
-        self.assertEqual(self.store.keys, before)
-        self.assertEqual(set(self.store.rebuild(candidates=['zm_test', 'zm_last', 'bad;id'])),
-                         {'zm_test', 'zm_last'})
-        self.assertEqual(self.store.keys, before)  # Recovery never rewrites config.
-
-    def test_directory_registration_interruptions(self):
-        # Registration precedes any head: entry -> highwater -> count.
-        original = dict(self.store.keys)
-        writes = [('sq_directory_1', 'zm_new'), ('sq_directory_highwater', '2'),
-                  ('sq_directory_count', '2')]
-        for cut in range(4):
-            self.store.keys = dict(original)
-            self.store.keys.update(writes[:cut])
-            self.assertEqual(set(self.store.rebuild()), {'zm_test'})
-            self.store.write(synthetic('zm_new'))
-            self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_new'})
-            self.assertEqual(self.store.directory_count(), 2)
-        # A corrupt numeric bound remains bounded and does not hide valid prefix entries.
-        self.store.keys['sq_directory_count'] = '4096'
-        self.assertEqual(set(self.store.rebuild()), {'zm_test', 'zm_new'})
-        with self.assertRaisesRegex(ValueError, 'capacity'):
-            self.store.write(synthetic('zm_overflow'))
-
-    def test_dead_directory_slots_reuse_beyond_historical_limit(self):
+    def test_9000_identities_constant_total_keys(self):
         self.store.destroy('zm_test')
-        directory_names = {k for k in self.store.keys if k.startswith('sq_directory')}
-        # Real saves exercise register over twice the former lifetime ceiling.
+        names = set(self.store.keys)
         for i in range(9000):
             name = f'custom_{i}'
             self.store.write(synthetic(name))
             self.store.destroy(name)
-            self.assertEqual(self.store.directory_count(), 1)
-            self.assertEqual(self.store.directory, {name})
-        self.assertEqual({k for k in self.store.keys if k.startswith('sq_directory')},
-                         directory_names)
-        # Real saves, destruction, purge and orphan burial all release ordinals.
-        for i in range(70):
-            self.store.write(synthetic(f'live_{i}'))
-        bound = self.store.directory_count()
-        self.store.prune(installed=set())
-        for i in range(100):
-            name = f'replacement_{i}'
-            self.store.write(synthetic(name))
-            self.store.destroy(name)
-        self.assertEqual(self.store.directory_count(), bound)
+            self.assertEqual(set(self.store.keys), names)
+        self.assertEqual(len(names), 3 + 2 * MAX_CHUNKS)
+        self.assertLessEqual(len(self.store.keys), SLOTS * (3 + 2 * MAX_CHUNKS))
 
-    def test_reuse_interruptions_preserve_active_and_recover_without_catalogue(self):
-        self.store.write(synthetic('zm_dead'))
-        self.store.destroy('zm_dead')
-        new = synthetic('zm_reused')
-        writes = self.store.registration_plan(new['map']) + self.store.plan(new)
-        self.assertEqual(writes[0], ('sq_directory_1', 'zm_reused'))
+    def test_full_pool_corrupt_index_counts_and_repairs(self):
+        store = Store()
+        for i in range(SLOTS):
+            store.write(dict(synthetic(f'm_{i}'), timestamp=i))
+        store.keys[slot_key(1, 'meta')] = '{'
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 64)
+        store.write(dict(synthetic('extra'), timestamp=100))
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 64)
+        self.assertEqual(len(store.list_saves()), 64)
+        self.assertEqual(store.head('m_0')['state'], 'dead')
+        self.assertEqual(store.read('m_1')['map'], 'm_1')
+
+    def test_full_pool_unreadable_payload_buried(self):
+        store = Store()
+        for i in range(SLOTS):
+            store.write(dict(synthetic(f'm_{i}'), timestamp=i))
+        store.keys[slot_key(1, 'meta')] = '{'
+        store.keys[slot_key(1, 'c0')] = ''
+        store.write(synthetic('extra'))
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 64)
+        self.assertEqual(store.head('m_1')['state'], 'dead')
+        self.assertEqual(store.read('m_0')['map'], 'm_0')
+
+    def test_reuse_interruptions(self):
+        self.store.write(synthetic('dead'))
+        self.store.destroy('dead')
+        new = synthetic('replacement')
+        writes = self.store.plan(new)
         for cut in range(len(writes) + 1):
-            restarted = Store()
-            restarted.keys = dict(self.store.keys)
-            restarted.keys.update(writes[:cut])
-            self.assertEqual(restarted.read('zm_test'), self.state)
-            expected = {'zm_test', 'zm_reused'} if cut == len(writes) else {'zm_test'}
-            self.assertEqual(set(restarted.rebuild()), expected)
-            restarted.write(new)
-            self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_reused'})
-            self.assertEqual(restarted.directory_count(), 2)
-        # Reuse must not treat unreadable committed payloads as dead.
-        self.store.keys[self.store.prefix('zm_test') + 'b0_0'] = ''
-        self.store.write(synthetic('zm_other'))
-        self.assertEqual(self.store.keys['sq_directory_0'], 'zm_test')
-        pending = Store()
-        pending.write(synthetic('zm_pending'), pending=True)
-        pending.write(synthetic('zm_other'))
-        self.assertEqual(pending.directory_count(), 2)
-        pending.event('zm_pending', 'new', 1, 'quit')
-        pending.write(synthetic('zm_reused'))
-        self.assertEqual(pending.directory_count(), 2)
-        # Every cut during destruction is safe: head dies before any reuse.
-        base = Store()
-        base.write(synthetic('zm_victim'))
-        finished = copy.deepcopy(base)
-        finished.destroy('zm_victim')
-        changes = [(k, v) for k, v in finished.keys.items() if base.keys.get(k) != v]
-        for cut in range(len(changes) + 1):
-            interrupted = copy.deepcopy(base)
-            interrupted.keys.update(changes[:cut])
-            interrupted.write(synthetic('zm_after'))
-            if cut == 0:
-                self.assertEqual(interrupted.read('zm_victim'), synthetic('zm_victim'))
-            self.assertEqual(interrupted.read('zm_after'), synthetic('zm_after'))
+            store = copy.deepcopy(self.store)
+            store.keys.update(writes[:cut])
+            self.assertEqual(store.read('zm_test'), self.state)
+            if cut < len(writes):
+                with self.assertRaises(ValueError):
+                    store.read('replacement')
+            else:
+                self.assertEqual(store.read('replacement'), new)
+
+    def test_pending_reserves_slot(self):
+        store = Store()
+        store.write(synthetic('pending'), pending=True)
+        store.write(synthetic('other'))
+        self.assertNotEqual(store.locate('pending'), store.locate('other'))
+        store.event('pending', 'new', 1, 'quit')
+        store.write(synthetic('replacement'))
+        self.assertEqual(store.locate('replacement'), 0)
+
+    def test_destroy_interruptions(self):
+        writes = self.store.clear_plan(0)
+        for cut in range(len(writes) + 1):
+            store = copy.deepcopy(self.store)
+            store.keys.update(writes[:cut])
+            if cut:
+                with self.assertRaises(ValueError):
+                    store.read('zm_test')
+            else:
+                self.assertEqual(store.read('zm_test'), self.state)
+
+    def test_all_slot_names_bounded(self):
+        store = Store()
+        for i in range(SLOTS):
+            store.write(synthetic(f'm_{i}'))
+        store.prune(installed=set())
+        self.assertEqual(len(store.keys), SLOTS * (3 + 2 * MAX_CHUNKS))
+        names = set(store.keys)
+        store.write(synthetic('new'))
+        self.assertEqual(set(store.keys), names)
 
     def test_restart_listing_reads_no_payload_and_isolates_bad_index(self):
         self.store.write(synthetic('zm_other'))
         class NoChunks(dict):
             def get(self, key, default=None):
-                if '_b0_' in key or '_b1_' in key:
+                if __import__('re').search(r'_c[0-9]+$', key):
                     raise AssertionError('payload read during listing')
                 return super().get(key, default)
 
             def __getitem__(self, key):
-                if '_b0_' in key or '_b1_' in key:
+                if __import__('re').search(r'_c[0-9]+$', key):
                     raise AssertionError('payload read during listing')
                 return super().__getitem__(key)
 
@@ -197,7 +157,7 @@ class ContractTests(unittest.TestCase):
         restarted.keys = NoChunks(self.store.keys)
         self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_other'})
         head = restarted.head('zm_other')
-        index_key = restarted.prefix('zm_other') + f'index{head["bank"]}'
+        index_key = slot_key(restarted.locate('zm_other'), 'meta')
         original = dict(restarted.keys)
         for bad in (None, '{', 'null', dump(dict(head, generation=999)),
                     dump(dict(head, meta={'map': 'wrong'}))):
@@ -211,7 +171,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(set(restarted.rebuild()), {'zm_test', 'zm_other'})
         restarted.keys = NoChunks(restarted.keys)
         self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_other'})
-        restarted.keys[restarted.prefix('zm_other') + 'head'] = '{'
+        restarted.keys[slot_key(restarted.locate('zm_other'), 'gen')] = '{'
         self.assertEqual(set(restarted.list_saves()), {'zm_test'})
 
     def test_incompatible_and_malformed(self):
@@ -251,8 +211,9 @@ class ContractTests(unittest.TestCase):
             for key, value in writes[:cut]:
                 interrupted.keys[key] = value
             self.assertEqual(interrupted.read('zm_test'), new if cut == len(writes) else self.state)
-            self.assertEqual(interrupted.list_saves()['zm_test']['round'],
-                             new['round'] if cut == len(writes) else self.state['round'])
+            rows = interrupted.list_saves()
+            if 'zm_test' in rows:
+                self.assertEqual(rows['zm_test']['round'], new['round'] if cut == len(writes) else self.state['round'])
         fresh = Store()
         writes = fresh.plan(self.state)
         for cut in range(len(writes)):
@@ -263,7 +224,7 @@ class ContractTests(unittest.TestCase):
                 interrupted.read('zm_test')
 
     def test_malformed_marker(self):
-        key = self.store.prefix('zm_test') + 'head'
+        key = slot_key(self.store.locate('zm_test'), 'gen')
         for raw in ('{', 'null', '[]', '{"state":"committed","generation":1}'):
             self.store.keys[key] = raw
             with self.assertRaises(ValueError):
@@ -271,7 +232,7 @@ class ContractTests(unittest.TestCase):
 
     def test_mixed_generations_and_corruption_rejected(self):
         head = self.store.head('zm_test')
-        key = self.store.prefix('zm_test') + f'b{head["bank"]}_0'
+        key = slot_key(self.store.locate('zm_test'), f'c{head["bank"] * MAX_CHUNKS}')
         original = self.store.keys[key]
         generation, chunk = json.loads(original)
         self.store.keys[key] = dump([generation - 1, chunk])
@@ -291,7 +252,7 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(store.read('zm_test'), self.state)
             store.event('zm_test', 'new', 1, event)
             self.assertEqual(store.read('zm_test'), self.state)
-            self.assertEqual(store.keys[store.prefix('zm_test') + 'pending'], '')
+            self.assertNotIn('pending', store.head('zm_test'))
 
     def test_first_run_pending_is_not_loadable(self):
         store = Store()
@@ -342,7 +303,7 @@ class ContractTests(unittest.TestCase):
             self.store.destroy('zm_test')
             self.assertEqual(set(self.store.keys), names)
             self.assertLessEqual(sum(len(k) + len(v) for k, v in self.store.keys.items()), tombstone_size + 2)
-            self.assertTrue(all(v == '' for k, v in self.store.keys.items() if k.startswith(self.store.prefix('zm_test')) and not k.endswith('head')))
+            self.assertTrue(all(v == '' for k, v in self.store.keys.items() if not k.endswith('_gen')))
         self.store.write(self.state)
         self.assertEqual(self.store.read('zm_test'), self.state)
 

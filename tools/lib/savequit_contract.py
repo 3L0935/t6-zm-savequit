@@ -83,181 +83,166 @@ def deserialize(payload):
         raise ValueError('malformed save') from exc
 
 
-class Store:
-    """In-memory archived-dvar model. Flush durability is explicitly not simulated.
+SLOTS = 64
 
-    Two fixed banks per map. Head selects committed bank; other bank stages the
-    next generation (including pending round 1). Names never depend on run/time.
-    Directory is metadata needed because getdvar cannot enumerate arbitrary keys.
-    """
+
+def slot_key(slot, suffix):
+    if type(slot) is not int or not 0 <= slot < SLOTS:
+        raise ValueError('invalid physical slot')
+    return f'sq_slot{slot:02d}_{suffix}'
+
+
+class Store:
+    """Fixed physical pool; decoded dvar values, serialized writers only."""
     def __init__(self):
-        self.keys = {'sq_directory_count': '0', 'sq_directory_highwater': '0'}
+        self.keys = {}
         self.index = {}
         self.diagnostics = []
 
-    def directory_count(self):
-        counts = []
-        for key in ('sq_directory_count', 'sq_directory_highwater'):
-            raw = self.keys.get(key)
-            if raw is None:
-                self.diagnostics.append('missing directory counter: ' + key)
-                continue
-            if type(raw) is str and re.fullmatch(r'0|[1-9][0-9]{0,3}', raw) and int(raw) <= 4096:
-                counts.append(int(raw))
-            else:
-                self.diagnostics.append('invalid directory counter: ' + key)
-        if not counts:
-            raise ValueError('directory bounds unavailable; supply map catalogue for recovery')
-        return max(counts, default=0)
-
-    @property
-    def directory(self):
-        result = set()
-        for i in range(self.directory_count()):
-            value = self.keys.get('sq_directory_' + str(i))
-            try:
-                self.prefix(value)
-            except ValueError:
-                self.diagnostics.append('invalid directory entry: ' + str(i))
-                continue
-            if value in result:
-                self.diagnostics.append('duplicate directory entry: ' + str(i))
-            result.add(value)
-        return result
-
-    def registration_plan(self, map_key):
-        self.prefix(map_key)
-        if map_key in self.directory:
-            return []
-        count = self.directory_count()
-        # Only a positively dead (or unpublished) identity may be replaced.
-        # Corrupt entries/heads remain reserved: they might hide active saves.
-        for i in range(count):
-            old = self.keys.get('sq_directory_' + str(i))
-            try:
-                prefix = self.prefix(old)
-                if self.head(old)['state'] != 'dead' or self.keys.get(prefix + 'pending'):
-                    continue
-            except ValueError:
-                continue
-            return [('sq_directory_' + str(i), map_key)]
-        if count == 4096:
-            raise ValueError('directory capacity exhausted by reserved entries')
-        return [('sq_directory_' + str(count), map_key),
-                ('sq_directory_highwater', str(count + 1)),
-                ('sq_directory_count', str(count + 1))]
-
-    def register(self, map_key):
-        for key, value in self.registration_plan(map_key):
-            self.keys[key] = value
-
-    def prefix(self, map_key):
-        if type(map_key) is not str or not re.fullmatch(r'[a-zA-Z0-9_]{1,64}', map_key):
-            raise ValueError('unsupported map key; adapter must supply stable asset id')
-        return 'sq_' + map_key.encode().hex() + '_'
-
-    def head(self, map_key):
-        raw = self.keys.get(self.prefix(map_key) + 'head')
+    def marker(self, slot):
         try:
-            marker = json.loads(raw) if raw else {'state': 'dead', 'generation': 0}
-            if type(marker) is not dict or marker.get('state') not in ('dead', 'committed') or type(marker.get('generation')) is not int or not 0 <= marker['generation'] <= 2147483647:
+            marker = json.loads(self.keys.get(slot_key(slot, 'gen'), '') or '{}')
+            if type(marker) is not dict:
                 raise ValueError('invalid marker')
-            if marker['state'] == 'committed' and set(marker) != {'state', 'generation', 'version', 'schema', 'bank', 'count', 'digest', 'meta'}:
-                raise ValueError('incomplete marker')
             return marker
         except (TypeError, json.JSONDecodeError) as exc:
             raise ValueError('corrupt marker') from exc
 
+    def locate(self, map_key):
+        if type(map_key) is not str or not re.fullmatch(r'[a-zA-Z0-9_]{1,64}', map_key):
+            raise ValueError('unsupported map key')
+        return next((i for i in range(SLOTS)
+                     if self.keys.get(slot_key(i, 'id')) == map_key), None)
+
+    def head(self, map_key):
+        slot = self.locate(map_key)
+        return self.marker(slot) if slot is not None else {'state': 'dead', 'generation': 0}
+
+    def live(self, slot):
+        marker = self.marker(slot)
+        return (bool(self.keys.get(slot_key(slot, 'id')))
+                and marker.get('state') == 'committed'
+                and type(marker.get('generation')) is int
+                and 1 <= marker['generation'] <= 2147483647)
+
+    def allocate(self, map_key):
+        slot = self.locate(map_key)
+        if slot is not None:
+            return slot
+        for i in range(SLOTS):
+            if not self.keys.get(slot_key(i, 'id')):
+                return i
+        # Repair indexes from payloads before choosing the oldest. An unreadable
+        # live slot is counted, diagnosed and buried, never silently ignored.
+        self.rebuild()
+        for i in range(SLOTS):
+            if not self.keys.get(slot_key(i, 'id')):
+                return i
+        return min((i for i in range(SLOTS) if self.live(i)), key=lambda i: (
+            self.index[self.keys[slot_key(i, 'id')]]['timestamp'], i))
+
     def plan(self, state, pending=False):
         payload = serialize(state)
-        map_key = state['map']
-        prefix = self.prefix(map_key)
-        head = self.head(map_key)
-        generation = head['generation'] + 1
-        if generation > 2147483647:
-            raise ValueError('generation exhausted')
-        bank = 1 - head.get('bank', 1)
+        self.locate(state['map'])
         chunks = [payload[i:i+CHUNK_SIZE].hex() for i in range(0, len(payload), CHUNK_SIZE)]
         if len(chunks) > MAX_CHUNKS:
             raise ValueError('payload exceeds fixed bank capacity')
-        writes = [(prefix + f'b{bank}_{i}', dump([generation, chunks[i]]) if i < len(chunks) else '') for i in range(MAX_CHUNKS)]
-        marker = {'state': 'pending' if pending else 'committed', 'version': VERSION, 'schema': SCHEMA,
-                  'generation': generation, 'bank': bank, 'count': len(chunks),
-                  'digest': hashlib.sha256(payload).hexdigest(),
-                  'meta': {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}}
-        writes.append((prefix + f'index{bank}', dump(marker)))
-        writes.append((prefix + ('pending' if pending else 'head'), dump(marker)))
+        slot = self.allocate(state['map'])
+        old = self.marker(slot)
+        same = self.keys.get(slot_key(slot, 'id')) == state['map']
+        generation = max(old.get('generation', 0), old.get('pending_generation', 0)) + 1
+        if generation > 2147483647:
+            raise ValueError('generation exhausted')
+        bank = 1 - old.get('bank', 1) if same else 0
+        marker = {'state': 'pending' if pending else 'committed',
+                  'version': VERSION, 'schema': SCHEMA, 'generation': generation,
+                  'bank': bank, 'count': len(chunks),
+                  'digest': hashlib.sha256(payload).hexdigest()}
+        meta = {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}
+        try:
+            indexes = json.loads(self.keys.get(slot_key(slot, 'meta'), '') or '{}') if same else {}
+            if type(indexes) is not dict:
+                indexes = {}
+        except (TypeError, json.JSONDecodeError):
+            indexes = {}
+        indexes[str(bank)] = dict(meta, generation=generation)
+        writes = []
+        if not same and self.keys.get(slot_key(slot, 'id')):
+            writes.extend(self.clear_plan(slot))
+        writes += [(slot_key(slot, f'c{bank * MAX_CHUNKS + i}'),
+                    dump([generation, chunks[i]]) if i < len(chunks) else '')
+                   for i in range(MAX_CHUNKS)]
+        writes += [(slot_key(slot, 'id'), state['map']),
+                   (slot_key(slot, 'meta'), dump(indexes))]
+        if pending:
+            marker = dict(old if same else {}, pending=marker,
+                          pending_generation=generation)
+        writes.append((slot_key(slot, 'gen'), dump(marker)))
         for key, value in writes:
-            command(key, value)  # Reject the entire plan before any mutation.
+            command(key, value)
         return writes
 
     def write(self, state, pending=False):
-        writes = self.plan(state, pending)
-        self.register(state['map'])  # Persist directory BEFORE publishing head.
-        for key, value in writes:
+        for key, value in self.plan(state, pending):
             self.keys[key] = value
-        if not pending:
-            self.prune()
+        self.list_saves()
 
     def read(self, map_key):
+        slot = self.locate(map_key)
         head = self.head(map_key)
-        if head['state'] != 'committed':
+        if head.get('state') != 'committed':
             raise ValueError('no committed save')
-        if type(head['version']) is not int or head['version'] != VERSION or head['schema'] != SCHEMA or type(head['count']) is not int or not 1 <= head['count'] <= MAX_CHUNKS or type(head['bank']) is not int or head['bank'] not in (0, 1):
+        if (type(head.get('version')) is not int or head['version'] != VERSION
+                or head.get('schema') != SCHEMA
+                or type(head.get('generation')) is not int or not 1 <= head['generation'] <= 2147483647
+                or type(head.get('count')) is not int or not 1 <= head['count'] <= MAX_CHUNKS
+                or type(head.get('bank')) is not int or head['bank'] not in (0, 1)):
             raise ValueError('invalid marker')
         chunks = []
         for i in range(head['count']):
             try:
-                generation, chunk = json.loads(self.keys[self.prefix(map_key) + f'b{head["bank"]}_{i}'])
+                generation, chunk = json.loads(self.keys[slot_key(slot, f'c{head["bank"] * MAX_CHUNKS + i}')])
                 if type(generation) is not int or generation != head['generation']:
                     raise ValueError('mixed generation')
                 chunks.append(bytes.fromhex(chunk))
             except (KeyError, TypeError, json.JSONDecodeError) as exc:
                 raise ValueError('missing/corrupt chunk') from exc
         payload = b''.join(chunks)
-        if hashlib.sha256(payload).hexdigest() != head['digest']:
+        if hashlib.sha256(payload).hexdigest() != head.get('digest'):
             raise ValueError('corrupt payload')
         state = deserialize(payload)
-        if state['map'] != map_key or head['meta'] != {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}:
+        if state['map'] != map_key:
             raise ValueError('marker identity mismatch')
         return state
 
-    def discard_pending(self, map_key):
-        prefix = self.prefix(map_key)
-        raw = self.keys.get(prefix + 'pending')
-        if raw:
-            marker = json.loads(raw)
-            # A crash after promotion may leave the pending alias: never clear head.
-            if marker.get('bank') != self.head(map_key).get('bank'):
-                for i in range(MAX_CHUNKS):
-                    self.keys[prefix + f'b{marker["bank"]}_{i}'] = ''
-            self.keys[prefix + 'pending'] = ''
-
-    def promote(self, state):
-        # End of round 1 snapshots start of round 2, then publishes head last.
-        self.write(state, pending=True)
-        prefix = self.prefix(state['map'])
-        marker = json.loads(self.keys[prefix + 'pending'])
-        marker['state'] = 'committed'
-        self.keys[prefix + f'index{marker["bank"]}'] = dump(marker)
-        self.keys[prefix + 'head'] = dump(marker)
-        self.keys[prefix + 'pending'] = ''
-        self.prune()
+    def clear_plan(self, slot):
+        return [(slot_key(slot, 'gen'), dump({'state': 'dead', 'generation': 0}))] + [
+            (slot_key(slot, f'c{i}'), '') for i in range(2 * MAX_CHUNKS)] + [
+            (slot_key(slot, 'meta'), ''), (slot_key(slot, 'id'), '')]
 
     def destroy(self, map_key):
-        if map_key not in self.directory:
-            return
-        prefix = self.prefix(map_key)
-        generation = self.head(map_key)['generation']
-        # Invalidate first. An interruption while clearing cannot resurrect data.
-        self.keys[prefix + 'head'] = dump({'state': 'dead', 'generation': generation})
-        for bank in range(2):
-            for i in range(MAX_CHUNKS):
-                self.keys[prefix + f'b{bank}_{i}'] = ''
-        self.keys[prefix + 'pending'] = ''
-        for bank in range(2):
-            self.keys[prefix + f'index{bank}'] = ''
+        slot = self.locate(map_key)
+        if slot is not None:
+            self.keys.update(self.clear_plan(slot))
         self.index.pop(map_key, None)
+
+    def discard_pending(self, map_key):
+        slot = self.locate(map_key)
+        if slot is None:
+            return
+        marker = self.marker(slot)
+        pending = marker.pop('pending', None)
+        marker.pop('pending_generation', None)
+        if marker.get('state') != 'committed':
+            self.destroy(map_key)
+        else:
+            self.keys[slot_key(slot, 'gen')] = dump(marker)
+            if pending:
+                for i in range(MAX_CHUNKS):
+                    self.keys[slot_key(slot, f'c{pending["bank"] * MAX_CHUNKS + i}')] = ''
+
+    def promote(self, state):
+        self.write(state)
 
     def event(self, map_key, intent, round_number, event):
         if intent == 'without_saving' or event in ('down', 'revive', 'app_killed'):
@@ -269,75 +254,55 @@ class Store:
         if event in ('game_over', 'exfill'):
             self.destroy(map_key)
 
-    def metadata(self, map_key, marker):
-        if (marker.get('state') != 'committed'
-                or type(marker.get('version')) is not int or marker['version'] != VERSION
-                or marker.get('schema') != SCHEMA
-                or type(marker.get('bank')) is not int or marker['bank'] not in (0, 1)
-                or type(marker.get('count')) is not int or not 1 <= marker['count'] <= MAX_CHUNKS
-                or type(marker.get('digest')) is not str
-                or not re.fullmatch(r'[0-9a-f]{64}', marker['digest'])):
-            raise ValueError('invalid index marker')
-        meta = marker.get('meta')
-        if type(meta) is not dict or set(meta) != {'map', 'round', 'timestamp', 'character'}:
-            raise ValueError('invalid index metadata')
-        for key, source, kind, fallback in ROWS:
-            if key in meta and not valid(kind, meta[key]):
-                raise ValueError('invalid index field: ' + key)
-        if meta['map'] != map_key:
-            raise ValueError('index identity mismatch')
-        return dict(meta, version=VERSION, state='committed')
-
     def list_saves(self):
-        """Normal restart/menu path. Never reads payload chunks or repairs IO."""
         self.index = {}
-        for map_key in sorted(self.directory):
+        for slot in range(SLOTS):
+            map_key = self.keys.get(slot_key(slot, 'id'))
+            if not map_key:
+                continue
             try:
-                head = self.head(map_key)
-                if head['state'] == 'dead':
+                head = self.marker(slot)
+                if not self.live(slot):
                     continue
-                meta = self.metadata(map_key, head)
-                raw = self.keys.get(self.prefix(map_key) + f'index{head["bank"]}')
-                if json.loads(raw) != head:
-                    raise ValueError('missing/stale index')
-                self.index[map_key] = meta
+                meta = json.loads(self.keys.get(slot_key(slot, 'meta'), ''))[str(head['bank'])]
+                if (set(meta) != {'map', 'round', 'timestamp', 'character', 'generation'}
+                        or meta['generation'] != head['generation'] or meta['map'] != map_key
+                        or head['version'] != VERSION or head['schema'] != SCHEMA):
+                    raise ValueError('invalid index')
+                for key, source, kind, fallback in ROWS:
+                    if key in meta and not valid(kind, meta[key]):
+                        raise ValueError('invalid index field')
+                self.index[map_key] = dict({k: v for k, v in meta.items() if k != 'generation'},
+                                           version=VERSION, state='committed')
             except (ValueError, TypeError, KeyError):
                 self.diagnostics.append('index repair required: ' + map_key)
         return self.index
 
-    def rebuild(self, candidates=()):
-        self.index = {}
-        try:
-            maps = self.directory
-        except ValueError as exc:
-            self.diagnostics.append(str(exc))
-            maps = set()
-        # Explicit known-map catalogue only: no model-only arbitrary dvar scan.
-        for map_key in candidates:
+    def rebuild(self):
+        for slot in range(SLOTS):
+            map_key = self.keys.get(slot_key(slot, 'id'))
+            if not map_key:
+                continue
             try:
-                self.prefix(map_key)
-                maps.add(map_key)
-            except ValueError:
-                self.diagnostics.append('invalid recovery map identity')
-        for map_key in sorted(maps):
-            try:
-                self.read(map_key)
-                head = self.head(map_key)
-                self.index[map_key] = self.metadata(map_key, head)
-                self.keys[self.prefix(map_key) + f'index{head["bank"]}'] = dump(head)
-            except (ValueError, KeyError):
-                self.diagnostics.append('unloadable: ' + map_key)
-        return self.index
+                if not self.live(slot):
+                    continue
+                state = self.read(map_key)
+                head = self.marker(slot)
+                meta = {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}
+                self.keys[slot_key(slot, 'meta')] = dump({str(head['bank']):
+                    dict(meta, generation=head['generation'])})
+            except (ValueError, KeyError, TypeError):
+                self.diagnostics.append('unloadable slot buried: ' + map_key)
+                self.destroy(map_key)
+        return self.list_saves()
 
     def prune(self, installed=None):
-        self.list_saves()
+        self.rebuild()
         if installed is not None:
             for map_key in list(self.index):
                 if map_key not in installed:
                     self.destroy(map_key)
-        ordered = sorted(self.index, key=lambda k: (self.index[k]['timestamp'], k))
-        for map_key in ordered[:-64]:
-            self.destroy(map_key)
+        self.list_saves()
 
 
 def replay_ids(ids, discovered, log):
