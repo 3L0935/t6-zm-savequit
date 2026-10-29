@@ -78,6 +78,22 @@ The extraction runner records argv, OAT output and exit status in
 `tools/index_mapents.py` builds `A/entities-index.json` from `.ents` alone,
 recording each file SHA-256, authored properties and opening-brace line; it
 does not inject GSC defaults. Both commands read game inputs without modifying them.
+The extraction runner requires an explicit output root and refuses any existing
+per-map output directory or mapents log before starting extraction. Existing
+unrelated GSC outputs/logs under `R` are allowed. The indexer refuses an existing
+output file or directory and uses exclusive creation. Failed runs retain their
+partial outputs; choose a fresh reproduction root rather than retrying over them.
+
+Safety correction verification (2026-10-29): `python3 tools/test_stock_mapents.py`
+passed eight refusal scenarios (each of three maps' log/directory targets, plus
+index file/directory), comparing the entire temporary tree before and after.
+The documented mapents extraction/index block was rerun with real OAT against
+all three base FFs under `artifacts/stock-maps-safety.ei6zka2f/stock-maps/`,
+with an existing unrelated log to verify shared-root compatibility. All three
+extractions exited zero, that log was unchanged, and the resulting index matched
+`A/entities-index.json` byte for byte. Fresh extraction journals are retained
+under that reproduction root's `logs/mapents-<map>.extract.txt`; the original
+tracked journals were preserved.
 
 Entity references `E/<map>:line` below mean
 `A/mapents/<map>/maps/mp/<map>.d3dbsp.ents:line`. Lines identify opening
