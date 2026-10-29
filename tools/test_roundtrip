@@ -78,10 +78,10 @@ class ContractTests(unittest.TestCase):
         for i in range(SLOTS):
             store.write(dict(synthetic(f'm_{i}'), timestamp=i))
         store.keys[slot_key(1, 'meta')] = '{'
-        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 64)
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
         store.write(dict(synthetic('extra'), timestamp=100))
-        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 64)
-        self.assertEqual(len(store.list_saves()), 64)
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
+        self.assertEqual(len(store.list_saves()), SLOTS)
         self.assertEqual(store.head('m_0')['state'], 'dead')
         self.assertEqual(store.read('m_1')['map'], 'm_1')
 
@@ -92,7 +92,7 @@ class ContractTests(unittest.TestCase):
         store.keys[slot_key(1, 'meta')] = '{'
         store.keys[slot_key(1, 'c0')] = ''
         store.write(synthetic('extra'))
-        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), 64)
+        self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
         self.assertEqual(store.head('m_1')['state'], 'dead')
         self.assertEqual(store.read('m_0')['map'], 'm_0')
 
@@ -316,15 +316,15 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(self.store.read('zm_test'), self.state)
 
     def test_rebuild_index_and_prune(self):
-        for i in range(66):
+        for i in range(SLOTS + 2):
             self.store.write(dict(self.state, map=f'custom_{i}', timestamp=i))
         restarted = Store()
         restarted.keys = dict(self.store.keys)
         self.assertEqual(restarted.rebuild(), self.store.index)
         self.store.index = {'stale': {}}
-        self.assertEqual(len(self.store.rebuild()), 64)
+        self.assertEqual(len(self.store.rebuild()), SLOTS)
         self.store.prune()
-        self.assertEqual(len(self.store.index), 64)
+        self.assertEqual(len(self.store.index), SLOTS)
         self.assertEqual(self.store.head('custom_0')['state'], 'dead')
         self.store.prune(installed={'zm_test'})
         self.assertEqual(set(self.store.index), {'zm_test'})

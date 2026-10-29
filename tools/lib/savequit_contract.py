@@ -17,9 +17,9 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
-CHUNK_SIZE = 320  # Hex payload, then base64 console token; budget checked below.
-MAX_CHUNKS = 32  # Per bank; explicit payload bound, not a count of save slots.
-DECLARED_VALUE_CAP = 8192  # Per dvar value on the port; refined by the capacity probe.
+CHUNK_SIZE = 256  # Hex payload, then base64: 512 -> ~710 stored chars, under the port's 1024.
+MAX_CHUNKS = 8  # Per bank: 8 x 256 = 2 KB of payload per bank.
+DECLARED_VALUE_CAP = 1024  # Measured: 1024 stores, 8192 segfaults the port.
 
 
 def dump(value):
@@ -84,7 +84,7 @@ def deserialize(payload):
         raise ValueError('malformed save') from exc
 
 
-SLOTS = 64
+SLOTS = 16
 
 
 def slot_key(slot, suffix):
