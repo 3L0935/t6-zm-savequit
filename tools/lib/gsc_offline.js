@@ -1,12 +1,18 @@
 // Execute the project's restricted GSC subset offline. This is a source-level
 // oracle, NOT a T6 VM emulator. Compilation is verified separately by gsc-tool.
+//
+// Engine-only modules are excluded on purpose: _savequit_hud.gsc uses HUD
+// elements, button methods, function pointers and threads, none of which exist
+// offline. Their syntax/semantics are checked by gsc-tool compile, and the
+// panel model they drive is tested here through the same functions.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const root = path.resolve(__dirname, '../..');
 const modules = {};
+const ENGINE_ONLY = new Set(['_savequit_hud.gsc']);
 const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
-for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x))) {
+for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x) && !ENGINE_ONLY.has(x))) {
   const name = file.slice(0, -4);
   const source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
   const names = [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1]);
@@ -56,8 +62,8 @@ const ctx = {
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
   int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
 };
-let keys = {}, writes = [];
-ctx.getdvar = key => keys[key] || '';
+let keys = {}, writes = [], reads = [];
+ctx.getdvar = key => { reads.push(key); return keys[key] || ''; };
 ctx.setdvar = (key, value) => { keys[key] = value; writes.push([key,value]); };
 vm.createContext(ctx);
 for (const name of Object.keys(modules)) {
@@ -68,13 +74,54 @@ for (const name of Object.keys(modules)) {
 function call(module, fn, ...args) { return ctx['_savequit_'+module+'__'+fn](...args); }
 function tree(x) { return call('json','parse',JSON.stringify(x)); }
 function plain(x) { return x === undefined ? null : JSON.parse(call('json','encode',x)); }
+function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
+function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
+function cells(m) {
+  const out = [];
+  for (let pos = 0; pos < m.visible; pos++)
+    out.push([0, 1, 2].map(col => call('panel','cell',m,pos,col)));
+  return out;
+}
+function panel_state(m, action, event) {
+  return {event, action: action === undefined ? null : action, cursor: m.cursor,
+          top: m.top, scroll: call('panel','scroll',m),
+          selected: struct(call('panel','selected',m)), cells: cells(m)};
+}
 function execute(input) {
-  keys = {...(input.keys || {})}; writes = []; ctx.level.sq_error = '';
+  keys = {...(input.keys || {})}; writes = []; reads = []; ctx.level.sq_error = '';
   let result;
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
   if (input.op === 'fingerprint') result = call('codec','fingerprint');
+  if (input.op === 'date') result = call('panel','date',input.seconds);
+  if (input.op === 'index') {
+    result = {rows: struct(call('index','scan')),
+              corrupt: ctx.level.sq_index_corrupt || 0,
+              diag: ctx.level.sq_index_diag || ''};
+  }
+  if (input.op === 'panel') {
+    const mode = input.mode || 'list';
+    const rows = mode === 'choice' ? choice_rows(input.labels) : call('index','scan');
+    const m = call('panel','model', rows, mode);
+    if (input.message) call('panel','set_message', m, input.message);
+    const states = [];
+    for (const event of (input.events || [])) {
+      const action = call('panel','action', m, event);
+      states.push(panel_state(m, action, event));
+    }
+    result = {mode, rows: struct(rows), visible: m.visible, message: m.message, states};
+  }
+  if (input.op === 'input') {
+    const bindings = call('input','bindings');
+    const s = call('input','state', bindings);
+    let tick = 0;
+    result = [];
+    for (const frame of (input.frames || [])) {
+      tick += frame.dt || 1;
+      result.push({tick, events: call('input','step', bindings, frame.down, s, tick)});
+    }
+  }
   if (input.op === 'keyset') {
     result = [];
     for(let i=0;i<call('store','slots');i++)
@@ -91,10 +138,13 @@ function execute(input) {
       if (action.op === 'destroy' || action.op === 'discard_pending') value = call('store',action.op,action.map);
       if (action.op === 'rebuild') value = call('store','rebuild');
       if (action.op === 'prune') value = call('store','prune',action.installed);
+      if (action.op === 'index') value = struct(call('index','scan'));
+      if (action.op === 'recheck') value = call('index','recheck',
+        {slot: action.slot, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
   }
-  return {result:result === undefined ? null : result, keys, writes, error:ctx.level.sq_error};
+  return {result:result === undefined ? null : result, keys, writes, reads, error:ctx.level.sq_error};
 }
 const readline = require('readline').createInterface({input:process.stdin});
 readline.on('line', line => {

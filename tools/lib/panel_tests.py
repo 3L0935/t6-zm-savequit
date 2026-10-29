@@ -1,0 +1,250 @@
+"""Offline acceptance tests for the Saved Games panel model and index reader.
+
+The panel model, the metadata index and the input mapping execute from
+mod/_savequit_{index,panel,input}.gsc through the same source-level runner as
+the storage tests. _savequit_hud.gsc is engine-only and is compiled by
+gsc-tool; it is not executed here.
+"""
+import datetime
+import json
+from pathlib import Path
+import re
+import subprocess
+import unittest
+
+from savequit_contract import Store, ROWS, SLOTS, slot_key, write_call, decode_token
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def sample(map_key='zm_test', **changes):
+    value = {key: json.loads(default) for key, source, kind, default in ROWS}
+    value.update(map=map_key, round=23, timestamp=1793300000, character='test_character',
+                 points=12540, perks=['p'], equipment=['e'],
+                 weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
+                 origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
+                 doors=['d'], power={'p': True}, craftables={'c': False})
+    value.update(changes)
+    return value
+
+
+def tokens(store):
+    return {key: write_call(key, value)[2] for key, value in store.keys.items()}
+
+
+class PanelTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.node = subprocess.Popen(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    text=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.node.stdin.close()
+        cls.node.wait(timeout=10)
+        cls.node.stdout.close()
+        if cls.node.returncode:
+            raise AssertionError('GSC offline runner failed')
+
+    def run_gsc(self, **request):
+        self.node.stdin.write(json.dumps(request) + '\n')
+        self.node.stdin.flush()
+        line = self.node.stdout.readline()
+        self.assertTrue(line, 'offline runner exited')
+        return json.loads(line)
+
+    def index(self, keys):
+        result = self.run_gsc(op='index', keys=keys)
+        self.assertFalse(any(re.search(r'_c[0-9]+$', key) for key in result['reads']),
+                         'index read a payload chunk')
+        return result['result']
+
+    def test_index_orders_newest_first_without_reading_payload(self):
+        store = Store()
+        for i in range(12):
+            store.write(dict(sample(f'zm_{i}'), timestamp=1000 + i, round=i + 1))
+        result = self.index(tokens(store))
+        rows = result['rows']
+        self.assertEqual(result['corrupt'], 0)
+        self.assertEqual([row['map'] for row in rows],
+                         [f'zm_{i}' for i in range(11, -1, -1)])
+        self.assertEqual({row['map']: (row['round'], row['timestamp']) for row in rows},
+                         {key: (value['round'], value['timestamp'])
+                          for key, value in store.list_saves().items()})
+        self.assertTrue(all(row['generation'] == 1 for row in rows))
+
+    def test_index_skips_corrupt_and_incompatible_slots(self):
+        store = Store()
+        store.write(sample('zm_a'))
+        store.write(dict(sample('zm_b'), timestamp=2))
+        store.write(dict(sample('zm_c'), timestamp=3))
+        keys = tokens(store)
+        slot_b = store.locate('zm_b')
+        keys[slot_key(slot_b, 'meta')] = '{'
+        result = self.index(keys)
+        self.assertEqual([row['map'] for row in result['rows']], ['zm_a', 'zm_c'])
+        self.assertEqual(result['corrupt'], 1)
+        self.assertTrue(result['diag'])
+
+        store = Store()
+        store.write(sample('zm_a'))
+        keys = tokens(store)
+        marker_key = slot_key(store.locate('zm_a'), 'gen')
+        marker = json.loads(decode_token(keys[marker_key]))
+        marker['version'] = 99
+        keys[marker_key] = write_call(marker_key, json.dumps(marker))[2]
+        result = self.index(keys)
+        self.assertEqual(result['rows'], [])
+        self.assertEqual(result['corrupt'], 1)
+
+        store = Store()
+        store.write(sample('zm_a'), pending=True)
+        self.assertEqual(self.index(tokens(store))['rows'], [])
+
+    def test_pending_save_is_not_listed(self):
+        store = Store()
+        store.write(sample('zm_committed'))
+        store.write(dict(sample('zm_pending'), timestamp=2), pending=True)
+        self.assertEqual([row['map'] for row in self.index(tokens(store))['rows']],
+                         ['zm_committed'])
+
+    def test_scroll_window_wraps_and_marks_selection(self):
+        store = Store()
+        for i in range(12):
+            store.write(dict(sample(f'zm_{i:02d}'), timestamp=1000 + i, round=i + 1))
+        keys = tokens(store)
+        result = self.run_gsc(op='panel', keys=keys, mode='list',
+                              events=['down'] * 7)['result']
+        self.assertEqual(result['visible'], 7)
+        last = result['states'][-1]
+        self.assertEqual((last['cursor'], last['top']), (7, 1))
+        self.assertEqual(last['scroll'], '2-8 / 12')
+        self.assertEqual(last['selected']['map'], 'zm_04')
+        self.assertTrue(last['cells'][6][0].startswith('>  zm_04'))
+        self.assertEqual(last['cells'][6][1], 'ROUND 5')
+        self.assertEqual(last['cells'][0][0].strip(), 'zm_10')
+        self.assertEqual(last['cells'][0][1], 'ROUND 11')
+
+        wrapped = self.run_gsc(op='panel', keys=keys, mode='list',
+                               events=['up'])['result']['states'][-1]
+        self.assertEqual((wrapped['cursor'], wrapped['top']), (11, 5))
+        self.assertEqual(wrapped['scroll'], '6-12 / 12')
+        self.assertEqual(wrapped['selected']['map'], 'zm_00')
+        self.assertTrue(wrapped['cells'][6][0].endswith('zm_00'))
+
+    def test_short_list_does_not_scroll(self):
+        store = Store()
+        store.write(sample('zm_only'))
+        result = self.run_gsc(op='panel', keys=tokens(store), mode='list',
+                              events=['down', 'up'])['result']
+        self.assertEqual(result['states'][0]['scroll'], '')
+        self.assertEqual(result['states'][0]['cursor'], 0)
+
+    def test_confirm_and_back_actions(self):
+        store = Store()
+        store.write(sample('zm_a'))
+        store.write(dict(sample('zm_b'), timestamp=2))
+        result = self.run_gsc(op='panel', keys=tokens(store), mode='list',
+                              events=['confirm', 'back'])['result']
+        self.assertEqual([state['action'] for state in result['states']],
+                         ['confirm', 'back'])
+        self.assertEqual(result['states'][0]['selected']['map'], 'zm_a')
+
+        empty_result = self.run_gsc(op='panel', keys={}, mode='list',
+                                    events=['confirm', 'back'])['result']
+        self.assertEqual([state['action'] for state in empty_result['states']],
+                         ['', 'back'])
+
+    def test_choice_model_uses_the_same_renderer(self):
+        labels = [{'key': 'resume', 'label': 'RESUME SAVED GAME'},
+                  {'key': 'new_replace', 'label': 'NEW GAME, REPLACE SAVE'},
+                  {'key': 'new_nosave', 'label': 'NEW GAME, WITHOUT SAVING'}]
+        result = self.run_gsc(op='panel', mode='choice', labels=labels,
+                              events=['down', 'down', 'down', 'confirm'])['result']
+        self.assertEqual(result['visible'], 3)
+        final = result['states'][-1]
+        self.assertEqual(final['action'], 'confirm')
+        self.assertEqual(final['selected']['key'], 'resume')
+        self.assertTrue(final['cells'][0][0].endswith('RESUME SAVED GAME'))
+        self.assertEqual(final['cells'][0][1:], ['', ''])
+
+    def test_message_and_replacement_are_shown(self):
+        store = Store()
+        store.write(sample('zm_a'))
+        result = self.run_gsc(op='panel', keys=tokens(store), mode='list',
+                              message='SAVE NO LONGER AVAILABLE',
+                              events=['down'])['result']
+        self.assertEqual(result['message'], 'SAVE NO LONGER AVAILABLE')
+        self.assertTrue(result['states'][-1]['cells'][0][0].endswith('zm_a'))
+
+    def test_date_matches_utc_and_rejects_missing_clock(self):
+        cases = {0: '--', 1: '1970-01-01 00:00', 1793300000: '2026-10-29 18:53',
+                 2147483647: '2038-01-19 03:14'}
+        for seconds, expected in cases.items():
+            with self.subTest(seconds=seconds):
+                self.assertEqual(self.run_gsc(op='date', seconds=seconds)['result'],
+                                 expected)
+        for seconds in (951782400, 1234567890, 1700000000):
+            with self.subTest(seconds=seconds):
+                expected = datetime.datetime.fromtimestamp(
+                    seconds, datetime.UTC).strftime('%Y-%m-%d %H:%M')
+                self.assertEqual(self.run_gsc(op='date', seconds=seconds)['result'],
+                                 expected)
+
+    def test_input_edge_repeat_and_debounce(self):
+        rows = self.run_gsc(op='input', frames=[
+            {'down': [1, 0, 0, 0], 'dt': 1},
+            {'down': [1, 0, 0, 0], 'dt': 7},
+            {'down': [1, 0, 0, 0], 'dt': 1},
+            {'down': [0, 0, 0, 0], 'dt': 1},
+            {'down': [1, 0, 0, 0], 'dt': 1},
+            {'down': [0, 1, 0, 0], 'dt': 1},
+            {'down': [0, 1, 0, 0], 'dt': 1},
+            {'down': [0, 0, 1, 0], 'dt': 1},
+            {'down': [0, 0, 1, 0], 'dt': 20},
+        ])['result']
+        self.assertEqual([frame['events'] for frame in rows],
+                         [['up'], [], ['up'], [], ['up'], ['down'], [], ['confirm'], []])
+        self.assertEqual([frame['tick'] for frame in rows],
+                         [1, 8, 9, 10, 11, 12, 13, 14, 34])
+
+    def test_recheck_rejects_replaced_generation(self):
+        store = Store()
+        store.write(sample('zm_a'))
+        row = self.index(tokens(store))['rows'][0]
+        check = self.run_gsc(op='sequence', keys=tokens(store), actions=[
+            {'op': 'recheck', 'slot': row['slot'], 'map': row['map'],
+             'generation': row['generation']}])
+        self.assertEqual(check['result'][0]['value'], 1)
+
+        store.write(dict(sample('zm_a'), round=24))
+        stale = self.run_gsc(op='sequence', keys=tokens(store), actions=[
+            {'op': 'recheck', 'slot': row['slot'], 'map': row['map'],
+             'generation': row['generation']},
+            {'op': 'index'}])
+        self.assertEqual(stale['result'][0]['value'], 0)
+        fresh = stale['result'][1]['value'][0]
+        self.assertEqual(fresh['generation'], row['generation'] + 1)
+        self.assertEqual(fresh['round'], 24)
+        self.assertFalse(any(re.search(r'_c[0-9]+$', key) for key in stale['reads']))
+
+    def test_destroyed_save_is_not_listed_and_recheck_fails(self):
+        store = Store()
+        store.write(sample('zm_a'))
+        row = self.index(tokens(store))['rows'][0]
+        store.destroy('zm_a')
+        result = self.run_gsc(op='sequence', keys=tokens(store), actions=[
+            {'op': 'index'},
+            {'op': 'recheck', 'slot': row['slot'], 'map': row['map'],
+             'generation': row['generation']}])
+        self.assertEqual(result['result'][0]['value'], [])
+        self.assertEqual(result['result'][1]['value'], 0)
+
+
+def empty():
+    return Store().keys
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

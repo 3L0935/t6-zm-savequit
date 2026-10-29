@@ -1,9 +1,11 @@
-# Save & Quit v1 storage core
+# Save & Quit v1 storage core and Saved Games panel
 
 The GSC storage library implements the Python protocol in
-`tools/lib/savequit_contract.py`. It does not install capture, round hooks,
-map replay, or a menu. `main.gsc` remains inert: this is not a playable release.
-Android runtime acceptance is still required.
+`tools/lib/savequit_contract.py`. It does not install capture, round hooks or
+map replay. `main.gsc` remains inert: this is not a playable release. The Saved
+Games panel exists as a callable library, but nothing opens it yet; its two
+integration points (pause entry, map-start intent question) belong to the
+integration task. Android runtime acceptance is still required.
 
 ## Build and offline checks
 
@@ -16,7 +18,10 @@ timeout 600 tools/test_build_mod.sh
 Python 3 and Node (standard library only) run the tests. The GSC differential
 runner executes a restricted source translation, not an engine VM. gsc-tool
 separately parses/compiles every script. Existing OAT/gsc-tool installations
-are discovered by the build; no dependency installation is necessary.
+are discovered by the build; no dependency installation is necessary. The panel
+index, model, date formatting and input repeat run in that harness too
+(`tools/lib/panel_tests.py`); `_savequit_hud.gsc` is engine-only, excluded from
+the source runner and covered by the gsc-tool compile instead.
 
 Build output is `build/mod`. Deployment is a separate planned lab test with
 profile backup. `tools/deploy_mod.sh --destination /absolute/path/to/lab/mod`
@@ -74,6 +79,56 @@ A caller must inspect the return value, show/report errors through its safe UI,
 and refuse to resume on failure. No PrintLine or command execution is used.
 The library validates identifiers structurally; checking discovered craftable
 identities belongs to the future replay adapter before applying game state.
+
+## Saved Games panel
+
+Four modules, one responsibility each:
+
+- `_savequit_index.gsc` — metadata-only index. `scan()` reads `_id`, `_gen` and
+  `_meta` for the 16 slots, validates committed state, version/schema, live
+  generation and bank-indexed metadata, sorts newest first and returns rows
+  (`slot`, `map`, `round`, `timestamp`, `character`, `generation`). It never
+  reads a payload chunk, never repairs and never writes; an inconsistent slot is
+  skipped, counted in `level.sq_index_corrupt` and explained in
+  `level.sq_index_diag`. `recheck(row)` re-reads one slot and fails if its
+  generation changed.
+- `_savequit_panel.gsc` — pure model and view: cursor, window of 7 rows (3 for
+  the short choice), selection marker, scroll label, columns, footer prompts and
+  UTC date formatting. No HUD call and no IO, so the offline harness runs it.
+- `_savequit_input.gsc` — the single button-to-event table (`bindings()`) plus
+  press/repeat/debounce (`step()`), driven by a frame counter so it does not
+  depend on an unpaused game clock.
+- `_savequit_hud.gsc` — engine adapter only: `newclienthudelem` pool, texts,
+  colours, button polling and the 20 Hz think loop. Element names and calls are
+  copied from PC stock scripts; there is no PrintLine.
+
+```c
+ok = scripts\zm\_savequit_hud::open_list( player, ::on_select, ::on_close );
+ok = scripts\zm\_savequit_hud::open_choice( player, entries, ::on_select, ::on_close );
+scripts\zm\_savequit_hud::close( player );
+is_open = scripts\zm\_savequit_hud::is_open( player );
+```
+
+`on_select(player, map, generation)` fires for a list row after its persisted
+generation has been rechecked; `on_select(player, key)` fires for a choice entry;
+`on_close(player)` fires on back. Both callbacks run after the panel has
+destroyed its own HUD elements, so the caller owns the next screen. Callbacks may
+be `undefined`, but then confirmation is a no-op. Choice entries are structs with
+`key` and `label`; the panel does not know what the intents mean.
+
+The panel never pauses, never sets a match flag and never touches the native
+pause menu. It opens only where a live player and the gameplay HUD exist; the
+pre-host frontend has no GSC/player/input/render bridge (SPEC §3.1) and is out of
+scope. Cleanup runs on close, death and the end of the loop.
+
+**Input caveat.** `bindings()` maps `actionslotone`/`actionslotthree` to up/down
+and `use`/`frag` to confirm/back. These are proven builtins on PC stock scripts
+(`_zm_devgui.gsc` polls the action slots; `_zm_utility.gsc` waits on the use
+button), but no directional or axis builtin is registered for either build and
+nobody has shown that these four actions are the d-pad on the Android port. The
+panel therefore has a working but **unverified** default mapping: replace
+`bindings()` once `research/entry-input.md` proves the real input. Keyboard and
+controller both go through their normal game bindings; there is no mouse path.
 
 ## Pool and publication
 

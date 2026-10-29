@@ -53,9 +53,12 @@ phone test.
 2. Prove the resume injection point: before the spawner, not on `start_of_round`.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
 4. Ship compiled bytecode in the build.
-5. Menu: the route is settled (Lua LUI + stock `CoD.ListBox`, `.menu` assets are
-   not buildable for T6 by OAT). What is left is a runtime validation in the
-   Android frontend, not a feasibility question anymore.
+5. Menu: the frontend route is closed (the port loads no frontend Lua outside
+   its zones, SPEC §3.1), so the Saved Games panel is drawn in game by GSC. The
+   panel library exists (`mod/_savequit_{index,panel,input,hud}.gsc`, offline
+   tests green, bytecode compile green); its pause and map-start entry points
+   still depend on the integration task. See
+   [research/saved-games-panel.md](../research/saved-games-panel.md).
 
 ## Board state after the Codex quota stop (2026-10-29, 16:00)
 
