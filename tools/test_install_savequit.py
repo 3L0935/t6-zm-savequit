@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -123,7 +124,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_write_error_rolls_back_all_files(self):
         cfg = self.config(b'player settings')
-        original_write = Path.write_bytes
+        original_write = installer.write_atomic
         failed = False
 
         def fail_once(path, data):
@@ -133,7 +134,7 @@ class InstallerTests(unittest.TestCase):
                 raise OSError('simulated disk error')
             return original_write(path, data)
 
-        with mock.patch.object(Path, 'write_bytes', fail_once):
+        with mock.patch.object(installer, 'write_atomic', fail_once):
             with self.assertRaisesRegex(OSError, 'simulated'):
                 self.run_action('install')
         self.assertEqual(cfg.read_bytes(), b'player settings')
@@ -288,6 +289,23 @@ class InstallerTests(unittest.TestCase):
         for action in ['install', 'verify', 'uninstall']:
             subprocess.run(standalone + [action, '--root', str(self.root), '--allow-blank-root'],
                            check=True, capture_output=True, cwd=self.base)
+
+    def test_hardlinked_destination_never_rewrites_the_third_file(self):
+        """A hardlink shares an inode: the install must not truncate it in place."""
+        outside = self.base / 'other-player-file'
+        outside.write_bytes(b'third party content\n')
+        script = self.root / 'scripts/zm/main.gsc'
+        script.parent.mkdir(parents=True, exist_ok=True)
+        os.link(outside, script)
+        cfg = self.config(b'seta keep "1"\n')
+
+        self.assertEqual(self.run_action('install'), 0)
+        self.assertEqual(outside.read_bytes(), b'third party content\n')
+        self.assertEqual(script.read_bytes()[:8], installer.MAGIC[:8])
+        self.assertIn(b'seta keep "1"', cfg.read_bytes())
+
+        self.assertEqual(self.run_action('uninstall'), 0)
+        self.assertEqual(outside.read_bytes(), b'third party content\n')
 
 
 if __name__ == '__main__':

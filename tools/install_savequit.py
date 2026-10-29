@@ -4,9 +4,11 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import zipfile
 
 MAGIC = bytes.fromhex('804753430d0a0006')
@@ -78,6 +80,24 @@ def validate_config_destination(root, config, scripts):
             raise ValueError('config collides with script or installer state: ' + config)
 
 
+def write_atomic(path, data):
+    """Replace a destination without touching an inode shared with another path.
+
+    A hardlink at the destination means the shared inode may belong to a file
+    outside our root: truncating it in place would rewrite that third file. A
+    temporary sibling renamed over the destination leaves any other link
+    untouched, and still gives the same rollback guarantees.
+    """
+    handle, temporary = tempfile.mkstemp(dir=str(path.parent), prefix='.savequit-')
+    try:
+        with os.fdopen(handle, 'wb') as stream:
+            stream.write(data)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
 def apply(root, changes, state):
     """Snapshot every affected file before writing; retain snapshots after uninstall."""
     folder = safe(root, STATE)
@@ -107,14 +127,14 @@ def apply(root, changes, state):
             if data is None:
                 path.unlink(missing_ok=True)
             else:
-                path.write_bytes(data)
+                write_atomic(path, data)
     except OSError:
         for relative, data in originals.items():
             path = safe(root, relative)
             if data is None:
                 path.unlink(missing_ok=True)
             else:
-                path.write_bytes(data)
+                write_atomic(path, data)
         raise
     print('backup: ' + str(backup))
 
