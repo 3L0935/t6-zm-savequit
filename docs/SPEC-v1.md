@@ -257,8 +257,12 @@ Statics now settle the storage question, and the answer is narrower than hoped.
   `seta` + `writeconfig` is still readable with `getdvar` after a relaunch, and
   each mod has its own `players/mods/<modname>/` config, which is our namespace.
   See `notes/STATUS.md`.
-- Still unproven: the same chain on the port, the total space allowed for
-  archived dvars, and the ordering against a process kill mid-write.
+- Still unproven, and now with a named risk: the same chain on the port. A
+  Requiem developer confirms `cmdexec` "will require some testing; many dvars are
+  still set to read-only", so `seta` may simply be refused there. There is no
+  fallback behind it, which is why the phone probe decides the architecture.
+- Also unproven: the space allowed for archived dvars, and the ordering against a
+  process kill mid-write.
 
 ## 5. Data the menu needs
 

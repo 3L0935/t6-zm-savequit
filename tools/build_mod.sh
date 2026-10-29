@@ -19,6 +19,8 @@ Options:
   --name NAME        Value written to generated mod.json (default: T6 Save & Quit)
   --author NAME      Value written to generated mod.json (default: t6-zm-savequit)
   --version VERSION  Value written to generated mod.json (default: 0.1.0-dev)
+  --compile-gsc      Ship compiled bytecode instead of source (required by the
+                     Android port; gsc-tool -m comp -g t6 -s pc)
   --keep-work        Keep the temporary staging directory and print its path
   -h, --help         Show this help
 
@@ -40,6 +42,7 @@ mod_name='T6 Save & Quit'
 mod_author='t6-zm-savequit'
 mod_version='0.1.0-dev'
 keep_work=0
+compile_gsc=0
 
 while (($#)); do
   case "$1" in
@@ -50,6 +53,7 @@ while (($#)); do
     --name) mod_name=${2:?missing value for --name}; shift 2 ;;
     --author) mod_author=${2:?missing value for --author}; shift 2 ;;
     --version) mod_version=${2:?missing value for --version}; shift 2 ;;
+    --compile-gsc) compile_gsc=1; shift ;;
     --keep-work) keep_work=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'error: unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -88,7 +92,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$work_dir/project/zone_source" \
+mkdir -p "$work_dir/gsc" "$work_dir/project/zone_source" \
   "$work_dir/project/zone_raw/mod/savequit" \
   "$work_dir/iwd/scripts/zm" "$work_dir/artifacts"
 
@@ -118,6 +122,17 @@ done < <(find "$source_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
 while IFS= read -r -d '' script; do
   "$gsc_tool" -m parse -g t6 -s pc -w "$work_dir/iwd" -y "$script"
 done < <(find "$work_dir/iwd" -type f -name '*.gsc' -print0 | sort -z)
+
+# The Android port only loads compiled bytecode (gsc-tool `-s pc` format), so a
+# mobile build must ship the compiled form of every packaged script.
+if ((compile_gsc)); then
+  while IFS= read -r -d '' script; do
+    ( cd "$work_dir/gsc" && "$gsc_tool" -m comp -g t6 -s pc "$script" >/dev/null )
+    compiled="$work_dir/gsc/compiled/t6/$(basename "$script")"
+    [[ -f "$compiled" ]] || { printf 'error: gsc-tool did not produce %s\n' "$compiled" >&2; exit 1; }
+    cp -- "$compiled" "$script"
+  done < <(find "$work_dir/iwd" -type f -name '*.gsc' -print0 | sort -z)
+fi
 
 cp -- "$work_dir/zone_out/mod.ff" "$work_dir/artifacts/mod.ff"
 python3 - "$work_dir/iwd" "$work_dir/artifacts/mod.iwd" <<'PY'
