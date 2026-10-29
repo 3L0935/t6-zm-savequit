@@ -721,21 +721,43 @@ was applied and no game file was written.
   0xf7af58` calls `SV_CheckPaused 0xf78fd0` (which derives the `sv_paused` dvar
   from `cl_paused`), then `SV_WaitServer 0xf7d6a8` instead of `SV_FrameInternal
   0x51f514`. `G_RunFrame 0xa40438` has exactly one caller, `SV_RunFrame
-  0xf7cbf0`, itself only called from the server thread lambda `0x526e48`. The
-  `svs+0x2fc` byte has no setter (single writer: `SV_Shutdown`, clearing it).
+  0xf7cbf0`, itself reached as job-table entry E19 (`0x526e48`) dispatched by
+  `jqAssistWithBatches`. The `svs+0x2fc` byte has no setter (single writer:
+  `SV_Shutdown`, clearing it).
+- **`SV_WaitServer` parks on an event, it does not poll.** Its first wait is
+  `WaitForSingleObject(serverNetworkCompletedEvent, -1)` (`0xf7d6d8–0xf7d6e0`,
+  global `0x3b594a0`); the 0/1 ms loop only runs after a signalled return. No
+  instruction on the unpause path signals that event, so `cl_paused = 0` does not
+  by itself release a paused frame. The owning document makes step 4 of its safe
+  order conditional on an observed resume, and E1/E3 test it.
+- **The stock `endround` body is only queued at click time.** `Cmd_MenuResponse_f
+  0xa1f818` ends at `Scr_ExecEntThreadNum` (`0xa1fc58`); the freeze and
+  `level notify("end_game")` run after the unpause. That is why a
+  `CL_Disconnect`-only hook (Variant 1) cannot guarantee what its save captures,
+  and why the owning document rejects it.
 - **GSC can already quit**: `cmdexec` (`scrpluto_cmdExec 0x90b82c`) is
-  `Cbuf_AddText(0, …)`, the same buffer `Engine.Exec` uses, so a mod can push
-  `disconnect` itself after writing the save — no new builtin is needed for any
-  variant.
-- Cost: 1 patch site per target for "save then stock quit", 3 for "save and go
-  straight to the menu"; 4–48 B overwritten plus ~0.6 KB of cave, and on Android
-  it means repacking and re-signing the APK. Verdict: feasible with reservations,
-  test the `endgamepopup.lua` mod override first. Three ordered experiments in the
-  owning document.
+  `Scr_GetString` → `snprintf("%s")` → `scrcustom_cat("\n")` → `Cbuf_AddText(0,…)`,
+  the same buffer `Engine.Exec` uses, so a mod can push `disconnect` itself after
+  writing the save — no new builtin is needed for any variant.
+- **No fixed-address pointer swap exists for the bindings.** The `0x19032e0` slot
+  holds `0x1091cd4` but is read once, at `0x108a974` in
+  `LUI_CoD_RegisterFunctions`, which registers an `hks_pushcclosure` into the LUI
+  script table; the PC helper `0x97e290` does the same into `ds:0x32203a0`.
+  Interception is a byte patch at the function entry.
+- Cost: **Android only, 1 site located** for "save then stock quit" — and that
+  shape is rejected; the viable shape is 2–3 sites (8–48 B on the guest, 5–24 B
+  on PC) plus ~0.6 KB of cave, and on Android it means repacking and re-signing
+  the APK. The PC `CL_Disconnect` site is not located. Verdict: feasible with
+  reservations, test the `endgamepopup.lua` mod override first. Three ordered
+  experiments in the owning document.
 
 ### Unverified
 
 PC pause gate (`sv_paused` absent from the exe), PC `CL_Disconnect` address, the
-`disconnect` console handler on both targets, HKS call order in `FinishEndGame`,
-cross-thread `Scr_NotifyLevel`, and whether the phone loads a mod copy of
+`disconnect` console handler on both targets, which site releases
+`serverNetworkCompletedEvent` on a paused frame (so whether `cl_paused = 0`
+suffices to resume), the order of the stock `endround` thread against a script
+thread in the same resumed frame, the meaning of `uiInfoArray+0x14f4`, HKS call
+order in `FinishEndGame`, cross-thread `Scr_NotifyLevel`, `writeconfig`
+durability, and whether the phone loads a mod copy of
 `ui_mp/t6/hud/endgamepopup.lua`. No runtime test ran.

@@ -16,15 +16,17 @@ re-argue `docs/SPEC-v1.md` §3.5 (route D for v1).
 |---|---|
 | Is a native hook on the pause Quit possible? | **Yes on both targets** — the whole click path is in-module code, the Android guest is unstripped, the PC binding table is recoverable by pattern. |
 | Is `CG_CloseInGameMenu_ClientHook` the intercept point? | **No.** It is the engine→LUI "close the menu" notification (`close_all_ingame_menus`), called while *closing* the menu. Hooking it observes every close, not the Quit decision. |
-| Cheapest native shape | **1 patch site per target** (`CL_Disconnect`): save, then let the stock quit run. Keeps the stock death stat and the `end_game` notify. |
-| Full-UX shape (save + straight to menu, no score pass) | **3 patch sites per target**: `LUI_CoD_LuaCall_SendMenuResponse`, `LUI_CoD_LuaCall_Exec`, one per-frame tick. ~48–96 B overwritten on the guest, 10–24 B on PC, plus ~0.5 KB of cave per target. |
-| Can GSC run during the pause? | **No.** `SV_Frame` calls `SV_WaitServer()` instead of `SV_FrameInternal` while paused, and `G_RunFrame` has exactly one caller (`SV_RunFrame`) which runs on the dedicated server thread. Any design must unpause first. |
+| Cheapest native shape | **No single-site shape works.** A `CL_Disconnect` hook (§3.2 Variant 1) cannot promise that the save precedes the stock `endround` branch, and `CL_Disconnect` carries no intent. The minimum viable native shape is Variant 2: `LUI_CoD_LuaCall_SendMenuResponse` + a save-flush handshake, 1–2 sites. |
+| Full-UX shape (save + straight to menu, no score pass) | **2–3 patch sites per target**: `LUI_CoD_LuaCall_SendMenuResponse`, `LUI_CoD_LuaCall_Exec`, one per-frame tick. ~8–48 B overwritten on the guest, 5–24 B on PC, plus ~0.5 KB of cave per target. |
+| Can GSC run during the pause? | **No.** `SV_Frame` calls `SV_WaitServer()` instead of `SV_FrameInternal` while paused, and `G_RunFrame` is reached only through `SV_RunFrame`, itself a job-table entry. |
+| Does `cl_paused = 0` resume the game by itself? | **Unknown, and not by itself.** The paused thread parks in `WaitForSingleObject(serverNetworkCompletedEvent, -1)`; no site on the unpause path signals that event. See §4.1 and E1. |
 | Recommended first step | **Test the Lua asset route first** (§5.2). It needs 0 native bytes, and the Android loader tries mod Lua before stock Lua. |
 
 Overall: **feasible with reservations, and not recommended as the first v2 step.**
 The blocking reservations are not the code (which is small) but the packaging
-(re-signing the APK for Android) and the per-release re-finding of three
-functions on a stripped PC binary.
+(re-signing the APK for Android), the per-release re-finding of two or three
+functions on a stripped PC binary, and the unproven resume of a paused frame
+(§4.1, E1).
 
 ## 1. Targets, digests, method
 
@@ -38,7 +40,11 @@ functions on a stripped PC binary.
 
 Method. Guest: `nm -S -C` for symbols, `llvm-objdump -d` for bodies, and a
 relocation scanner over `.rela.dyn` to resolve GOT slots (a 32-bit PIE: every
-global is reached as `ldr wN,[GOT+off]; ldr wN,[xN]`). PC: `objdump -d -M intel`,
+global is reached as `ldr wN,[GOT+off]; ldr wN,[xN]`). **Symbol names in the guest
+are heuristic**, not original: the ELF is a recompilation and carries
+`ghidra_engine_tls_array` (`0x288f0c`), while the function labelled
+`SV_InitSnapshot` (`0xf7b264`) is the frame handshake. Every claim below is tied
+to an address and a body; treat the names as labels. PC: `objdump -d -M intel`,
 plus a scan of the LUI binding-registration function for the
 `push <func>; push <name>; call 0x97e290` pattern, which yields name→address
 pairs without symbols. Lua: OAT 0.34.0 Unlinker on `patch_zm.ff`, then the string
@@ -122,7 +128,7 @@ Call 1 is the one that reaches GSC. Call 3 is the one that leaves the game.
 | `Engine.Exec` | `0x10818a8` (0x128) | `0x96d560` | `Cbuf_AddText(localClient, cmd)` then `Cbuf_AddText(localClient, "\n")` (guest literal `0x1791db0`; PC `0xc372d0`). |
 | `Engine.UpdateStatsForQuit` | `0x106b6ac` (0xb0) | `0x978590` | **No-op offline.** Returns 0 unless `LiveIsOnlineModeEnabled()` **and** (`GameModeIsMode(6)` or `GameModeIsMode(0)`) **and** `LocalClientIsBeingUsed()`. In solo offline zombies it never reaches the seam call. |
 | `Engine.SetDvar` | `0x1068398` | `0x96d6b0` | dvar write by name (used by the Lua to clear `cl_paused` on close). |
-| `Engine.SetActiveMenu` | `0x1070178` | `0x96f600` | → `UI_SetActiveMenu` (see 2.4). |
+| `Engine.SetActiveMenu` | `0x10700c0` (entry; its `bl UI_SetActiveMenu` is at `0x1070178`) | `0x96f600` | → `UI_SetActiveMenu` (see 2.4). |
 | `Engine.CanPauseZombiesGame` | `0x1070188` | `0x976700` | → `Com_SessionMode_CanPauseZombiesGame`. |
 
 PC addresses come from the binding-registration function at `0x4d8470…0x4da1xx`
@@ -137,12 +143,16 @@ and can be re-derived after an update without symbols:
 ```
 
 Call 1 therefore becomes the console line `cmd mr <index> endround`, executed by
-`Cmd_MenuResponse_f` (guest `0xa1f818`), which starts an entity script thread with
-two strings. That is the only part of the click that GSC can see today, and it
-carries the stock `"endround"` branch (`_zm_gametype.gsc:1661`): `gamehistoryplayerquit`,
-`add_weighted_down`, `closemenu`, `closeingamemenu`, `freeze_players(1)`,
-`level notify("end_game")`. That branch runs **before** any script of ours can
-react, and it is what §3.5 of the spec calls unclean.
+`Cmd_MenuResponse_f` (guest `0xa1f818`), which **only creates** an entity script
+thread (`Scr_ExecEntThreadNum` at `0xa1fc58`, after `Scr_AddString` of the two
+arguments) and returns. That is the only part of the click that GSC can see
+today, and the thread carries the stock `"endround"` branch
+(`_zm_gametype.gsc:1661`): `gamehistoryplayerquit`, `add_weighted_down`,
+`closemenu`, `closeingamemenu`, `level.host_ended_game = 1`,
+`freeze_players(1)`, `level notify("end_game")`. Nothing of that body runs at
+menu-click time: it runs when the VM next executes a frame, i.e. after the
+unpause — which is exactly the constraint of §4.1, and the reason Variant 1
+cannot bound when the save happens relative to it (§3.2).
 
 ### 2.4 Who decides to leave, and what it reads
 
@@ -169,11 +179,21 @@ Pause state, which the design has to manipulate:
 | dispatcher | `UI_SetActiveMenu 0x100e884` (tail call) → `CL_Client_UI_SetActiveMenu 0x101e4a4` | `0x5d2780` (same pause block: `call 0x457df0`, compare `0x19`, store `+0x21d0` — structural match, no symbol) |
 | "may I pause" | `Com_SessionMode_CanPauseZombiesGame 0x8eefc4` (session-mode flag `&0x10`, two dvars, session state) | `0x457df0` |
 | pause on | `cl_paused` dvar object `0x1bd9420` (GOT slot `0x19017c0`), set to 1 by `Dvar_SetIntFromSource 0x9a7f64` at `0x101e908`, then `CL_ForceNewSnapshots` | same dvar, same idea |
-| pause off | `UI_SetActiveMenu(client, 0)` branch at `0x101e720`: `Key_RemoveCatcher(client,-9)`, **`cl_paused = 0`** at `0x101e758`, `Menus_CloseAll 0xfd5110` | — |
+| pause off | `UI_SetActiveMenu(client, 0)` branch at `0x101e720`: **guard `[uiInfoArray+0x14f4] > 0`** (`0x101e724`, `b.gt 0x101e738`), else `return 0` at `0x101e734` without touching the dvar; then `Key_RemoveCatcher(client,-9)`, **`cl_paused = 0`** (`Dvar_SetIntFromSource` at `0x101e758`), `Menus_CloseAll 0xfd5110` | — |
 | server side | `SV_Frame 0xf7af58` → `SV_CheckPaused 0xf78fd0`; that function reads `cl_paused` and **writes the `sv_paused` dvar** (dvar object `0x3c691c4`, GOT slot `0x1900ef8`): 1 when pausing is allowed, 0 when more than one client is paused or `CanPauseZombiesGame` is false | `sv_paused` **string absent from `t6zm.exe`** (`strings | grep -x` = 0), only `cl_paused` |
 
-So pause is a client dvar (`cl_paused`) which the server thread derives
-`sv_paused` from, every `SV_Frame`.
+So pause is a client dvar (`cl_paused`) which the engine derives `sv_paused`
+from, every `SV_Frame`.
+
+The `client+0x14f4`-style guard deserves a word. In `CL_Client_UI_SetActiveMenu`
+the pointer at `[sp,#0x28]` is **`uiInfoArray`** (GOT slot `0x19063b8` →
+`0x40bf968`), i.e. the per-local-client UI context, and `+0x14f4` is a counter
+that `Menus_FindIndexByHash 0xfd5cd8`, `Menus_CloseAll 0xfd5110`, `Menu_PaintAll
+0xfd3688`, `UI_KeyEvent 0xfbe260` and `UI_Refresh 0xfbf224` all read — the menu
+count of the context, in this reading. So "close the menu to unpause" silently
+does nothing when that count is already 0. Any hook that calls
+`SetActiveMenu(c, 0)` must check the return value (0 means "no menu was open,
+`cl_paused` untouched") instead of assuming the unpause happened.
 
 ### 2.5 The stock screen the spec wants to avoid
 
@@ -200,56 +220,94 @@ patched table bounds — 3 more sites and a size check).
 
 | Direction | Primitive already in the binary | Cost |
 |---|---|---|
-| native → GSC | `Scr_NotifyLevel(unsigned)` `0x923914` (+ `SL_GetString(char*,uint)` `0x912260` to intern `"savequit_quit"`); or reuse the existing `Cmd_MenuResponse_f` path | 1 call, 8 B of code |
+| native → GSC | `Scr_NotifyLevel(unsigned int)` `0x923914` (body: `Scr_NotifyId<...>(0, level, id, 3)`) plus `SL_GetString(char*, unsigned int)` `0x912260` to intern `"savequit_quit"`; or reuse the existing `Cmd_MenuResponse_f` path | ~20 B of code (`adrp`+`add` of the new string in `.rodata`, `mov w1,#0`, `bl SL_GetString`, `mov w0,w0`, `bl Scr_NotifyLevel`), plus the string bytes themselves |
 | GSC → native | `setdvar` (server builtin, guest `0x79a120`) writing `sq_quit_ready`; native reads it with `Dvar_GetInt 0x9a657c` | 0 B (existing builtin) |
-| GSC → quit | `cmdexec("disconnect")` — the Plutonium extension `scrpluto_cmdExec` `0x90b82c` is literally `Cbuf_AddText(0, snprintf(fmt, arg))` | 0 B (existing builtin) |
+| GSC → quit | `cmdexec("disconnect")` — the Plutonium extension `scrpluto_cmdExec` `0x90b82c` is exactly: `Scr_GetString(0)` → `_snprintf(buf[0x400], 1022, "%s", arg)` (fmt `0x11da650`) → `buf[0x41e]=0` → `scrcustom_cat(buf, 1024, "\n")` (`0x11dac38`) → `Cbuf_AddText(0, buf)` (`0x8d6094`) | 0 B (existing builtin) |
 
 That last one is the useful find: GSC can push `disconnect` into the same client
 command buffer as `Engine.Exec`, so the mod can perform its own quit once the
 save is committed. No second native builtin, no second Lua binding.
 
-### 3.2 Two patch shapes, with byte counts
+The handshake needs one more leg than the table shows: **the ack must mean
+"durable", not "handed to the writer"**. `writeconfig` (the v1 route) is a config
+rewrite whose flush behaviour is still `Unverified` in
+[save-format-v1.md](save-format-v1.md); until an experiment shows that returning
+from the command implies the bytes are on disk, the native side must key on a
+GSC-set dvar that the mod writes *after* it has re-read its own file (or after a
+second `cmdexec` returns), not on the first `setdvar` it sees. §4.2 step 5 is
+written that way.
 
-**Variant 1 — one site, "save then quit".**
+### 3.2 The patch shapes, with byte counts
 
-Hook `CL_Disconnect` (guest `0x8b3e54`; PC address not located, see Unverified).
+**Variant 1 — one site on `CL_Disconnect`, "save then quit". Not viable as it
+stands; keep it as the failure case to recognise.**
 
-```
-if (sq_done) { sq_done = 0; goto original; }   // 2nd call (ours): real disconnect
-sq_done = 1;                                   // 1st call (stock quit): hold the client
-UI_SetActiveMenu(localClient, 0);              // cl_paused = 0, server thread resumes
-Scr_NotifyLevel(SL_GetString("savequit_quit", 0));
-return;
-```
+The idea was: hook `CL_Disconnect` (guest `0x8b3e54`; PC address not located, see
+Unverified), hold the first call, unpause, notify GSC, and let the second call
+(the one the mod makes after writing) through.
 
-The flag is cleared on the pass-through so that a later quit in a later game is
-intercepted again instead of sailing through unsaved.
+Three things break it, all established elsewhere in this document:
 
-GSC then saves and calls `cmdexec("disconnect")`, which re-enters
-`CL_Disconnect` and passes through. Stock bookkeeping (death stat, `end_game`)
-has already run by then, because `SendMenuResponse` was not intercepted.
+1. **The stock branch has already been *queued*, not run** (§2.3):
+   `Cmd_MenuResponse_f` only calls `Scr_ExecEntThreadNum` (`0xa1fc58`), so by hook
+   time the `endround` thread *exists* but none of its body has executed — the VM
+   is paused (§4.1). After the unpause, that thread
+   (`level.host_ended_game = 1`, `freeze_players(1)`,
+   `level notify("end_game")`) and our `savequit_quit` thread are both runnable,
+   in no established order. A save written at that point can capture the frozen,
+   post-`end_game` state that the spec wants out of the save. The death stat
+   (`gamehistoryplayerquit`) is queued the same way; `UpdateStatsForQuit` really
+   is a no-op offline (`0x106b6ac` gate), but that is the only part that is
+   harmless.
+2. **`CL_Disconnect` has no intent flag** (§2.4): 14 callers, the intent is
+   carried only by the console string. A "first call wins" static flag therefore
+   fires on a map change (`SV_MapRestart`/`CL_ConnectFromParty` paths), on
+   shutdown (`Com_ShutdownInternal 0x100e250`, which calls `CL_Disconnect` then
+   waits on the server events) and on any error teardown — spurious saves, and
+   the wrong state.
+3. **A swallowed quit with no answer hangs the client**: if the mod thread errors
+   or is not loaded, the `endround` response was consumed, nothing re-issues the
+   disconnect, and the player sits in a paused world with the button dead. The
+   bounded-wait tick that Variant 2 carries is *not* in Variant 1's design.
 
-**Variant 2 — three sites, full UX.**
+A correct discriminator would have to read the intent, not the call count:
+
+- hook `Cbuf_AddText 0x8d6094` (41 call sites flow through it, read-only filter)
+  and set `sq_pending` when the pushed text is exactly `disconnect`; the prologue
+  is `stp x29,x30,[sp,#-0x40]!` (4 B, clean `b` site) — or
+- set `sq_pending` from the `LUI_CoD_LuaCall_Exec` intercept, i.e. borrow
+  Variant 2's second site.
+
+Either way Variant 1 is no longer a one-site shape, and it still cannot stop the
+`endround` thread from running first. **It is therefore not a cheaper fallback**;
+it is the shape to reject. E3 measures the Variant 2 side only; nothing in the
+plan below tests whether the Variant 1 race is benign, and that is deliberate:
+accepting a race that decides whether the save is pre- or post-freeze is not a
+shipping criterion.
+
+**Variant 2 — two or three sites, full UX.**
 
 | Site | Guest | PC | Why |
 |---|---:|---:|---|
-| `LUI_CoD_LuaCall_SendMenuResponse` entry | `0x1091cd4` | `0x96fe30` | if `menu=="popup_leavegame" && response=="endround"`: swallow, unpause, notify GSC, return 0. No `cmd mr`, so the stock `endround` branch never runs. |
-| `LUI_CoD_LuaCall_Exec` entry | `0x10818a8` | `0x96d560` | swallow the `"disconnect"` that the same Lua function queues next frame-order; the real one comes from GSC. |
-| per-frame tick | `Com_Frame_Try_Block_Function 0x1020b14` (or `CL_Client_Frame 0x100dac8`) | to locate | owns the watchdog: if `sq_quit_ready` stays 0 for N frames, disconnect anyway. |
+| `LUI_CoD_LuaCall_SendMenuResponse` entry | `0x1091cd4` | `0x96fe30` | if `menu=="popup_leavegame" && response=="endround"`: swallow, unpause, notify GSC, return 0. No `cmd mr`, so the stock `endround` branch never even gets queued — this is the site that buys the guarantee Variant 1 lacks. |
+| `LUI_CoD_LuaCall_Exec` entry | `0x10818a8` | `0x96d560` | swallow the `"disconnect"` that the same Lua function queues right after; the real one comes from GSC. Also the natural place to set `sq_pending`, since it is the only caller of this binding with that string. |
+| per-frame tick (optional) | `Com_Frame_Try_Block_Function 0x1020b14` (or `CL_Client_Frame 0x100dac8`) | to locate | watchdog: if the ack dvar stays 0 after N frames, disconnect anyway (save lost, no hang). Can be replaced by a bounded wait *inside* the `SendMenuResponse` hook only if that thread is allowed to sleep — it is the client thread, so a sleep there freezes the client; prefer the tick. |
 
-Bytes actually overwritten:
+Byte accounting:
 
 | Target | Site patch | Trampoline / cave |
 |---|---|---|
-| Guest | 4 B per site if a `b` (±128 MB) reaches a cave — whole `.text` is 0x18e000–0x1178960, and a new segment after `.bss` (0x48dfcb4) is ~64 MB away, so yes. Or 16 B per site (`ldr x16,#8; br x16; .quad target`) if the cave has no fixed place. | ~64 B per site (replay `stp x29,x30,[sp,#-0xNN]!; mov x29,sp; …`, then `b back`), plus ~150 B of handshake/state. |
+| Guest | 4 B per site if a `b` (±128 MB) reaches a cave — whole `.text` is 0x18e000–0x1178960, and a segment after `.bss` (0x48dfcb4) is ~64 MB away, so yes. Or 16 B per site (`ldr x16,#8; br x16; .quad target`) if the cave has no fixed place. | ~64 B per site (replay `stp x29,x30,[sp,#-0xNN]!; mov x29,sp; …`, then `b back`), plus ~150 B of handshake/state. |
 | PC | 5–8 B per site (`E9 rel32`), instruction-aligned: `0x96fe30` = `53 55 56 8b 74 24 10` → overwrite 8 B; `0x96d560` = `56 57 e8 …` → 5 B splits the `call`. | ~40 B per site; free executable space exists in `.conceal` (VA `0xb50000`, size 0x12db4) and in `0xCC` padding runs (longest measured: 221 B at `0xb41623`, `0xb3c923`). |
 
-Totals: **Variant 1** ≈ 4–16 B of overwritten code + ~0.3 KB of cave per target.
-**Variant 2** ≈ 12–48 B + ~0.6 KB per target.
+Totals: **Variant 2** ≈ 8–48 B of overwritten code + ~0.6 KB of cave per target
+(8 B = the single `SendMenuResponse` site on the guest, 48 B = three sites at
+16 B on the guest); the `Exec` swallow adds 4–16 B on guest, 5–8 B on PC.
 
-Guest `.text` contains no run of ≥256 zero bytes (measured), so the guest cave
-cannot be found in place; it must be appended (new `PT_LOAD`) or carved out of a
-function that is provably dead in this build — another reason the Android side is
+Guest `.text` contains **no run of zero bytes longer than 3** (measured over the
+whole 0xfea960-byte section, longest run at text+0xd768), so the guest cave cannot
+be found in place; it must be appended (new `PT_LOAD`) or carved out of a function
+that is provably dead in this build — another reason the Android side is
 packaging work, not just code.
 
 ## 4. The safe execution order
@@ -264,71 +322,178 @@ SV_Frame (0xf7af58)
   0xf7b0a4  bl SV_CheckPaused           ; reads cl_paused, writes the sv_paused dvar
   0xf7b0b8  bl SV_WaitServer            ; paused  -> pump job queues, no game frame
   0xf7b0c8  bl SV_FrameInternal         ; unpaused -> 0x51f514
-SV_RunFrame (0xf7cabc), called only from SV_ServerThread's lambda (0x526e48)
+SV_RunFrame (0xf7cabc), reached as job-table entry E19 (0x526e48)
   0xf7cbd8  ldrb w0,[svs,#0x2fc] ; skip when non-zero
   0xf7cbf0  bl G_RunFrame(level.time)
 G_RunFrame (0xa40438) — exactly one caller (0xf7cbf0)
 ```
 
-Two independent gates, both on the **server thread**: `SV_Frame` (which chooses
-`SV_WaitServer` over `SV_FrameInternal`), and the `svs+0x2fc` byte inside
-`SV_RunFrame`. Note for the record: `svs+0x2fc` has exactly one writer in the
-whole guest binary, `SV_Shutdown` (`0xf739f0`, clearing it); no setter was found,
-so the byte gate is probably legacy and the *effective* gate is `SV_Frame`'s
-choice. `Com_Quit_f` reads the same byte (`0x8f8e40`) for the same reason.
+The `svs+0x2fc` byte has exactly one writer in the whole guest binary,
+`SV_Shutdown` (`0xf739f0`, clearing it); no setter was found, so the byte gate is
+probably legacy and the *effective* gate is `SV_Frame`'s choice. `Com_Quit_f`
+reads the same byte (`0x8f8e40`) for the same reason.
+
+**Correction to the previous version of this section.** It said `SV_WaitServer`
+"polls with a 0/1 ms wait, it is not blocked forever". That was wrong. The body
+(`0xf7d6a8`, 0x114 B) is a two-event handshake:
+
+```
+0xf7d6b0  ldr w0,[com_inServerFrame]; if 0 -> return (0xf7d6c0)
+0xf7d6cc  com_inServerFrame = 0
+0xf7d6d0  WaitForSingleObject(serverNetworkCompletedEvent, INFINITE)   ; 0xf7d6e0, w1 = -1
+0xf7d6e4  ResetEvent(allowServerNetworkEvent)
+0xf7d6fc  sv+0x11 = 0
+0xf7d700  SetEvent(allowServerNetworkEvent)
+0xf7d710  loop: r = WaitForSingleObject(serverCompletedEvent, jqAreJobsQueued(0) ? 0 : 1)
+0xf7d7a8    while r != 0 { Com_CheckSyncFrame(); jqAssistWithBatches(0x52bb9c); }   ; 0/1 ms only here
+```
+
+Globals, resolved through the GOT slots the body uses (`slot -> pointee`), with
+the `symtab` names as labels:
+
+| Global | Address | GOT slot | Signal / wait sites |
+|---|---:|---:|---|
+| `serverNetworkCompletedEvent` | `0x3b594a0` | `0x1901b94` | SetEvent: `SV_RunEventLoop+0xb8` (`0x52620c`), job-table lambda E2 (entry `0x526c20`, `SetEvent` at `0x526c38`), `SV_SpawnServer` (`0xf74a1c`), the `0x7c`-B helper at `0xf7b264` (`SetEvent` at `0xf7b2a8`, called from `SV_MapRestart` at `0xf5d48c`). ResetEvent: `SV_RunEventLoop+0x84`. Wait: `SV_WaitServer 0xf7d6e0`, `Com_SyncThreads 0x100dfd8`, `Com_ShutdownInternal 0x100e278` — all INFINITE. |
+| `allowServerNetworkEvent` | `0x1ad93dc` | `0x1907514` | SetEvent: `SV_FrameInternal+0x184` (`0x51f698`), `SV_SpawnServer`, the same helper, `SV_WaitServer` itself, `Com_SyncThreads`, `Com_ShutdownInternal`. Wait: `SV_RunEventLoop 0x526174` (INFINITE). |
+| `serverCompletedEvent` | `0x3b5949c` | `0x1906b08` | SetEvent: job-table lambdas E1 (entry `0x526bfc`, `SetEvent` at `0x526c50`) and E26 (entry `0x526f00`, `SetEvent` at `0x526f0c`), `Sys_Error`. ResetEvent: job-table lambdas, `SV_SpawnServer`, the helper. Wait: `SV_WaitServer`'s loop, `DB_Thread`, `Sys_DatabaseCompleted`, `DB_StopServerThread`. |
+| `com_inServerFrame` | `0x1d050a8` | `0x1904e38` | read/written only by `SV_WaitServer` and `SV_ClearServer` (`0xf6de20`), `SV_FrameInternal` (`0x51f668`). |
+
+Two consequences, and they are the substance of deliverable #3:
+
+1. **Writing `cl_paused = 0` signals nothing.** No instruction on the unpause
+   path (`CL_Client_UI_SetActiveMenu 0x101e4a4`, `cl_paused` write `0x101e758`,
+   `UI_SetActiveMenu 0x100e884`, `Dvar_SetIntFromSource 0x9a7f64`) touches either
+   event; the writers are all on the `SV_`/net/init side, and the only wait that
+   matters to a paused `SV_Frame` is
+   `WaitForSingleObject(serverNetworkCompletedEvent, INFINITE)`. The pause write
+   changes what the *next* `SV_Frame` iteration would do; it does not release the
+   one that is parked.
+2. **`G_RunFrame` runs wherever the job pump runs.** `SV_RunFrame` is not a
+   freestanding thread body: it is job-table entry E19 (entry `0x526e3c`,
+   `bl SV_RunFrame` at `0x526e48`) dispatched by `jqAssistWithBatches` — from
+   `SV_WaitServer`'s own post-wait loop (`0xf7d76c`) and from job-table lambda E5
+   (entry `0x526c8c`, `bl jqAssistWithBatches` at `0x526cb4`). So "the server
+   thread runs the game frame" is an approximation: the frame is a job, and the
+   pump that runs it is the one that gets past the event handshake.
+
+Naming caveat, because it bites: this guest ELF is a **recompilation**, and its
+symbol names are heuristic. Evidence: `ghidra_engine_tls_array` (`0x288f0c`) is
+called from `SV_RunEventLoop`, and the `0x7c`-byte function labelled
+`SV_InitSnapshot` (`0xf7b264`) is the frame handshake (ResetEvent/SetEvent/`sv+0 =
+2`), called only by `SV_MapRestart`. Every claim above is therefore tied to an
+address and a body; the names are labels, not ground truth.
 
 Consequences that shape the design:
 
 - the GSC VM is driven by `G_RunFrame` (the `VM_Resume` sites at `0xa40fb0` and
-  `0xa4132c`), on the server thread;
-- a LUI binding runs on the client thread;
+  `0xa4132c`), which only runs inside the frame job;
+- a LUI binding runs on the client thread, inside the client frame;
 - therefore the notification cannot be delivered "during" the pause and expected
-  to run; the pause must be cleared first, and the server thread picks it up on
-  its next `SV_Frame` iteration (`SV_WaitServer` polls with a 0/1 ms wait, it is
-  not blocked forever).
+  to run: the pause must be cleared and the event handshake must advance before
+  the VM resumes. Whether clearing `cl_paused` is *sufficient* for that second
+  part is **not established here** (§ Unverified, E1). Design the order so that
+  it does not depend on the answer: the native side must observe the resume (a
+  `level.time`/frame-counter value that moved) before it treats the save as
+  started, and must be able to give up if no resume is observed.
 
-### 4.2 The only order that writes before quitting
+### 4.2 The order that writes before quitting
 
-1. **The click is intercepted** (client thread, inside a LUI binding). The stock
-   `cmd mr … endround` and the stock `"disconnect"` are dropped; a flag says
-   "pending".
-2. **Unpause**: `UI_SetActiveMenu(localClient, UIMENU_NONE=0)`
-   (`0x100e884` → `0x101e4a4`), which is the engine's own branch: `cl_paused = 0`
-   at `0x101e758`, `Menus_CloseAll`. This is the same call the game makes when
-   the player presses Back.
-3. **Notify GSC** on the level: `Scr_NotifyLevel(SL_GetString("savequit_quit"))`.
-   Nothing executes yet — the thread is only made runnable.
-4. **The server thread resumes**: next `SV_Frame`, `SV_CheckPaused()` now sees
-   `cl_paused == 0`, `SV_FrameInternal` runs, `SV_RunFrame` passes its byte gate,
-   `G_RunFrame` resumes the VM, and the mod thread wakes.
+The order below is the only one that does not rely on an unproven wake-up; the
+steps that are conditional are marked.
+
+1. **The click is intercepted** (client thread, inside the
+   `LUI_CoD_LuaCall_SendMenuResponse` hook). The stock `cmd mr … endround` is
+   dropped — this is what keeps the `endround` thread out of the picture
+   (§2.3) — and `sq_pending` is set. Nothing is saved yet.
+2. **Unpause, and check that it happened**: `UI_SetActiveMenu(localClient, 0)`
+   (`0x100e884` → `0x101e4a4`). The branch is guarded at `0x101e724` by
+   `[uiInfoArray+0x14f4] > 0`; when that counter is 0 the function returns 0 at
+   `0x101e734` **without** clearing `cl_paused` (§2.4). The hook must treat a 0
+   return as "no menu to close": fall back to `Dvar_SetIntFromSource(cl_paused
+   dvar 0x1bd9420, 0, 0)` itself, or abort the save and let the stock quit
+   proceed.
+3. **Notify GSC** on the level: `Scr_NotifyLevel(SL_GetString("savequit_quit",
+   0))`. Nothing executes yet — the thread is only made runnable. This is a
+   cross-thread touch of the script VM while the frame job is not running; see
+   Unverified.
+4. **The frame must actually run again** — *conditional*. Next `SV_Frame`,
+   `SV_CheckPaused` sees `cl_paused == 0`, takes `SV_FrameInternal`, and the frame
+   job reaches `SV_RunFrame` → `G_RunFrame` → `VM_Resume`, which wakes the mod
+   thread. This requires the `serverNetworkCompletedEvent`/`allowServerNetworkEvent`
+   handshake of §4.1 to advance; nothing in step 2 or 3 guarantees it. The hook
+   therefore must not assume it: the mod's first action after wake-up is to write
+   a `level.sq_alive`-style marker (or bump a counter dvar), and the native side
+   waits for that marker to change. If it does not change within N client frames,
+   disconnect (save lost, no hang).
 5. **GSC writes the save** with the route v1 already has (dvar bank +
-   `cmdexec("writeconfig")`), then sets `sq_quit_ready = 1` with `setdvar`, then
-   calls `cmdexec("disconnect")`.
-6. **The disconnect runs for real**: `Cbuf_AddText(0,"disconnect")` → `CL_Disconnect`
-   → main menu, with no `endround`, no death stat, no `end_game`.
+   `cmdexec("writeconfig")`), **then proves durability** before arming the quit:
+   the flag the native side watches (`sq_quit_ready`) is set only after the mod
+   has re-read what it wrote (or after a second `cmdexec` has returned). "The
+   command was queued" is not "the bytes are on disk": `writeconfig`'s flush
+   behaviour is `Unverified` in [save-format-v1.md](save-format-v1.md), so step 5
+   must require the ack, not the call.
+6. **The disconnect runs for real**: `Cbuf_AddText(0,"disconnect")` →
+   `CL_Disconnect` → main menu, with no `endround`, no death stat, no `end_game`.
 
-Time the player is back in the world: 1–3 frames for the notify plus the duration
-of the write (a synchronous config rewrite, milliseconds). Expect a visible
-unpause flash; that is the price of "save from a pause menu" when the save is
-scripted.
+Time the player is back in the world: at least one client frame for the notify,
+one or more frame jobs for the VM, plus the duration of the write. Expect a
+visible unpause flash; that is the price of "save from a pause menu" when the
+save is scripted.
 
-Failure modes, and why step 6 has to be armed twice:
+Failure modes, and why the swallow rule needs a state value:
 
-- if the mod thread errors, `sq_quit_ready` never arrives → the per-frame tick
-  disconnects after a bounded wait (save lost, no hang);
-- if the mod's `cmdexec` is swallowed by rule 2 of Variant 2 (it is not: `cmdexec`
-  does not go through the Lua binding), the second call must pass — which is why
-  the swallow rule is keyed on a state value, not on a bare "any disconnect".
+- if the mod thread errors or never wakes, the marker never changes → the
+  per-frame tick disconnects after a bounded wait (save lost, but the client does
+  not hang in a paused world with a dead button);
+- if the mod's `cmdexec` were swallowed (it is not: `cmdexec` does not go through
+  the Lua binding), the second call must pass — so the `Exec` swallow rule is
+  keyed on "`sq_pending` and not `sq_quit_ready`", never on "any disconnect".
 
 ## 5. Fragility
 
 ### 5.1 Nature of the hook
 
-No IAT/GOT hook is available: every call in the chain is an intra-module
-`bl`/`call` (the LUI binding table holds absolute function pointers; the Lua
-engine calls them directly). So it is a **byte patch at function entry**, with a
-trampoline replaying the displaced instructions. Pattern-based location, not
-hard-coded addresses:
+The previous version of this section said "no IAT/GOT hook is available: every
+call in the chain is an intra-module `bl`/`call`". Half right, and the reason
+matters, because it decides whether a 4-byte pointer swap is an option.
+
+The Lua → native hop is **not** a direct call. Each `Engine.<Name>` binding is a
+Havok Script C closure registered at init:
+
+```
+guest 0x108a974 (inside LUI_CoD_RegisterFunctions)
+  ldr   w1,[GOT 0x19032e0]        ; -> 0x1091cd4 = LUI_CoD_LuaCall_SendMenuResponse
+  add   w0, 0x1797000+#0x1e0     ; -> .rodata name string
+  bl    LUI_CoD_RegisterFunction ; 0x10813d8
+       -> hks_pushlstring(state, name, len)
+       -> hks_pushcclosure(state, func, 0, ...)      ; 0x103ba8c
+       -> hks_settable(table, key, value)            ; 0x1058654
+```
+
+So the GOT slot `0x19032e0` holds a static 4-byte pointer (`0x1091cd4`,
+file offset `0x18f32e0`) but it is **read exactly once**, at registration
+(`0x108a974` is its only `adrp`+`ldr` site in `.text` — scanned by decoding every
+`adrp` and its following access, exact address match). The call itself goes
+through the hks global table: a `TValue` in `hksState+…` whose C closure carries
+the function pointer on the heap. The PC build does the same thing through its
+own helper: `0x97e290` loads `hksState` from `ds:0x32203a0`, pushes the name
+(`0x590430`), `hks_gettable` (`0x532090`), then pushes the function and
+`hks_settable`-s it.
+
+Consequences:
+
+- **No fixed-address 4-byte swap exists** for these bindings. The alternative to
+  a code patch is a *heap* write (walk the script table, rewrite the closure's
+  `f` field) during or after init: not cheaper, not more stable, and it needs the
+  hks object layout. So it is a **byte patch at function entry**, with a
+  trampoline replaying the displaced instructions — but for the right reason, not
+  because "the table holds absolute pointers".
+- The registration sites *are* a stable re-finding handle: on PC, the
+  `push <func>; push "<Name>"; call 0x97e290` pattern gives the address of each
+  binding without symbols (that is how `0x96fe30` / `0x96d560` were recovered);
+  on the guest, `LUI_CoD_RegisterFunctions` (`0x108a8xx…`) gives the same mapping
+  if a port update moves everything.
+- Pattern-based location, not hard-coded addresses:
 
 - **Guest**: the ELF is unstripped — locate by symbol (`LUI_CoD_LuaCall_Exec`,
   `CL_Disconnect`), zero guesswork. Cost of a port update: re-read the symbol
@@ -344,10 +509,10 @@ What breaks, concretely:
 
 | Event | PC | Android |
 |---|---|---|
-| Game/port update | `.text` shifts, binding-registration function is rebuilt: all three addresses must be re-derived; trampolines must be re-checked against the new prologues | guest ELF is recompiled from the Wii U build on every port release: symbols survive, addresses do not; cheap to re-find, but the APK must be rebuilt |
+| Game/port update | `.text` shifts, binding-registration function is rebuilt: the two or three addresses must be re-derived (the registration scanner gives them back); trampolines must be re-checked against the new prologues | guest ELF is recompiled from the Wii U build on every port release: symbols survive, addresses do not; cheap to re-find, but the APK must be rebuilt |
 | Distribution | Plutonium loads its own exe from `…/Plutonium/games/`: replacing it is a local hack that any client update overwrites | the guest ELF is an **asset inside the signed APK**: patching it means repacking and re-signing the APK, which breaks the port's own update path and any signature check |
 | Integrity | Plutonium may verify its exe (unknown) | the APK signature is necessarily verified at install; the port also ships `libhook_impl.so`/`libmain_hook.so`, i.e. its own hook surface, but those exports are file/dlopen hooks (`hook_fopen`, `hook_android_dlopen_ext`, `hook_gsl_memory_*`), not a generic detour API |
-| Cross-thread | `Scr_NotifyLevel` from the client thread while the server thread runs `G_RunFrame` is a race the engine itself avoids (it delivers script notifications on the server thread) | same |
+| Cross-thread | `Scr_NotifyLevel` from the client thread while a frame job could run `G_RunFrame` is a race the engine itself avoids (it delivers script notifications from the frame job) | same |
 
 ### 5.2 The cheap alternative that must be tested first
 
@@ -370,26 +535,36 @@ the only route that survives a port update.
 | Option | Native bytes | Effort | Risk |
 |---|---:|---|---|
 | **Lua asset override** (`endgamepopup.lua`) | 0 | 1–2 days to a yes/no, per target | unknown loader gate; PC side unproven |
-| **Variant 1** — `CL_Disconnect`, save then stock quit | 4–16 B × 2 targets + ~0.3 KB cave | PC 2–4 days; Android +1–2 weeks (repack, sign, re-find) | keeps the death stat and `end_game`; PC address not located yet |
-| **Variant 2** — SendMenuResponse + Exec + tick | 12–48 B × 2 targets + ~0.6 KB cave | PC 4–6 days; Android +2–3 weeks | cross-thread notify, unpause flash, 3 patterns to maintain |
+| **Variant 1** — `CL_Disconnect`, save then stock quit | 4–16 B + ~0.3 KB cave (plus a second site for a real intent discriminator) | PC 2–4 days; Android +1–2 weeks (repack, sign, re-find) | **rejected**: the `endround` thread is only queued at click time and races the save; no intent in `CL_Disconnect`; PC address not located |
+| **Variant 2** — SendMenuResponse (+ Exec, + tick) | 8–48 B + ~0.6 KB cave per target | PC 4–6 days; Android +2–3 weeks | cross-thread notify, unproven resume event, unpause flash, 2–3 patterns to maintain |
 | New GSC builtin | +3 sites (name, handler, table row/bounds) | not justified | worst of all |
 
 **Recommendation: feasible with reservations; do not start v2 with the hook.**
 Run the Lua-override discriminator first (§6.1 E2). If it fails on the phone,
-Variant 2 is the only shape that delivers "save + no score pass"; Variant 1 is a
-cheaper fallback if the stock bookkeeping is accepted.
+Variant 2 is the **only** shape that delivers "save + no score pass", because the
+`SendMenuResponse` intercept is what keeps the stock `endround` thread from ever
+being queued. Variant 1 is not a cheaper fallback: it saves into a state that the
+stock branch may already have frozen (§3.2), and its single-site version cannot
+even tell a Quit from a map change.
 
 ### 6.1 Three experiments, in order
 
-1. **E1 — is `cl_paused` the only gate? (PC, no patch, no save).**
+1. **E1 — does clearing `cl_paused` resume the frame, and what releases the
+   wait? (PC, no patch, no save).**
    Deploy the existing diagnostic script that logs `level.time` and a frame
    counter to a dvar ring every 0.25 s (the `tools/probe` harness, no `PrintLine`).
    Play to round 2, open the native pause menu, wait 10 s, then in the console
    `set cl_paused 0` and close nothing. Observe: does the counter resume, does
-   `level.time` jump, does the pause splash stay? Repeat with the menu closed
-   normally. Proves whether step 2 of §4.2 is sufficient on PC, and whether the
-   flash is as short as predicted. Fails closed: if ticks do not resume, the
-   design needs `SV_CheckPaused`/`sv_paused` manipulation too.
+   `level.time` jump, does the pause splash stay? **If ticks do not resume, the
+   hypothesis to test next is §4.1's handshake**: the paused thread is parked in
+   `WaitForSingleObject(serverNetworkCompletedEvent, -1)`, so check whether the
+   counter resumes only when something else pokes the frame loop — on PC, compare
+   a run where the console command is typed (`Cbuf` path, which calls
+   `SV_WaitServer` from `0x8d6510`/`0x8d77b0` on the guest) against a run where
+   `cl_paused` is forced from a `setdvar` that no command drives. Repeat with the
+   menu closed normally. Proves (or kills) step 4 of §4.2 on PC and tells whether
+   the flash is as short as predicted. Fails closed: if the frame never resumes,
+   the design needs `SV_CheckPaused`/`sv_paused` manipulation too.
 2. **E2 — does mod Lua replace a stock in-game Lua file? (Android, no patch).**
    Ship `ui_mp/t6/hud/endgamepopup.lua` in the mod package with one changed
    localized label id on the Yes button (no print, no save). Open the pause menu,
@@ -397,14 +572,20 @@ cheaper fallback if the stock bookkeeping is accepted.
    exists and the native hook is unnecessary; if it does not, record which loader
    branch was taken (log the resolved path from the host `nxhost_file_open`
    hook, not from GSC).
-3. **E3 — single-site instrumentation (PC, patch, no save).**
-   Patch only `LUI_CoD_LuaCall_Exec` (`0x96d560`, 5 B JMP into `.conceal`) with a
-   trampoline that writes the received command string into a spare dvar and calls
-   the original. Press Quit once. Observe the dvar: it must contain
-   `disconnect`, and `cmd mr` must not appear in it (different binding). Swallow
-   the command (`mov eax,0; ret`) and confirm the client stays in game, paused,
-   with no disconnect. Proves the intercept point, the swallow semantics and the
-   trampoline replay in one run, without touching the save path.
+3. **E3 — one-site instrumentation that also measures the race (PC, one patch,
+   no save).**
+   Patch only `LUI_CoD_LuaCall_SendMenuResponse` (`0x96fe30`, 8 B JMP into
+   `.conceal`) with a trampoline that, for `popup_leavegame`/`endround`: unpauses
+   via `UI_SetActiveMenu(c,0)`, notifies `savequit_quit` with `Scr_NotifyLevel`,
+   and returns 0 without emitting `cmd mr`. The mod-side probe answers by logging
+   three values into a dvar ring: the frame it woke on, `level.time`, and
+   `isdefined(level.host_ended_game)`. One press then answers four questions at
+   once: (a) does the notify get delivered and the mod thread run at all, (b) has
+   `level.time` advanced (the resume of §4.2 step 4), (c) is `host_ended_game`
+   still undefined when our thread runs (the guarantee Variant 2 claims and
+   Variant 1 cannot give — if it is already 1, the race of §3.2 is real), (d) does
+   swallowing the response leave the client stable and in-world. It never touches
+   the save path.
 
 ## 7. Corrections to earlier notes
 
@@ -427,6 +608,24 @@ cheaper fallback if the stock bookkeeping is accepted.
 - **The Quit button is "Leave Game"/"End Game", not a `Quit` label.** On zombies
   the row is `MENU_END_GAME_CAPS`/`MENU_LEAVE_GAME_CAPS` and the confirm popup
   re-labels itself `MENU_QUIT_GAME`/`ZOMBIE_LEAVE_GAME_RANKED`.
+- **`SV_WaitServer` is a two-event handshake, not a poll** (self-correction of
+  this document's first version, §4.1). First wait on
+  `serverNetworkCompletedEvent` is INFINITE; the 0/1 ms loop only follows a
+  signalled return. Writing `cl_paused` signals nothing.
+- **`G_RunFrame` is a job-table entry, not a thread body.** `SV_RunFrame` is
+  lambda E19 (`0x526e48`) dispatched by `jqAssistWithBatches`, called both from
+  `SV_WaitServer`'s post-wait loop (`0xf7d76c`) and from lambda E5 (`0x526cb4`).
+  `gsc-input-and-pause.md` §3.1's "the server thread runs the frame" is an
+  approximation of this.
+- **The `Engine.*` bindings are Havok Script closures, not GOT thunks.** The
+  `0x19032e0` slot is read once, at `0x108a974` inside
+  `LUI_CoD_RegisterFunctions`, then handed to `hks_pushcclosure`/`hks_settable`
+  (`0x10813d8`). No 4-byte pointer swap at a fixed address exists on either
+  target (§5.1).
+- **`Cmd_MenuResponse_f` only queues the thread** (`Scr_ExecEntThreadNum` at
+  `0xa1fc58`). Any statement that the `endround` body "has already run" at
+  menu-click time — including this document's own first version — is false: it
+  runs after the unpause, in the same resumed frame as any script of ours.
 
 ## Unverified
 
@@ -435,6 +634,13 @@ cheaper fallback if the stock bookkeeping is accepted.
   GSC VM keeps running during the pause) or the server pause is registered by
   the Plutonium bootstrapper. E1 decides; do not transfer the Android ordering
   to PC before it does.
+- **What releases `serverNetworkCompletedEvent` on a paused frame.** The three
+  SetEvent sites are `SV_RunEventLoop+0xb8`, job-table lambda E2 and
+  `SV_SpawnServer` (plus the restart helper); none is on the unpause path. Which
+  of them fires while the game is paused in solo, and therefore whether clearing
+  `cl_paused` is *sufficient* to resume the frame, is not established. E1 on PC,
+  then an Android run. Design consequence is already in §4.2 (observe the
+  resume, do not assume it).
 - **PC `CL_Disconnect` address.** Not located on the stripped exe; Variant 1 is
   therefore proven on Android only. Variant 2 does not need it.
 - **The console handler of `disconnect`.** Neither target yielded a registration
@@ -446,15 +652,32 @@ cheaper fallback if the stock bookkeeping is accepted.
   the installed tools (`luac5.1` rejects the `LuaQ` header, no HKS decompiler on
   the host). A wrong order would move `UpdateStatsForQuit` before
   `SendMenuResponse` in §2.2 — it would not change the patch sites.
+- **Order of our `savequit_quit` thread vs the stock `endround` thread** after an
+  unpause, when both are runnable in the same resumed frame. Variant 2 is
+  designed not to create the `endround` thread at all; if a build or a mod path
+  still queues it, the order is unknown and the save can capture a frozen state.
+  E3 tests the Variant 2 side of this (`level.host_ended_game` undefined at
+  notify time); the Variant 1 side is untested and is why it is rejected.
 - **Whether the stock path draws a score/summary screen** before the disconnect,
   and what `_zm.gsc` does on `end_game` in solo. The patch that never emits
   `cmd mr … endround` cannot show it; what the *stock* flow displays is untested.
 - **Cross-thread safety of `Scr_NotifyLevel`** from the client thread. The
-  alternative (queue a server command and let `Cmd_MenuResponse_f`-style code
-  deliver it) is safe by construction but not written.
-- **Whether `cl_paused = 0` alone resumes the server thread**, or whether the
-  unpause event also has to be signalled (`SV_WaitServer` waits on events set by
-  another thread). E1 answers it on PC; the guest needs its own run.
+  frame job is not running while the pause holds, which is the best window
+  available, but no lock proves it. The alternative (queue a server command and
+  let `Cmd_MenuResponse_f`-style code deliver it) is safe by construction but not
+  written.
+- **Meaning of `uiInfoArray+0x14f4`.** Read as the UI context's menu count from
+  its five readers (`Menus_FindIndexByHash`, `Menus_CloseAll`, `Menu_PaintAll`,
+  `UI_KeyEvent`, `UI_Refresh`); the struct is not laid out in any document yet,
+  and the field being 0 is what makes `SetActiveMenu(c,0)` a silent no-op.
+- **Durability of the v1 save flush.** `writeconfig` returning is not proof that
+  the bytes reached the disk ([save-format-v1.md](save-format-v1.md) leaves it
+  `Unverified`); §4.2 step 5 therefore requires a read-back ack before the
+  disconnect.
+- **Location of the hks closure for a binding**, if a future variant wanted to
+  swap the pointer instead of patching the entry: the table is in the hks state
+  (guest: read through GOT slot `0x190101c`; PC: `ds:0x32203a0`) and the closures
+  are heap objects. Not mapped here.
 - **Mod-Lua override of `ui_mp/t6/hud/endgamepopup.lua`**: gating dvar of
   `hks_readModLuaFile`, whether `ui_mp` is on the mod mount path on the phone,
   and whether PC has any equivalent. E2.
