@@ -16,8 +16,8 @@ re-argue `docs/SPEC-v1.md` §3.5 (route D for v1).
 |---|---|
 | Is a native hook on the pause Quit possible? | **Yes on both targets** — the whole click path is in-module code, the Android guest is unstripped, the PC binding table is recoverable by pattern. |
 | Is `CG_CloseInGameMenu_ClientHook` the intercept point? | **No.** It is the engine→LUI "close the menu" notification (`close_all_ingame_menus`), called while *closing* the menu. Hooking it observes every close, not the Quit decision. |
-| Cheapest native shape | **No single-site shape works.** A `CL_Disconnect` hook (§3.2 Variant 1) cannot promise that the save precedes the stock `endround` branch, and `CL_Disconnect` carries no intent. The minimum viable native shape is Variant 2: `LUI_CoD_LuaCall_SendMenuResponse` + a save-flush handshake, 1–2 sites. |
-| Full-UX shape (save + straight to menu, no score pass) | **2–3 patch sites per target**: `LUI_CoD_LuaCall_SendMenuResponse`, `LUI_CoD_LuaCall_Exec`, one per-frame tick. ~8–48 B overwritten on the guest, 5–24 B on PC, plus ~0.5 KB of cave per target. |
+| Cheapest native shape | **No single-site shape works.** A `CL_Disconnect` hook (§3.2 Variant 1) cannot promise that the save precedes the stock `endround` branch, and `CL_Disconnect` carries no intent. The minimum viable native shape is Variant 2: `LUI_CoD_LuaCall_SendMenuResponse` + a save-flush handshake, 2 sites (3 with the watchdog tick). |
+| Full-UX shape (save + straight to menu, no score pass) | **2–3 patch sites per target**: `LUI_CoD_LuaCall_SendMenuResponse`, `LUI_CoD_LuaCall_Exec`, one per-frame tick. ~8–48 B overwritten on the guest, 7–14 B on PC, plus ~0.5 KB of cave per target. |
 | Can GSC run during the pause? | **No.** `SV_Frame` calls `SV_WaitServer()` instead of `SV_FrameInternal` while paused, and `G_RunFrame` is reached only through `SV_RunFrame`, itself a job-table entry. |
 | Does `cl_paused = 0` resume the game by itself? | **Unknown, and not by itself.** The paused thread parks in `WaitForSingleObject(serverNetworkCompletedEvent, -1)`; no site on the unpause path signals that event. See §4.1 and E1. |
 | Recommended first step | **Test the Lua asset route first** (§5.2). It needs 0 native bytes, and the Android loader tries mod Lua before stock Lua. |
@@ -144,9 +144,9 @@ and can be re-derived after an update without symbols:
 
 Call 1 therefore becomes the console line `cmd mr <index> endround`, executed by
 `Cmd_MenuResponse_f` (guest `0xa1f818`), which **only creates** an entity script
-thread (`Scr_ExecEntThreadNum` at `0xa1fc58`, after `Scr_AddString` of the two
-arguments) and returns. That is the only part of the click that GSC can see
-today, and the thread carries the stock `"endround"` branch
+thread (`Scr_ExecEntThreadNum`, entry `0x920b3c`, call site `0xa1fc58`, after
+`Scr_AddString` of the two arguments) and returns. That is the only part of the
+click that GSC can see today, and the thread carries the stock `"endround"` branch
 (`_zm_gametype.gsc:1661`): `gamehistoryplayerquit`, `add_weighted_down`,
 `closemenu`, `closeingamemenu`, `level.host_ended_game = 1`,
 `freeze_players(1)`, `level notify("end_game")`. Nothing of that body runs at
@@ -249,10 +249,10 @@ Unverified), hold the first call, unpause, notify GSC, and let the second call
 Three things break it, all established elsewhere in this document:
 
 1. **The stock branch has already been *queued*, not run** (§2.3):
-   `Cmd_MenuResponse_f` only calls `Scr_ExecEntThreadNum` (`0xa1fc58`), so by hook
-   time the `endround` thread *exists* but none of its body has executed — the VM
-   is paused (§4.1). After the unpause, that thread
-   (`level.host_ended_game = 1`, `freeze_players(1)`,
+   `Cmd_MenuResponse_f` only calls `Scr_ExecEntThreadNum` (entry `0x920b3c`,
+   call site `0xa1fc58`), so by hook time the `endround` thread *exists* but none
+   of its body has executed — the VM is paused (§4.1). After the unpause, that
+   thread (`level.host_ended_game = 1`, `freeze_players(1)`,
    `level notify("end_game")`) and our `savequit_quit` thread are both runnable,
    in no established order. A save written at that point can capture the frozen,
    post-`end_game` state that the spec wants out of the save. The death stat
@@ -272,7 +272,7 @@ Three things break it, all established elsewhere in this document:
 
 A correct discriminator would have to read the intent, not the call count:
 
-- hook `Cbuf_AddText 0x8d6094` (41 call sites flow through it, read-only filter)
+- hook `Cbuf_AddText 0x8d6094` (131 `bl` sites reach it, read-only filter)
   and set `sq_pending` when the pushed text is exactly `disconnect`; the prologue
   is `stp x29,x30,[sp,#-0x40]!` (4 B, clean `b` site) — or
 - set `sq_pending` from the `LUI_CoD_LuaCall_Exec` intercept, i.e. borrow
@@ -298,11 +298,11 @@ Byte accounting:
 | Target | Site patch | Trampoline / cave |
 |---|---|---|
 | Guest | 4 B per site if a `b` (±128 MB) reaches a cave — whole `.text` is 0x18e000–0x1178960, and a segment after `.bss` (0x48dfcb4) is ~64 MB away, so yes. Or 16 B per site (`ldr x16,#8; br x16; .quad target`) if the cave has no fixed place. | ~64 B per site (replay `stp x29,x30,[sp,#-0xNN]!; mov x29,sp; …`, then `b back`), plus ~150 B of handshake/state. |
-| PC | 5–8 B per site (`E9 rel32`), instruction-aligned: `0x96fe30` = `53 55 56 8b 74 24 10` → overwrite 8 B; `0x96d560` = `56 57 e8 …` → 5 B splits the `call`. | ~40 B per site; free executable space exists in `.conceal` (VA `0xb50000`, size 0x12db4) and in `0xCC` padding runs (longest measured: 221 B at `0xb41623`, `0xb3c923`). |
+| PC | 7 B per site at `0x96fe30` (`53 55 56 8b 74 24 10`, replay 7 B, resume `0x96fe37`) and at `0x96d560` (`56 57 e8 …`, the 5-byte `E9` splits the `call` at `0x96d562`, so the aligned patch is 7 B, resume `0x96d567`). | ~40 B per site; free executable space exists in `.conceal` (VA `0xb50000`, size 0x12db4) and in `0xCC` padding runs (longest measured: 221 B at `0xb41623`, `0xb3c923`). |
 
 Totals: **Variant 2** ≈ 8–48 B of overwritten code + ~0.6 KB of cave per target
 (8 B = the single `SendMenuResponse` site on the guest, 48 B = three sites at
-16 B on the guest); the `Exec` swallow adds 4–16 B on guest, 5–8 B on PC.
+16 B on the guest); the `Exec` swallow adds 4–16 B on guest, 7–14 B on PC.
 
 Guest `.text` contains **no run of zero bytes longer than 3** (measured over the
 whole 0xfea960-byte section, longest run at text+0xd768), so the guest cave cannot
@@ -482,12 +482,15 @@ own helper: `0x97e290` loads `hksState` from `ds:0x32203a0`, pushes the name
 
 Consequences:
 
-- **No fixed-address 4-byte swap exists** for these bindings. The alternative to
-  a code patch is a *heap* write (walk the script table, rewrite the closure's
-  `f` field) during or after init: not cheaper, not more stable, and it needs the
-  hks object layout. So it is a **byte patch at function entry**, with a
-  trampoline replaying the displaced instructions — but for the right reason, not
-  because "the table holds absolute pointers".
+- **The `0x19032e0` slot is consumed once, at registration.** The slot holds
+  `0x1091cd4`, and swapping those 4 bytes for a trampoline is technically
+  possible — but the write must land *before* `LUI_CoD_RegisterFunctions` runs,
+  i.e. before the patched ELF/exe image is loaded, which is out of reach of a
+  patch applied after load. Hence a **byte patch at the function entry**, with a
+  trampoline replaying the displaced instructions. The only runtime alternative
+  is a *heap* write (walk the script table, rewrite the closure's `f` field)
+  during or after init: not cheaper, not more stable, and it needs the hks object
+  layout.
 - The registration sites *are* a stable re-finding handle: on PC, the
   `push <func>; push "<Name>"; call 0x97e290` pattern gives the address of each
   binding without symbols (that is how `0x96fe30` / `0x96d560` were recovered);
@@ -536,7 +539,7 @@ the only route that survives a port update.
 |---|---:|---|---|
 | **Lua asset override** (`endgamepopup.lua`) | 0 | 1–2 days to a yes/no, per target | unknown loader gate; PC side unproven |
 | **Variant 1** — `CL_Disconnect`, save then stock quit | 4–16 B + ~0.3 KB cave (plus a second site for a real intent discriminator) | PC 2–4 days; Android +1–2 weeks (repack, sign, re-find) | **rejected**: the `endround` thread is only queued at click time and races the save; no intent in `CL_Disconnect`; PC address not located |
-| **Variant 2** — SendMenuResponse (+ Exec, + tick) | 8–48 B + ~0.6 KB cave per target | PC 4–6 days; Android +2–3 weeks | cross-thread notify, unproven resume event, unpause flash, 2–3 patterns to maintain |
+| **Variant 2** — SendMenuResponse (+ Exec, + tick) | 8–48 B guest, 7–14 B PC, + ~0.6 KB cave per target | PC 4–6 days; Android +2–3 weeks | cross-thread notify, unproven resume event, unpause flash, 2–3 patterns to maintain |
 | New GSC builtin | +3 sites (name, handler, table row/bounds) | not justified | worst of all |
 
 **Recommendation: feasible with reservations; do not start v2 with the hook.**
@@ -620,12 +623,14 @@ even tell a Quit from a map change.
 - **The `Engine.*` bindings are Havok Script closures, not GOT thunks.** The
   `0x19032e0` slot is read once, at `0x108a974` inside
   `LUI_CoD_RegisterFunctions`, then handed to `hks_pushcclosure`/`hks_settable`
-  (`0x10813d8`). No 4-byte pointer swap at a fixed address exists on either
-  target (§5.1).
-- **`Cmd_MenuResponse_f` only queues the thread** (`Scr_ExecEntThreadNum` at
-  `0xa1fc58`). Any statement that the `endround` body "has already run" at
-  menu-click time — including this document's own first version — is false: it
-  runs after the unpause, in the same resumed frame as any script of ours.
+  (`0x10813d8`). A 4-byte swap of that slot would have to precede registration,
+  so it is not available to a patch applied after load; the interception is a
+  byte patch at the function entry (§5.1).
+- **`Cmd_MenuResponse_f` only queues the thread** (`Scr_ExecEntThreadNum`, entry
+  `0x920b3c`, call site `0xa1fc58`). Any statement that the `endround` body "has
+  already run" at menu-click time — including this document's own first version —
+  is false: it runs after the unpause, in the same resumed frame as any script of
+  ours.
 
 ## Unverified
 

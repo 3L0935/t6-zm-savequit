@@ -739,13 +739,15 @@ was applied and no game file was written.
   `Scr_GetString` → `snprintf("%s")` → `scrcustom_cat("\n")` → `Cbuf_AddText(0,…)`,
   the same buffer `Engine.Exec` uses, so a mod can push `disconnect` itself after
   writing the save — no new builtin is needed for any variant.
-- **No fixed-address pointer swap exists for the bindings.** The `0x19032e0` slot
-  holds `0x1091cd4` but is read once, at `0x108a974` in
+- **The binding pointer slot is consumed once, at registration.** The `0x19032e0`
+  slot holds `0x1091cd4` but is read only at `0x108a974` in
   `LUI_CoD_RegisterFunctions`, which registers an `hks_pushcclosure` into the LUI
   script table; the PC helper `0x97e290` does the same into `ds:0x32203a0`.
-  Interception is a byte patch at the function entry.
+  Swapping those 4 bytes would have to happen before registration, so a patch
+  applied after load cannot use it: interception is a byte patch at the function
+  entry (owning document §5.1).
 - Cost: **Android only, 1 site located** for "save then stock quit" — and that
-  shape is rejected; the viable shape is 2–3 sites (8–48 B on the guest, 5–24 B
+  shape is rejected; the viable shape is 2–3 sites (8–48 B on the guest, 7–14 B
   on PC) plus ~0.6 KB of cave, and on Android it means repacking and re-signing
   the APK. The PC `CL_Disconnect` site is not located. Verdict: feasible with
   reservations, test the `endgamepopup.lua` mod override first. Three ordered
