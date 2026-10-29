@@ -23,3 +23,25 @@ explicit GO.
   as minor debt.
 - Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
   If it does, it counts as a game over.
+
+## Deferred by the capture task (2026-10-29)
+
+- **Three primaries (Mule Kick).** The v1 schema has exactly two weapon slots.
+  Capture refuses the save (`more than two primaries`) instead of dropping a
+  weapon. Supporting it needs a schema change and a restore order, not a code
+  tweak. Until then a Mule Kick player cannot save.
+- **Round-derived spawn scalars.** `level.zombie_move_speed`,
+  `level.zombie_vars["zombie_spawn_delay"]` and the remaining
+  `level.zombie_total` are readable but absent from the schema, while
+  `research/resume-sequence.md` requires the real values for an exact restore.
+  A schema v2 decision (fields + restore order) is needed.
+- **Round-stable timestamp.** `gettime()` restarts at zero per process, so the
+  storage LRU misorders saves across restarts once the 16-slot pool is full. A
+  restart-stable clock is unresolved.
+- **Map-owned state**: wonder quest milestones, distributed power (TranZit
+  stations, Origins generators), craftable piece progress and placement,
+  persistent-upgrade script flags, box/wall-buy/trap/world state. Each needs a
+  per-map adapter; v1 stores `{}`/nothing.
+- **`getperks()` semantics** are inferred from the registered player method.
+  Confirm on device before relying on the perk list; the fallback is
+  `_zm_perks::get_perk_array()`.

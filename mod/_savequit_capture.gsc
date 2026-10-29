@@ -1,0 +1,274 @@
+// Live state capture for the inter-round save point.
+//
+// Read-only against the game: builds the schema state tree and publishes it
+// through _savequit_store. Nothing here waits, threads or installs a hook; the
+// round driver must call it synchronously at the boundary. Every required field
+// fails loud (level.sq_error) instead of saving a half state. Door identities
+// that cannot be derived or that collide are skipped individually and counted in
+// level.sq_capture_skipped; restore owns the unknown-id skip.
+// See research/state-capture.md for evidence and coverage limits.
+#include scripts\zm\_savequit_json;
+#include scripts\zm\_savequit_codec;
+#include scripts\zm\_savequit_store;
+
+capture_state(player)
+{
+    if (!isdefined(player)) return fail("capture: no player");
+    map_key = getdvar("mapname");
+    if (!isdefined(map_key) || !map_key.size) return fail("capture: no map name");
+    if (!scripts\zm\_savequit_store::map_valid(map_key)) return fail("capture: unsupported map name");
+    if (!isdefined(level.round_number)) return fail("capture: no round number");
+    if (!isdefined(player.characterindex)) return fail("capture: no character index");
+
+    state = obj();
+    put(state, "map", str(map_key));
+    put(state, "round", natural_node(level.round_number));
+    put(state, "timestamp", natural_node(gettime()));
+    put(state, "character", str("" + int(player.characterindex)));
+    put(state, "points", natural_node(player.score));
+    put(state, "kills", natural_node(player.kills));
+    put(state, "downs", natural_node(player.downs));
+    put(state, "headshots", natural_node(player.headshots));
+    put(state, "perks", perk_ids(player));
+    slots = weapon_slots(player);
+    if (!isdefined(slots)) return undefined;
+    put(state, "weapons", slots);
+    put(state, "equipment", equipment_ids(player, slots));
+    put(state, "origin", vector_node(player.origin));
+    put(state, "angles", vector_node(player.angles));
+    // Zone is derived from the origin at restore time; v1 records it empty.
+    put(state, "zone", str(""));
+    put(state, "doors", door_ids());
+    put(state, "power", power_flags());
+    put(state, "craftables", craftable_flags());
+    // Quest milestones are map-owned; v1 records none rather than guessing.
+    put(state, "wonder_quest", obj());
+    if (!isdefined(scripts\zm\_savequit_codec::validate(state))) return undefined;
+    return state;
+}
+
+// Caller contract: only quit after this returns 1. undefined means the save
+// was refused and level.sq_error holds the reason.
+capture_and_write(player, pending)
+{
+    state = capture_state(player);
+    if (!isdefined(state)) return undefined;
+    return scripts\zm\_savequit_store::write(state, pending);
+}
+
+natural_node(value)
+{
+    if (!isdefined(value)) return fail("capture: missing number");
+    value_int = int(value);
+    if (value_int < 0) return fail("capture: negative number");
+    return num(value_int);
+}
+
+vector_node(value)
+{
+    if (!isdefined(value) || value.size != 3) return fail("capture: missing vector");
+    out = arr();
+    for (i = 0; i < 3; i++)
+    {
+        text = decimal_text(value[i]);
+        if (!isdefined(text)) return undefined;
+        push(out, num(text));
+    }
+    return out;
+}
+
+// Explicit millimetre/degree conversion: engine float formatting is not part of
+// the contract, so the capture adapter chooses the decimal representation.
+decimal_text(value)
+{
+    if (!isdefined(value)) return undefined;
+    negative = 0;
+    if (value < 0)
+    {
+        negative = 1;
+        value = -value;
+    }
+    whole = int(value);
+    fraction = int((value - whole) * 1000 + 0.5);
+    if (fraction > 999)
+    {
+        whole = whole + 1;
+        fraction = 0;
+    }
+    text = "" + whole;
+    if (fraction > 0)
+    {
+        digits = "" + fraction;
+        while (digits.size < 3) digits = "0" + digits;
+        while (getsubstr(digits, digits.size - 1, digits.size) == "0") digits = getsubstr(digits, 0, digits.size - 1);
+        text = text + "." + digits;
+    }
+    if (negative && (whole > 0 || fraction > 0)) text = "-" + text;
+    return text;
+}
+
+weapon_slots(player)
+{
+    slots = arr();
+    count = 0;
+    primaries = player getweaponslistprimaries();
+    if (isdefined(primaries) && !isarray(primaries)) return fail("capture: unexpected primary list");
+    if (isdefined(primaries))
+    {
+        for (i = 0; i < primaries.size; i++)
+        {
+            name = primaries[i];
+            if (!isdefined(name) || !name.size) continue;
+            if (count >= 2) return fail("capture: more than two primaries");
+            record = weapon_record(player, name);
+            if (!isdefined(record)) return undefined;
+            push(slots, record);
+            count = count + 1;
+        }
+    }
+    while (count < 2)
+    {
+        push(slots, null_node());
+        count = count + 1;
+    }
+    return slots;
+}
+
+weapon_record(player, name)
+{
+    clip = natural_node(player getweaponammoclip(name));
+    if (!isdefined(clip)) return fail("capture: invalid clip for " + name);
+    stock = natural_node(player getweaponammostock(name));
+    if (!isdefined(stock)) return fail("capture: invalid reserve for " + name);
+    upgrade = 0;
+    if (isdefined(level.zombie_weapons_upgraded) && isdefined(level.zombie_weapons_upgraded[name])) upgrade = 1;
+    record = obj();
+    put(record, "id", str(name));
+    put(record, "clip", clip);
+    put(record, "reserve", stock);
+    put(record, "upgrade", num(upgrade));
+    return record;
+}
+
+in_slots(slots, name)
+{
+    for (i = 0; i < slots.items.size; i++)
+    {
+        record = slots.items[i];
+        if (record.kind == "null") continue;
+        if (at(record, "id").value == name) return 1;
+    }
+    return 0;
+}
+
+// Equipment registry keys are the weapon names the map registered. A held item
+// already occupying a weapon slot stays there (ammo is authoritative).
+equipment_ids(player, slots)
+{
+    out = arr();
+    if (!isdefined(level.zombie_equipment_list)) return out;
+    keys = getarraykeys(level.zombie_equipment_list);
+    for (i = 0; i < keys.size; i++)
+    {
+        name = keys[i];
+        if (!isdefined(name) || !name.size) continue;
+        if (in_slots(slots, name)) continue;
+        if (!player hasweapon(name)) continue;
+        push(out, str(name));
+    }
+    return out;
+}
+
+perk_ids(player)
+{
+    out = arr();
+    list = player getperks();
+    if (!isdefined(list) || !isarray(list)) return fail("capture: unexpected perk list");
+    for (i = 0; i < list.size; i++)
+    {
+        name = list[i];
+        if (!isdefined(name) || !name.size) continue;
+        push(out, str(name));
+    }
+    return out;
+}
+
+power_flags()
+{
+    out = obj();
+    if (!isdefined(level.flag)) return out;
+    if (!isdefined(level.flag["power_on"])) return out;
+    if (!level.flag["power_on"]) return out;
+    put(out, "power_on", boolean(1));
+    return out;
+}
+
+craftable_flags()
+{
+    out = obj();
+    if (!isdefined(level.buildables_built)) return out;
+    keys = getarraykeys(level.buildables_built);
+    for (i = 0; i < keys.size; i++)
+    {
+        name = keys[i];
+        if (!isdefined(name) || !name.size) continue;
+        if (!level.buildables_built[name]) continue;
+        put(out, name, boolean(1));
+    }
+    return out;
+}
+
+door_ids()
+{
+    out = arr();
+    level.sq_capture_skipped = 0;
+    doors = getentarray("zombie_door", "targetname");
+    if (!isdefined(doors)) return out;
+    for (i = 0; i < doors.size; i++)
+    {
+        door = doors[i];
+        if (!isdefined(door)) continue;
+        if (!isdefined(door._door_open) || door._door_open != 1) continue;
+        name = door_id(door);
+        if (!isdefined(name) || !name.size)
+        {
+            level.sq_capture_skipped = level.sq_capture_skipped + 1;
+            continue;
+        }
+        if (in_list(out, name))
+        {
+            level.sq_capture_skipped = level.sq_capture_skipped + 1;
+            continue;
+        }
+        push(out, str(name));
+    }
+    return out;
+}
+
+// Runtime identity, not a per-map table: the map-authored label plus the static
+// trigger position at centimetre precision. Restore re-derives the same ids.
+door_id(door)
+{
+    label = "";
+    if (isdefined(door.script_flag) && door.script_flag.size) label = door.script_flag;
+    else if (isdefined(door.target) && door.target.size) label = door.target;
+    else if (isdefined(door.script_noteworthy) && door.script_noteworthy.size) label = door.script_noteworthy;
+    origin = door.origin;
+    if (!isdefined(origin) || origin.size != 3) return "";
+    if (!label.size) label = "door";
+    name = label + "@" + cell(origin[0]) + "_" + cell(origin[1]) + "_" + cell(origin[2]);
+    if (name.size > 128) return "";
+    return name;
+}
+
+cell(value)
+{
+    if (!isdefined(value)) return "0";
+    return "" + int(value * 100);
+}
+
+in_list(list, name)
+{
+    for (i = 0; i < list.items.size; i++) if (list.items[i].value == name) return 1;
+    return 0;
+}

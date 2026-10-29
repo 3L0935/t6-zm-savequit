@@ -41,6 +41,8 @@ put(n, key, value)
 push(n, value) { n.items[n.items.size] = value; }
 str(value) { return node("string", value); }
 num(value) { return node("number", "" + value); }
+boolean(value) { if (value) return node("bool", "true"); return node("bool", "false"); }
+null_node() { return node("null", "null"); }
 obj() { return node("object", ""); }
 arr() { return node("array", ""); }
 

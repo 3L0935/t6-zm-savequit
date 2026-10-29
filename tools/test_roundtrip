@@ -383,7 +383,7 @@ class ContractTests(unittest.TestCase):
             self.assertIn(key, declared)
 
 
-from gsc_storage_tests import GSCStorageTests
+from gsc_storage_tests import GSCStorageTests, GSCCaptureTests
 
 
 if __name__ == '__main__':

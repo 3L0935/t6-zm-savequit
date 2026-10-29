@@ -578,3 +578,35 @@ No game/profile writes or new native engine findings occurred.
 The source-level runner and compiler do not prove T6 VM execution or Android
 acceptance. Capture/replay hooks remain absent, and physical config flush
 atomicity is not established. The owned report lists three runtime experiments.
+
+## 15. Inter-round state capture (2026-10-29)
+
+[state-capture.md](state-capture.md) owns the capture contract for forge task
+`fb74dac5`. `mod/_savequit_capture.gsc` fills every schema field from live
+state, validates it through the codec and publishes it with
+`_savequit_store::write`; failures set `level.sq_error` and write no key.
+
+Verified statically on owned PC bytecode: `getdvar("mapname")` is the map key
+(`_zm_ffotd.gsc:10,13`); doors come from `getentarray("zombie_door",
+"targetname")` with `_door_open` (`_zm_blockers.gsc:30,48,705,716`); craftables
+from truthy `level.buildables_built` keys (`_zm_buildables.gsc:25,1622`);
+equipment from `level.zombie_equipment_list` plus `hasweapon`; weapons from
+`getweaponslistprimaries`/ammo builtins; perks from `player getperks()`.
+TranZit mapents contain 22 `zombie_door` triggers, `(label, origin)` unique for
+all 22, so the runtime door id needs no per-map table.
+
+`tools/test_roundtrip` now runs 46 offline tests (8 capture cases);
+`tools/build_mod.sh --compile-gsc` compiles all six scripts. The boundary hook
+is not installed: a bounded probe is prepared under
+`tools/probe/capture-boundary/` and remains unexecuted. No game/profile write,
+no Android acceptance.
+
+Tooling fix in this task: `tools/gsc_sources.py` records Unlinker `--list`
+`script, ,path` entries as `marked_not_extracted` instead of failing the
+inventory comparison, so `zm_transit_patch.ff` now extracts with 0 errors.
+
+### Unverified
+
+No live capture, readback or probe installation was run. Android parity of the
+getters, `getperks()` semantics, door-id stability across restarts, and the
+post-increment boundary all remain open; see the owned report.
