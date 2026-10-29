@@ -87,13 +87,30 @@ footer by the bottom edge (`_zm_laststand.gsc:495-496`, `vertalign = "bottom"`,
 `y = -170`).
 
 Layers are explicit, because two elements at the same `sort` have no defined
-draw order. The backdrop is a full-screen `black` shader at `sort = 0`, the
-value of the stock fade-to-black (`_zm_gametype.gsc:946/950`); body text starts
-at `sort = 2`, the value of `create_simple_hud` (`_zm_utility.gsc:329`), and the
-status lines (message, empty-list caption) use `sort = 3`. Stock examples of
-increasing sort for stacked elements: `_zm_sidequests.gsc:711` (sort 20 for a
-modal stage text) and `_hud_util.gsc:490/506/545` (backdrop/frame/bar at
--3/-2/-1).
+draw order. Nothing in the extracted scripts hides the gameplay HUD, so the
+panel has to clear it rather than share its range. Observed stock sorts, checked
+in the local decompilation on 2026-10-29:
+
+| sort | element | evidence |
+| --- | --- | --- |
+| -3 | backdrop of a hud frame | `_hud_util.gsc:490`, `_hud_util.gsc:545` |
+| -2 | bar of the same frame | `_hud_util.gsc:441`, `_hud_util.gsc:506` |
+| -1 | frame border | `_hud_util.gsc:464`, `_hud_util.gsc:525` |
+| 0 | fade-to-black | `_zm_gametype.gsc:950` |
+| 1 | `create_simple_hud`, team icons | `_zm_utility.gsc:329` (`hud.sort = 1;`), `_zm_gametype.gsc:733/1162` |
+| 2 | chrono, last-stand get-up bar | `_zm_timer.gsc:31`, `_zm_laststand.gsc:1256` |
+| 3 | chrono glass | `_zm_timer.gsc:39` |
+| 20 | sidequest stage text | `_zm_sidequests.gsc:711` |
+| 21 | effect element | `_createfx.gsc` |
+| 50 | default fade-to-black duration helper | `_hud.gsc:109` |
+| 100 | game-over background | `_zm.gsc:4784` |
+| 1001 | match-start banner, waiting-for-players | `_hostmigration.gsc:232/239`, `_hud_message.gsc:1229` |
+
+The map-start choice is opened exactly when the 1001 banner can be on screen, so
+the panel starts above it: backdrop `sort = 1002` (shape from
+`_zm_gametype.gsc:946/950`), body text `1003`, status lines (message, empty-list
+caption) `1004`. Two elements at the same `sort` have no defined order, so the
+three layers never share a value.
 
 The element pool is fixed at open, so drawing also switches alpha:
 `_savequit_panel::opacity()` returns 1 for a non-empty string and 0 otherwise,
@@ -153,19 +170,31 @@ the new panel's model. The test harness exercises the predicate directly
 The panel never pauses, never calls `setmatchflag` and never touches the native
 pause menu. The loop runs at 20 Hz, yields on every iteration and leaves on
 close, death or disconnect; `release()` destroys every element it created and is
-idempotent.
+idempotent. A disconnect kills the thread (`endon`) and the client is gone, so
+nothing needs restoring. Death is different: the loop ends with the panel still
+open, so the tail reads `was_open` and `sq_panel_back` **before** `release()`
+clears them, and when the session token still matches, it releases the HUD and
+calls `on_close`. Without that, a player who died with the panel open would never
+get the controls and trigger back. The predicate is `panel::restore_back()`, kept
+out of the engine file so the harness can execute it
+(`test_restore_back_only_fires_for_an_undecided_panel`).
 
 ## Evidence
 
-Offline, 2026-10-29 (iteration 2):
+Offline, 2026-10-29 (iteration 3):
 
 ```
-timeout 600 tools/test_roundtrip        -> Ran 60 tests, OK
-timeout 600 tools/build_mod.sh --compile-gsc --output /tmp/opencode/sq-build-it2b
+timeout 600 tools/test_roundtrip        -> Ran 62 tests, OK
+timeout 600 tools/build_mod.sh --compile-gsc --output /tmp/opencode/sq-build-it3
                                         -> mod.ff   c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d
-                                           mod.iwd   1b2163cf5c7398261a3cf9168331d1de9ec676d53eba0c0f0b03cafdd86a573e
+                                           mod.iwd   4a634f1e050dfc18e78cd8fad83b3be7c1265b47e828d0914b6a0ceadd7027ff
 timeout 600 tools/test_build_mod.sh     -> PASS
+timeout 600 tools/probe/panel.sh --build-only
+                                        -> probe mod.iwd 43a3c0f953ac29cbd3ca3ca80e47430bac1192a5e1b8e9e4bdb104f5235eb79d
 ```
+
+Iteration 2 result, for the record: `Ran 60 tests, OK`, `mod.iwd
+1b2163cf…`. `mod.ff` is unchanged because the scripts travel in the IWD.
 
 The panel tests execute the real `_savequit_index`, `_savequit_panel` and
 `_savequit_input` sources through `tools/lib/gsc_offline.js`. They assert: index
@@ -186,11 +215,25 @@ produces no event until it is released and pressed again; `find()` returns the
 row for a known map and null otherwise; and `hud_lint` verifies every engine
 call of `_savequit_hud.gsc` against both builtin tables, plus that every button
 in `bindings()` has a polling branch in `pressed()`. Because the HUD file cannot
-run offline, three source-shape guards cover what the review found by reading:
-the per-event loop checks `live(is_open, token, session)` before `handle`, the
-backdrop layer stays at sort 0 below the body and front layers, and `draw()`
+run offline, four source-shape guards cover what the review found by reading:
+the per-event loop checks `live(is_open, token, session)` before `handle`; the
+loop tail reads `was_open` and `sq_panel_back` before `release()` and calls the
+callback only through `restore_back`; every layer sits above 1001; and `draw()`
 sets the alpha of the empty caption, message and scroll label from
 `panel::opacity()`.
+
+Iteration 3 fixed what review 2 found. The layers moved from 0/2/3 to
+1002/1003/1004 after checking the real stock sort range (the table above): the
+old values were inside the gameplay HUD, so the chrono, team icons and last-stand
+bar would have drawn over the backdrop, and body/status shared sorts with stock
+elements. The probe no longer seeds over a real store: it refuses when any slot
+is engaged, snapshots the 304 keys and restores them, and its README requires a
+disposable profile and names the interruption risk. A death exit now calls
+`on_close`, tested through `panel::restore_back` (`Ran 62 tests, OK`). Five false
+citations were corrected: `create_simple_hud` is `sort = 1`, not 2
+(`_zm_utility.gsc:329`); sort 2 is the chrono at `_zm_timer.gsc:31`; and in
+`_hud_util.gsc` the backdrop is 490/545 (`-3`), the bar 441/506 (`-2`), the frame
+464/525 (`-1`).
 
 `_savequit_hud.gsc` itself stays engine-only (HUD, buttons, threads, `[[ ]]`)
 and is excluded from the source runner; gsc-tool compiles it.
@@ -214,9 +257,20 @@ scripts\zm\_savequit_hud::open_choice( player, entries, ::savequit_on_intent, ::
 `savequit_on_select( player, map, generation )` hands the loader a map and the
 generation the panel rechecked; the loader must read that generation and refuse
 if it moved again. `savequit_on_close( player )` must restore whatever the
-integration covered (the in-world trigger, the controls it froze). Nothing else
-from the integration is assumed: no global name, no level field, no main.gsc
-include. The integration can ask whether a save exists for the map it is
+integration covered (the in-world trigger, the controls it froze). It now fires
+on back, when a callback replaces the panel, and **on an undecided exit (death)**,
+so it is the single restore point. Nothing else from the integration is assumed:
+no global name, no level field, no main.gsc include.
+
+**The panel does not consume game input.** `usebuttonpressed` /
+`fragbuttonpressed` / the two action-slot methods are read-only polls: the same
+press still reaches the player underneath (weapon swap, reload, interaction)
+while the panel is open. The integration must freeze the player's controls at
+`open_list` / `open_choice` and thaw them in `on_close`; the mechanism (client
+dvar, input lock, script flag) belongs to the integration, not to the panel. The
+E3 acceptance run must show that the panel's polling still works while those
+controls are frozen, otherwise the freeze either does not cover the mapped
+inputs or kills the panel. The integration can ask whether a save exists for the map it is
 starting with
 `scripts\zm\_savequit_index::find(scripts\zm\_savequit_index::scan(), map)` and
 still has to recheck the returned row before resuming.
@@ -232,7 +286,14 @@ the old loop cannot release the new HUD.
 library) plus `tools/probe/panel/`. It seeds two committed saves from
 `_savequit_schema::fields()` fallbacks (map/round/timestamp only), opens the
 list at map start, then the three-intent choice at the next `start_of_round`,
-and destroys the seeds afterwards. No pause menu is involved. Progress goes to
+destroys the seeds and restores its snapshot afterwards. Seeding now refuses
+when any slot is engaged (non-empty identity, committed marker, pending
+wrapper), because `store::write` would otherwise reuse a real save's slot or
+evict the oldest save (`_savequit_store.gsc:181-198`); the 19 keys of the 16
+slots are snapshotted as exact dvar strings and restored at the end. A run
+interrupted before the restore still leaves the two fabricated rows, which is
+why `tools/probe/panel/README.md` requires a disposable profile and lists the
+risk. No pause menu is involved. Progress goes to
 one `logprint` line per surface (`t6sq_panel_list`, `t6sq_panel_choice`,
 `t6sq_panel_done`), which is registered on both builds and proven on the port by
 `tools/probe/android-gate`; `cmdexec` is not in either table and is not used.

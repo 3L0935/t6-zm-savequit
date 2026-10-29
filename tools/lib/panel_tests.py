@@ -181,6 +181,17 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(self.run_gsc(op='guard', cases=cases)['result'],
                          [1, 0, 0, 1])
 
+    def test_restore_back_only_fires_for_an_undecided_panel(self):
+        # The HUD loop calls this predicate with was_open read before release().
+        # A panel already closed by confirm/back already ran the caller's hook;
+        # a panel replaced by a callback belongs to another session.
+        cases = [{'was_open': 1, 'token': 3, 'current': 3},
+                 {'was_open': 0, 'token': 3, 'current': 3},
+                 {'was_open': 1, 'token': 3, 'current': 4},
+                 {'was_open': 0, 'token': 4, 'current': 4}]
+        self.assertEqual(self.run_gsc(op='restore', cases=cases)['result'],
+                         [1, 0, 0, 0])
+
     def test_find_is_the_integration_helper(self):
         store = Store()
         store.write(sample('zm_a'))

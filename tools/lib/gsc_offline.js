@@ -129,6 +129,9 @@ function execute(input) {
   if (input.op === 'guard') {
     result = (input.cases || []).map(c => call('panel','live', c.open ? 1 : 0, c.token, c.current));
   }
+  if (input.op === 'restore') {
+    result = (input.cases || []).map(c => call('panel','restore_back', c.was_open ? 1 : 0, c.token, c.current));
+  }
   if (input.op === 'keyset') {
     result = [];
     for(let i=0;i<call('store','slots');i++)

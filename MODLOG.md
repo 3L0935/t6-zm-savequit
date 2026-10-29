@@ -218,8 +218,9 @@ other columns, events queued in the same frame could reach a panel already
 closed, and a held `use` confirmed on the first poll. The panel now: pins the
 MAP/DATE columns to the safe-area edges (`horzalign` left + 40 / right - 40,
 stock `_zm_timer.gsc:26-30`), keeps the footer above the bottom edge,
-separates layers (backdrop 0, body 2, status 3) like `_zm_gametype.gsc:950` and
-`_zm_utility.gsc:329`, truncates map keys to 16 characters, switches alpha for
+separates layers (backdrop 0, body 2, status 3; sort 2 is the chrono at
+`_zm_timer.gsc:31`, `create_simple_hud` being sort 1 at `_zm_utility.gsc:329`),
+truncates map keys to 16 characters, switches alpha for
 empty strings, seeds the debounce with the buttons held at open and re-checks
 `is_open` plus the session token before every event. Offline: 60 tests OK
 (`panel::live`, open-state seeding, empty caption, 64-character key), plus
@@ -244,3 +245,47 @@ screenshots are the remaining step and need a host game session (this mission
 has no display). Wiring it also showed that `_savequit_store::raw` reads with
 `getdvar`, which is absent from the guest builtin table while `setdvar` is
 present: the populated list on Android is blocked on that storage read path.
+
+## 2026-10-29 — panel iteration 3 (forge, 41237448)
+
+Review 2 verified the suite and the builds, then found the panel drawn inside
+the stock HUD range. Checked against the local decompilation: persistent stock
+elements sit from -3 to 21 (`_hud_util.gsc:490/545` backdrop -3, `506` bar -2,
+`464/525` frame -1, `_zm_gametype.gsc:950` fade 0, `_zm_utility.gsc:329` and
+`_zm_gametype.gsc:733/1162` sort 1, `_zm_timer.gsc:31` and
+`_zm_laststand.gsc:1256` sort 2, `_zm_sidequests.gsc:711` sort 20), the game-over
+background is 100 (`_zm.gsc:4784`) and the match-start banner 1001
+(`_hostmigration.gsc:232/239`, `_hud_message.gsc:1229`). The panel now uses
+1002/1003/1004, so the backdrop covers the chrono, team icons and get-up bar and
+nothing shares a sort with a stock element; the map-start choice clears the 1001
+banner it can coincide with. `hud_lint` asserts the backdrop is above 1001
+instead of equal to 0.
+
+The probe used to write into the real store without looking: `store::write`
+reuses a same-map slot and evicts the oldest save on a full pool
+(`_savequit_store.gsc:181-198`). It now refuses to seed when any slot is engaged
+(non-empty identity, committed marker, pending wrapper) and otherwise snapshots
+the 19 keys of the 16 slots as exact dvar strings and restores them at the end.
+The "leaves no state behind" claim is gone: the README requires a disposable
+profile and says an interrupted run leaves two fabricated rows.
+
+A death exit left the panel open and never ran `on_close`, so the integration's
+frozen controls and in-world trigger stayed captured. `panel_loop` now reads
+`was_open` and `sq_panel_back` before `release()` and calls the callback when the
+session token still matches; the predicate is `panel::restore_back`, executed by
+the offline harness. The integration contract now also states that the panel does
+not consume input: the caller freezes controls at open and restores them in
+`on_close`, including on death, and E3 must show polling still works while frozen.
+
+Corrected citations: `create_simple_hud` is `sort = 1` (`_zm_utility.gsc:329`),
+sort 2 is the chrono (`_zm_timer.gsc:31`), and `_hud_util.gsc:490/545` is the
+backdrop (-3), `506` the bar (-2), `464/525` the frame (-1). The probe README now
+labels its 1/3/F/G mapping as expected PC defaults to confirm during the run.
+
+Offline: `Ran 62 tests, OK`; `mod.iwd
+4a634f1e050dfc18e78cd8fad83b3be7c1265b47e828d0914b6a0ceadd7027ff`;
+`test_build_mod.sh` PASS; probe IWD
+43a3c0f953ac29cbd3ca3ca80e47430bac1192a5e1b8e9e4bdb104f5235eb79d. No game
+launch, no write into the install, no dependency change. In-game screenshots
+remain absent (no display in this mission): PC then Android runtime proof is
+still the acceptance gate.

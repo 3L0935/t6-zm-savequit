@@ -11,18 +11,29 @@
 // Field names and element calls are copied from PC stock scripts:
 // _zm.gsc 4588 (newclienthudelem, alignx/aligny/horzalign/vertalign/y/
 // foreground/fontscale/alpha/color/hidewheninmenu/settext), _zm_gametype.gsc
-// 946/950 (fullscreen black backdrop at sort 0), _zm_utility.gsc 313/329
-// (create_simple_hud, sort 1), _zm_timer.gsc 26-30 (edge anchoring: horzalign
-// left + x = 10) and _zm_laststand.gsc 495-496 (vertalign bottom + negative y).
+// 946/950 (fullscreen black backdrop; the panel raises its sort, see Layers),
+// _zm_utility.gsc 313/329 (create_simple_hud), _zm_timer.gsc 26-30 (edge
+// anchoring: horzalign left + x = 10) and _zm_laststand.gsc 495-496
+// (vertalign bottom + negative y).
 // No PrintLine: failures stay in level.sq_error / level.sq_index_diag.
 
-// Layers. A full-screen backdrop must sit behind every text element, and the
-// sort order between two elements at the same value is not specified: the
-// backdrop is sort 0 like the stock fade-to-black, body text starts at 2, and
-// status lines that must stay readable above the grid use 3.
-layer_back() { return 0; }
-layer_body() { return 2; }
-layer_front() { return 3; }
+// Layers. The panel is opened while the stock gameplay HUD is live: nothing in
+// the extracted scripts hides it, so every layer must outrank it. Observed
+// stock sorts, verified in the local decompilation: -3..-1 (_hud_util.gsc:490/
+// 545 backdrop -3, 506 bar -2, 464/525 frame -1), 0 (_zm_gametype.gsc:950
+// fade-to-black), 1 (_zm_utility.gsc:329 create_simple_hud, _zm_gametype.gsc:733
+// and 1162 team icons), 2 (_zm_timer.gsc:31 chrono, _zm_laststand.gsc:1256
+// get-up bar), 3 (_zm_timer.gsc:39 chrono glass), 20 (_zm_sidequests.gsc:711
+// stage text), 21 (_createfx.gsc), 50
+// (_hud.gsc:109 fade default), 100 (_zm.gsc:4784 game-over background) and 1001
+// for the transient match-start banner (_hostmigration.gsc:232/239,
+// _hud_message.gsc:1229). The map-start choice can coincide with that banner,
+// so the panel starts at 1002: backdrop 1002, body 1003, status 1004. Two
+// elements at the same sort have no defined order, so the three layers never
+// share a value.
+layer_back() { return 1002; }
+layer_body() { return 1003; }
+layer_front() { return 1004; }
 
 // Layout inside the 640x480 HUD space (-320..320 horizontally, -240..240
 // vertically). Anchors follow the stock pattern rather than absolute x values:
@@ -115,7 +126,19 @@ panel_loop(token)
         }
         wait 0.05;
     }
-    if (session(self) == token) release(self);
+    // The loop can also end without a confirm or a back: the player died, so
+    // the panel is still open and nobody has run the caller's restore hook.
+    // Read both facts before release() clears them, then hand control back
+    // when the same session is still the owner and the panel was not already
+    // closed by a confirm, a back or a replacing panel.
+    was_open = is_open(self);
+    callback = self.sq_panel_back;
+    if (scripts\zm\_savequit_panel::restore_back(was_open, token, session(self)))
+    {
+        release(self);
+        if (isdefined(callback)) [[callback]](self);
+    }
+    else if (session(self) == token) release(self);
 }
 
 handle(player, event)
@@ -243,7 +266,8 @@ build(player, mode)
     return p;
 }
 
-// Full-screen dimmed black, the stock fade-to-black shader at sort 0.
+// Full-screen dimmed black, the stock fade-to-black shader raised above the
+// gameplay HUD (layer_back(), see Layers).
 backdrop(player)
 {
     e = layer_elem(player, layer_back());

@@ -101,11 +101,31 @@ class HudLintTests(unittest.TestCase):
         self.assertLess(text.index('live('), text.index('handle('))
         self.assertIn('session(self) == token', loop.group(1))
 
-    def test_layers_keep_the_backdrop_behind_every_text(self):
+    def test_undecided_exit_hands_control_back(self):
+        # The loop also ends on death, with the panel still open: cleanup must
+        # then run the caller's on_close so it can restore what it froze.
+        loop = re.search(r'\npanel_loop\(token\)\s*\{(.*?)\n\}', self.source, re.S)
+        self.assertIsNotNone(loop, 'panel_loop() not found')
+        tail = re.search(r'was_open = is_open\(self\);(.*)', loop.group(1), re.S)
+        self.assertIsNotNone(tail, 'panel_loop() does not read was_open before release')
+        text = tail.group(1)
+        self.assertIn('callback = self.sq_panel_back;', text)
+        self.assertIn('restore_back(was_open, token, session(self))', text)
+        self.assertIn('release(self)', text)
+        self.assertLess(text.index('restore_back('), text.index('[[callback]](self)'),
+                        'the callback must run after the HUD is destroyed')
+        self.assertLess(text.index('release(self)'), text.index('[[callback]](self)'))
+
+    def test_layers_clear_every_observed_stock_sort(self):
         layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
                                       self.source).group(1))
                   for name in ('back', 'body', 'front')}
-        self.assertEqual(layers['back'], 0, 'the backdrop must keep the stock sort 0')
+        # research/saved-games-panel.md: persistent stock range -3..21, game-over
+        # background at 100 (_zm.gsc:4784), transient match-start banner at 1001
+        # (_hostmigration.gsc:232/239). The map-start choice can coincide with
+        # that banner, so the backdrop must sit above 1001 and not merely above 0.
+        self.assertGreater(layers['back'], 1001,
+                           'the backdrop must cover the stock HUD and the 1001 banner')
         self.assertLess(layers['back'], layers['body'])
         self.assertLessEqual(layers['body'], layers['front'])
         backdrop = re.search(r'\nbackdrop\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)

@@ -46,6 +46,18 @@ live(open, token, current)
     return token == current;
 }
 
+// The think loop stops without the panel being closed when the player dies.
+// The caller froze its controls and expects on_close to give them back, so the
+// final cleanup must know whether the panel was already closed by a confirm, a
+// back or a replacing panel (then the caller already ran) or is still open
+// (then restore_back fires). Session identity keeps a replacing panel's HUD out
+// of the old loop's hands.
+restore_back(was_open, token, current)
+{
+    if (!was_open) return 0;
+    return token == current;
+}
+
 // The HUD pool is fixed at open, so an empty string must also drop its alpha:
 // a text element left visible keeps the previous frame's caption painted. The
 // same rule applies to the empty-list caption, the message and the scroll label.

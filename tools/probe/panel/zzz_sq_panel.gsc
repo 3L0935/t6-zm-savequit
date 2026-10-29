@@ -9,7 +9,17 @@
 //
 // The two saves are built from _savequit_schema::fields() fallbacks, so the
 // probe never restates a field list; only map/round/timestamp are supplied.
-// They are destroyed at the end of the run to leave no state behind.
+//
+// The probe writes into the real store, so it runs on a DISPOSABLE PROFILE:
+//  - it refuses to seed when any of the 16 slots is engaged (a named identity,
+//    a committed marker or a pending wrapper). Otherwise store::write would
+//    reuse the slot of a real save of the same map or, with a full pool, evict
+//    the oldest save (mod/_savequit_store.gsc:181-198).
+//  - when no slot is engaged it snapshots the 19 keys of all 16 slots and
+//    restores them at the end.
+// A run interrupted before the restore (quit, crash, disconnect) still leaves
+// two fabricated "committed" rows behind, which is why the profile must be
+// disposable; the snapshot only covers the complete path.
 //
 // No PrintLine (reported to crash the port). Progress accumulates in
 // level.sq_panel_trace and is written with logprint (registered on both builds,
@@ -34,6 +44,17 @@ sq_panel_probe()
     p waittill("spawned_player");
     wait 2.0;
 
+    // Never trade a real save for a fabricated row.
+    engaged = sq_engaged();
+    if (engaged.size)
+    {
+        logprint("t6sq_panel_seed_refused " + engaged);
+        sq_note("seed_refused " + engaged);
+        sq_flush("refused");
+        return;
+    }
+    snapshot = sq_snapshot();
+
     // A metadata-valid committed save, without a capture adapter.
     seeded = sq_seed("zm_transit", 12, 1793300000);
     sq_seed("zm_prison", 7, 1793200000);
@@ -55,8 +76,64 @@ sq_panel_probe()
 
     sq_destroy("zm_transit");
     sq_destroy("zm_prison");
+    if (isdefined(snapshot))
+    {
+        sq_restore(snapshot);
+        sq_note("restored");
+    }
+    else sq_note("restore_missing");
     wait 0.5;
     sq_flush("done");
+}
+
+// "" when no slot is engaged, else a short description for the log. A named
+// identity is enough to refuse: writing to it would replace someone's save.
+sq_engaged()
+{
+    for (slot = 0; slot < scripts\zm\_savequit_store::slots(); slot++)
+    {
+        id = scripts\zm\_savequit_store::raw(slot, "id");
+        if (isdefined(id) && id.size) return "slot " + slot + " id " + id;
+        if (scripts\zm\_savequit_store::reserved(slot)) return "slot " + slot + " reserved";
+    }
+    return "";
+}
+
+// Every key of every slot, as the exact dvar string the engine holds. Writing
+// through store::raw would decode and re-encode; the dvar itself is the state.
+sq_snapshot()
+{
+    rows = [];
+    for (slot = 0; slot < scripts\zm\_savequit_store::slots(); slot++)
+    {
+        suffixes = sq_suffixes();
+        for (i = 0; i < suffixes.size; i++)
+        {
+            row = spawnstruct();
+            row.key = scripts\zm\_savequit_store::key(slot, suffixes[i]);
+            row.value = getdvar(row.key);
+            if (!isdefined(row.value)) row.value = "";
+            rows[rows.size] = row;
+        }
+    }
+    return rows;
+}
+
+sq_restore(rows)
+{
+    for (i = 0; i < rows.size; i++) setdvar(rows[i].key, rows[i].value);
+    return 1;
+}
+
+// Mirrors store::key() suffixes without copying the name pattern.
+sq_suffixes()
+{
+    out = [];
+    out[out.size] = "id";
+    out[out.size] = "gen";
+    out[out.size] = "meta";
+    for (i = 0; i < 2 * scripts\zm\_savequit_store::chunks(); i++) out[out.size] = "c" + i;
+    return out;
 }
 
 // One committed save from the schema fallbacks; only the identity, the round

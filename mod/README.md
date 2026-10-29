@@ -126,11 +126,20 @@ The rendered layout follows the stock anchoring pattern instead of absolute
 coordinates. The 640x480 HUD space spans -320..320 by -240..240: the MAP column
 is pinned to `horzalign = "left"` with `x = 40`, ROUND is centred, DATE is
 pinned to `horzalign = "right"` with `x = -40`, and the footer lines stop at
-y = 212 so nothing straddles the bottom edge. The backdrop is a full-screen
-`black` shader at `sort = 0` (like `_zm_gametype.gsc:946/950`), body text starts
-at `sort = 2` (like the stock `create_simple_hud` at `_zm_utility.gsc:329`) and
-the status lines use `sort = 3`; two elements at the same sort have no defined
-order, so layers never share one. Map keys are truncated to 16 characters
+y = 212 so nothing straddles the bottom edge. Nothing hides the stock gameplay
+HUD, so the panel must outrank it: observed stock sorts in the local
+decompilation are `-3..-1` (`_hud_util.gsc:490/545` backdrop, `506` bar, `464/525`
+frame), `0` (`_zm_gametype.gsc:950` fade-to-black), `1` (`_zm_utility.gsc:329`
+`create_simple_hud`, `_zm_gametype.gsc:733/1162` team icons), `2`
+(`_zm_timer.gsc:31` chrono, `_zm_laststand.gsc:1256` get-up bar), `3`
+(`_zm_timer.gsc:39` chrono glass), `20` (`_zm_sidequests.gsc:711` stage text),
+`21`, `50` (`_hud.gsc:109`), `100`
+(`_zm.gsc:4784` game-over background) and `1001` for the transient match-start
+banner (`_hostmigration.gsc:232/239`, `_hud_message.gsc:1229`) that can coincide
+with the map-start choice. The panel therefore uses `sort = 1002` for the
+full-screen `black` backdrop (shape from `_zm_gametype.gsc:946/950`), `1003` for
+body text and `1004` for the status lines; two elements at the same sort have no
+defined order, so layers never share one. Map keys are truncated to 16 characters
 (`...` suffix) because modded map names are in scope and a 64-character key
 would run through the other columns. The fixed element pool also switches the
 alpha of the empty-list caption, message and scroll label, so an empty string
@@ -145,18 +154,33 @@ is_open = scripts\zm\_savequit_hud::is_open( player );
 
 `on_select(player, map, generation)` fires for a list row after its persisted
 generation has been rechecked; `on_select(player, key)` fires for a choice entry;
-`on_close(player)` fires on back. Both callbacks run after the panel has
-destroyed its own HUD elements, so the caller owns the next screen. Callbacks may
-be `undefined`, but then confirmation is a no-op. Choice entries are structs with
-`key` and `label`; the panel does not know what the intents mean.
+`on_close(player)` fires on back **and when the loop ends undecided** (the player
+died). Both callbacks run after the panel has destroyed its own HUD elements, so
+the caller owns the next screen. Callbacks may be `undefined`, but then
+confirmation is a no-op. Choice entries are structs with `key` and `label`; the
+panel does not know what the intents mean.
+
+The panel **does not consume game input**. Its four polling methods read the
+player's action state; the same `use`/`frag`/action-slot presses therefore still
+reach the game underneath (weapon swap, reload, interaction) while the panel is
+open. The integration must freeze the player's controls before or at `open_*`
+and restore them in `on_close`, which is now also the restore point on death.
+The panel does not know how the freeze is implemented (a client dvar, an input
+lock, a script flag) and must not be given one: it only guarantees that
+`on_close` runs on back, on a replacing panel and on an undecided exit. The E3
+run must show that the panel's polling still works while those controls are
+frozen.
 
 The panel never pauses, never sets a match flag and never touches the native
 pause menu. It opens only where a live player and the gameplay HUD exist; the
 pre-host frontend has no GSC/player/input/render bridge (SPEC §3.1) and is out of
-scope. Cleanup runs on close, death and the end of the loop. Every event of a
-think tick is re-checked against `is_open` and the session token before it is
-handled: a callback that closes the panel or opens another one stops the old
-loop instead of letting a queued event act on a model it no longer owns.
+scope. Cleanup runs when the loop ends: on confirm, on back, on death, and when
+a callback replaces the panel. A death exit leaves the panel open, so the old
+loop destroys its HUD and then calls `on_close` itself (guarded by the session
+token so a replacing panel is never disturbed). Every event of a think tick is
+re-checked against `is_open` and the session token before it is handled: a
+callback that closes the panel or opens another one stops the old loop instead
+of letting a queued event act on a model it no longer owns.
 
 **Input caveat.** `bindings()` maps `actionslotone`/`actionslotthree` to up/down
 and `use`/`frag` to confirm/back. These four methods are registered on **both**
