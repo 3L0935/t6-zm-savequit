@@ -116,6 +116,104 @@ class ContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'capacity'):
             self.store.write(synthetic('zm_overflow'))
 
+    def test_dead_directory_slots_reuse_beyond_historical_limit(self):
+        self.store.destroy('zm_test')
+        directory_names = {k for k in self.store.keys if k.startswith('sq_directory')}
+        # Real saves exercise register over twice the former lifetime ceiling.
+        for i in range(9000):
+            name = f'custom_{i}'
+            self.store.write(synthetic(name))
+            self.store.destroy(name)
+            self.assertEqual(self.store.directory_count(), 1)
+            self.assertEqual(self.store.directory, {name})
+        self.assertEqual({k for k in self.store.keys if k.startswith('sq_directory')},
+                         directory_names)
+        # Real saves, destruction, purge and orphan burial all release ordinals.
+        for i in range(70):
+            self.store.write(synthetic(f'live_{i}'))
+        bound = self.store.directory_count()
+        self.store.prune(installed=set())
+        for i in range(100):
+            name = f'replacement_{i}'
+            self.store.write(synthetic(name))
+            self.store.destroy(name)
+        self.assertEqual(self.store.directory_count(), bound)
+
+    def test_reuse_interruptions_preserve_active_and_recover_without_catalogue(self):
+        self.store.write(synthetic('zm_dead'))
+        self.store.destroy('zm_dead')
+        new = synthetic('zm_reused')
+        writes = self.store.registration_plan(new['map']) + self.store.plan(new)
+        self.assertEqual(writes[0], ('sq_directory_1', 'zm_reused'))
+        for cut in range(len(writes) + 1):
+            restarted = Store()
+            restarted.keys = dict(self.store.keys)
+            restarted.keys.update(writes[:cut])
+            self.assertEqual(restarted.read('zm_test'), self.state)
+            expected = {'zm_test', 'zm_reused'} if cut == len(writes) else {'zm_test'}
+            self.assertEqual(set(restarted.rebuild()), expected)
+            restarted.write(new)
+            self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_reused'})
+            self.assertEqual(restarted.directory_count(), 2)
+        # Reuse must not treat unreadable committed payloads as dead.
+        self.store.keys[self.store.prefix('zm_test') + 'b0_0'] = ''
+        self.store.write(synthetic('zm_other'))
+        self.assertEqual(self.store.keys['sq_directory_0'], 'zm_test')
+        pending = Store()
+        pending.write(synthetic('zm_pending'), pending=True)
+        pending.write(synthetic('zm_other'))
+        self.assertEqual(pending.directory_count(), 2)
+        pending.event('zm_pending', 'new', 1, 'quit')
+        pending.write(synthetic('zm_reused'))
+        self.assertEqual(pending.directory_count(), 2)
+        # Every cut during destruction is safe: head dies before any reuse.
+        base = Store()
+        base.write(synthetic('zm_victim'))
+        finished = copy.deepcopy(base)
+        finished.destroy('zm_victim')
+        changes = [(k, v) for k, v in finished.keys.items() if base.keys.get(k) != v]
+        for cut in range(len(changes) + 1):
+            interrupted = copy.deepcopy(base)
+            interrupted.keys.update(changes[:cut])
+            interrupted.write(synthetic('zm_after'))
+            if cut == 0:
+                self.assertEqual(interrupted.read('zm_victim'), synthetic('zm_victim'))
+            self.assertEqual(interrupted.read('zm_after'), synthetic('zm_after'))
+
+    def test_restart_listing_reads_no_payload_and_isolates_bad_index(self):
+        self.store.write(synthetic('zm_other'))
+        class NoChunks(dict):
+            def get(self, key, default=None):
+                if '_b0_' in key or '_b1_' in key:
+                    raise AssertionError('payload read during listing')
+                return super().get(key, default)
+
+            def __getitem__(self, key):
+                if '_b0_' in key or '_b1_' in key:
+                    raise AssertionError('payload read during listing')
+                return super().__getitem__(key)
+
+        restarted = Store()
+        restarted.keys = NoChunks(self.store.keys)
+        self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_other'})
+        head = restarted.head('zm_other')
+        index_key = restarted.prefix('zm_other') + f'index{head["bank"]}'
+        original = dict(restarted.keys)
+        for bad in (None, '{', 'null', dump(dict(head, generation=999)),
+                    dump(dict(head, meta={'map': 'wrong'}))):
+            restarted.keys = NoChunks(original)
+            if bad is None:
+                del restarted.keys[index_key]
+            else:
+                restarted.keys[index_key] = bad
+            self.assertEqual(set(restarted.list_saves()), {'zm_test'})
+        restarted.keys = dict(restarted.keys)
+        self.assertEqual(set(restarted.rebuild()), {'zm_test', 'zm_other'})
+        restarted.keys = NoChunks(restarted.keys)
+        self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_other'})
+        restarted.keys[restarted.prefix('zm_other') + 'head'] = '{'
+        self.assertEqual(set(restarted.list_saves()), {'zm_test'})
+
     def test_incompatible_and_malformed(self):
         envelope = json.loads(serialize(self.state))
         for key, value in [('version', VERSION + 1), ('schema', 'wrong')]:
@@ -153,6 +251,8 @@ class ContractTests(unittest.TestCase):
             for key, value in writes[:cut]:
                 interrupted.keys[key] = value
             self.assertEqual(interrupted.read('zm_test'), new if cut == len(writes) else self.state)
+            self.assertEqual(interrupted.list_saves()['zm_test']['round'],
+                             new['round'] if cut == len(writes) else self.state['round'])
         fresh = Store()
         writes = fresh.plan(self.state)
         for cut in range(len(writes)):

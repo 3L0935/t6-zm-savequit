@@ -552,3 +552,13 @@ command/flush adapter, archive capacity, directory recovery under config
 corruption and physical `writeconfig` durability remain unimplemented/unproven.
 The report lists the next three experiments and distinguishes logical
 between-key interruptions from truncation during a whole-config rewrite.
+
+### Offline contract iteration 3 (2026-10-29)
+
+`save-format-v1.md` documents dead-directory reuse and persisted bank indexes.
+`tools/test_roundtrip` now passes 22 tests, including 9,000 different-map
+write/destroy cycles with a single directory ordinal and restart listing with
+payload reads forbidden. `tools/test_build_mod.sh` and
+`tools/build_mod.sh --compile-gsc` both exit 0 in the task worktree. These are
+protocol/build checks only; no new engine behavior or Android acceptance is
+claimed. Physical config durability and engine integration remain Unverified.

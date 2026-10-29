@@ -68,34 +68,47 @@ before interpreting JSON. `Store.keys` models decoded values, not raw getdvar
 strings. Every generated command is checked against 1,022 bytes including its
 name and value; unsafe payload punctuation never reaches command syntax.
 
-The lightweight index can list marker metadata without reading all chunks.
-`rebuild()` is the stronger recovery operation: read and validate committed
-payloads before rebuilding metadata, ignoring invalid/dead/pending entries.
+Two additional keys per map, `index0` and `index1`, persist menu metadata
+in their own keys. Each stores the corresponding marker (including map, round,
+timestamp, character, version and state). Write the inactive bank's index after
+its chunks and before publishing head. Promotion likewise updates that index
+before head. `list_saves()` is the normal restart/menu path: read the directory,
+head and selected index only, require exact agreement and validate metadata.
+It never reads a payload chunk. Missing, stale or corrupt indexes/heads are
+logged and isolated, without preventing other rows from being listed.
+`rebuild()` is explicit repair: read and validate committed payloads, then
+persist their index entries. Payload corruption is discovered on repair/load,
+not by the lightweight menu path. Dead and pending saves are not listed.
+
 Because script dvar enumeration is unproven, a persistent directory is required:
 `sq_directory_count`, redundant `sq_directory_highwater`, and
-`sq_directory_<ordinal>` retain each distinct map name. Registration writes the
-entry first, highwater second, count last, before any first committed head.
-Read both bounds and use the larger valid one. Missing, malformed, negative or
-out-of-range counters are diagnosed and ignored; each valid counter is a
-canonical decimal in 0..4096. This offline contract bounds the scan to 4096
-historical registrations, independently of the 64-live-save policy; it is a
-protocol resource guard, not a measured engine capacity. A full directory
-refuses new identities before mutation; existing maps remain reusable.
+`sq_directory_<ordinal>` retain discoverable map names. Registration first looks
+for an entry with a dead or absent head and no pending marker. It replaces that
+single entry directly with the new map identity, before writing the new save.
+There is no separate release step and no interval in which a live identity is
+removed. The prior head must already be invalidated by destruction, purge or
+orphan burial. An unreadable head or payload is never proof of death; corrupt
+entries and pending saves remain reserved. An unpublished registration with no
+head or pending marker is reusable after interruption. Operations are serialized,
+with no concurrent writer or resumption of an interrupted old operation.
 
-Within the recovered bound, validate each entry independently using the map-key
-grammar. Log missing/empty/invalid entries and skip them; duplicates are logged
-and deduplicated. Never stop at the first hole. New entries append at the bound,
-not at the number of surviving maps, so a hole cannot overwrite a later map.
-Interruptions before publishing either bound leave an unpublished entry with no
-new head; retry reuses that ordinal. Interruptions after highwater are recoverable
-through that bound even if count is stale. Existing maps are never hidden by
-these registration interruptions.
+If there is no reusable entry, append entry first, highwater second, count last,
+before any first committed head. Use the larger valid bound; canonical decimals
+in 0..4096 bound the scan. This is a concurrent reserved-entry guard, not a
+lifetime identity limit: arbitrarily many sequential dead identities reuse the
+same ordinal without adding directory keys. Invalid entries are isolated and
+reserved because they might conceal a live identity. Within the bound, validate
+every entry, log holes and duplicates, and never stop at a hole. An interruption
+before a new bound leaves no published save; an interruption after highwater is
+recoverable even with stale count. A replacement needs no bound change. Before
+its head is published the new entry is simply not loadable; every unrelated
+active entry remains discoverable without a catalogue.
 
 `rebuild(candidates=known_map_ids)` also probes deterministic heads for an
 explicit catalogue, validates payloads, and unions them with valid directory
 entries. This recovers missing-entry saves without enumerating dvars or parsing
 the config. The catalogue may come from installed maps or operator-supplied
-known asset ids; it need not be complete. It is read-only and does not silently
+known asset ids; it need not be complete. It repairs validated index keys but does not
 repair counters or rewrite directory entries. An adapter must expose diagnostics
 and allow a recovered save to load by map identity.
 
@@ -108,14 +121,16 @@ be discovered through `getdvar`. If both counters are corrupted to plausible
 smaller numbers, entries beyond them likewise require candidate probing. No
 checksum can recover lost map identities, and no automatic total recovery is
 claimed. With a valid bound and no catalogue, intact entries on both sides of a
-hole remain recoverable. Dead historical entries stay reusable; 64 limits live
-saves, not historical map names or the engine's dvar table.
+hole remain recoverable. Dead directory entries are reusable; 64 limits live saves. Map-derived payload
+and tombstone names remain in the engine dvar table even after clearing: the
+no-growth guarantee across different map identities applies to directory keys,
+not the engine dvar namespace. No engine key-deletion primitive is assumed.
 
 ## Lifecycle and ordering
 
 A committed bank is immutable until its replacement head is published. Write
 into the other bank, clear unused tail chunks, publish the generation-bearing
-head last. A pending new run uses that same inactive bank and its `pending`
+head last (after the inactive index key). A pending new run uses that same inactive bank and its `pending`
 marker, leaving the old head untouched. End of round 1 records start of round 2
 into the inactive bank, then promotes its marker to head and clears pending.
 There is at most one transient pending run. Generation counters never wrap;
@@ -128,7 +143,7 @@ game over/exfill destroys committed immediately; down/revive does nothing.
 Voluntary quit or app kill preserves committed. `without_saving` has no writes
 or destruction throughout the session; callers must not schedule snapshots.
 
-Destroy writes a dead head first, then empties both banks and pending. This
+Destroy writes a dead head first, then empties both banks, pending and index keys. This
 ordering also prevents a partially cleared bank from remaining loadable. It
 never deletes keys or files. Later runs reuse exactly those names. The dead
 marker keeps the generation counter, so its decimal width can grow by a few
@@ -168,3 +183,24 @@ Next three experiments:
 3. Resolve TODO source identities and the pre-spawn gate with owl; demonstrate
    round-N spawn budget/health/count and replay inventory/map consequences on
    both targets. Only then wire capture/restore and the menu index to the codec.
+
+## Iteration 3 verification
+
+`tools/test_roundtrip` adds 9,000 successive real save/write/destroy cycles after
+burying all saves, real purge/orphan reuse, cuts at every replacement/write and
+destruction assignment, and restart listing with chunk access configured to
+raise. Repair restores missing/corrupt persisted indexes; bad rows remain
+isolated. Existing schema, weapon, lifecycle, generation and command-budget
+checks remain in the suite. These are offline protocol tests only.
+
+Fresh checks in this worktree on 2026-10-29:
+
+- `timeout 600 tools/test_roundtrip`: 22 tests, OK (the prior 19 retained).
+- `timeout 600 tools/test_build_mod.sh`: PASS, exit 0.
+- `timeout 600 tools/build_mod.sh --compile-gsc`: exit 0, zero linker warnings
+  or errors; both GSC files parsed and compiled. IWD SHA-256:
+  `8de336e438011b87ba41c60d2e18a7b8244a81f757dd48a5df22258625e32922`.
+- `git diff --check`: exit 0.
+
+The earlier review's linker `Bad system call` was not reproduced here. This
+build is packaging verification only, without a PC or Android game launch.

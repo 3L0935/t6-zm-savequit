@@ -44,6 +44,14 @@ or dvar diagnostic channel, never `PrintLine`.
 See [the detailed storage contract](../research/save-format-v1.md) for bank
 names, command encoding, generation checks, directory recovery and limitations.
 
+The menu reference operation is `Store.list_saves()`: after restarting with the
+same keys it reads only directory, head and persisted bank-index keys, never
+payload chunks. Missing/corrupt entries are diagnosed; invoke `Store.rebuild()`
+explicitly to validate payloads and repair their indexes. Dead directory entries
+are reused before appending; corrupt or pending entries stay reserved. This
+prevents directory growth from historical dead map identities. Payload dvar
+names still derive from map identity and are cleared, not deleted.
+
 ## Restore dependency order (future engine adapter)
 
 1. Launch the map solo and hold the driver at a verified pre-spawn gate.

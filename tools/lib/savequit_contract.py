@@ -125,15 +125,31 @@ class Store:
             result.add(value)
         return result
 
-    def register(self, map_key):
+    def registration_plan(self, map_key):
         self.prefix(map_key)
-        if map_key not in self.directory:
-            count = self.directory_count()  # Append after holes, never overwrite survivors.
-            if count == 4096:
-                raise ValueError('directory capacity exhausted')
-            self.keys['sq_directory_' + str(count)] = map_key
-            self.keys['sq_directory_highwater'] = str(count + 1)
-            self.keys['sq_directory_count'] = str(count + 1)
+        if map_key in self.directory:
+            return []
+        count = self.directory_count()
+        # Only a positively dead (or unpublished) identity may be replaced.
+        # Corrupt entries/heads remain reserved: they might hide active saves.
+        for i in range(count):
+            old = self.keys.get('sq_directory_' + str(i))
+            try:
+                prefix = self.prefix(old)
+                if self.head(old)['state'] != 'dead' or self.keys.get(prefix + 'pending'):
+                    continue
+            except ValueError:
+                continue
+            return [('sq_directory_' + str(i), map_key)]
+        if count == 4096:
+            raise ValueError('directory capacity exhausted by reserved entries')
+        return [('sq_directory_' + str(count), map_key),
+                ('sq_directory_highwater', str(count + 1)),
+                ('sq_directory_count', str(count + 1))]
+
+    def register(self, map_key):
+        for key, value in self.registration_plan(map_key):
+            self.keys[key] = value
 
     def prefix(self, map_key):
         if type(map_key) is not str or not re.fullmatch(r'[a-zA-Z0-9_]{1,64}', map_key):
@@ -169,6 +185,7 @@ class Store:
                   'generation': generation, 'bank': bank, 'count': len(chunks),
                   'digest': hashlib.sha256(payload).hexdigest(),
                   'meta': {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}}
+        writes.append((prefix + f'index{bank}', dump(marker)))
         writes.append((prefix + ('pending' if pending else 'head'), dump(marker)))
         for key, value in writes:
             command(key, value)  # Reject the entire plan before any mutation.
@@ -222,6 +239,7 @@ class Store:
         prefix = self.prefix(state['map'])
         marker = json.loads(self.keys[prefix + 'pending'])
         marker['state'] = 'committed'
+        self.keys[prefix + f'index{marker["bank"]}'] = dump(marker)
         self.keys[prefix + 'head'] = dump(marker)
         self.keys[prefix + 'pending'] = ''
         self.prune()
@@ -237,6 +255,8 @@ class Store:
             for i in range(MAX_CHUNKS):
                 self.keys[prefix + f'b{bank}_{i}'] = ''
         self.keys[prefix + 'pending'] = ''
+        for bank in range(2):
+            self.keys[prefix + f'index{bank}'] = ''
         self.index.pop(map_key, None)
 
     def event(self, map_key, intent, round_number, event):
@@ -248,6 +268,42 @@ class Store:
             return
         if event in ('game_over', 'exfill'):
             self.destroy(map_key)
+
+    def metadata(self, map_key, marker):
+        if (marker.get('state') != 'committed'
+                or type(marker.get('version')) is not int or marker['version'] != VERSION
+                or marker.get('schema') != SCHEMA
+                or type(marker.get('bank')) is not int or marker['bank'] not in (0, 1)
+                or type(marker.get('count')) is not int or not 1 <= marker['count'] <= MAX_CHUNKS
+                or type(marker.get('digest')) is not str
+                or not re.fullmatch(r'[0-9a-f]{64}', marker['digest'])):
+            raise ValueError('invalid index marker')
+        meta = marker.get('meta')
+        if type(meta) is not dict or set(meta) != {'map', 'round', 'timestamp', 'character'}:
+            raise ValueError('invalid index metadata')
+        for key, source, kind, fallback in ROWS:
+            if key in meta and not valid(kind, meta[key]):
+                raise ValueError('invalid index field: ' + key)
+        if meta['map'] != map_key:
+            raise ValueError('index identity mismatch')
+        return dict(meta, version=VERSION, state='committed')
+
+    def list_saves(self):
+        """Normal restart/menu path. Never reads payload chunks or repairs IO."""
+        self.index = {}
+        for map_key in sorted(self.directory):
+            try:
+                head = self.head(map_key)
+                if head['state'] == 'dead':
+                    continue
+                meta = self.metadata(map_key, head)
+                raw = self.keys.get(self.prefix(map_key) + f'index{head["bank"]}')
+                if json.loads(raw) != head:
+                    raise ValueError('missing/stale index')
+                self.index[map_key] = meta
+            except (ValueError, TypeError, KeyError):
+                self.diagnostics.append('index repair required: ' + map_key)
+        return self.index
 
     def rebuild(self, candidates=()):
         self.index = {}
@@ -266,13 +322,15 @@ class Store:
         for map_key in sorted(maps):
             try:
                 self.read(map_key)
-                self.index[map_key] = dict(self.head(map_key)['meta'], version=VERSION)
+                head = self.head(map_key)
+                self.index[map_key] = self.metadata(map_key, head)
+                self.keys[self.prefix(map_key) + f'index{head["bank"]}'] = dump(head)
             except (ValueError, KeyError):
                 self.diagnostics.append('unloadable: ' + map_key)
         return self.index
 
     def prune(self, installed=None):
-        self.rebuild()
+        self.list_saves()
         if installed is not None:
             for map_key in list(self.index):
                 if map_key not in installed:
