@@ -53,4 +53,6 @@ phone test.
 2. Prove the resume injection point: before the spawner, not on `start_of_round`.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
 4. Ship compiled bytecode in the build.
-5. Menu feasibility is still unresolved and still the UX risk.
+5. Menu: the route is settled (Lua LUI + stock `CoD.ListBox`, `.menu` assets are
+   not buildable for T6 by OAT). What is left is a runtime validation in the
+   Android frontend, not a feasibility question anymore.
