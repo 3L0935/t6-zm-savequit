@@ -55,16 +55,36 @@ The menu must look and behave like the rest of the game: same widget style,
 same navigation (controller and keyboard), no external overlay, no window, no
 third-party UI toolkit. It is a game menu, not an app.
 
-## 4. Replace semantics (detail)
+## 4. Save lifecycle (binding rule)
 
-The "replace only after round 1" rule needs a two-state file model:
+A save does not forgive a death. Voluntary quit preserves the run, death
+destroys it. That single sentence drives every case below.
 
-- `committed` save: the one that can be loaded, exposed in the menu.
-- `pending` save for the same map: written while the new run is in round 1,
-  promoted to `committed` when round 1 ends, discarded if the player quits,
-  dies, or the run is abandoned before that point.
+States: `none` → `pending` → `committed` → destroyed.
 
-A committed save is never overwritten in place by a new run's first save.
+| Situation | Effect on the save |
+|---|---|
+| Inter-round boundary of an active run | writes/refreshes the save for that map |
+| New run on a map that already has a `committed` save | writes `pending`; the old save is untouched |
+| End of round 1 of that new run | `pending` promoted to `committed`, old save dropped |
+| Quit (Save & Quit or abandon) during round 1 of that new run | `pending` discarded, the old `committed` save survives: **that run never existed** |
+| Final death of the player, at any round | the save for that map is **deleted** |
+| Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
+| "New game without saving" | no write, no delete; an existing save stays as is |
+
+Consequences that must not be "fixed" later:
+
+- Dying in round 2 of a run whose save is at round 1 deletes the save. No
+  reload-to-retry of the round. This is the anti save-scum rule.
+- Loading a save and dying in the round you loaded also deletes it. One death,
+  one lost run.
+- A `committed` save is never overwritten in place by a new run's first save.
+
+Known limitation to accept and document: if the process is killed between the
+final death event and the deletion (alt-F4, crash, power loss), a save may
+survive. Mitigation is to delete on the death event itself, not from a menu
+callback. A player who force-kills the game fast enough can still cheat that
+window; v1 does not try to defeat it.
 
 ## 5. Data the menu needs
 
