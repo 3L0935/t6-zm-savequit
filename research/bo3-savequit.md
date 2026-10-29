@@ -1,6 +1,6 @@
 # BO3 Zombies Save & Quit: two Sphynx mod dossiers
 
-Research date: 2026-10-29. This is prior art, not a T6 specification. Retail BO3 Zombies did not supply this feature: Activision calls BO6 Solo Zombies save/load a first for Zombies. **Confidence: High** (publisher statement, retail context). Source: [Activision BO6 guide](https://www.callofduty.com/guides/blackops6/getting-started/call-of-duty-guides-blackops6-multiplayer-guide-cod-101-read-this-first?f0deS9=QpYyk).
+Research date: 2026-10-29. This is prior art, not a T6 specification.
 
 The README's “inspired by BO3 Zombies ... UEM, BO3 Reforged” is accurate only as modded-BO3 provenance. The examined UEM release proves persistent progression, not an active-match resume; the match Save & Quit evidence is Reforged Beta. **Confidence: High.**
 
@@ -64,6 +64,10 @@ The author says Beta features can vary between maps and retain unfinished edge c
 
 The public page advertises compatible Treyarch and supported custom maps, but that is not proof that Save & Quit works on every custom map. A user report there describes a custom-map clientuimodel capacity error; it evidences a framework/map limit, not a Save & Quit defect. **Confidence: Medium.** Source: [public Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3667377161).
 
+On 23 August 2026, Workshop user Glassy reported that Save & Quit would not work and displayed “file unfound” after a mutator bug was fixed. On 24 August, Sphynx replied that changes had introduced issues and that a fix was being worked on; the reply does not identify the missing file, cause, or a confirmed fix. **Confidence: High** that this report and reply were posted; **Low** as evidence of reproducibility or scope (one user report, no version hash or reproduction steps). Source: [Reforged Beta Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709), accessed 2026-10-29.
+
+**Reproduction protocol (not yet run):** Use an isolated BO3 test profile and back up existing saves; record OS, game build, Workshop item, installed version/hash, map, solo/co-op, enabled mutators and full error text. In Beta 0.0.6-001, start a fresh solo game on a stock map with default mutators, create a save through the actual menu, restart the game and attempt to resume; record whether the error occurs at save or load. Repeat with the previously affected mutator configuration if the reporter supplies it, then with a fresh slot and an existing slot. Capture the game log and compare file creation/read attempts and paths with a filesystem monitor, without editing the game data. A successful baseline plus a repeatable failing configuration would narrow the trigger; the report alone does not establish whether the file was never written, missing at load, or inaccessible. **Confidence: High** as a proposed experiment, not a verified outcome. Evidence and build identity: [Reforged Beta Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709), [RECON.md](RECON.md).
+
 No located source establishes Save & Quit co-op semantics, GobbleGum capture or restore, or an array bound. The change notes mention a GobbleGum UI change next to Save & Quit work but do not link them. **Confidence: High** for the absence of linkage. Source: [change notes](https://steamcommunity.com/sharedfiles/filedetails/changelog/3667377161).
 
 ## Unverified
@@ -82,6 +86,6 @@ No located source establishes Save & Quit co-op semantics, GobbleGum capture or 
 
 ## Queries and source assessment
 
-Queries used: “Save & Quit” “Black Ops III” Zombies; “BO3 Reforged” “Save & Quit” sphynx; “IO Saving Method” sphynx “Ultimate Experience Mod”; and targeted Workshop-ID searches for 2942053577 and 3667377161.
+Queries used: “Save & Quit” “Black Ops III” Zombies; “BO3 Reforged” “Save & Quit” sphynx; “IO Saving Method” sphynx “Ultimate Experience Mod”; targeted Workshop-ID searches for 2942053577 and 3667377161, and “BO3 Reforged” “file unfound” (Google rate-limited; report located directly in Beta Workshop comments).
 
 Workshop descriptions/change notes and project sites are first-party claims: High confidence for advertised behaviour, never code-level proof. Local package inventory is reproducible host evidence in research/RECON.md. The UEM credit page was browser-blocked; its indexed text was used only for the explicit credit lead, so it is Medium confidence. No cited page needed archive replay, and no screenshots were needed because the evidence is textual.

@@ -164,6 +164,10 @@ player progression. Neither package provides a source-level persistence
 primitive, file path, or Save & Quit field schema. See `research/bo3-savequit.md`
 for URLs and the experiments required to prove those implementation details.
 
+### 2.6 BO3 Reforged Beta: reported save error
+
+The [Beta Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/?id=3694474709), accessed 2026-10-29, contain Glassy's 23 August 2026 report that Save & Quit failed with “file unfound”; Sphynx's 24 August reply acknowledges issues after changes, without identifying a file or cause. This is a user report, not a reproduced engine finding. The controlled reproduction protocol and confidence assessment are in `research/bo3-savequit.md`, section 6.
+
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a
