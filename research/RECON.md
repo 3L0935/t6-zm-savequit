@@ -637,3 +637,58 @@ PC persistence through `setdvar` + `writeconfig` (the proven PC route used
 stock menu quit emits `end_game`, notification-capture coherence without a
 `_zm.gsc` replacement, PC/Android hook ordering at runtime, map-key stability
 for modded maps, and the VM cost of the per-level schema fingerprint.
+## 16. GSC input surface and pause-menu context (2026-10-29)
+
+[gsc-input-and-pause.md](gsc-input-and-pause.md) owns the evidence for task
+b8406a41. Generated excerpts:
+`evidence/gsc-input-pause-excerpts.{sh,txt}`, `evidence/gsc-input-builtins.txt`.
+
+- Both targets register the **same 1 760 builtin ids** (2 069 rows over 14 tables).
+  Guest table names are lost; join on the id, not on the guest symbol.
+- **No direction/dpad/axis/key-state builtin exists** on either target. The input
+  vocabulary scan returns 35 rows: 16 real gameplay-button reads, one device-class
+  query (`gamepadusedlast`), one label (`getenterbutton`), a `buttonpressed` that
+  always returns `0`, and stubs for `getnormalizedmovement`,
+  `getnormalizedcameramovement`, `getcontrollertype`.
+- **`precachemenu` registers a menu name at runtime** into server configstrings
+  `0x80a`–`0x829` (32 slots); `openmenu` indexes that block and sends `"N <i>"`
+  plus a LUI `"D … open_ingame_menu …"` notify. The zone-level menu list is not a
+  prerequisite; the client-side menu/LUI **asset** still is.
+- **The native pause gates the whole server game frame**: `SV_RunFrame`
+  (`0xf7cabc`) skips `G_RunFrame` (`0xa40438`) when `svs+0x2fc != 0`, and
+  `G_RunFrame` is where `VM_Resume` (`0xa40fb0`, `0xa4132c`) and
+  `G_UpdateHudElemsToClients` (`0xa41628`) run. No setter of that byte was located.
+- **No script hook on the pause menu's Quit.** The only script-visible voluntary
+  quit is the stock `menuresponse == "endround"` branch
+  (`_zm_gametype.gsc:1661`), which writes a death stat and freezes players before
+  `level notify("end_game")`. `exitlevel()` (guest `0x77ffe0`, PC `0x852f70`) is
+  the script-level end-of-match, used by stock only at game over.
+
+### Reconciliation with §15 on `getdvar`
+
+The "no `getdvar`" bullet above is about the **dumped builtin inventories**, not
+about the language: the same shipped bytecode calls `getdvar` at map start on
+both targets (`_zm_ffotd.gsc:9`, `_zm_playerhealth.gsc:12`, regenerated with
+`tools/gsc_sources.py`, see `gsc-sources.md`), the guest ELF carries a
+`Scr_GetDvar` symbol at `0x004cfb50`, and a PC probe read an archived dvar back
+after a full process restart (`plutonium-gsc-api.md`). What is established is
+that the two inventories are not a complete name list for this family, so an
+absence there cannot be used as a negative for dvar reads. What stays unproven is
+that the *port* executes that read path end to end; that is the first Android
+experiment for integration (`integration-seams.md` §10).
+
+### Corrections
+
+- **`getdvar` is not a registered builtin** on either target. RECON §2.4 counted
+  strings; the server table has only `setdvar`/`setdvarint`/`makedvarserverinfo`
+  and the dvar *readers* are the client-only `getdebugdvar*`. Do not plan server
+  GSC on a dvar-read path.
+- Guest builtin handler symbols are attribution artefacts (`0x3941cc` is the shared
+  `nop; ret` stub, printed as `Recorder_GotoTime_f`). Cite the table name string.
+
+### Unverified
+
+Whether the guest ever sets the pause byte; hud rendering under the paused splash;
+command delivery while paused; the PC (stripped) pause gate; which stock menu emits
+which response string; old-UI rendering on the phone. Three ordered runtime
+experiments are in the owning document.

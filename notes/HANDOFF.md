@@ -12,7 +12,9 @@ The **acceptance target is the Android port (T6Requiem)**; the PC Plutonium T6
 client is the development and evidence target.
 
 - One save per map (modded maps included), listed in a diegetic `Saved Games`
-  menu in the Zombies frontend, built in **Lua LUI** with the stock `CoD.ListBox`.
+  panel **drawn in game from GSC** (the phone loads no frontend Lua: measured,
+  `docs/SPEC-v1.md` §3.1). At map start the panel asks the three intents; the
+  pause menu carries the consultation list.
 - Snapshot at the inter-round boundary; loading resumes at the start of that round.
 - Launching a map that already has a save asks three ways: resume / new game that
   replaces it at the end of round 1 / new game without saving.
@@ -37,7 +39,8 @@ client is the development and evidence target.
 | **A save is a key set, not a file**: archived dvars land in the mod's own config, so "destroy" empties that map's keys and the next run reuses the same slot verbatim. Atomicity comes from write ordering plus a generation/committed marker, not from temp-file+rename (unreachable, the file is the engine's) | `docs/SPEC-v1.md` §4.1 and §4.3 |
 | No script file IO anywhere: `openfile`/`closefile`/`freadln`/`fprintln`/`fprintfields` are one shared stub (`0x3941cc` port, `0xa30d90` PC) | `research/engine-notes.md` §4 |
 | Doors are ordinary entities: `getentarray("zombie_door","targetname")` | `zzz_zm_theaterdoor.gsc` (DLC5) |
-| Menu route is Lua LUI, `.menu` assets are not buildable for T6 | `research/frontend-menu.md` |
+| Frontend Lua LUI does not load from loose files on the phone; the panel is in-game GSC | `docs/SPEC-v1.md` §3.1 (measured), `research/frontend-menu.md` §4 (no frontend GSC bridge) |
+| `.menu` assets are not buildable for T6 by OAT 0.34.0 | `research/frontend-menu.md` §1 |
 | The port loads **PC T6 bytecode**: DLC5 scripts decompile with `gsc-tool -s pc`, and `-m comp -g t6 -s pc` produces the same header | `research/android-port.md` |
 | Mod toolchain works: build, deploy, FF extract, GSC decompile, 209 scripts recovered | `research/tooling.md`, `research/gsc-sources.md` |
 
