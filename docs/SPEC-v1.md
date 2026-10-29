@@ -147,17 +147,23 @@ we are already depending on.
 
 **There is no per-map file to begin with.** The proven storage route writes
 archived dvars through `writeconfig` into the mod's own config
-(`players/mods/<modname>/plutonium_zm.cfg`), so a save is a *key set* inside a
-file the engine owns, not a file of its own. "Destroy" therefore means emptying
-that map's keys (and/or flagging them dead), never unlinking anything: the file
-belongs to the engine and is rewritten whole on every flush. The same slot is
-then **reused verbatim** by the next run on that map, because the dvar names are
-derived from the map key. Nothing accumulates, and the design has no cleanup
-pass to run.
+(`players/mods/<modname>/plutonium_zm.cfg`), so a save lives in a *fixed slot*
+inside a file the engine owns, not in a file of its own. "Destroy" therefore
+means emptying that slot and flagging it dead, never unlinking anything: the
+file belongs to the engine and is rewritten whole on every flush.
+
+**Names must not derive from the map.** `getdvar` cannot enumerate keys, so a
+map-derived namespace forces a directory of ordinals, counters and a free list,
+and every map ever played leaves its own keys behind for good: the config grows
+with the number of maps seen, not with the number of saves. That is unbounded
+in principle and unmeasurable against an engine capacity nobody has verified.
+The contract therefore uses a **fixed pool of physical slots** (§5.1): the keys
+exist once, whatever the player does, and a slot carries the identity of the map
+it currently holds. Nothing accumulates, and the design has no cleanup pass.
 
 A real unlink is not even desirable here: it would mean owning the file, which
-means a native hook. The empty-key-set destroy is strictly cheaper and already
-covered by the write primitive.
+means a native hook. Emptying a slot is strictly cheaper and already covered by
+the write primitive.
 
 Known limitation to accept and document: if the process is killed between the
 final death event and the tombstone write (alt-F4, crash, power loss), the save
@@ -286,29 +292,29 @@ A lightweight index (map key, round, timestamp, schema version, character) so
 the frontend can list saves without loading each one. The index is derived
 state: it must be rebuildable by scanning the saves.
 
-### 5.1 Storage is bounded, and "no delete" does not make it grow
+### 5.1 Storage is bounded by construction: a fixed pool of slots
 
-The key is the map, so the number of slots is bounded by the number of map
-identifiers the game has seen, not by the number of runs:
+The store is **N = 64 physical slots**, and N is the pruning cap. The pool is
+created once; its keys exist whether or not a save does, and no action of the
+player can add one.
 
-- one key set per map, one transient `pending` key set for the map being
-  replaced, so at most `2 × distinct maps` key sets live in the mod config at
-  any instant;
-- a run does not create a new key set, it rewrites its map's;
-- a game over does not create anything, it **empties that map's key set** and
-  leaves a dead marker, so a dead save never costs more than a live one;
-- **the slot is reused, not garbage-collected**: the next run on that map writes
-  the same dvar names again, and the previous content is simply overwritten.
-
-Order of magnitude: a save is a few hundred bytes to ~2 KB of text; a hundred
-distinct maps is well under 1 MB. There is no scenario where a player ends up
-with 40 000 slots unless we key saves by run or by timestamp, and we do not.
-
-Pruning policy (decided, not open): when the index exceeds **N = 64 live
-saves**, the oldest are emptied on write (dead marker, chunks cleared).
-Emptying is a write, so it works without a delete primitive. Orphan saves whose
-map is no longer installed are emptied the same way, on the next launch. Their
-slot stays reusable, which is why pruning costs no space either.
+- A slot carries the **identity of the map it currently holds**, its generation,
+  its metadata and its payload chunks. Reading the map list means reading the 64
+  slot identities, never scanning map-derived names.
+- **A fresh install is the empty pool**: every slot is absent, which reads as
+  free. There is no counter, no highwater and no bootstrap protocol, so a new
+  profile and a profile whose metadata was lost cannot be confused with each
+  other.
+- **Destroying a save empties its slot** (dead marker, chunks cleared, identity
+  cleared) and the slot returns to the pool for the next map. A map seen once and
+  destroyed leaves the same 64 slots behind as a map never played.
+- **Keys never grow with the number of maps.** Total key count is bounded by
+  `N × (identity + generation + metadata + max chunks)`, a few hundred keys,
+  whatever the player does and however long they play.
+- A new map takes the first free slot; when none is free the oldest live save is
+  tombstoned on write, which is the pruning policy and needs no delete primitive.
+  Orphan saves whose map is no longer installed are emptied the same way, on the
+  next launch.
 
 A real `unlink` stays a native-only optional cleanup and is never a v1
 dependency: it would only free the engine's own config file, which is not ours
