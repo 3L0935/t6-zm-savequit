@@ -4,8 +4,10 @@ The GSC storage library implements the Python protocol in
 `tools/lib/savequit_contract.py`. It does not install capture, round hooks or
 map replay. `main.gsc` remains inert: this is not a playable release. The Saved
 Games panel exists as a callable library, but nothing opens it yet; its two
-integration points (pause entry, map-start intent question) belong to the
-integration task. Android runtime acceptance is still required.
+integration points (the map-start intent question and the in-world Saved Games
+entry, SPEC §3.3/§3.5) belong to the integration task. The pause menu is not a
+surface: it is LUI and no script runs while the server frame is paused. Android
+runtime acceptance is still required.
 
 ## Build and offline checks
 

@@ -6,6 +6,10 @@ is registered in the extracted builtin tables of BOTH builds. That turns
 "Android rendering unverified" into "the calls exist in the Android guest
 image"; it says nothing about what the engine draws.
 
+Three source-shape guards cover the review findings that would otherwise only
+be checked by reading the file: the per-event session guard, the layer order,
+and the alpha of the spare text lines.
+
 Tables:
     research/evidence/guest-builtins.json  (Android aarch64 guest)
     research/evidence/pc-builtins.json     (Plutonium PC t6zm.exe)
@@ -80,6 +84,40 @@ class HudLintTests(unittest.TestCase):
         handled = set(re.findall(r'button == "(\w+)"', pressed.group(1)))
         self.assertTrue(bound)
         self.assertEqual(bound, handled)
+
+    # The remaining checks are source-shape guards: _savequit_hud.gsc cannot run
+    # offline, so instead of executing the loop we assert the shape that the
+    # review required, which would otherwise regress silently.
+
+    def test_event_dispatch_is_guarded_before_every_handle(self):
+        loop = re.search(r'\npanel_loop\(token\)\s*\{(.*?)\n\}', self.source, re.S)
+        self.assertIsNotNone(loop, 'panel_loop() not found')
+        body = re.search(r'for \(i = 0; i < events\.size; i\+\+\)\s*\{(.*?)\n        \}',
+                         loop.group(1), re.S)
+        self.assertIsNotNone(body, 'per-event loop not found')
+        text = body.group(1)
+        self.assertIn('live(is_open(self), token, session(self))', text)
+        self.assertIn('handle(self, events[i])', text)
+        self.assertLess(text.index('live('), text.index('handle('))
+        self.assertIn('session(self) == token', loop.group(1))
+
+    def test_layers_keep_the_backdrop_behind_every_text(self):
+        layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
+                                      self.source).group(1))
+                  for name in ('back', 'body', 'front')}
+        self.assertEqual(layers['back'], 0, 'the backdrop must keep the stock sort 0')
+        self.assertLess(layers['back'], layers['body'])
+        self.assertLessEqual(layers['body'], layers['front'])
+        backdrop = re.search(r'\nbackdrop\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        self.assertIn('layer_elem(player, layer_back())', backdrop)
+        self.assertIn('setshader("black", 640, 480)', backdrop)
+
+    def test_spare_text_lines_drop_their_alpha(self):
+        draw = re.search(r'\ndraw\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        for element in ('p.empty.alpha', 'p.message.alpha', 'p.scroll.alpha'):
+            with self.subTest(element=element):
+                self.assertIn(element, draw)
+        self.assertIn('::opacity(text)', draw)
 
 
 if __name__ == '__main__':

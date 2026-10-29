@@ -1,0 +1,112 @@
+// Saved Games panel rendering probe (not shipped).
+//
+// Proof plan, per docs/SPEC-v1.md §3.5 and the 2026-10-29 arbitration:
+//  1. at map start, the consultation list with two seeded saves (map, round,
+//     date) — scroll it, select a row, go back;
+//  2. at the next round boundary, the three-intent choice.
+// No pause menu is involved: research/gsc-input-and-pause.md proves the pause
+// is LUI and that no script runs while the server frame is paused.
+//
+// The two saves are built from _savequit_schema::fields() fallbacks, so the
+// probe never restates a field list; only map/round/timestamp are supplied.
+// They are destroyed at the end of the run to leave no state behind.
+//
+// No PrintLine (reported to crash the port). Progress accumulates in
+// level.sq_panel_trace and is flushed to the mod's player config through the
+// proven cmdexec -> seta -> writeconfig chain, so a run leaves an audit trail
+// even without a screenshot.
+
+#include scripts\zm\_savequit_json;
+#include scripts\zm\_savequit_schema;
+#include scripts\zm\_savequit_store;
+#include scripts\zm\_savequit_hud;
+
+sq_panel_probe()
+{
+    level endon("disconnect");
+    level.sq_panel_trace = "";
+
+    p = undefined;
+    while (!isdefined(p))
+    {
+        level waittill("connected", p);
+    }
+    p waittill("spawned_player");
+    wait 2.0;
+
+    // A metadata-valid committed save, without a capture adapter.
+    seeded = sq_seed("zm_transit", 12, 1793300000);
+    sq_seed("zm_prison", 7, 1793200000);
+    if (!isdefined(seeded)) sq_note("seed_failed " + level.sq_error);
+    else sq_note("seeded 2");
+
+    scripts\zm\_savequit_hud::open_list(p, ::sq_on_select, ::sq_on_close);
+    sq_note("list_open");
+    while (scripts\zm\_savequit_hud::is_open(p)) wait 0.2;
+    sq_flush("list");
+
+    // The boundary of the next round (round 2 if round 1 already started).
+    level waittill("start_of_round");
+    wait 4.0;
+    scripts\zm\_savequit_hud::open_choice(p, sq_intents(), ::sq_on_intent, ::sq_on_close);
+    sq_note("choice_open");
+    while (scripts\zm\_savequit_hud::is_open(p)) wait 0.2;
+    sq_flush("choice");
+
+    sq_destroy("zm_transit");
+    sq_destroy("zm_prison");
+    wait 0.5;
+    sq_flush("done");
+}
+
+// One committed save from the schema fallbacks; only the identity, the round
+// and the clock are the probe's.
+sq_seed(map, round, stamp)
+{
+    state = scripts\zm\_savequit_json::obj();
+    rows = scripts\zm\_savequit_schema::fields();
+    for (i = 0; i < rows.size; i++)
+    {
+        key = rows[i].key;
+        value = scripts\zm\_savequit_json::parse(rows[i].fallback);
+        if (key == "map") value = scripts\zm\_savequit_json::str(map);
+        if (key == "round") value = scripts\zm\_savequit_json::num(round);
+        if (key == "timestamp") value = scripts\zm\_savequit_json::num(stamp);
+        scripts\zm\_savequit_json::put(state, key, value);
+    }
+    return scripts\zm\_savequit_store::write(state, 0);
+}
+
+sq_destroy(map)
+{
+    scripts\zm\_savequit_store::destroy(map);
+}
+
+sq_intents()
+{
+    out = [];
+    e = spawnstruct(); e.key = "resume";      e.label = "RESUME SAVED GAME";        out[out.size] = e;
+    e = spawnstruct(); e.key = "new_replace"; e.label = "NEW GAME, REPLACE SAVE";   out[out.size] = e;
+    e = spawnstruct(); e.key = "new_nosave";  e.label = "NEW GAME, WITHOUT SAVING"; out[out.size] = e;
+    return out;
+}
+
+sq_on_select(player, map, generation) { sq_note("select " + map + " " + generation); }
+sq_on_intent(player, key) { sq_note("intent " + key); }
+sq_on_close(player) { sq_note("close"); }
+
+sq_note(text)
+{
+    if (level.sq_panel_trace == "") level.sq_panel_trace = text;
+    else level.sq_panel_trace = level.sq_panel_trace + "|" + text;
+}
+
+// One flush pair per surface: the restart probe showed a GSC thread can stop
+// after roughly two, so the trace is not written after every event.
+sq_flush(label)
+{
+    cmdexec("seta t6sq_panel_" + label + " \"" + level.sq_panel_trace + "\"");
+    wait 0.3;
+    cmdexec("writeconfig");
+    wait 0.3;
+}

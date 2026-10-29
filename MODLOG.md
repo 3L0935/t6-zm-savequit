@@ -221,7 +221,7 @@ stock `_zm_timer.gsc:26-30`), keeps the footer above the bottom edge,
 separates layers (backdrop 0, body 2, status 3) like `_zm_gametype.gsc:950` and
 `_zm_utility.gsc:329`, truncates map keys to 16 characters, switches alpha for
 empty strings, seeds the debounce with the buttons held at open and re-checks
-`is_open` plus the session token before every event. Offline: 57 tests OK
+`is_open` plus the session token before every event. Offline: 60 tests OK
 (`panel::live`, open-state seeding, empty caption, 64-character key), plus
 `tools/lib/hud_lint.py` which checks every engine call of `_savequit_hud.gsc`
 against `research/evidence/{guest,pc}-builtins.json`. The iteration-1 input
@@ -230,3 +230,14 @@ source dump) and is replaced by the table entries in both builds; the d-pad
 semantics stay unverified. Compiled build: mod.iwd
 1b2163cf5c7398261a3cf9168331d1de9ec676d53eba0c0f0b03cafdd86a573e. No game
 launch, no write into the install, no dependency change.
+
+The pilot's later arbitration (research/gsc-input-and-pause.md) annuls the
+pause-menu proof: the menu is LUI, no script runs while the server frame is
+paused, and no GSC hook exists on its Quit, so SPEC §3.5 moves both surfaces to
+the in-world entry. Added the in-game proof path that needs neither the pause
+menu nor the integration code: `tools/probe/panel.sh` assembles a probe from the
+shipped library plus `tools/probe/panel/`, seeds two committed saves from the
+schema's own fallbacks, opens the list at map start and the three-intent choice
+at the next round boundary, and flushes a trace through
+cmdexec/seta/writeconfig (no PrintLine). The probe compiles; the screenshots are
+the remaining step and need a host game session (this mission has no display).

@@ -16,11 +16,15 @@ room to target. The two surfaces are:
 
 1. the short choice asked at map start when a save exists for that map
    (resume / new game replacing the save / new game without saving);
-2. the scrolling list opened from the pause context.
+2. the scrolling consultation list, opened from the same in-world entry in a
+   running round (SPEC §3.3/§3.5).
 
 Entry points are integration, not panel work: the map-start question and the
-pause entry belong to task 36ccef6d and c374c500. The panel exposes open, close,
-navigate and select; it installs no hook and knows nothing about pause.
+in-world entry belong to task 36ccef6d. The panel exposes open, close, navigate
+and select; it installs no hook and knows nothing about the pause menu. The
+pause menu is not a surface: it is LUI and no script thread runs while the
+server frame is paused (`research/gsc-input-and-pause.md` §3.1, §4.1), and the
+pilot's 2026-10-29 arbitration moved both surfaces out of it.
 
 ## What was built
 
@@ -32,11 +36,12 @@ navigate and select; it installs no hook and knows nothing about pause.
 | `mod/_savequit_hud.gsc` | HUD elements, layers, button polling, think loop |
 | `tools/lib/panel_tests.py` | offline acceptance for index/model/input |
 | `tools/lib/hud_lint.py` | engine-call lint against both builtin tables |
+| `tools/probe/panel/` + `tools/probe/panel.sh` | in-game rendering probe (not shipped) |
 
 Public surface (`scripts\zm\_savequit_hud`):
 
 ```c
-open_list( player, on_select, on_close )          // pause list
+open_list( player, on_select, on_close )          // consultation list
 open_choice( player, entries, on_select, on_close ) // three intents
 close( player )
 is_open( player )
@@ -155,7 +160,7 @@ idempotent.
 Offline, 2026-10-29 (iteration 2):
 
 ```
-timeout 600 tools/test_roundtrip        -> Ran 57 tests, OK
+timeout 600 tools/test_roundtrip        -> Ran 60 tests, OK
 timeout 600 tools/build_mod.sh --compile-gsc --output /tmp/opencode/sq-build-it2b
                                         -> mod.ff   c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d
                                            mod.iwd   1b2163cf5c7398261a3cf9168331d1de9ec676d53eba0c0f0b03cafdd86a573e
@@ -180,7 +185,12 @@ rejects a closed panel and a replaced session token; a button held at open
 produces no event until it is released and pressed again; `find()` returns the
 row for a known map and null otherwise; and `hud_lint` verifies every engine
 call of `_savequit_hud.gsc` against both builtin tables, plus that every button
-in `bindings()` has a polling branch in `pressed()`.
+in `bindings()` has a polling branch in `pressed()`. Because the HUD file cannot
+run offline, three source-shape guards cover what the review found by reading:
+the per-event loop checks `live(is_open, token, session)` before `handle`, the
+backdrop layer stays at sort 0 below the body and front layers, and `draw()`
+sets the alpha of the empty caption, message and scroll label from
+`panel::opacity()`.
 
 `_savequit_hud.gsc` itself stays engine-only (HUD, buttons, threads, `[[ ]]`)
 and is excluded from the source runner; gsc-tool compiles it.
@@ -190,7 +200,7 @@ and is excluded from the source runner; gsc-tool compiles it.
 Not implemented here, so the contract is explicit:
 
 ```c
-// pause context: one entry labelled "Saved Games" opens the list.
+// in-world entry (SPEC §3.3/§3.5): the consultation list.
 scripts\zm\_savequit_hud::open_list( player, ::savequit_on_select, ::savequit_on_close );
 
 // map start with an existing save: ask the three intents.
@@ -204,10 +214,10 @@ scripts\zm\_savequit_hud::open_choice( player, entries, ::savequit_on_intent, ::
 `savequit_on_select( player, map, generation )` hands the loader a map and the
 generation the panel rechecked; the loader must read that generation and refuse
 if it moved again. `savequit_on_close( player )` must restore whatever the
-integration covered (the pause menu stays a LUI surface; reopening it from GSC is
-not this task's claim). Nothing else from the integration is assumed: no global
-name, no level field, no main.gsc include. The integration can ask whether a
-save exists for the map it is starting with
+integration covered (the in-world trigger, the controls it froze). Nothing else
+from the integration is assumed: no global name, no level field, no main.gsc
+include. The integration can ask whether a save exists for the map it is
+starting with
 `scripts\zm\_savequit_index::find(scripts\zm\_savequit_index::scan(), map)` and
 still has to recheck the returned row before resuming.
 
@@ -216,18 +226,33 @@ are missing, and the choice refuses more than three entries. Opening while a
 panel is already open closes the old one first and bumps the session token, so
 the old loop cannot release the new HUD.
 
+## In-game proof
+
+`tools/probe/panel.sh` assembles the probe from `mod/*.gsc` (the shipped
+library) plus `tools/probe/panel/`. It seeds two committed saves from
+`_savequit_schema::fields()` fallbacks (map/round/timestamp only), opens the
+list at map start, then the three-intent choice at the next `start_of_round`,
+and destroys the seeds afterwards. No pause menu is involved. Progress is
+flushed to the probe mod's config as `t6sq_panel_list`, `t6sq_panel_choice` and
+`t6sq_panel_done` (cmdexec -> seta -> writeconfig, no PrintLine), so a run
+leaves an audit trail next to the screenshots. Run protocol:
+`tools/probe/panel/README.md`.
+
+Status: the probe **builds and compiles** (gsc-tool, 2026-10-29, probe build
+`mod.iwd` sha256 `6e2aa953756a0c30ec926195538aaba4dc86ad3de3f128c3c0c3daf26698a5fe`)
+but has not been launched. The screenshots are the remaining acceptance step,
+and they need a game session on the host.
+
 ## Unverified
 
-- No in-game screenshot or video was produced: there is no entry hook yet
-  (36ccef6d is blocked on the Codex quota until 2026-10-30 03:40) and no pause
-  input owner. The panel has never been drawn by the engine.
-- Whether script time and script input keep running while the native pause menu
-  is open; whether `hidewheninmenu = 0` keeps the panel visible over it.
+- No in-game screenshot or video exists yet: the probe above is built and
+  deployed by a script but no run has been made. The panel has never been drawn
+  by the engine.
 - Whether `actionslotone`/`actionslotthree` are reachable with a controller and
   keyboard on PC and on the port, and whether they are the d-pad there; whether
   `usebuttonpressed()` is consumed by gameplay while the panel is open. The
   methods themselves are registered on both builds (table above), which is not
-  the same fact.
+  the same fact. `research/gsc-input-and-pause.md` §5 E3 is the experiment.
 - The exact geometry: the anchors, column positions and font scales follow the
   stock pattern, but no screenshot proves TV readability, that a 16-character
   map key and the centred ROUND column do not collide at the real glyph width,
@@ -238,7 +263,8 @@ the old loop cannot release the new HUD.
   (`TODO:owl:restart-stable wall clock`); the panel treats it as epoch seconds
   and prints `--` for 0.
 - Android compile/load/rendering path: the HUD calls are registered in the guest
-  image, but no frame was ever drawn there.
+  image, but no frame was ever drawn there. On the port the probe's seeded rows
+  also depend on the storage core's dvar read path, which is unproven there.
 
 ## Superseded
 
@@ -249,14 +275,18 @@ source dump (only `actionslottwobuttonpressed`, inside a dev block, at
 `_zm_devgui.gsc:387`). The evidence is the builtin tables in
 `research/evidence/`, as cited above.
 
+The "scrolling list opened from the pause context" of iteration 1 is also
+superseded: `research/gsc-input-and-pause.md` proves the pause menu is LUI and
+that no script runs during the pause, so SPEC §3.5 moved both surfaces to the
+in-world entry.
+
 ## Next experiments
 
-1. Once 36ccef6d lands, open the list from its pause seam on PC with two real
-   saves and one corrupt index: screenshot the list, scroll to the last row,
-   select, go back, reopen. Capture the log and the element count.
-2. Repeat a single-row list in the pause menu and check whether the think loop
-   advances while paused; if it does not, drive navigation from the pause
-   surface's own input path instead of the 20 Hz poll.
-3. With task b8406a41's input evidence, replace `bindings()` with the proven
-   directional mapping and repeat experiment 1 on the Android port with a
-   controller and a keyboard, then with 9+ saves to force scrolling.
+1. Run `tools/probe/panel.sh`, then the protocol in
+   `tools/probe/panel/README.md` on PC: screenshot the populated list, scroll to
+   the last row, select, go back, then screenshot the three-intent choice. Check
+   `t6sq_panel_*` in the probe config against the screenshots.
+2. Repeat on the Android port with the same probe build and a controller, then
+   with a keyboard; attach the two screenshots and the trace.
+3. With a proven input mapping (nothing today), replace `bindings()` and repeat
+   experiment 1 with 9+ saves to force a second scroll window.
