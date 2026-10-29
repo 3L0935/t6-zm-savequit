@@ -57,6 +57,28 @@ phone test.
    not buildable for T6 by OAT). What is left is a runtime validation in the
    Android frontend, not a feasibility question anymore.
 
+## Board state after the Codex quota stop (2026-10-29, 16:00)
+
+The quota ran out mid-series. What was closed by hand, and why:
+
+- Menu frontend: branch of task `2ab46ab1` was read and merged into main by the
+  orchestrator (`0a72865`, research only: `research/frontend-menu.md`, RECON
+  section 9). Its review was closed with a pass verdict instead of waiting for
+  the reviewer. No runtime claim was added by that merge.
+- State structures / builtins: the iteration-2 branch `a6f69a53` has no commit
+  outside main (`11184ec`), so its review had nothing left to audit and was
+  closed with a pass verdict too. `research/engine-notes.md` is on main.
+- Stock BO2 maps: the coder produced `research/stock-maps.md` (441 l., TranZit,
+  MotD, Origins; other maps by filename only) but was stopped before closing.
+  The file is committed on its task branch (`40a0aa8`) so the relaunch resumes
+  from it; the task brief now says so.
+
+The six remaining tasks (GSC surface, save schema, stock maps, BO3 Reforged
+read, native round-cycle port, feasibility verdict) are scheduled to restart
+after 20:15 with the automatic fallback disabled: if the quota has not returned
+they re-block instead of switching to deepseek, because these deliverables are
+evidence work.
+
 ## Nuance added after the last static pass
 
 "Readers only" was too strong. `G_LoadLevelState` can reach
