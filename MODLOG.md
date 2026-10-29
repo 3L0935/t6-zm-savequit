@@ -87,3 +87,18 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
   absence of archive/screenshot evidence are recorded in the API report.
 - Remaining: phone restart probe, capacity/escaping sweep, interrupted-write
   durability tests. No installation, profile, dependencies or mod code changed.
+
+## 2026-10-29 — recover native round evidence from superseded research
+
+- Ported only the guest `setroundsplayed` store and bounded PC Moon callback
+  attribution from `3c1d6c9` / `4ab42db`, preserving target identities, native
+  offsets, script/log digests and exact log lines. Evidence:
+  `research/engine-notes.md` §5 and `research/round-hook-attribution.md`, indexed
+  in `research/RECON.md` §10. Current PC table evidence replaces the old
+  unknown-handler statement; behavioral parity remains unconfirmed.
+- `research/resume-sequence.md` remains the stock PC lifecycle authority; no
+  obsolete cycle narrative, decompilation request or unproved resume claim was
+  imported. No scripts, game/SDK roots or runtime profiles were modified.
+- Verification: `git diff --check` and a four-document scope/link review. Open:
+  counter semantics, Android/PC behavioral parity and the runtime installation
+  and resume experiments already listed in `resume-sequence.md`.

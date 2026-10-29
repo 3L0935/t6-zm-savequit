@@ -518,12 +518,86 @@ output path; neither a file writer nor profile slot is inferred from the mod's
 title or compiled inventory. The T6 IO stubs and guest command/config path are
 established independently, not asserted equivalent to an unknown BO3 function.
 
+## 5. Native round counter and bounded Moon wrapper evidence
+
+Recovered from superseded branch commits `3c1d6c9` and `4ab42db`; this section
+preserves native evidence and PC usermap attribution only. The stock PC cycle,
+save boundary design and conditional resume sequence are owned by
+[resume-sequence.md](resume-sequence.md). Its driver analysis does not establish
+Android parity or tested hook installation. No new decompilation or game run
+was performed for this documentary port. Target identities are listed above.
+The original native investigation returned no REA Evidence ID after its client
+deadline; the evidence below is the symbol and instruction/file offsets.
+
+### Android guest: native counter store
+
+The guest ELF exports `GScr_SetRoundsPlayed()` at `0x0079dd60`, size `0x30`
+(`nm -S -C`; ELF symbol `_Z20GScr_SetRoundsPlayedv`). Its relevant instructions are:
+
+```text
+0x0079dd68  mov w1, #0
+0x0079dd6c  mov w0, #0
+0x0079dd70  bl  0x009224c8 <Scr_GetInt(int, unsigned int)>
+0x0079dd74  mov w1, w0
+0x0079dd78  adrp x0, 0x01905000
+0x0079dd7c  ldr w0, [x0, #0xe58]
+0x0079dd80  str w1, [x0, #0x2f90]
+0x0079dd8c  ret
+```
+
+Relocation `0x01905e58` resolves the loaded pointer to the native `level`
+global at `0x02f9da00`; the store is therefore `level + 0x2f90`. There is no
+call to the spawner, script VM notification, or round-transition function.
+Observation: the builtin copies its integer argument to one native level field.
+The observed store does not establish how this field relates to the HUD or
+the script round counter. No round-transition operation appears in this body.
+
+The exact builtin name `setroundsplayed` occurs in the PC PE at file offset
+`0x007e85c4` and in the guest ELF at file offsets `0x0129e284`, `0x0171dee5`,
+`0x018fb0d5`, and `0x019071ff`. These occurrences establish a shared name,
+not behavioral parity. The current
+PC table inventory independently identifies handler `0x008530e0` at row
+`0x00d43c48` (`evidence/pc-builtins.tsv`, `setroundsplayed`); the guest row is
+`0x01ed90c8` (`evidence/guest-server-builtins.tsv`). This supersedes the source
+branch's unknown-PC-handler statement. PC field semantics and Android/PC
+behavioral parity remain unconfirmed.
+
+### PC Moon usermap: callback attribution
+
+Artifact digests, source root, exact log lines and bounded message absence are
+retained in [round-hook-attribution.md](round-hook-attribution.md).
+
+`scripts/zm/zzz_zm_moonsplash.gsc::moonsplash_watch` saves
+`level.round_think_func` in `level.moonsplash_orig` and replaces it with
+`::moonsplash_round_think` (lines 15-19). The wrapper polls
+`level.flag["initial_blackscreen_passed"]` until true or until its local
+30-second timeout, prints its message, then conditionally calls the saved
+callback (lines 29-48). `storage/t6/mods/dlc5/console_zm.log:4298,4523`
+records installation and `MOONSPLASH >> blackscreen passed at 8.05001s -
+releasing moon's round driver`. This establishes entry into the wrapper and
+arrival at its print statement on the tested Moon usermap. It does not
+establish the first-spawn ordering or the body of the saved callback.
+Separately, `scripts/zm/zzz_protoround.gsc::init:10-11` assigns
+`level.initial_round_wait_func = ::proto_initial_round_wait`, with its
+installation logged at `console_zm.log:4265`. That function prints
+`PROTOROUND >> blackscreen passed` (lines 14-27), which is absent from this
+log. Installation is observed; execution and usefulness as a pre-spawn
+barrier remain unverified. Script paths above are relative to
+`storage/t6/usermaps/zm_moon/`.
+
 ## Unverified
 
 Revised task boundary (orchestrator decision, 2026-10-29): this is a static
 research delivery, not feature acceptance. Follow-up owners are task `82f59812`
 for per-map state, `24c748a7` for PC/runtime script surface, `58b0bbde` for the
 BO3 primitive, and `c5d53663` for feasibility and implementation planning.
+
+- Round-counter HUD/script-field semantics and Android/PC behavioral parity
+  remain unconfirmed. Resolve caller/reader xrefs for `setroundsplayed`, compare
+  the identified PC handler body with the guest store, then validate counter and
+  spawn behavior in separately authorized PC and Android runs. The Moon log
+  does not prove PROTOROUND execution or a working save/resume hook. Stock PC
+  integration experiments remain owned by `resume-sequence.md`.
 
 The original broad checklist remains **partially answered**; the revised static
 scope keeps the following boundaries explicit:
