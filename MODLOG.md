@@ -21,3 +21,43 @@ and three concrete experiments that would close them.
 Evidence: `research/bo3-savequit.md` (source URLs embedded per claim).
 Open: controlled, authorised black-box validation of Reforged for individual
 fields and resume ordering; T6's schema still needs T6-specific evidence.
+
+## 2026-10-29 — offline build-chain tooling
+
+- Route selected: Plutonium raw GSC in `mod.iwd`, plus an OAT-built T6
+  `mod.ff` containing a project-owned marker rawfile.
+- Exact commands, versions, digests, witness artifacts, and remaining runtime
+  experiments are recorded in `research/tooling.md`.
+- No game installation, prefix, or `storage/t6` path was modified. The game
+  was not launched.
+- Iteration 2 added one canonical, symlink-aware output guard shared by all
+  tools. Build artifacts are now fully staged before publication, and symbol
+  filters are validated before output creation. End-to-end and negative-path
+  tests used temporary roots only; evidence and commands are in
+  `research/tooling.md`.
+
+## 2026-10-29 — retail Zombies GSC source recovery
+
+- Selected route: list PC fastfiles with existing OAT, extract only script
+  assets into ignored artifacts, disassemble/decompile with gsc-tool T6/PC.
+  No native patch, game launch, installation change or profile write.
+- Produced `tools/gsc_sources.py`; all 209 core script assets decompile and
+  disassemble with zero errors. The first inventory check exposed an
+  extensionless empty `common_scripts/default` object; the pipeline now
+  retains it and normalizes only its temporary CLI input extension.
+- `patch_zm.ff` contains `_zm.gsc`; public Plutonium dump has all 168 matching
+  function names in order, with documented source-text differences.
+- Evidence, offsets, hashes, commands and next three experiments:
+  `research/gsc-sources.md`. Raw, source, assembly, logs and manifest remain in
+  `artifacts/gsc-sources-verified/`, not Git. Owl was notified of the source.
+## 2026-10-29 — Android port static compatibility audit
+
+- Applied the mod-any-game source-of-truth and journal workflow within this
+  research task; reused the installed APK and existing recon instead of
+  installing a loader or changing the game. Route remains compiled data/GSC.
+- Android is the acceptance target. Binary identities, loader/IO symbols,
+  the server println VM mismatch candidate and profile/config write paths
+  are documented in `research/android-port.md` and indexed in RECON §7.
+- No mod launch, phone input, installation, dependency change or profile
+  mutation occurred. Package compatibility and actual persistence remain
+  runtime acceptance gates; the report specifies the next three experiments.

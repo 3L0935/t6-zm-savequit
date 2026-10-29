@@ -1,0 +1,6 @@
+{
+  "name": "T6 Save & Quit",
+  "author": "t6-zm-savequit",
+  "description": "Save & Quit for Black Ops II Zombies, solo. One save per map, resume at the start of a round.",
+  "version": "0.1.0-dev"
+}

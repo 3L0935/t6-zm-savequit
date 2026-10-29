@@ -1,0 +1,58 @@
+# Status — 2026-10-29
+
+## Persistence: script file IO is dead, two other candidates remain
+
+Confirmed: `openfile` / `closefile` / `freadln` are stubs on the port (shared
+handler `0x3941cc`) and there is no write builtin in T6 at all. So no mod will
+ever write a save file from GSC.
+
+Two static candidates, neither proven at runtime:
+
+1. **`cmdexec` → Cbuf → `seta` → `writeconfig`.** The guest chain was traced:
+   `0x90b9bc` → `0x90b82c` → `Cbuf_AddText` → `seta` with archive bit 1 →
+   `writeconfig`. On PC, `seta` and `writeconfig` are confirmed to exist. What is
+   missing is proof that a GSC script can reach `cmdexec` (it is a Plutonium
+   runtime module function, not a vanilla builtin) and that the port honours it.
+2. **`setsaveddvar`** (client, guest `0x68d334`, PC `0x7be970`): real handler, but
+   it requires a pre-existing dvar carrying flag `0x1000`. It is a writer for a
+   dvar that was already declared as saved, not a general store.
+
+Durability, size limits and atomicity of both remain unverified, and an app kill
+before the config flush would lose the save, which matters most on mobile.
+
+## Resume: two real limits found in `_zm.gsc`
+
+- The `start_zombie_round_logic` gate is initialised at line 1130 and lifted by
+  two alternate producers; the wait at 933 lives in `init_player_levelvars`.
+- **`start_of_round` fires *after* the spawner has launched.** So a hook on that
+  notification is too late to influence the first spawn of the round.
+- **`startRound` does not rebuild delay and speed exactly**: health and budget
+  are recomputed, but the spawn-delay decay and move speed differ from a run
+  that actually walked through every round. Starting at round 10 is close, not
+  identical.
+
+## Android port
+
+- Host side creates `/mods` and sets `t6r_modspath`; guest side recognises
+  `mod.ff` / `mod_load.ff`, reads `modload.txt`, and enumerates `*.iwd`.
+- Loose scripts are selected **before** zone assets, with canonical
+  deduplication. Not proven to replace stock scripts in general.
+- The `println` anomaly: server `println` at `0x43eb70` calls the client VM print.
+  Crash not confirmed yet.
+- Native IO is confined, and writes go to `config_zm.cfg` / `user_*.cgp`.
+
+**Packaging correction:** `tools/build_mod.sh` currently packs *source* `.gsc`
+into the `.iwd` (right for Plutonium). The port only loads **compiled bytecode**,
+as the mobile DLC5 package shows. The build must ship compiled output before any
+phone test.
+
+## Open, in order
+
+1. Prove one persistence route end to end (cmdexec→seta→writeconfig, or a
+   pre-declared saved dvar), on the phone, including survival after a relaunch.
+2. Prove the resume injection point: before the spawner, not on `start_of_round`.
+3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
+4. Ship compiled bytecode in the build.
+5. Menu: the route is settled (Lua LUI + stock `CoD.ListBox`, `.menu` assets are
+   not buildable for T6 by OAT). What is left is a runtime validation in the
+   Android frontend, not a feasibility question anymore.
