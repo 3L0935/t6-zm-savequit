@@ -175,9 +175,20 @@ Two consequences of this choice:
   say round N while the zombies behave like round 1. That mismatch is a
   rejection, not a cosmetic bug.
 - **Doors, craftables and zones are per-map data.** Every map needs its own
-  table of door identifiers, buildable identifiers and spawn zones. Unknown
+  unit of work, and the game already has the convention for it: scripts can be
+  scoped to a map, either in a per-map folder under `scripts/zm/<mapname>/`
+  (root scripts folder) or flat in `<usermap>/scripts/zm/` for a usermap. One
+  file per concern per map (doors, craftables, power), loaded only with that
+  map, instead of one giant conditional. Adding a map is adding a unit; unknown
   identifiers must be logged and skipped individually, never abort the whole
-  load on one unrecognised map.
+  load on one unrecognised map. Inside our mod the same layout is carried as
+  per-map script assets, since the mod ships compiled.
+
+  Observed layout for reference:
+  `storage/t6/usermaps/zm_theater/scripts/zm/zzz_zm_theaterdoor.gsc` — a usermap
+  keeps its scripts flat under `scripts/zm/`, and `zzz_zm_theaterdoor.gsc` is
+  literally the door logic of that map, which is the kind of file our per-map
+  restore has to talk to.
 
 Why not store the exact position instead of zones: storing origin + yaw is
 cheaper than authoring zone data for 30+ maps, and it is exact. Zones are only
