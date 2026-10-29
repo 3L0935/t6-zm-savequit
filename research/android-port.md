@@ -273,3 +273,45 @@ What it settles:
 06` — byte-identical header to the compiled scripts shipped in the mobile DLC5
 package, which also decompile cleanly with `-s pc`. The port therefore consumes
 PC T6 bytecode, and `tools/build_mod.sh --compile-gsc` now ships exactly that.
+
+## Persistence on the port: the engine writes it, not the console (2026-10-29)
+
+Runtime evidence from the user's phone (T6Requiem 2.1.0-beta, Samsung SM-F971B,
+game root `/storage/emulated/0/Emu/pluto_t6_full_game`). Read over adb, no game
+or profile file was rewritten except the one test key, since restored.
+
+What was tried, in order, each with one launch:
+
+1. **Scripts from the mod's `mod.iwd` do not run.** The mod loaded
+   (`fs_game\mods/probe-android` in `mods/probe-android/games_mp.log`, two
+   matches on `zm_transit`), but a HUD-printing probe produced nothing on screen
+   and no dvar.
+2. **Compiled scripts in `scripts/zm/` do run.** The same bytecode
+   (`zzz_sq_multi.gsc`, 3242 B, magic `80 47 53 43`) copied to
+   `<root>/scripts/zm/` executed: a `setdvar` on an existing archived dvar
+   (`g_banIPs`) appeared in `players/config_zm.cfg` at exit.
+3. **`cmdexec` exists but is unreliable.** `cmdexec("seta g_banIPs …")` applied
+   once, on the first pair of a run; a second pair in the same run did not, and
+   a 20-key batch separated by `;` was rejected outright. No script error was
+   logged or observed: the thread continued.
+4. **A single `setdvar` per key is enough.** Final run with no `cmdexec` and no
+   `writeconfig` at all:
+   - `g_banIPs` (existing archived dvar) → `T6SQ-AUTOFLUSH`
+   - `t6sq_probe_key` (appended to the config by the installer, empty) →
+     `T6SQ-PERSIST`
+   - `t6sq_ghost` (never declared anywhere) → absent
+
+So the engine's own dirty-config path (`CL_WriteUserConfigIfModified`,
+`0x10203d0`) flushes archived dvars without any console command, and only keys
+that already exist with the archive bit are written.
+
+**Architecture consequence:** the installer appends one idempotent block of
+`seta t6sq_* ""` lines to `players/config_zm.cfg`, declaring the whole pool once;
+runtime calls `setdvar` per key and never touches the console. This removes the
+port's named risk on `cmdexec` and the per-command 1,022-byte cap from the
+delivery path.
+
+Still unverified: the maximum value length and key count of the port's config
+(nothing here measures them), whether the per-frame flush can be interrupted
+mid-write and what a half-written config then reads as, and the same behaviour on
+PC (where the route used was `cmdexec`, not `setdvar`).

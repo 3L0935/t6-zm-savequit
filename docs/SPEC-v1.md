@@ -293,15 +293,34 @@ Statics now settle the storage question, and the answer is narrower than hoped.
 - **`setsaveddvar` is not a general store.** It requires a dvar that already
   exists with flag `0x1000`, and there is no evidence it flushes to disk
   immediately.
-- **The only script-reachable route to disk is the console chain**: Plutonium's
-  `cmdexec` (guest `0x90b9bc` → `0x90b82c`) queues text into `Cbuf_AddText`, from
-  where `seta` (`0x9aa708`) sets the archive bit and `writeconfig`
-  (`0x49ea70` on PC, `0x664bc0` on the port) writes the archived dvars out.
-  Native `FS_WriteFile 0x8e2534` exists on the port but is not script-exposed.
-- **The payload cap is the design constraint**: `cmdexec` formats at most
-  **1,022 bytes per command**. A save payload must therefore be chunked into
-  sub-1 KB commands, or spread across several archived dvars, and reassembled
-  on load. The save format has to be designed for that from the start.
+- **The route that actually works on the port needs no console command at all**
+  (verified 2026-10-29 on T6Requiem): the engine flushes archived dvars to
+  `players/config_zm.cfg` by itself, on its own dirty-config path
+  (`CL_WriteUserConfigIfModified`). So a key that already exists in the config,
+  carrying the archive bit, persists when the script simply calls `setdvar` on
+  it. A key that was never declared does not persist. `cmdexec` is not required,
+  which removes the risk the port's author flagged ("many dvars are still set to
+  read-only", "will require some testing"): we never create dvars from the
+  console, we only update keys the installer declared.
+- **Consequence on the delivered artifact: the installer declares the pool.**
+  One block of `seta` lines, appended once to `players/config_zm.cfg`, gives every
+  save key its archive bit. Runtime then writes with `setdvar` only. The block is
+  idempotent (append if absent), never rewrites the player's own lines, and the
+  empty values it writes are harmless.
+- The console chain remains the PC route and a fallback: Plutonium's `cmdexec`
+  (guest `0x90b9bc` → `0x90b82c`) queues text into `Cbuf_AddText`, from where
+  `seta` (`0x9aa708`) sets the archive bit and `writeconfig` (`0x49ea70` on PC,
+  `0x664bc0` on the port) writes the archived dvars out. On the port it is
+  unreliable: in single-run probes only the first `cmdexec` pair ever applied,
+  and `;` batches were rejected outright. Native `FS_WriteFile 0x8e2534` exists
+  on the port but is not script-exposed.
+- **The payload shape changes with the route.** Through `cmdexec` the cap is
+  **1,022 bytes per command**, which forced chunking into sub-1 KB commands. With
+  the `setdvar` route there is no per-command cap at all: one key carries one
+  value, and the only limits are the dvar's own value length and the number of
+  keys, neither measured yet. Chunking stays in the schema as a robustness
+  choice (a corrupt chunk costs less than a corrupt whole), not as a hard
+  requirement.
 - **Proven on PC (2026-10-29)**: the full round trip works, across a complete
   process restart. A nonce written with `seta` + `writeconfig` by one game
   process was read back with `getdvar` by a later process, after the game had
