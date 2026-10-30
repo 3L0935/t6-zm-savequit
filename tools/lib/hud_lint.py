@@ -1,0 +1,144 @@
+"""Offline lint for the engine surface of the Saved Games panel HUD.
+
+_savequit_hud.gsc cannot run outside the game, so this lint checks the one
+thing that can be checked without it: every engine function or method it calls
+is registered in the extracted builtin tables of BOTH builds. That turns
+"Android rendering unverified" into "the calls exist in the Android guest
+image"; it says nothing about what the engine draws.
+
+Three source-shape guards cover the review findings that would otherwise only
+be checked by reading the file: the per-event session guard, the layer order,
+and the alpha of the spare text lines.
+
+Tables:
+    research/evidence/guest-builtins.json  (Android aarch64 guest)
+    research/evidence/pc-builtins.json     (Plutonium PC t6zm.exe)
+"""
+import json
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+MOD = ROOT / 'mod'
+
+# GSC language operators and keywords, not builtin table entries.
+LANGUAGE = {'isdefined', 'int', 'float', 'if', 'else', 'while', 'for',
+            'switch', 'case', 'default', 'return', 'wait', 'break', 'continue',
+            'endon'}
+
+
+def definitions():
+    """Every function defined by the mod's own scripts."""
+    names = set()
+    for path in MOD.glob('*.gsc'):
+        names.update(re.findall(r'^([A-Za-z_]\w*)\s*\([^)\n]*\)\s*\{',
+                                path.read_text(), re.M))
+    return names
+
+
+def engine_calls(source):
+    """Identifiers used as a call and not defined by the mod itself."""
+    local = definitions()
+    # Strip comments: prose mentions module names followed by a parenthesis.
+    source = re.sub(r'//[^\n]*', '', source)
+    # Drop namespace qualifiers (scripts\zm\_savequit_x::fn) so only the called
+    # function name remains; those are mod functions and are not engine calls.
+    source = re.sub(r'[A-Za-z_][\w\\]*::', '', source)
+    called = set(re.findall(r'([A-Za-z_]\w*)\s*\(', source))
+    return {name for name in called if name not in local and name not in LANGUAGE}
+
+
+def table_names(path):
+    data = json.loads(path.read_text())
+    rows = data['rows'] if isinstance(data, dict) else data
+    return {row['name']: row for row in rows}
+
+
+class HudLintTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = (MOD / '_savequit_hud.gsc').read_text()
+        cls.guest = table_names(ROOT / 'research/evidence/guest-builtins.json')
+        cls.pc = table_names(ROOT / 'research/evidence/pc-builtins.json')
+
+    def test_every_engine_call_is_registered_on_both_builds(self):
+        calls = engine_calls(self.source)
+        # A guard against the lint silently matching nothing.
+        self.assertIn('newclienthudelem', calls)
+        self.assertIn('settext', calls)
+        for name in sorted(calls):
+            with self.subTest(call=name):
+                self.assertTrue(name in self.guest,
+                                f'{name} is not in the Android guest builtin table')
+                self.assertTrue(name in self.pc,
+                                f'{name} is not in the PC builtin table')
+                for label, table in (('guest', self.guest), ('pc', self.pc)):
+                    self.assertRegex(table[name]['entry'], r'^0x[0-9a-f]+$',
+                                     f'{name} has no entry address in the {label} table')
+
+    def test_every_bound_button_has_a_polling_branch(self):
+        bound = set(re.findall(r'add\(out, "(\w+)",', (MOD / '_savequit_input.gsc').read_text()))
+        pressed = re.search(r'\npressed\(player, button\)\s*\{(.*?)\n\}', self.source, re.S)
+        self.assertIsNotNone(pressed, 'pressed() not found in _savequit_hud.gsc')
+        handled = set(re.findall(r'button == "(\w+)"', pressed.group(1)))
+        self.assertTrue(bound)
+        self.assertEqual(bound, handled)
+
+    # The remaining checks are source-shape guards: _savequit_hud.gsc cannot run
+    # offline, so instead of executing the loop we assert the shape that the
+    # review required, which would otherwise regress silently.
+
+    def test_event_dispatch_is_guarded_before_every_handle(self):
+        loop = re.search(r'\npanel_loop\(token\)\s*\{(.*?)\n\}', self.source, re.S)
+        self.assertIsNotNone(loop, 'panel_loop() not found')
+        body = re.search(r'for \(i = 0; i < events\.size; i\+\+\)\s*\{(.*?)\n        \}',
+                         loop.group(1), re.S)
+        self.assertIsNotNone(body, 'per-event loop not found')
+        text = body.group(1)
+        self.assertIn('live(is_open(self), token, session(self))', text)
+        self.assertIn('handle(self, events[i])', text)
+        self.assertLess(text.index('live('), text.index('handle('))
+        self.assertIn('session(self) == token', loop.group(1))
+
+    def test_undecided_exit_hands_control_back(self):
+        # The loop also ends on death, with the panel still open: cleanup must
+        # then run the caller's on_close so it can restore what it froze.
+        loop = re.search(r'\npanel_loop\(token\)\s*\{(.*?)\n\}', self.source, re.S)
+        self.assertIsNotNone(loop, 'panel_loop() not found')
+        tail = re.search(r'was_open = is_open\(self\);(.*)', loop.group(1), re.S)
+        self.assertIsNotNone(tail, 'panel_loop() does not read was_open before release')
+        text = tail.group(1)
+        self.assertIn('callback = self.sq_panel_back;', text)
+        self.assertIn('restore_back(was_open, token, session(self))', text)
+        self.assertIn('release(self)', text)
+        self.assertLess(text.index('restore_back('), text.index('[[callback]](self)'),
+                        'the callback must run after the HUD is destroyed')
+        self.assertLess(text.index('release(self)'), text.index('[[callback]](self)'))
+
+    def test_layers_clear_every_observed_stock_sort(self):
+        layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
+                                      self.source).group(1))
+                  for name in ('back', 'body', 'front')}
+        # research/saved-games-panel.md: persistent stock range -3..21, game-over
+        # background at 100 (_zm.gsc:4784), transient match-start banner at 1001
+        # (_hostmigration.gsc:232/239). The map-start choice can coincide with
+        # that banner, so the backdrop must sit above 1001 and not merely above 0.
+        self.assertGreater(layers['back'], 1001,
+                           'the backdrop must cover the stock HUD and the 1001 banner')
+        self.assertLess(layers['back'], layers['body'])
+        self.assertLessEqual(layers['body'], layers['front'])
+        backdrop = re.search(r'\nbackdrop\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        self.assertIn('layer_elem(player, layer_back())', backdrop)
+        self.assertIn('setshader("black", 640, 480)', backdrop)
+
+    def test_spare_text_lines_drop_their_alpha(self):
+        draw = re.search(r'\ndraw\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        for element in ('p.empty.alpha', 'p.message.alpha', 'p.scroll.alpha'):
+            with self.subTest(element=element):
+                self.assertIn(element, draw)
+        self.assertIn('::opacity(text)', draw)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

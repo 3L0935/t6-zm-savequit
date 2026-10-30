@@ -1,16 +1,11 @@
-// T6 Save & Quit — mod entry point.
+// T6 Save & Quit — engine entry point.
 //
-// Runs on every map. It installs nothing unless the map-start intent asked to
-// resume, so a fresh run keeps the stock driver untouched.
+// Deliberately tiny: the wiring lives in _savequit_main.gsc so the offline harness
+// can execute it (this file owns the only `thread` / `waittill` / `wait` in the
+// mod, and those need a VM). Each loop is three lines and calls one tested
+// function of _savequit_main.gsc.
 //
-// Constraints that apply to everything here:
-//   - the target is the Android port: compiled bytecode only, and no PrintLine
-//     in shipped code (it is reported to crash the port);
-//   - one save per map, written at the inter-round boundary;
-//   - a game over destroys the save, a voluntary quit keeps it.
-#include scripts\zm\_savequit_store;
-#include scripts\zm\_savequit_capture;
-#include scripts\zm\_savequit_resume;
+// No PrintLine, no println, no iprintln: they are reported to crash the port.
 
 main()
 {
@@ -18,15 +13,36 @@ main()
 
 init()
 {
-    map = getdvar("mapname");
-    if (!isdefined(map) || !scripts\zm\_savequit_store::map_valid(map)) return;
+    if (!scripts\zm\_savequit_main::arm()) return;
+    level thread sq_watch_round_boundary();
+    level thread sq_watch_end_game();
+    level thread sq_watch_entry();
+}
 
-    // Debris identity must be captured while every trigger still exists: an
-    // opened debris deletes its own trigger, so the set is only recoverable from
-    // this init snapshot.
-    scripts\zm\_savequit_capture::snapshot_debris();
+sq_watch_round_boundary()
+{
+    level endon( "end_game" );
+    for (;;)
+    {
+        level waittill( "between_round_over" );
+        scripts\zm\_savequit_main::sq_on_round_boundary();
+    }
+}
 
-    if (getdvar("sq_intent") != "resume") return;
-    if (!isdefined(scripts\zm\_savequit_store::read(map))) return;
-    scripts\zm\_savequit_resume::install("resume");
+sq_watch_end_game()
+{
+    level waittill( "end_game" );
+    scripts\zm\_savequit_main::sq_on_end_game();
+}
+
+// The in-world entry polls one bit; the seam returns immediately when nothing is
+// armed, so an idle round costs one comparison per tick.
+sq_watch_entry()
+{
+    level endon( "end_game" );
+    for (;;)
+    {
+        wait 0.05;
+        scripts\zm\_savequit_entry::poll();
+    }
 }

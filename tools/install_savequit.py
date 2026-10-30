@@ -15,13 +15,31 @@ MAGIC = bytes.fromhex('804753430d0a0006')
 STATE = '.savequit-install'
 
 
+# Runtime readiness marker; savequit_contract is the single source when the
+# repository is present, these values keep a standalone ZIP equivalent.
+READY_KEY = 'sq_ready'
+READY_VALUE = '1'
+
+
 def keys():
     bundled = Path(__file__).with_name('savequit-keys.json')
     if bundled.exists():
         return json.loads(bundled.read_text())
     sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
-    from savequit_contract import declarations
-    return declarations()
+    from savequit_contract import declarations as pool
+    return pool()
+
+
+def declarations():
+    """Name -> declared value for the managed config block."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
+        from savequit_contract import install_declarations
+        return install_declarations()
+    except ImportError:
+        block = {name: '' for name in keys()}
+        block[READY_KEY] = READY_VALUE
+        return block
 
 
 def payload(path):
@@ -174,10 +192,10 @@ def validate_record(root, record, target, config, scripts=None):
         initial_config = original(config)
         if record['config_existed'] != (initial_config is not None):
             raise ValueError('config origin mismatch')
-        initial_keys = sorted(set(keys()) & present(initial_config or b''))
+        initial_keys = sorted(set(declarations()) & present(initial_config or b''))
         if record['initial_keys'] != initial_keys:
             raise ValueError('initial key ownership mismatch')
-        if record['added_keys'] != sorted(set(keys()) - set(initial_keys)):
+        if record['added_keys'] != sorted(set(declarations()) - set(initial_keys)):
             raise ValueError('added key ownership mismatch')
         if not isinstance(record['scripts'], dict) or not record['scripts']:
             raise ValueError('empty script set')
@@ -241,7 +259,7 @@ def operate(args):
         apply(root, changes, None)
         print('uninstalled; pre-existing keys and player settings retained')
         return 0
-    missing = sorted(set(keys()) - present(current))
+    missing = sorted(set(declarations()) - present(current))
     if args.action == 'verify':
         if record is not None:
             validate_record(root, record, args.target, config, scripts)
@@ -261,9 +279,9 @@ def operate(args):
         raise ValueError('script set changed; uninstall old package before installing')
     record = record or {
         'version': 2, 'target': args.target, 'config': config,
-        'initial_keys': sorted(set(keys()) & present(current)),
+        'initial_keys': sorted(set(declarations()) & present(current)),
         'config_existed': cfg.exists(),
-        'added_keys': sorted(set(keys()) - present(current)), 'scripts': {}}
+        'added_keys': sorted(set(declarations()) - present(current)), 'scripts': {}}
     changes = {}
     for relative, data in scripts.items():
         path = safe(root, relative)
@@ -279,9 +297,11 @@ def operate(args):
             changes[relative] = data
     if missing:
         newline = b'\r\n' if b'\r\n' in current else b'\n'
+        declared = declarations()
         # Prefixing preserves every original byte, including a final console command.
-        changes[config] = b''.join(b'seta ' + key.encode() + b' ""' + newline
-                                   for key in missing) + current
+        changes[config] = b''.join(
+            b'seta ' + key.encode() + b' "' + declared[key].encode() + b'"' + newline
+            for key in missing) + current
     serialized = (json.dumps(record, indent=2, sort_keys=True) + '\n').encode()
     if changes or not manifest.exists() or manifest.read_bytes() != serialized:
         apply(root, changes, record)

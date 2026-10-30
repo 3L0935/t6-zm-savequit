@@ -46,7 +46,7 @@ sq_initial_wait()
     }
 
     report = scripts\zm\_savequit_restore::restore_state(state, player,
-        scripts\zm\_savequit_adapters::adapter(map));
+        scripts\zm\_savequit_adapters::replay_adapter(map));
     if (!isdefined(report))
     {
         // The plan was refused: nothing was applied, so the session continues as

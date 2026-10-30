@@ -1,0 +1,76 @@
+// T6 Save & Quit — hook installation.
+//
+// `main.gsc` calls arm() from its init() and starts the three engine loops there.
+// Everything here is plain function chaining so it can be executed offline
+// (tools/lib/gsc_offline.js); no `thread`, `waittill` or `wait` appears in this
+// file, which keeps the wired contract testable without a VM.
+//
+// Hook bindings, with their evidence (research/integration-seams.md):
+//   - `level.initial_round_wait_func`  `_zm.gsc:3397-3401`, synchronous, proven to
+//     hold the round driver on the Android port (research/round-gate-android.md).
+//   - `between_round_over`             `_zm.gsc:3527-3528`, after `round_number++`
+//     (3508) and before the next round's spawner (3459).
+//   - `end_game`                       `_zm.gsc:4295/4308` and the checkforalldead
+//     site; a reviveable down never emits it. The stock menu quit emits it too,
+//     which final_death() discriminates with level.host_ended_game.
+
+#include scripts\zm\_savequit_diag;
+
+// Arm the hooks when the installer is present, whatever the launch intent: the
+// in-game panel (SPEC §3.2) may decide the intent after init, and every seam
+// re-checks active() at call time. Without the installer marker, nothing is
+// chained and no thread is started, so an uninstalled copy is the stock level.
+// Returns 1 when the hooks are in place.
+arm()
+{
+    if (isdefined( level.sq_armed )) return level.sq_armed;
+    level.sq_armed = 0;
+    scripts\zm\_savequit_integration::install();
+    scripts\zm\_savequit_adapters::register_flusher( scripts\zm\_savequit_main::sq_flush );
+    if (!scripts\zm\_savequit_integration::available())
+    {
+        note( "main: inert (no installer)" );
+        return 0;
+    }
+
+    // Chain, never replace: a map-provided wait callback keeps running first,
+    // then the restore seam runs just before the round driver resumes.
+    level.sq_previous_round_wait = level.initial_round_wait_func;
+    level.initial_round_wait_func = scripts\zm\_savequit_main::sq_map_start_hold;
+
+    // The launch dvar is consumed now that install() has cached it. A later
+    // manual launch from the stock menu cannot inherit it; an in-game decision
+    // goes through integration::set_intent() instead.
+    setdvar( "sq_intent", "" );
+
+    level.sq_armed = 1;
+    note( "main: armed " + scripts\zm\_savequit_integration::target() );
+    return 1;
+}
+
+sq_map_start_hold()
+{
+    previous = level.sq_previous_round_wait;
+    if (isdefined( previous )) [[previous]]();
+    return scripts\zm\_savequit_integration::map_start();
+}
+
+sq_on_round_boundary()
+{
+    return scripts\zm\_savequit_integration::round_boundary();
+}
+
+sq_on_end_game()
+{
+    return scripts\zm\_savequit_integration::final_death();
+}
+
+// PC only: the proven PC route flushes archived dvars with `writeconfig`
+// (research/plutonium-gsc-api.md). The port has no flush call; its engine writes
+// dirty archived dvars itself (research/android-port.md).
+sq_flush()
+{
+    if (scripts\zm\_savequit_integration::target() != "pc") return 0;
+    cmdexec( "writeconfig" );
+    return 1;
+}

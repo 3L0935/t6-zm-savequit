@@ -1,23 +1,122 @@
-// Optional per-map replay for state the generic core cannot re-apply.
+// T6 Save & Quit — registered extension points.
 //
-// Contract, consumed by _savequit_restore:
-//   {
-//     name: "..."                 // diagnostic only
-//     restore_power: ::fn         // self = player; replays the map's own sequence
-//     craftable_known: ::fn       // (id) -> 1 when this map owns the saved id
-//     restore_craftables: ::fn    // (player, ids) rebuilds the built items
-//   }
+// Adapters are the only map-specific extension point, so the lifecycle module can
+// stay map-agnostic. This module owns the registry and the calls into it; it keeps
+// no state of its own, everything lives on level.sq_runtime.
 //
-// The core never branches on a map name: it asks this dispatcher for an adapter
-// and reports every saved field the adapter does not cover. Without an adapter,
-// power, craftables and character identity are left manual and named in
-// level.sq_restore_report.unsupported; they are never half-applied.
-adapter(map)
+// adapter = spawnstruct(); adapter.map = "" (generic) or an asset name;
+// adapter.validate(state) -> required, 1 to accept, 0 to refuse; no mutation;
+// adapter.capture(phase) -> state tree or undefined;
+// adapter.restore(state) -> 1 only after the whole state was applied;
+// adapter.exit() -> 1 if it handled the menu return, otherwise exitlevel(0).
+//
+// Phase strings: "round_boundary", "map_start", "pre_restore". The last must
+// return an independent snapshot covering every world field restore can change.
+// Missing validation/snapshot refuses before restore. Failed restore rolls back
+// once; failed rollback exits the level and never releases the round gate.
+// Adapters own field getters and setters, number conversion, craftable
+// identity validation and the decision that a map's callback can produce a
+// coherent snapshot.
+//
+// A panel provider is registered with register_panel( fn ); a platform flush with
+// register_flusher( fn ) (used by _savequit_main.gsc for the PC route).
+
+register_adapter( spec )
 {
-    if (!isdefined(map)) return undefined;
-    // v1 has no installed adapter. TranZit power is a station/switch sequence
-    // owned by zm_transit_power.gsc and its buildables are map entities, so
-    // replaying the generic power_on flag there would be a half-apply (see
-    // research/stock-maps.md §TranZit).
+    rt = scripts\zm\_savequit_integration::install();
+    if (!isdefined( spec )) return 0;
+    rt.adapters[rt.adapters.size] = spec;
+    return 1;
+}
+
+register_panel( fn )
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!isdefined( fn )) return 0;
+    rt.panels[rt.panels.size] = fn;
+    return 1;
+}
+
+// Platform flush. _savequit_main.gsc registers the PC `writeconfig` path; the
+// port has none because the engine flushes archived dvars itself.
+register_flusher( fn )
+{
+    rt = scripts\zm\_savequit_integration::install();
+    rt.flusher = fn;
+    return 1;
+}
+
+adapter()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    map = scripts\zm\_savequit_integration::map_key();
+    generic = undefined;
+    for (i = 0; i < rt.adapters.size; i++)
+    {
+        candidate = rt.adapters[i];
+        if (!isdefined( candidate.map ) || !candidate.map.size)
+        {
+            if (!isdefined( generic )) generic = candidate;
+            continue;
+        }
+        if (candidate.map == map) return candidate;
+    }
+    return generic;
+}
+
+capture( phase )
+{
+    a = adapter();
+    if (!isdefined( a ) || !isdefined( a.capture ))
+    {
+        scripts\zm\_savequit_diag::note( "capture: no adapter" );
+        return undefined;
+    }
+    return [[a.capture]]( phase );
+}
+
+// Validate without mutation, capture an independent pre_restore snapshot, then
+// apply. On failure restore the snapshot once. A failed rollback is terminal:
+// exit directly (no adapter override) and hold the caller until level teardown.
+apply_restore( state )
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (rt.restore_failed) return scripts\zm\_savequit_diag::fail( "restore: unrecoverable; no retry" );
+    a = adapter();
+    if (!isdefined( a ) || !isdefined( a.restore )) return scripts\zm\_savequit_diag::fail( "restore: no adapter" );
+    if (!isdefined( a.validate )) return scripts\zm\_savequit_diag::fail( "restore: validation required" );
+    if ([[a.validate]]( state ) != 1) return scripts\zm\_savequit_diag::fail( "restore: refused by validation" );
+    if (!isdefined( a.capture )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore capture required" );
+    snapshot = [[a.capture]]( "pre_restore" );
+    if (!isdefined( snapshot )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore snapshot absent" );
+    level.sq_error = "";
+    if ([[a.restore]]( state ) == 1) return 1;
+    message = level.sq_error;
+    if (!message.size) message = "adapter did not complete";
+    level.sq_error = "";
+    if ([[a.restore]]( snapshot ) == 1)
+        return scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback succeeded" );
+    rollback_message = level.sq_error;
+    if (!rollback_message.size) rollback_message = "adapter did not complete";
+    rt.restore_failed = 1;
+    scripts\zm\_savequit_entry::disarm();
+    scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback failed: " + rollback_message + "; unrecoverable; exiting level; round gate held" );
+    // exitlevel may return before teardown. Never release initial_round_wait_func
+    // to the spawner, even then. Yield each frame; level teardown kills this call.
+    exitlevel( 0 );
+    for (;;) wait 0.05;
+}
+
+flush()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!isdefined( rt.flusher )) return 0;
+    return [[rt.flusher]]();
+}
+
+// Optional field-level replay extension; separate from the lifecycle registry.
+// No map-specific replay provider is installed in v1.
+replay_adapter(map)
+{
     return undefined;
 }

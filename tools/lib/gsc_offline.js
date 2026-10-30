@@ -1,13 +1,14 @@
 // Execute the project's restricted GSC subset offline. This is a source-level
 // oracle, NOT a T6 VM emulator. Compilation is verified separately by gsc-tool.
 //
-// Only the modules exercised here are translated; the round-gate integration
-// (threads, waits on notifications) is not part of the offline contract.
+// Engine-only modules are excluded on purpose: _savequit_hud.gsc uses HUD
+// elements, button methods, function pointers and threads, none of which exist
+// offline. Their syntax/semantics are checked by gsc-tool compile, and the
+// panel model they drive is tested here through the same functions.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const root = path.resolve(__dirname, '../..');
-const MODULES = ['json', 'bytes', 'codec', 'schema', 'store', 'capture', 'ids', 'restore'];
 const modules = {};
 // GSC entity-method builtins. The translator rewrites `player <builtin>()` to
 // the JS mock's method form.
@@ -15,9 +16,12 @@ const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
   'getweaponammostock', 'hasweapon', 'getperks', 'takeallweapons', 'giveweapon',
   'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
   'setorigin', 'setplayerangles', 'notify']);
+// Engine-only modules are compiled by gsc-tool, never executed here.
+const ENGINE_ONLY = new Set(['_savequit_hud.gsc', '_savequit_resume.gsc', '_savequit_boundary.gsc']);
 const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|\[\[|\]\]|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
-for (const name of MODULES) {
-  const source = fs.readFileSync(path.join(root, 'mod', '_savequit_' + name + '.gsc'), 'utf8');
+for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x) && !ENGINE_ONLY.has(x))) {
+  const name = file.slice(0, -4).replace(/^_savequit_/, '');
+  const source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
   const names = [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1]);
   modules[name] = {source, names};
 }
@@ -60,25 +64,33 @@ function translate(name) {
     if (t.startsWith('"')) return t;
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && prev[i] !== '.' && next[i] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return name === 'restore' ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
       const fn = own ? own[1] + '__' + own[2] : sanitize(t);
-      return expressionEnd(i) && tokens[next[i]] === '(' ? '.' + fn : fn;
+      return !own && expressionEnd(i) && tokens[next[i]] === '(' ? '.' + fn : fn;
     }
     if (t === 'size' && tokens[prev[i]] === '.') return 'length';
     if (entityBuiltins.has(t) && tokens[next[i]] === '(' && expressionEnd(i))
       return '.' + t;
     if (tokens[next[i]] === '(' && tokens[prev[i]] !== '.') {
-      let owner = names.includes(t) ? name : imports.find(x => modules[x].names.includes(t));
+      let owner = names.includes(t) ? name : imports.find(x => modules[x] && modules[x].names.includes(t));
       if (owner) {
         return depth === 0 ? 'function ' + owner + '__' + t : owner + '__' + t;
       }
+      // GSC method call (`self foo()`, `player usebuttonpressed()`): the receiver
+      // is the previous significant token. Keep it a JS method call.
+      const notReceiver = new Set(['if', 'else', 'while', 'for', 'return', 'switch',
+        'case', 'default', 'wait', 'thread', 'endon', 'break', 'continue', 'in']);
+      if (/^[A-Za-z_]\w*$/.test(t) && !notReceiver.has(t) && !notReceiver.has(tokens[prev[i]]) &&
+          (/^[A-Za-z_]\w*$/.test(tokens[prev[i]]) || tokens[prev[i]] === ']'))
+        return '.' + t;
     }
     if (t === '(' && vector.has(i)) return 'vec(';
     return t;
-  }).join('').replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
+  }).join('').replace(/\bwait\s+([0-9.]+);/g, '__wait($1);').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
+    .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
     const params = s.slice(s.indexOf('(')+1,s.indexOf(')')).split(',').map(x=>x.trim());
     const vars = [...locals].filter(x => !params.includes(x));
     // Measured on the T6Requiem VM: appending to a plain array argument does
@@ -91,28 +103,47 @@ function translate(name) {
 }
 let world = null;
 const calls = [];
+const gateHeld = Symbol('suspended GSC call');
+let exits = [], flushes = [];
+let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
+let undefinedKeys = new Set();
 const ctx = {
+  // Suspend the call at its first wait; exitlevel intentionally returns.
+  __wait: () => { throw gateHeld; },
   level: {}, spawnstruct: () => ({}),
   isdefined: x => x !== undefined,
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
-  int: x => Number(x) | 0, float: x => Number(x),
   vec: (x, y, z) => [x, y, z],
   distancesquared: (a, b) => {
     if (!a || !b) return Infinity;
     return (a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2;
   },
   wait: () => {},
+  int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
+  tolower: x => String(x).toLowerCase(),
+  exitlevel: () => { exits.push('exitlevel'); },
+  cmdexec: cmd => { flushes.push(cmd); },
+  get_players: () => players,
+  distance: (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]),
+  spawn: (name, origin) => {
+    const ent = {classname: name, origin, delete: () => { deleted++; }};
+    spawned.push(ent);
+    return ent;
+  },
 };
-let keys = {}, writes = [], worldDvars = {};
-ctx.getdvar = key => key in worldDvars ? worldDvars[key] : (keys[key] || '');
+let keys = {}, writes = [], reads = [], worldDvars = {};
+ctx.getdvar = key => {
+  reads.push(key);
+  return undefinedKeys.has(key) ? undefined : key in worldDvars ? worldDvars[key] : (keys[key] || '');
+};
 ctx.setdvar = (key, value) => { keys[key] = value; writes.push([key,value]); };
 ctx.getarraykeys = value => Object.keys(value);
 ctx.getentarray = () => [];
 ctx.gettime = () => 0;
-ctx.getplayers = () => world ? world.players : [];
+ctx.getplayers = () => world ? world.players : players;
 ctx.isarray = value => Array.isArray(value);
 vm.createContext(ctx);
-for (const name of MODULES) {
+for (const name of Object.keys(modules)) {
   const code = translate(name);
   try { vm.runInContext(code,ctx,{filename:name+'.gsc.js'}); }
   catch(e) { console.error(code); throw e; }
@@ -170,8 +201,33 @@ function makeWorld(input) {
   out.debris = entities(w.debris, 'debris');
   return out;
 }
+function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
+function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
+function cells(m) {
+  const out = [];
+  for (let pos = 0; pos < m.visible; pos++)
+    out.push([0, 1, 2].map(col => call('panel','cell',m,pos,col)));
+  return out;
+}
+function panel_state(m, action, event) {
+  return {event, action: action === undefined ? null : action, cursor: m.cursor,
+          top: m.top, scroll: call('panel','scroll',m),
+          empty: call('panel','empty_text',m),
+          opacity: {scroll: call('panel','opacity',call('panel','scroll',m)),
+                    message: call('panel','opacity',m.message),
+                    empty: call('panel','opacity',call('panel','empty_text',m))},
+          selected: struct(call('panel','selected',m)), cells: cells(m)};
+}
 function execute(input) {
-  keys = {...(input.keys || {})}; writes = []; calls.length = 0;
+  keys = {...(input.keys || {})}; writes = []; reads = []; exits = []; flushes = [];
+  spawned = []; deleted = 0; previousCalls = 0;
+  undefinedKeys = new Set(input.undefined_keys || []);
+  buttons = [...(input.buttons || [])];
+  players = (input.players || []).map(p => ({
+    origin: p.origin,
+    usebuttonpressed: () => buttons.length ? buttons.shift() : false,
+  }));
+  calls.length = 0;
   worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map} : {};
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
@@ -204,7 +260,7 @@ function execute(input) {
       result = {state: plain(state), write: written === undefined ? null : written};
     }
   }
-  if (input.op === 'restore') {
+  if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
     const spec = input.adapter;
     const adapter = spec ? {
@@ -225,6 +281,40 @@ function execute(input) {
     if (!world) throw new Error('snapshot requires a world');
     result = call('capture','snapshot_debris');
   }
+  if (input.op === 'date') result = call('panel','date',input.seconds);
+  if (input.op === 'index') {
+    result = {rows: struct(call('index','scan')),
+              corrupt: ctx.level.sq_index_corrupt || 0,
+              diag: ctx.level.sq_index_diag || ''};
+  }
+  if (input.op === 'panel') {
+    const mode = input.mode || 'list';
+    const rows = mode === 'choice' ? choice_rows(input.labels) : call('index','scan');
+    const m = call('panel','model', rows, mode);
+    if (input.message) call('panel','set_message', m, input.message);
+    const states = [];
+    for (const event of (input.events || [])) {
+      const action = call('panel','action', m, event);
+      states.push(panel_state(m, action, event));
+    }
+    result = {mode, rows: struct(rows), visible: m.visible, message: m.message, states};
+  }
+  if (input.op === 'input') {
+    const bindings = call('input','bindings');
+    const s = call('input','state', bindings, input.initial_down);
+    let tick = 0;
+    result = [];
+    for (const frame of (input.frames || [])) {
+      tick += frame.dt || 1;
+      result.push({tick, events: call('input','step', bindings, frame.down, s, tick)});
+    }
+  }
+  if (input.op === 'guard') {
+    result = (input.cases || []).map(c => call('panel','live', c.open ? 1 : 0, c.token, c.current));
+  }
+  if (input.op === 'restore' && !input.world) {
+    result = (input.cases || []).map(c => call('panel','restore_back', c.was_open ? 1 : 0, c.token, c.current));
+  }
   if (input.op === 'keyset') {
     result = [];
     for(let i=0;i<call('store','slots');i++)
@@ -241,10 +331,96 @@ function execute(input) {
       if (action.op === 'destroy' || action.op === 'discard_pending') value = call('store',action.op,action.map);
       if (action.op === 'rebuild') value = call('store','rebuild');
       if (action.op === 'prune') value = call('store','prune',action.installed);
+      if (action.op === 'index') value = struct(call('index','scan'));
+      if (action.op === 'find') value = struct(call('index','find', call('index','scan'), action.map));
+      if (action.op === 'recheck') value = call('index','recheck',
+        {slot: action.slot, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
   }
-  return {result:result === undefined ? null : result, keys, writes,
+  if (input.op === 'seams') {
+    ctx.level = {sq_error: ''};
+    if (input.round !== undefined) ctx.level.round_number = input.round;
+    if (input.script) ctx.level.script = input.script;
+    if (input.host_ended) ctx.level.host_ended_game = 1;
+    if (input.previous_wait) ctx.level.initial_round_wait_func = () => { previousCalls++; };
+    const captured = [], restored = [], panelCalls = [];
+    let world = JSON.parse(JSON.stringify(input.restore_world || input.state || {}));
+    const adapterOf = spec => {
+      const a = {};
+      if (spec.map) a.map = spec.map;
+      if (spec.validate === 'ok') a.validate = state => { captured.push('validate'); return 1; };
+      if (spec.validate === 'fail') a.validate = () => { captured.push('validate-refused'); return 0; };
+      if (spec.capture === 'ok') a.capture = phase => {
+        captured.push(phase);
+        if (phase === 'pre_restore' && spec.pre_restore === 'absent') return undefined;
+        return tree(phase === 'pre_restore' ? JSON.parse(JSON.stringify(world)) : input.state);
+      };
+      if (spec.capture === 'fail') a.capture = () => { captured.push('declined'); return undefined; };
+      if (spec.restore === 'ok') a.restore = state => { world = plain(state); restored.push(plain(state)); return 1; };
+      if (spec.restore === 'fail') a.restore = () => 0;
+      if (spec.restore === 'partial' || spec.restore === 'rollback_fail') {
+        let calls = 0;
+        a.restore = state => {
+          calls++;
+          world = plain(state);
+          restored.push(plain(state));
+          if (calls === 1 || spec.restore === 'rollback_fail') {
+            world.points = -999;
+            ctx.level.sq_error = calls === 1 ? 'apply exploded' : 'rollback exploded';
+            return 0;
+          }
+          return 1;
+        };
+      }
+      if (spec.exit === 'ok') a.exit = () => { exits.push('adapter'); return 1; };
+      return a;
+    };
+    call('adapters','register_flusher', () => { flushes.push('flush'); return 1; });
+    for (const spec of input.adapters || []) call('adapters','register_adapter',adapterOf(spec));
+    if (input.panel === 'ok') call('adapters','register_panel', open => { panelCalls.push(open); return 1; });
+    result = [];
+    let suspended = false;
+    try {
+      for (const action of input.actions || []) {
+        const name = typeof action === 'string' ? action : action.op;
+        let value;
+        if (name === 'active') value = call('integration','active');
+        if (name === 'apply_restore') value = call('adapters','apply_restore', tree(input.state));
+        if (name === 'install') value = call('integration','install') ? 1 : 0;
+        if (name === 'arm') value = call('main','arm') ? 1 : 0;
+        if (name === 'map_start_hold') value = call('main','sq_map_start_hold');
+        if (name === 'flusher') value = call('main','sq_flush');
+        if (name === 'set_intent') value = call('integration','set_intent', action.value);
+        if (name === 'map_start') value = call('integration','map_start');
+        if (name === 'enter') value = call('integration','map_start');
+        if (name === 'round_boundary') value = call('integration','round_boundary');
+        if (name === 'on_round_boundary') value = call('main','sq_on_round_boundary');
+        if (name === 'final_death') value = call('integration','final_death');
+        if (name === 'on_end_game') value = call('main','sq_on_end_game');
+        if (name === 'keep_save') value = call('integration','keep_save');
+        if (name === 'voluntary_quit') value = call('integration','voluntary_quit');
+        if (name === 'panel_open') value = call('integration','panel',1);
+        if (name === 'panel_close') value = call('integration','panel',0);
+        if (name === 'entry_arm') value = call('entry','arm', action.map || keys.mapname || '');
+        if (name === 'entry_poll') value = call('entry','poll');
+        if (name === 'entry_confirm') value = call('entry','confirm');
+        if (name === 'entry_close') value = call('entry','close');
+        if (name === 'entry_disarm') value = call('entry','disarm');
+        if (name === 'saves') value = JSON.parse(JSON.stringify(call('listing','saves')));
+        if (name === 'status') value = JSON.parse(JSON.stringify(call('listing','status')));
+        result.push(value === undefined ? null : value);
+      }
+    } catch (error) {
+      if (error !== gateHeld) throw error;
+      suspended = true;
+    }
+    const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
+    return {result, suspended, keys, writes, error:ctx.level.sq_error, calls, world, captured, restored, exits,
+            flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
+            spawned:spawned.length, deleted, previous_calls:previousCalls};
+  }
+  return {result:result === undefined ? null : result, keys, writes, reads,
           error:ctx.level.sq_error, calls,
           skipped:ctx.level.sq_capture_skipped === undefined ? null : ctx.level.sq_capture_skipped};
 }

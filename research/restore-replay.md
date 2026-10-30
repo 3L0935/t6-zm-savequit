@@ -1,5 +1,19 @@
 # Restore by replay: implementation and Android proof
 
+> Merge status (2026-10-30): the implementation/observations below describe
+> f45072f and its standalone probes. The merged `main.gsc` retains the newer
+> integration entry and transactional adapter contract. The standalone replay
+> hooks are not installed by that entry; no production replay adapter is
+> registered. This proof does not establish the merged entry pipeline.
+> `replay_adapter(map)` is the optional field extension, separate from the
+> lifecycle `adapter()` registry. Missing lifecycle adapters refuse cleanly.
+> Next experiments: (1) implement/verify a replay adapter with an independent
+> pre_restore snapshot and honest handling of irreversible world effects;
+> (2) observe synchronous boundary capture before the spawner on a natural round;
+> (3) run entry → save → quit → restart → resume on PC then Android with actor
+> cadence/movement and lifecycle evidence. The notification listener alone
+> remains insufficient evidence for a stable capture window.
+
 Owner: forge, task `0c979825`. 2026-10-29/30. Target: T6Requiem 2.1.0-beta,
 Samsung SM-F971B, package `com.t6requiem.bo2arm`, offline solo TranZit,
 Original difficulty. PC code paths come from the PC x86 sources quoted in

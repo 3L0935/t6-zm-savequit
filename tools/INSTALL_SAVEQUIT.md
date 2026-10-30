@@ -2,7 +2,13 @@
 
 Python 3 standard library only. Close the game before **every** operation.
 This installs scripts alongside DLC5; it never selects or replaces the active
-mod. The current scripts define an offline format contract, not playable save/load.
+mod. The current scripts install the lifecycle hooks and expose the save/load
+seams, but the capture/restore adapters and the panel are still missing: this is
+not a playable save/load yet.
+
+The installed declarations are the 304 storage keys plus one readiness marker,
+`sq_ready "1"`. The runtime stays inert without that marker, because `getdvar`
+cannot tell an undeclared key from a declared empty one.
 
 Build and install on PC (ROOT is Plutonium `storage/t6`):
 
@@ -53,8 +59,9 @@ No OAT, gsc-tool, repository checkout or game files are required on the phone.
 
 Installation prepends only missing `seta` declarations. Existing declarations,
 values, lines, order, encoding and final console commands are retained byte for
-byte. The declaration list comes from `savequit_contract.declarations()` at
-packaging time. A repeat installation with identical inputs writes nothing.
+byte. The declaration list comes from `savequit_contract.install_declarations()`
+at packaging time (storage pool plus the `sq_ready` marker). A repeat
+installation with identical inputs writes nothing.
 Only compiled T6 PC-format GSC is accepted; source-only builds are refused.
 
 Before changing files, the installer stores snapshots in

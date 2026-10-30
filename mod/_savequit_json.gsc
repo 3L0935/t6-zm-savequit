@@ -1,5 +1,11 @@
 // Small ASCII JSON tree. Numbers keep their lexeme: no float rounding in storage.
 // All public failures return undefined and set level.sq_error (never PrintLine).
+//
+// fail() invariant: a script graph includes this file or _savequit_diag, never
+// both. Both define fail() and the two return values are load-bearing: undefined
+// here (store::raw() and locate() guard on `.size`), 0 in _savequit_diag (seam
+// bodies `return fail( ... )`). Never mix the two families in one script or
+// include list.
 fail(message)
 {
     level.sq_error = message;
