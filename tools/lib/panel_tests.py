@@ -3,7 +3,7 @@
 The panel model, the metadata index and the input mapping execute from
 mod/_savequit_{index,panel,input}.gsc through the same source-level runner as
 the storage tests. _savequit_hud.gsc is engine-only and is compiled by
-gsc-tool; it is not executed here.
+gsc-tool; its allocation/draw/close functions run with mocked HUD elements here.
 """
 import datetime
 import json
@@ -59,6 +59,87 @@ class PanelTests(unittest.TestCase):
         self.assertFalse(any(re.search(r'_c[0-9]+$', key) for key in result['reads']),
                          'index read a payload chunk')
         return result['result']
+
+    def test_probe_seeds_eight_distinct_committed_slots_and_restores(self):
+        result = self.run_gsc(op='probe_seed', keys={slot_key(0, 'c0'): 'stale_payload', 'unrelated': 'keep'})['result']
+        self.assertEqual(result['engaged'], '')
+        self.assertGreaterEqual(len(result['rows']), 8)
+        for field in ('map', 'slot'):
+            self.assertEqual(len({row[field] for row in result['rows']}), len(result['rows']))
+        self.assertTrue(result['restored'])
+        for pending in (False, True):
+            store = Store()
+            store.write(sample(), pending=pending)
+            keys = tokens(store)
+            refused = self.run_gsc(op='probe_seed', keys=keys)
+            self.assertTrue(refused['result']['engaged'])
+            self.assertEqual(refused['writes'], [])
+            self.assertEqual(refused['keys'], keys)
+
+    def test_real_hud_budget_and_complete_release(self):
+        for count in (0, 1, 3, 7, 8, 12):
+            store = Store()
+            for i in range(count):
+                store.write(sample(f'zm_{i}', timestamp=1000 + i))
+            result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['close'])['result']
+            self.assertEqual(result['initial']['count'], 5 + min(count, 7))
+            self.assertLessEqual(result['initial']['count'], 12)
+            self.assertEqual(result['initial']['rows'], min(count, 7))
+            self.assertEqual(result['destroyed'], result['initial']['count'])
+            self.assertEqual(result['remaining'], 0)
+        for count in range(4):
+            labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(count)]
+            result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
+            self.assertEqual(result['initial']['count'], 3 + count)
+            self.assertLessEqual(result['initial']['count'], 6)
+            self.assertEqual(result['initial']['rows'], count)
+            self.assertEqual(result['remaining'], 0)
+
+    def test_boundary_invalidates_list_once_and_choice_survives(self):
+        store = Store()
+        store.write(sample())
+        for actions in (['boundary', 'back', 'boundary'], ['back', 'boundary'],
+                        ['confirm', 'boundary'], ['boundary', 'confirm']):
+            result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=actions)['result']
+            self.assertEqual(result['backs'] + result['selects'], 1)
+            self.assertEqual(result['remaining'], 0)
+            self.assertGreater(result['current'], result['token'])
+        result = self.run_gsc(op='hud', mode='choice', labels=[{'key': 'resume', 'label': 'RESUME'}],
+                              actions=['boundary', 'boundary'])['result']
+        self.assertTrue(result['open'])
+        self.assertEqual(result['backs'], 0)
+        self.assertEqual(result['destroyed'], 0)
+        self.assertEqual(result['token'], result['current'])
+
+    def test_composed_row_keeps_save_details_and_error(self):
+        store = Store()
+        store.write(sample())
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list')['result']
+        text = ' '.join(result['initial']['texts'])
+        for part in ('zm_test', 'ROUND 23', '2026-10-29 18:53', 'SAVED'):
+            self.assertIn(part, text)
+
+    def test_real_hud_scroll_and_stale_error_resize(self):
+        store = Store()
+        for i in range(8):
+            store.write(sample(f'zm_{i}', timestamp=1000 - i))
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['down'] * 7)['result']
+        self.assertEqual(result['remaining'], 12)
+        self.assertIn('2-8 / 8', result['texts'])
+        self.assertTrue(any(text.startswith('>  zm_7 | ROUND 23') for text in result['texts']))
+        store = Store()
+        store.write(sample())
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              actions=['destroy_selected', 'confirm'])['result']
+        self.assertTrue(result['open'])
+        self.assertEqual(result['rows'], 0)
+        self.assertEqual(result['remaining'], 5)
+        self.assertIn('SAVE NO LONGER AVAILABLE', result['texts'])
+        self.assertEqual(result['selects'], 0)
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              actions=['destroy_selected', 'confirm', 'back', 'boundary'])['result']
+        self.assertEqual(result['backs'], 1)
+        self.assertEqual(result['remaining'], 0)
 
     def test_index_orders_newest_first_without_reading_payload(self):
         store = Store()

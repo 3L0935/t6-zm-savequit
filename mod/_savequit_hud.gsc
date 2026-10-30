@@ -6,7 +6,7 @@
 // Engine adapter for the Saved Games panel: HUD elements, button polling and
 // the per-player think loop. Everything decidable lives in _savequit_panel /
 // _savequit_input (offline-tested); this file is compiled by gsc-tool and is
-// the only part that needs a real game.
+// uses mocked HUD methods offline; VM scheduling still needs a real game.
 //
 // Field names and element calls are copied from PC stock scripts:
 // _zm.gsc 4588 (newclienthudelem, alignx/aligny/horzalign/vertalign/y/
@@ -91,6 +91,7 @@ open(player, mode, rows, on_select, on_close)
     player.sq_panel_open = 1;
     draw(player);
     player thread panel_loop(player.sq_panel_session);
+    if (mode == "list") player thread watch_boundary(player.sq_panel_session);
     return 1;
 }
 
@@ -104,7 +105,27 @@ close(player)
 {
     if (!isdefined(player) || !is_open(player)) return 0;
     player.sq_panel_open = 0;
+    player.sq_panel_session = session(player) + 1;
     release(player);
+    return 1;
+}
+
+// A list is consultation during play. The map-start choice must survive the
+// boundary that opened it. Token ownership also guards queued input callbacks.
+watch_boundary(token)
+{
+    self endon("disconnect");
+    level waittill("between_round_over");
+    boundary(self, token);
+}
+
+boundary(player, token)
+{
+    if (!scripts\zm\_savequit_panel::live(is_open(player), token, session(player))) return 0;
+    if (player.sq_panel_model.mode != "list") return 0;
+    callback = player.sq_panel_back;
+    close(player);
+    if (isdefined(callback)) [[callback]](player);
     return 1;
 }
 
@@ -135,10 +156,9 @@ panel_loop(token)
     callback = self.sq_panel_back;
     if (scripts\zm\_savequit_panel::restore_back(was_open, token, session(self)))
     {
-        release(self);
+        close(self);
         if (isdefined(callback)) [[callback]](self);
     }
-    else if (session(self) == token) release(self);
 }
 
 handle(player, event)
@@ -208,62 +228,47 @@ pressed(player, button)
     return 0;
 }
 
-// Fixed element pool built once per open; drawing only rewrites texts/colours.
+// Five fixed list elements plus at most seven rows = 12. Choice shares
+// message and prompts in one footer: three fixed elements plus <=3 rows = 6.
 build(player, mode)
 {
     p = spawnstruct();
     p.bg = backdrop(player);
-
+    p.cells = [];
+    p.prompt = [];
     if (mode == "choice")
     {
         p.title = make(player, "center", 0, choice_title_y(), 2.2, 1, layer_body());
-        p.head = [];
-        p.head[0] = make(player, "center", 0, choice_head_y(), 1.1, 0.6, layer_body());
-        p.head[1] = make(player, "center", 0, choice_head_y(), 1.1, 0.6, layer_body());
-        p.head[2] = make(player, "center", 0, choice_head_y(), 1.1, 0.6, layer_body());
-        p.cells = [];
-        for (i = 0; i < scripts\zm\_savequit_panel::visible(); i++)
-        {
-            y = choice_row0_y() + i * choice_step();
-            p.cells[i * 3] = make(player, "center", 0, y, 1.7, 1, layer_body());
-            p.cells[i * 3 + 1] = make(player, "center", 0, y, 1.7, 0, layer_body());
-            p.cells[i * 3 + 2] = make(player, "center", 0, y, 1.7, 0, layer_body());
-        }
-        p.scroll = make(player, "center", 0, choice_scroll_y(), 1.1, 0.7, layer_body());
-        p.message = make(player, "center", 0, choice_message_y(), 1.2, 1, layer_front());
-        p.prompt = [];
-        p.prompt[0] = make(player, "center", 0, prompt_y(), 1.1, 0.7, layer_body());
-        p.prompt[1] = make(player, "center", 0, prompt_y() + prompt_step(), 1.1, 0.7, layer_body());
-        p.empty = make(player, "center", 0, 0, 1.8, 0, layer_front());
+        p.message = make(player, "center", 0, choice_message_y(), 1.1, 1, layer_front());
         return p;
     }
-
     p.title = make(player, "center", 0, title_y(), 2.2, 1, layer_body());
-    p.head = [];
-    p.head[0] = make(player, "left", edge(), head_y(), 1.1, 0.6, layer_body());
-    p.head[1] = make(player, "center", 0, head_y(), 1.1, 0.6, layer_body());
-    p.head[2] = make(player, "right", -edge(), head_y(), 1.1, 0.6, layer_body());
-    p.head[0].horzalign = "left";
-    p.head[1].horzalign = "center";
-    p.head[2].horzalign = "right";
-    p.cells = [];
-    for (i = 0; i < scripts\zm\_savequit_panel::visible(); i++)
-    {
-        y = row0_y() + i * row_step();
-        p.cells[i * 3] = make(player, "left", edge(), y, 1.5, 1, layer_body());
-        p.cells[i * 3 + 1] = make(player, "center", 0, y, 1.5, 1, layer_body());
-        p.cells[i * 3 + 2] = make(player, "right", -edge(), y, 1.5, 1, layer_body());
-        p.cells[i * 3].horzalign = "left";
-        p.cells[i * 3 + 1].horzalign = "center";
-        p.cells[i * 3 + 2].horzalign = "right";
-    }
-    p.scroll = make(player, "center", 0, scroll_y(), 1.1, 0.7, layer_body());
-    p.message = make(player, "center", 0, message_y(), 1.2, 1, layer_front());
-    p.prompt = [];
+    p.message = make(player, "center", 0, scroll_y(), 1.1, 1, layer_front());
     p.prompt[0] = make(player, "center", 0, prompt_y(), 1.1, 0.7, layer_body());
     p.prompt[1] = make(player, "center", 0, prompt_y() + prompt_step(), 1.1, 0.7, layer_body());
-    p.empty = make(player, "center", 0, 0, 1.8, 0, layer_front());
     return p;
+}
+
+// Allocate only displayed rows, including after a stale index is replaced.
+sync_rows(player)
+{
+    m = player.sq_panel_model;
+    p = player.sq_panel_hud;
+    count = m.rows.size;
+    if (count > m.visible) count = m.visible;
+    if (p.cells.size == count) return;
+    for (i = 0; i < p.cells.size; i++) discard_elem(p.cells[i]);
+    p.cells = [];
+    for (i = 0; i < count; i++)
+    {
+        if (m.mode == "choice")
+            p.cells[i] = make(player, "center", 0, choice_row0_y() + i * choice_step(), 1.7, 1, layer_body());
+        else
+        {
+            p.cells[i] = make(player, "left", edge(), row0_y() + i * row_step(), 1.1, 1, layer_body());
+            p.cells[i].horzalign = "left";
+        }
+    }
 }
 
 // Full-screen dimmed black, the stock fade-to-black shader raised above the
@@ -313,38 +318,20 @@ draw(player)
     if (!isdefined(m) || !isdefined(p)) return;
 
     p.title settext(scripts\zm\_savequit_panel::title(m));
-    heads = scripts\zm\_savequit_panel::columns(m);
-    for (c = 0; c < 3; c++) p.head[c] settext(heads[c]);
-
-    for (pos = 0; pos < m.visible; pos++)
+    sync_rows(player);
+    for (pos = 0; pos < p.cells.size; pos++)
     {
-        index = m.top + pos;
-        for (col = 0; col < 3; col++)
-        {
-            e = p.cells[pos * 3 + col];
-            e settext(scripts\zm\_savequit_panel::cell(m, pos, col));
-            if (index == m.cursor && index < m.rows.size) e.color = (1, 0.82, 0.35);
-            else e.color = (0.82, 0.82, 0.82);
-        }
+        e = p.cells[pos];
+        e settext(scripts\zm\_savequit_panel::line(player.sq_panel_model, pos));
+        if (m.top + pos == m.cursor) e.color = (1, 0.82, 0.35);
+        else e.color = (0.82, 0.82, 0.82);
     }
-
-    // The pool is fixed at open, so every spare line must also drop its alpha:
-    // an empty caption left opaque keeps the previous text on screen.
-    text = scripts\zm\_savequit_panel::scroll(m);
-    p.scroll settext(text);
-    p.scroll.alpha = scripts\zm\_savequit_panel::opacity(text) * 0.7;
-
-    text = m.message;
+    text = scripts\zm\_savequit_panel::status(m);
+    prompts = scripts\zm\_savequit_panel::prompts();
+    if (m.mode == "choice") text = text + "\n" + prompts[0] + "\n" + prompts[1];
     p.message settext(text);
     p.message.alpha = scripts\zm\_savequit_panel::opacity(text);
-
-    text = scripts\zm\_savequit_panel::empty_text(m);
-    p.empty settext(text);
-    p.empty.alpha = scripts\zm\_savequit_panel::opacity(text);
-
-    prompts = scripts\zm\_savequit_panel::prompts();
-    p.prompt[0] settext(prompts[0]);
-    p.prompt[1] settext(prompts[1]);
+    for (i = 0; i < p.prompt.size; i++) p.prompt[i] settext(prompts[i]);
 }
 
 release(player)
@@ -354,10 +341,7 @@ release(player)
     {
         discard_elem(p.bg);
         discard_elem(p.title);
-        discard_elem(p.scroll);
         discard_elem(p.message);
-        discard_elem(p.empty);
-        for (i = 0; i < p.head.size; i++) discard_elem(p.head[i]);
         for (i = 0; i < p.cells.size; i++) discard_elem(p.cells[i]);
         for (i = 0; i < p.prompt.size; i++) discard_elem(p.prompt[i]);
     }

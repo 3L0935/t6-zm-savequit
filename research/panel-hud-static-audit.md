@@ -31,6 +31,7 @@ Searching literal numeric `.sort` assignments in this recovered `patch_zm` tree 
 
 Exact-name comparison against `research/evidence/guest-server-builtins.tsv` and `research/evidence/pc-builtins.tsv`: `spawnstruct` (line 11 in both), `newclienthudelem` (94), `isalive` (424), `settext` (782), `setshader` (784), HUD `destroy` (799), `usebuttonpressed` (860), `actionslotonebuttonpressed` (863), `actionslotthreebuttonpressed` (865), `fragbuttonpressed` (872) are present on both. `isdefined` is a GSC language intrinsic, not a table builtin; `endon`, `wait`, threading and indirect calls are script constructs. Fields are not builtins. No direct renderer builtin is missing from the guest table; registration does not establish semantics. Transitive `getdvar` is a dedicated VM operation, not a conventional registered builtin. Its absence from this TSV is not an Android startup blocker; see the guest engine inspection below. The older limitation in `tools/probe/panel/README.md` is superseded on this point.
 
+Original audit baseline (superseded by the budget/lifecycle correction below):
 `visible()` is 7 (`mod/_savequit_panel.gsc:11`). Both modes allocate **30** elements: backdrop 1, title 1, headers 3, cells 21, scroll 1, message 1, prompts 2, empty 1 (`mod/_savequit_hud.gsc:214-272`). Choice also allocates seven rows, including transparent unused cells. `release` enumerates all 30 (`mod/_savequit_hud.gsc:341-359`).
 
 | Exit | Static path / conclusion |
@@ -131,7 +132,7 @@ these branches do not throw an allocation error. Shared global elements
 compete for the same capacity. There is no sort-based selection in this
 copy path.
 
-**Inference for the panel:** all 30 elements use `newclienthudelem`, with the
+**Original baseline inference (superseded below):** all 30 elements use `newclienthudelem`, with the
 same default category and no category change in the renderer. They leave
 only one slot in that category for other eligible elements. This is a real
 capacity risk with stock/map HUD. Which particular elements are omitted in
@@ -168,27 +169,65 @@ at `0xa56d4c`. Disconnect does not need to wait for that global cleanup.
   replacement, round end and disconnect. Static teardown is established;
   no runtime test was performed in this task.
 
-## Runbook for the planned test session
+## Budget and lifecycle correction (2026-10-30)
 
-Do not execute during this audit. Use a disposable profile with no saves or a separately backed-up config. The probe writes real save dvars; interruption before `t6sq_panel_done restored` leaves fabricated saves (`tools/probe/panel/README.md`). The script default at `tools/probe/panel.sh:14` points to `steamuser`, whereas `research/RECON.md` identifies `elo`: set `T6_MODS_DIR` explicitly to the verified disposable profile's actual mods directory, and verify `T6_STORAGE_ROOT` too before deploying. With game closed, the existing command `tools/probe/panel.sh` builds and deploys; `--build-only` does not deploy. Follow the session's explicitly authorized install procedure, PC first then Android compiled build.
+Owned by task 3f6543c7. No binary re-analysis or game run. Engine findings above
+are unchanged. Original 30-element counts and round-end gap describe the prior
+renderer, not the corrected source.
 
-1. Launch solo, wait for spawn plus approximately two seconds. Capture the two-row list with round 12 and 7 and timestamps specified in `tools/probe/panel/README.md:57-60`.
-2. Try `1`/`3` (up/down), `F` (select), `G` (back), recording actual bindings. Move to the second row and capture the selected list before selecting. **This is selection, not scrolling**: two rows fit in seven visible slots. Actual scrolling requires a separately prepared probe with at least eight committed rows; the existing probe cannot produce the requested scrolled capture. Do not claim it did.
-3. Select once; verify HUD clears. Play to next `start_of_round`, then wait four seconds (`tools/probe/panel/zzz_sq_panel.gsc:70-72`). Capture the three-intent choice, move and confirm. Check cleanup and `t6sq_panel_done restored` in the script log. Test back on a separate run, and death/round-end/replace in dedicated controlled runs; the normal probe does not exercise all those paths. PC console log / Android `players/mods/panel-probe/games_mp.log` are documented in the probe README.
-4. Repeat on Android and report input device, resolution, captures and log. A PC success is not Android acceptance.
+Current source `_savequit_hud.gsc::build/sync_rows/draw/release` allocates:
 
-| Symptom | First diagnostic and local adjustment site |
-| --- | --- |
-| Stock HUD appears in front | Capture offending element and timing; compare layer constants `mod/_savequit_hud.gsc:32-34` and backdrop `:276-287`. Ordering is an unproven runtime assumption; do not blindly raise values. |
-| 1/3/F/G do nothing | Record actual binds/platform; check polling `mod/_savequit_hud.gsc:200-208` and binding table `mod/_savequit_input.gsc:30-37`; Android physical mapping is unverified. |
-| Text clipped/overlapping | Capture resolution and safe-area settings; layout constants `mod/_savequit_hud.gsc:40-55`, list anchors `:239-266`, truncation `mod/_savequit_panel.gsc` cell formatting. Adjust only after observing which constraint failed. |
-| Residual elements after close | Identify exit and pool field; `mod/_savequit_hud.gsc:341-359`, loop `:117-140`; round end and disconnect do not explicitly close as above. |
-| No panel | Check probe seed/refusal and log, `tools/probe/panel/zzz_sq_panel.gsc:47-68`, script errors and the 31-slot client-copy ceiling, then construction `mod/_savequit_hud.gsc:75-94,214-272`. A missing trace does not distinguish failed registration from failure before logging. |
+| Mode | Fixed elements | Actual row elements | Total ceiling |
+| --- | --- | --- | --- |
+| List | backdrop, title, shared scroll/error/empty status, two prompts = 5 | min(rows, 7), one composed text each | 12 |
+| Choice | backdrop, title, shared status/prompts footer = 3 | rows, max 3 | 6 |
 
-## Verdict: runtime-only questions, cheapest first
+No header cells, invisible spare rows or transparent extra choice cells remain.
+List scale is 1.1 to fit the composed map/round/date/committed-state line;
+16-character map truncation, anchors and sorts are retained. The actual stock
+occupancy N of the **shared 31/category/client** copy budget is unknown. Leaving
+19 list / 25 choice places is deliberate margin, **not** proof that N fits.
+Only in-game inspection can measure that occupancy, glyph widths and pool order.
 
-1. Two captures and actual button mapping on PC: do layout, highlight and all four actions behave as intended?
-2. Observe closure after confirm/back and controlled death/round transition; separately test replacement and disconnect if the harness supports them.
-3. Run on Android, verify the compiled probe and inputs, then repeat visual and lifecycle checks with stock HUD occupancy recorded. A scrolling capture needs a probe change and a fresh controlled run; it is not available from the current two-row fixture.
+`open` starts a list-only `between_round_over` watcher. `boundary` checks open
+and token ownership plus list mode, then closes before calling `on_close`.
+`close` invalidates the token and releases the pool. Confirm/back/boundary
+orderings cannot release twice or run two callbacks for the same owned session.
+Choice has no watcher; the helper also refuses it, including the opening tick.
+Death uses the same invalidating close; disconnect engine findings above remain.
 
-Android risk verdict: `getdvar` availability and client-owned HUD disconnect cleanup are established statically; the concrete remaining engine risk is the 30-element panel competing with stock HUD for a 31-element client-copy category. Visual and runtime acceptance remain open.
+Verification output: `research/evidence/panel-budget-offline.txt` (121 tests,
+compile/build/install checks all exit 0, plus build-only probe).
+
+Evidence: `tools/lib/panel_tests.py` executes allocation, draw, boundary, handle
+and release from the real GSC via `tools/lib/gsc_offline.js`, with mocked HUD
+methods. Tests assert exact 5+min(rows,7) / 3+rows counts, full destruction,
+list callback/token race orders and choice survival. VM thread/event scheduling
+is excluded: source-level results are not runtime acceptance.
+
+## Runbook for a separately authorized test session
+
+Use a disposable empty profile, PC x86 then Android aarch64. No deployment is
+authorized by this document. `tools/probe/panel.sh` defaults to the verified
+`elo` profile; explicitly point T6_MODS_DIR/T6_STORAGE_ROOT at the disposable
+profile. `--build-only` does not deploy. The probe refuses engaged stores with
+`t6sq_panel_seed_refused`, snapshots exact dvars and restores on the complete
+path. Interruption leaves eight fabricated saves, requiring profile reset.
+
+1. Capture the initial seven rows from eight committed distinct-map/slot saves.
+   Follow `tools/probe/panel/README.md`: seven DOWN taps yield `2-8 / 8` with
+   `zm_probe_07`, round 19 selected; one UP selects `zm_probe_06`. Retain captures
+   and physical button mapping, resolution and safe-area settings.
+2. In separate runs observe list closure at `between_round_over`, simultaneous
+   confirm/back, death, replacement and disconnect. Verify controls are restored
+   and callbacks once. Observe map-start choice survival at the opening boundary;
+   the probe's delayed choice alone does not establish same-tick ordering.
+3. Repeat on Android and inventory actual stock/global category occupancy before
+   and during each surface. Retain pool-order/log evidence and captures, including
+   no clipped text, lost stock counters or residual HUD after close.
+
+## Unverified runtime acceptance
+
+PC and Android rendering, physical input, live stock occupancy and VM event
+ordering remain open. The static engine inspection establishes the ceiling and
+disconnect cleanup; offline execution establishes only renderer source behavior.

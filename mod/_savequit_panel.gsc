@@ -230,3 +230,23 @@ pad2(n)
     if (n < 10) return "0" + n;
     return "" + n;
 }
+
+// One composed text per save. The index admits committed rows only.
+line(m, position)
+{
+    text = cell(m, position, 0);
+    if (m.mode == "choice" || text == "") return text;
+    return text + " | " + cell(m, position, 1) + " | " + cell(m, position, 2) + " | SAVED";
+}
+
+status(m)
+{
+    text = scroll(m);
+    if (m.message != "")
+    {
+        if (text != "") text = text + "\n";
+        return text + m.message;
+    }
+    if (text != "") return text;
+    return empty_text(m);
+}

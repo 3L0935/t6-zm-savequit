@@ -11,7 +11,7 @@ set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 root=$(cd -- "$script_dir/../.." && pwd -P)
-mods_dir=${T6_MODS_DIR:-/home/elo/HDD/jeux/Plutonium/drive_c/users/steamuser/AppData/Local/Plutonium/storage/t6/mods}
+mods_dir=${T6_MODS_DIR:-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6/mods}
 # Same correction as tools/probe/phase.sh: the real storage root is the parent
 # of mods/, not ${Plutonium prefix}/storage/t6.
 export T6_STORAGE_ROOT="${T6_STORAGE_ROOT:-$(cd -- "$mods_dir/.." && pwd -P)}"

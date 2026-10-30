@@ -1,10 +1,8 @@
 // Execute the project's restricted GSC subset offline. This is a source-level
 // oracle, NOT a T6 VM emulator. Compilation is verified separately by gsc-tool.
 //
-// Engine-only modules are excluded on purpose: _savequit_hud.gsc uses HUD
-// elements, button methods, function pointers and threads, none of which exist
-// offline. Their syntax/semantics are checked by gsc-tool compile, and the
-// panel model they drive is tested here through the same functions.
+// HUD allocation/draw/close execute with mocks. Scheduling remains VM-only;
+// compilation checks the complete unmodified source separately.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
@@ -14,15 +12,23 @@ const modules = {};
 // rewrites `player getweaponslistprimaries()` to the JS mock's method form.
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
   'getweaponammostock', 'hasweapon', 'getperks']);
-// Engine-only modules are compiled by gsc-tool, never executed here.
-const ENGINE_ONLY = new Set(['_savequit_hud.gsc']);
 const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
-for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x) && !ENGINE_ONLY.has(x))) {
+for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x))) {
   const name = file.slice(0, -4);
-  const source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
+  let source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
+  // Execute the real renderer with HUD mocks; only VM scheduling is omitted.
+  if (name === '_savequit_hud') {
+    source = source.replace(/^watch_boundary\(token\)[\s\S]*?^}\n/gm, '')
+      .replace(/^panel_loop\(token\)[\s\S]*?^}\n/gm, '')
+      .replace(/^.*player thread .*;$/gm, '');
+  }
   const names = [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1]);
   modules[name] = {source, names};
 }
+const probeSource = fs.readFileSync(path.join(root, 'tools/probe/panel/zzz_sq_panel.gsc'), 'utf8')
+  .replace(/^sq_panel_probe\(\)[\s\S]*?^}\n/gm, '');
+modules._savequit_probe = {source: probeSource,
+  names: [...probeSource.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
 function transform(name) {
   const {source, names} = modules[name];
   const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)].map(x => x[1]);
@@ -163,6 +169,48 @@ function execute(input) {
   ctx.getentarray = name => (world && name === 'zombie_door') ? world.doors : [];
   let result;
   let state;
+  if (input.op === 'probe_seed') {
+    const engaged = call('probe', 'sq_engaged');
+    const before = {...keys};
+    if (engaged) result = {engaged, rows: [], restored: JSON.stringify(before) === JSON.stringify(keys)};
+    else {
+      const snapshot = call('probe', 'sq_snapshot');
+      const maps = call('probe', 'sq_maps');
+      for (let i = 0; i < maps.length; i++) call('probe', 'sq_seed', maps[i], 12 + i, 1793300000 - i * 3600);
+      const rows = struct(call('index', 'scan'));
+      call('probe', 'sq_restore', snapshot);
+      result = {engaged, rows, restored: Object.keys(keys).every(k => keys[k] === (before[k] || ''))};
+    }
+  }
+  if (input.op === 'hud') {
+    const allocated = [];
+    ctx.newclienthudelem = () => {
+      const e = {destroyed: 0, settext(text) { this.text = text; },
+        setshader() {}, destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
+      allocated.push(e);
+      return e;
+    };
+    let backs = 0, selects = 0;
+    const player = Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
+      .map(b => [b + 'buttonpressed', () => 0]));
+    const rows = input.mode === 'choice' ? choice_rows(input.labels) : call('index', 'scan');
+    call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
+    const token = player.sq_panel_session;
+    const initial = {count: allocated.length, rows: player.sq_panel_hud.cells.length,
+      texts: allocated.map(e => e.text).filter(x => x !== undefined)};
+    for (const action of input.actions || []) {
+      if (action === 'boundary') call('hud', 'boundary', player, token);
+      else if (action === 'destroy_selected') call('store', 'destroy', call('panel', 'selected', player.sq_panel_model).map);
+      else if (action === 'close') call('hud', 'close', player);
+      else if (call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session))
+        call('hud', 'handle', player, action);
+    }
+    result = {initial, texts: allocated.filter(e => !e.destroyed).map(e => e.text).filter(x => x !== undefined),
+      rows: player.sq_panel_hud ? player.sq_panel_hud.cells.length : 0,
+      backs, selects, open: call('hud', 'is_open', player),
+      token, current: player.sq_panel_session, destroyed: allocated.filter(e => e.destroyed).length,
+      remaining: allocated.filter(e => !e.destroyed).length};
+  }
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
