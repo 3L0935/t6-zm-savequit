@@ -1,4 +1,4 @@
-// TranZit lifecycle bridge. No new serialized fields; snapshots own their trees.
+// TranZit lifecycle bridge. Map-owned power payload; snapshots own their trees.
 // World effects are never rolled back: the seam exits with its gate held.
 register()
 {
@@ -30,11 +30,11 @@ validate(state)
     if (map.value != "zm_transit") return 0;
     plan = scripts\zm\_savequit_restore::plan_restore(state, player(), undefined);
     if (!isdefined(plan)) return 0;
-    // Power/craftables have no proven stock replay yet. Refuse before mutation,
-    // including unknown craftable ids; never publish a partially restored run.
+    // Known but unreplayable state refuses before mutation; foreign models skip.
     power = scripts\zm\_savequit_json::at(state, "power");
     craftables = scripts\zm\_savequit_json::at(state, "craftables");
-    if (power.keys.size || craftables.keys.size)
+    if (!validate_power(power)) return 0;
+    if (craftables.keys.size)
         return scripts\zm\_savequit_diag::fail("transit: power/craftables unsupported");
     if (plan.report.skipped.size)
         return scripts\zm\_savequit_diag::fail("transit: unresolved world identity");
@@ -68,6 +68,7 @@ restore(state)
     who = player();
     plan = scripts\zm\_savequit_restore::plan_restore(state, who, undefined);
     if (!isdefined(plan)) return 0;
+    report_power(plan);
     rollback = state == rt.transit_snapshot;
     if (rollback)
     {
@@ -95,6 +96,16 @@ restore(state)
             return scripts\zm\_savequit_diag::fail("transit: door readback failed");
     if (!verify(plan, who)) return 0;
     level.sq_restore_report = plan.report;
+    if (scripts\zm\_savequit_ids::string_in(plan.report.unsupported, "power"))
+        rt.transit_skipped_power = plan.power;
+    if (plan.report.unsupported.size)
+    {
+        message = "Skipped:";
+        for (i = 0; i < plan.report.unsupported.size; i++)
+            message = message + " " + plan.report.unsupported[i];
+        // Warning shown by the same panel channel as errors, without failing.
+        level.sq_restore_warning = message;
+    }
     scripts\zm\_savequit_diag::note("transit: world verified");
     return 1;
 }
@@ -148,4 +159,76 @@ verify(plan, who)
 refused(field)
 {
     return scripts\zm\_savequit_diag::fail("transit: readback failed: " + field);
+}
+
+
+// Adapter-owned versioned payload. The core never interprets these states.
+power_adapter(map)
+{
+    if (map != "zm_transit") return undefined;
+    a = spawnstruct();
+    a.capture_power = scripts\zm\_savequit_transit::capture_power;
+    return a;
+}
+
+capture_power()
+{
+    if (isdefined(level.sq_runtime) && isdefined(level.sq_runtime.transit_skipped_power))
+        return level.sq_runtime.transit_skipped_power;
+    return live_power();
+}
+
+live_power()
+{
+    state = "unbuilt";
+    built = isdefined(level.buildables_built) && isdefined(level.buildables_built["powerswitch"]) && level.buildables_built["powerswitch"];
+    on = isdefined(level.flag) && isdefined(level.flag["power_on"]) && level.flag["power_on"];
+    if (built) state = "built_off";
+    if (on) state = "built_on";
+    if (isdefined(level.power_event_in_progress) && level.power_event_in_progress)
+        return scripts\zm\_savequit_json::fail("capture: power transition in progress");
+    data = scripts\zm\_savequit_json::obj();
+    scripts\zm\_savequit_json::put(data, "state", scripts\zm\_savequit_json::str(state));
+    out = scripts\zm\_savequit_json::obj();
+    scripts\zm\_savequit_json::put(out, "model", scripts\zm\_savequit_json::str("transit.switch"));
+    scripts\zm\_savequit_json::put(out, "version", scripts\zm\_savequit_json::num(1));
+    scripts\zm\_savequit_json::put(out, "data", data);
+    return out;
+}
+
+validate_power(power)
+{
+    if (!power.keys.size) return 1; // Unrecorded, never inferred.
+    model = scripts\zm\_savequit_json::at(power, "model");
+    revision = scripts\zm\_savequit_json::at(power, "version");
+    if (model.value != "transit.switch" || revision.value != "1") return 1;
+    data = scripts\zm\_savequit_json::at(power, "data");
+    state = scripts\zm\_savequit_json::at(data, "state");
+    if (data.keys.size != 1 || !isdefined(state) || state.kind != "string")
+        return scripts\zm\_savequit_diag::fail("transit: invalid power state");
+    if (state.value != "unbuilt" && state.value != "built_off" && state.value != "built_on")
+        return scripts\zm\_savequit_diag::fail("transit: unknown power state");
+    current = live_power();
+    if (!isdefined(current)) return 0;
+    current_data = scripts\zm\_savequit_json::at(current, "data");
+    current_state = scripts\zm\_savequit_json::at(current_data, "state");
+    // No proven craft/switch replay: do not fake build, flip a flag or silently
+    // invert the player's off/on intent. Already conforming needs no mutation.
+    if (state.value != current_state.value)
+        return scripts\zm\_savequit_diag::fail("transit: power/craftables unsupported; power " + state.value + " cannot be reproduced");
+    return 1;
+}
+
+// Called after lifecycle validation: known power already matches the live map.
+report_power(plan)
+{
+    if (!plan.has_power) return;
+    model = scripts\zm\_savequit_json::at(plan.power, "model");
+    revision = scripts\zm\_savequit_json::at(plan.power, "version");
+    if (model.value != "transit.switch" || revision.value != "1") return;
+    keep = [];
+    for (i = 0; i < plan.report.unsupported.size; i++)
+        if (plan.report.unsupported[i] != "power") keep[keep.size] = plan.report.unsupported[i];
+    plan.report.unsupported = keep;
+    plan.report.restored[plan.report.restored.size] = "power-already-conformant";
 }

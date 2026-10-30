@@ -248,12 +248,9 @@ perk_ids(player)
 
 power_flags()
 {
-    out = obj();
-    if (!isdefined(level.flag)) return out;
-    if (!isdefined(level.flag["power_on"])) return out;
-    if (!level.flag["power_on"]) return out;
-    put(out, "power_on", boolean(1));
-    return out;
+    adapter = scripts\zm\_savequit_adapters::replay_adapter(getdvar("mapname"));
+    if (!isdefined(adapter) || !isdefined(adapter.capture_power)) return obj();
+    return [[adapter.capture_power]]();
 }
 
 craftable_flags()

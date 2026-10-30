@@ -73,12 +73,12 @@ plan_restore(state, player, adapter)
     if (!isdefined(saved_debris)) return restore_fail("restore: bad debris");
     plan.debris = resolve_debris(saved_debris, plan);
 
-    plan.power = 0;
-    power = at(state, "power");
-    if (!isdefined(power) || power.kind != "object") return restore_fail("restore: bad power");
-    power_on = at(power, "power_on");
-    if (isdefined(power_on) && power_on.kind == "bool" && power_on.value == "true") plan.power = 1;
-    if (plan.power && !(isdefined(adapter) && isdefined(adapter.restore_power)))
+    // The core only carries the envelope. Only the map provider interprets it.
+    plan.power = at(state, "power");
+    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power)) return restore_fail("restore: bad power");
+    plan.has_power = plan.power.keys.size > 0;
+    plan.replay_power = plan.has_power && isdefined(adapter) && isdefined(adapter.restore_power);
+    if (plan.has_power && !plan.replay_power)
         plan.report.unsupported[plan.report.unsupported.size] = "power";
 
     plan.craftables = [];
@@ -147,9 +147,9 @@ apply_irreversible(plan, player, adapter)
     // 5. Map progression, only where an adapter replays the map's own sequence.
     if (isdefined(adapter))
     {
-        if (plan.power) [[adapter.restore_power]](player);
+        if (plan.replay_power) [[adapter.restore_power]](player, plan.power);
         if (plan.has_craftables) [[adapter.restore_craftables]](player, plan.craftables);
-        if (plan.power) report_entry(report, "power");
+        if (plan.replay_power) report_entry(report, "power");
         if (plan.has_craftables) report_entry(report, "craftables");
     }
 
@@ -306,7 +306,7 @@ resolve_doors(saved, plan)
             handled[handled.size] = target;
             if (isdefined(ent._door_open) && ent._door_open == 1)
             {
-                plan.report.skipped[plan.report.skipped.size] = "door-already-open:" + id;
+                plan.report.restored[plan.report.restored.size] = "door-already-open:" + id;
                 continue;
             }
             out[out.size] = ent;

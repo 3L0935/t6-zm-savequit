@@ -290,6 +290,7 @@ function execute(input) {
               diag: ctx.level.sq_index_diag || ''};
   }
   if (input.op === 'panel') {
+    ctx.level.sq_restore_warning = input.warning;
     const mode = input.mode || 'list';
     const rows = mode === 'choice' ? choice_rows(input.labels) : call('index','scan');
     const m = call('panel','model', rows, mode);
@@ -365,7 +366,7 @@ function execute(input) {
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
     return {initial, after, steps, suspended, exits, retry, calls, keys,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
-            trace, runtime_trace:ctx.level.sq_runtime.trace};
+            trace, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
     ctx.level = {sq_error: ''};

@@ -10,9 +10,12 @@
 
 `_savequit_main::arm` registers TranZit after the installer gate. Its validator
 checks the codec, world identities and replay plan before any engine mutation.
-**Any nonempty power or craftables object refuses the load**, including unknown
-craftable ids. Empty objects permit generic replay. This is the accepted strict
-limit, not silent skipping; `_savequit_adapters::apply_restore` retains the
+**Nonempty craftables still refuse the load**, including unknown ids. Power
+now uses an opaque map-owned envelope (details below). Known TranZit state
+that differs from the live world refuses before mutation; already conforming
+power needs no replay. Unknown power models/versions load with a visible skip,
+without changing the map's power. This is a strict limit on unproven replay;
+`_savequit_adapters::apply_restore` retains the
 specific `sq_error`, and `_savequit_hud::draw` displays it through
 `_savequit_panel::diagnostic`, including after cursor movement.
 
@@ -36,11 +39,68 @@ snapshot restoration; injected debris failure with exit, held gate and retry
 refusal; power/unknown-craftable refusals with no player/world mutation. These
 are source-level shim tests, not proof of VM or engine timing.
 
-Verification on 2026-10-30: `timeout 600 tools/test_roundtrip` (129 tests, OK),
-`timeout 600 tools/build_mod.sh --compile-gsc` (all shipped scripts parsed,
-zero warnings/errors), `timeout 600 tools/test_build_mod.sh` (PASS),
-`timeout 600 python3 tools/test_install_savequit.py` (22 tests, OK),
-`git diff --check` (clean). Additional `tools/test_stock_mapents.py`: 4 tests OK.
+## Review correction: map-owned power and skip taxonomy (2026-10-30)
+
+This section supersedes historical references below to a global boolean power
+field. The schema field remains `power`, with type `map_state`:
+
+```json
+{"model":"transit.switch","version":1,"data":{"state":"built_off"}}
+```
+
+The three TranZit values are `unbuilt`, `built_off`, `built_on`. Empty `{}`
+means unrecorded, never off. The codec checks only the envelope (nonempty model,
+positive version, object data). The schema fingerprint changes, so older saves
+are refused rather than interpreting a boolean as a new power model.
+
+Only `_savequit_transit::live_power` reads the map's built ledger
+`level.buildables_built["powerswitch"]` and `level.flag["power_on"]`.
+Evidence already recorded in `research/stock-maps.md`, “TranZit: power, built
+items, quest inventory”: `T/zm_transit_power.gsc::electricswitch:42–104`,
+`T/zm_transit_buildables.gsc:43–54` and
+`C/_zm_buildables.gsc:1619–1623`. Capture refuses a power transition while
+`level.power_event_in_progress` is true. These are stock script findings;
+the new bridge has not been validated on PC x86 or Android aarch64.
+
+**No craft/switch replay is claimed.** The allowed fallback is deliberately
+strict: a known saved state must equal the current live state. Thus a saved
+`built_off` remains off when already built/off; against an unbuilt fresh world
+it refuses before mutation with the exact state in `sq_error`. The same
+applies to `built_on`; no code forces power on or fakes construction. Nonempty
+craftables, including `powerswitch` in ordinary built saves, still refuse.
+Rebuilding the switch and replaying the stock consumers remains open, not
+represented by an offline test as working engine behaviour.
+
+A foreign model or unsupported version is not interpreted or compared against
+TranZit. The rest loads, `unsupported=["power", ...]` names the skip, and
+`level.sq_restore_warning` keeps “Skipped: power ...” visible in the panel
+after cursor movement and later storage operations. Its opaque payload is
+retained for subsequent boundary publication instead of replacing it with a
+guessed local state. Actual errors take precedence over this warning.
+
+The same envelope can carry MotD afterlife/bridge milestones, Origins generator
+arrays and PaP requirements, Shangri-La's N switches plus an all-required rule,
+one-way switches, or a constant “always on” survival model. These are possible
+payloads, **not implemented adapters**. No core/schema rewrite is needed for
+those payloads; model/version interpretation belongs to their future adapters.
+
+Skip taxonomy:
+
+- Already conforming: a door already open is recorded under `restored`, never
+  `skipped`; it is not toggled, never fails validation.
+- Unsupported: unknown power model/version loads with the warning above.
+- Unsafe/incomplete: unresolved door/debris identity, unknown craftable id or a
+  known but unreplayable differing power state refuses before mutation.
+- Failed irreversible replay: exits, gate held, no retry, as before.
+
+Offline evidence is in `GSCRestoreTests` and `PanelTests`: all three captures
+and conforming restores remain distinct through publication/readback;
+`built_off`/`built_on` against an unbuilt world refuse without mutation;
+foreign payload survives skip/publication; already-open door completes the
+transaction; existing rollback and terminal-exit tests remain active.
+The three-state conforming test does **not** prove building a switch in game.
+
+Verification results are recorded in MODLOG after the final checks.
 
 ## Unverified bridge acceptance
 

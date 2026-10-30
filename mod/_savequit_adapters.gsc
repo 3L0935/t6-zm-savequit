@@ -124,8 +124,8 @@ flush()
 }
 
 // Optional field-level replay extension; separate from the lifecycle registry.
-// No map-specific replay provider is installed in v1.
+// Map-owned power capture/validation; replay stays unavailable until proven.
 replay_adapter(map)
 {
-    return undefined;
+    return scripts\zm\_savequit_transit::power_adapter(map);
 }

@@ -40,6 +40,7 @@ set_message(m, text) { m.message = text; }
 diagnostic(m, error)
 {
     if (isdefined(error) && error.size) return error;
+    if (isdefined(level.sq_restore_warning) && level.sq_restore_warning.size) return level.sq_restore_warning;
     return m.message;
 }
 

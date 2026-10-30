@@ -1,5 +1,5 @@
-// Declarative v1 contract. Capture lives in _savequit_capture.gsc; restore and
-// map replay are not installed. source records the verified getter or the
+// Declarative v1 contract. Capture and replay use this shared field registry.
+// source records the verified getter or the
 // remaining TODO; it is never an instruction to raw-write memory.
 version() { return 1; }
 
@@ -28,7 +28,7 @@ fields()
     field(rows, "zone", "TODO:owl:runtime fallback zone identity;v1 captures empty", "text", "\"\"");
     field(rows, "doors", "getentarray(\"zombie_door\",\"targetname\")._door_open;id=label@origin_cm", "ids", "[]");
     field(rows, "debris", "init snapshot minus present getentarray(\"zombie_debris\",\"targetname\");id=label@origin_cm", "ids", "[]");
-    field(rows, "power", "level.flag[\"power_on\"];TODO:owl:map adapter replay for distributed power", "flags", "{}");
+    field(rows, "power", "map adapter: opaque model/version/data envelope; no global power semantics", "map_state", "{}");
     field(rows, "craftables", "level.buildables_built truthy keys;TODO:owl:runtime identity and pieces", "flags", "{}");
     field(rows, "wonder_quest", "TODO:owl:map adapter known quest milestones;v1 captures empty", "flags", "{}");
     field(rows, "spawn_speed", "level.zombie_move_speed;reapply before releasing the initial-round hold", "decimal", "1");

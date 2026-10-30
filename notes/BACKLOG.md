@@ -61,9 +61,12 @@ explicit GO.
 ## TranZit bridge follow-up (2026-10-30)
 
 - **Power and craftables replay:** the transactional lifecycle adapter refuses
-  any nonempty saved power/craftables object before mutation, including unknown
-  ids. Prove stock switch consumers and buildable creation/placement before
-  replacing this refusal with per-map replay. No native patch is justified yet.
+  nonempty craftables and known differing power states before mutation, including
+  unknown craftable ids. Power capture now distinguishes unbuilt/built_off/built_on
+  in an opaque model/version/data envelope. Prove switch construction first,
+  then optional activation and consumers, preserving built_off without activation.
+  Unknown power models skip visibly and are retained, never interpreted.
+  Prove buildable creation/placement before replacing strict refusal with replay. No native patch is justified yet.
 - **Transactional runtime acceptance:** run the three experiments in
   `research/restore-replay.md` before calling the installed pipeline playable;
   offline rollback and terminal-gate tests do not establish engine recovery.

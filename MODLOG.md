@@ -493,3 +493,31 @@ Verification: tools/test_roundtrip (129 tests OK), build_mod.sh --compile-gsc
 (exit 0), test_build_mod.sh (PASS), test_install_savequit.py (22 tests OK),
 git diff --check (clean), each test/build bounded with timeout 600. Additional
 stock-mapents safety tests: 4 OK. Runtime evidence remains unchanged.
+
+## 2026-10-30 — Review: map-owned power and conforming world state
+
+Replaced the global boolean power contract with an opaque model/version/data
+envelope in the existing schema field. TranZit alone captures unbuilt, built_off
+and built_on; the core has no power semantics. Already conforming power needs
+no mutation. Known differing states still refuse before mutation: construction
+and stock switch replay remain unproven, never replaced with a flag write.
+Nonempty craftables still refuse, including a saved powerswitch. Foreign power
+models/versions skip visibly, retain their opaque payload across publication
+and never change the live switch. Already-open doors are conforming results,
+not skipped failures. Errors take precedence over persistent panel warnings.
+
+Evidence and limits: research/restore-replay.md, review correction section;
+GSCRestoreTests and PanelTests execute the changed GSC through the offline shim.
+Tests cover three distinct captures/conforming restores, refusal without default
+activation, malformed envelopes, transition capture refusal, foreign payload
+publication and panel warning, and an already-open-door transaction. Existing
+reversible rollback and irreversible failure/held-gate tests remain green.
+
+Fresh verification: timeout 600 tools/test_roundtrip (136 tests, OK);
+timeout 600 tools/build_mod.sh --compile-gsc (exit 0, OAT: 0 warnings/0 errors,
+all shipped GSC parsed with gsc-tool 1.6.2.364);
+timeout 600 tools/test_build_mod.sh (PASS);
+timeout 600 python3 tools/test_install_savequit.py (22 tests, OK);
+git diff --check (clean).
+No game launch, game/profile write, dependency install or push. Runtime PC and
+Android acceptance and actual power/craftable reconstruction remain open.

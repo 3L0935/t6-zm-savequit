@@ -22,7 +22,7 @@ def state(map='zm_test', **changes):
                   points=12540, perks=['p'], equipment=['e'],
                   weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
                   origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
-                  doors=['d'], power={'p': True}, craftables={'c': False})
+                  doors=['d'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}, craftables={'c': False})
     result.update(changes)
     return result
 
@@ -779,7 +779,7 @@ def expected_capture():
                'OnGasDoorGar@-518700_-787300_-1500',
                'OnPriDoorYar2@-685100_505800_-1400',
                'auto2279@100_200_300', 'entity@400_500_600'],
-        power={'power_on': True},
+        power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
         craftables={'turbine': True, 'jetgun_zm': True},
         wonder_quest={}, spawn_speed=1.15, spawn_delay=1.26)
     return result
@@ -796,7 +796,7 @@ def restore_state(**changes):
         origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
         doors=['OnGasDoorGar@-483500_-749300_-1500'],
         debris=['junk@100_100_100'],
-        power={}, craftables={}, wonder_quest={},
+        power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}}, craftables={}, wonder_quest={},
         spawn_speed=1.15, spawn_delay=1.197474)
     result.update(changes)
     return result
@@ -848,7 +848,7 @@ class GSCRestoreTests(GSCRunner):
                                   'mapname': 'zm_transit'}, publish=True)
 
     def test_transaction_unsupported_fields_refuse_without_mutation(self):
-        for fields in ({'power': {'power_on': True}},
+        for fields in ({'power': {'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}},
                        {'craftables': {'unknown_buildable': True}}):
             with self.subTest(fields=fields):
                 out = self.transaction(saved=fields)
@@ -858,6 +858,79 @@ class GSCRestoreTests(GSCRunner):
                 self.assertFalse([c for c in out['calls'] if c[0] in
                                   ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
                 self.assertIn('power/craftables unsupported', '\n'.join(out['trace']))
+
+    def test_transit_power_three_states_capture_and_conforming_restore(self):
+        for state_name, built, on in (('unbuilt', 0, 0), ('built_off', 1, 0),
+                                      ('built_on', 1, 1)):
+            with self.subTest(state=state_name):
+                envelope = {'model': 'transit.switch', 'version': 1,
+                            'data': {'state': state_name}}
+                live = restore_world()['level']
+                live.update(zombie_equipment_list={'riotshield_zm': 1, 'equip_turbine_zm': 1},
+                            buildables_built={'powerswitch': built},
+                            flag={'power_on': on})
+                captured = self.run_gsc(op='capture',
+                    world=dict(restore_world(), level=live))
+                self.assertEqual(captured['result']['power'], envelope)
+                out = self.transaction(saved={'power': envelope}, level=live)
+                self.assertEqual(out['steps'][0], ['map_start', 1])
+                self.assertEqual(out['after']['power'], envelope)
+                self.assertEqual(out['steps'][2][1]['power'], envelope)
+                self.assertNotIn('power', out['report']['unsupported'])
+                self.assertFalse(out['exits'])
+
+    def test_transit_power_different_known_state_refuses_without_default_on(self):
+        for state_name in ('built_off', 'built_on'):
+            with self.subTest(state=state_name):
+                out = self.transaction(saved={'power': {
+                    'model': 'transit.switch', 'version': 1,
+                    'data': {'state': state_name}}})
+                self.assertEqual(out['initial'], out['after'])
+                self.assertIn('power ' + state_name + ' cannot be reproduced', '\n'.join(out['trace']))
+                self.assertFalse(out['exits'])
+                self.assertFalse(out['suspended'])
+
+    def test_transaction_foreign_power_skips_without_guess_and_preserves_payload(self):
+        envelope = {'model': 'other.generators', 'version': 3,
+                    'data': {'generators': [True, False], 'required': 2}}
+        out = self.transaction(saved={'power': envelope})
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertFalse(out['exits'])
+        self.assertIn('power', out['report']['unsupported'])
+        self.assertIn('power', out['warning'])
+        self.assertEqual(out['after']['power'], envelope)
+        self.assertEqual(out['steps'][2][1]['power'], envelope)
+        self.assertFalse([c for c in out['calls'] if c[0] == 'adapter_power'])
+
+    def test_power_envelope_rejects_malformed_metadata_before_mutation(self):
+        for power in ({'model': 'transit.switch', 'data': {}},
+                      {'model': 'transit.switch', 'version': 0, 'data': {}},
+                      {'model': 'transit.switch', 'version': 1, 'data': []},
+                      {'model': 'transit.switch', 'version': 1,
+                       'data': {'state': 'maybe_on'}}):
+            with self.subTest(power=power):
+                out = self.transaction(saved={'power': power})
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['steps'][0], ['map_start', 0])
+                self.assertFalse([c for c in out['calls'] if c[0] in
+                    ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
+
+    def test_power_capture_refuses_transition(self):
+        value = restore_world()
+        value['level']['power_event_in_progress'] = 1
+        out = self.run_gsc(op='capture', world=value)
+        self.assertIsNone(out['result'])
+        self.assertTrue(out['error'])
+
+    def test_transaction_already_open_door_succeeds(self):
+        doors = restore_world()['doors']
+        doors[0]['_door_open'] = 1
+        out = self.transaction(doors=doors)
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertFalse(out['exits'])
+        self.assertEqual(out['report']['skipped'], [])
+        self.assertEqual(out['error'], '')
+        self.assertFalse([c for c in out['calls'] if c[0] == 'door_opened'])
 
     def test_transaction_pre_world_failure_restores_independent_snapshot(self):
         out = self.transaction(fail_position_once=True)
@@ -897,7 +970,7 @@ class GSCRestoreTests(GSCRunner):
         result = self.restore()
         self.assertEqual(result['error'], '')
         report = result['result']['report']
-        self.assertEqual(report['unsupported'], ['character'])
+        self.assertEqual(report['unsupported'], ['power', 'character'])
         self.assertEqual(report['skipped'], [])
         for entry in ('round', 'scoreboard', 'weapons', 'perks', 'equipment',
                       'doors', 'debris', 'position'):
@@ -1005,7 +1078,7 @@ class GSCRestoreTests(GSCRunner):
                 self.assertEqual(result['result']['level']['round_number'], 1)
 
     def test_restore_routes_map_state_through_an_adapter(self):
-        state = restore_state(power={'power_on': True},
+        state = restore_state(power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
                               craftables={'turbine': True, 'jetgun_zm': True})
         without = self.restore(state=state)
         self.assertEqual(without['result']['report']['unsupported'],
@@ -1037,7 +1110,7 @@ class GSCRestoreTests(GSCRunner):
         result = self.restore(world_value=world_value)
         self.assertFalse([call for call in result['calls'] if call[0] == 'door_opened'])
         self.assertTrue(any(entry.startswith('door-already-open:')
-                            for entry in result['result']['report']['skipped']))
+                            for entry in result['result']['report']['restored']))
 
     def test_debris_snapshot_recovers_deleted_triggers(self):
         captured = self.run_gsc(op='capture', world=restore_world(), snapshot=True)
