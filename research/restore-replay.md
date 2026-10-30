@@ -10,10 +10,10 @@
 
 `_savequit_main::arm` registers TranZit after the installer gate. Its validator
 checks the codec, world identities and replay plan before any engine mutation.
-**Nonempty craftables still refuse the load**, including unknown ids. Power
-now uses an opaque map-owned envelope (details below). Known TranZit state
-that differs from the live world refuses before mutation; already conforming
-power needs no replay. Unknown power models/versions load with a visible skip,
+Craftables without a proven replay are individually skipped and reported.
+Power uses an opaque map-owned envelope (details below). Only a saved
+TranZit built_on against an off/unbuilt world refuses before mutation;
+already-on power needs no replay. Unknown power models/versions load with a visible skip,
 without changing the map's power. This is a strict limit on unproven replay;
 `_savequit_adapters::apply_restore` retains the
 specific `sq_error`, and `_savequit_hud::draw` displays it through
@@ -36,7 +36,7 @@ Evidence: `tools/lib/gsc_storage_tests.py::GSCRestoreTests` transaction tests
 execute the actual GSC source through `tools/lib/gsc_offline.js`: nominal entry
 through publication/readback; injected one-shot position failure with exact
 snapshot restoration; injected debris failure with exit, held gate and retry
-refusal; power/unknown-craftable refusals with no player/world mutation. These
+refusal; power-on refusal with no player/world mutation, plus nonfatal craftable skips. These
 are source-level shim tests, not proof of VM or engine timing.
 
 ## Review correction: map-owned power and skip taxonomy (2026-10-30)
@@ -62,14 +62,24 @@ items, quest inventory”: `T/zm_transit_power.gsc::electricswitch:42–104`,
 `level.power_event_in_progress` is true. These are stock script findings;
 the new bridge has not been validated on PC x86 or Android aarch64.
 
-**No craft/switch replay is claimed.** The allowed fallback is deliberately
-strict: a known saved state must equal the current live state. Thus a saved
-`built_off` remains off when already built/off; against an unbuilt fresh world
-it refuses before mutation with the exact state in `sq_error`. The same
-applies to `built_on`; no code forces power on or fakes construction. Nonempty
-craftables, including `powerswitch` in ordinary built saves, still refuse.
-Rebuilding the switch and replaying the stock consumers remains open, not
-represented by an offline test as working engine behaviour.
+**No craft/switch replay is claimed.** The iteration-4 arbitration supersedes
+the earlier strict-equality rule:
+
+| Saved state | Live state | Result |
+|---|---|---|
+| unbuilt | unbuilt/off | Load without power mutation |
+| built_off | any | Load; report power-built-not-reproduced(craft-not-replayable) |
+| built_on | built_on | Load, already conforming |
+| built_on | off/unbuilt | Refuse before mutation: save with power on: not replayable |
+| unknown model/version | any | Load with power skip |
+
+No branch turns power on or off. In particular built_off on a fresh world stays
+off, and built_off on an on world leaves it on, with the warning. Skipped power
+payloads remain opaque and are retained for later publication. The adapter
+handles the legacy craftable:powerswitch entry as part of power, suppressing
+its duplicate generic warning. Other craftable ids are named individually as
+unsupported, never guessed or made fatal. Capture may still carry powerswitch
+in the generic built ledger; its replay meaning belongs solely to TranZit.
 
 A foreign model or unsupported version is not interpreted or compared against
 TranZit. The rest loads, `unsupported=["power", ...]` names the skip, and
@@ -89,13 +99,19 @@ Skip taxonomy:
 - Already conforming: a door already open is recorded under `restored`, never
   `skipped`; it is not toggled, never fails validation.
 - Unsupported: unknown power model/version loads with the warning above.
-- Unsafe/incomplete: unresolved door/debris identity, unknown craftable id or a
-  known but unreplayable differing power state refuses before mutation.
+- Unsupported: unresolved door/debris identities and unknown craftables load
+  with their exact ids in the panel warning. No planning skip is fatal.
+- Invalid plans or malformed power data refuse before mutation. A saved
+  built_on on an off world also refuses explicitly.
+- A failed attempted debris mutation is distinguished from planning skips by
+  comparing skip counts before/after apply; door open state is read back.
+  Neither failure may be downgraded to a warning.
 - Failed irreversible replay: exits, gate held, no retry, as before.
 
 Offline evidence is in `GSCRestoreTests` and `PanelTests`: all three captures
-and conforming restores remain distinct through publication/readback;
-`built_off`/`built_on` against an unbuilt world refuse without mutation;
+and conforming loads remain distinct through publication/readback;
+`built_off` against unbuilt/on worlds loads without switching either way;
+`built_on` against an unbuilt world refuses without mutation;
 foreign payload survives skip/publication; already-open door completes the
 transaction; existing rollback and terminal-exit tests remain active.
 The three-state conforming test does **not** prove building a switch in game.
@@ -314,7 +330,7 @@ Consequences applied here:
 ## Reproduce
 
 ```sh
-timeout 600 tools/test_roundtrip            # 59 tests, includes restore plan/apply
+timeout 600 tools/test_roundtrip            # 138 tests, includes transaction plan/apply
 timeout 600 tools/build_mod.sh --compile-gsc
 timeout 600 tools/test_build_mod.sh
 ```

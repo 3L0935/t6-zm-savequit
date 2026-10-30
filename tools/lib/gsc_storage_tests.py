@@ -847,17 +847,11 @@ class GSCRestoreTests(GSCRunner):
                             keys={'sq_ready': '1', 'sq_intent': 'resume',
                                   'mapname': 'zm_transit'}, publish=True)
 
-    def test_transaction_unsupported_fields_refuse_without_mutation(self):
-        for fields in ({'power': {'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}},
-                       {'craftables': {'unknown_buildable': True}}):
-            with self.subTest(fields=fields):
-                out = self.transaction(saved=fields)
-                self.assertEqual(out['initial'], out['after'])
-                self.assertEqual(out['exits'], [])
-                self.assertFalse(out['suspended'])
-                self.assertFalse([c for c in out['calls'] if c[0] in
-                                  ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
-                self.assertIn('power/craftables unsupported', '\n'.join(out['trace']))
+    def test_transaction_unknown_craftable_skips(self):
+        out = self.transaction(saved={'craftables': {'unknown_buildable': True, 'powerswitch': True}})
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertIn('craftable:unknown_buildable', out['warning'])
+        self.assertNotIn('craftable:powerswitch', out['warning'])
 
     def test_transit_power_three_states_capture_and_conforming_restore(self):
         for state_name, built, on in (('unbuilt', 0, 0), ('built_off', 1, 0),
@@ -875,20 +869,46 @@ class GSCRestoreTests(GSCRunner):
                 out = self.transaction(saved={'power': envelope}, level=live)
                 self.assertEqual(out['steps'][0], ['map_start', 1])
                 self.assertEqual(out['after']['power'], envelope)
+                self.assertEqual(out['live_power_on'], on)
                 self.assertEqual(out['steps'][2][1]['power'], envelope)
-                self.assertNotIn('power', out['report']['unsupported'])
+                if state_name == 'built_off':
+                    self.assertIn('power-built-not-reproduced', out['warning'])
+                else:
+                    self.assertNotIn('power', out['report']['unsupported'])
                 self.assertFalse(out['exits'])
 
-    def test_transit_power_different_known_state_refuses_without_default_on(self):
-        for state_name in ('built_off', 'built_on'):
-            with self.subTest(state=state_name):
+    def test_transit_power_on_refuses_off_without_mutation(self):
+        out = self.transaction(saved={'power': {
+            'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}})
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['steps'][0], ['map_start', 0])
+        self.assertIn('save with power on: not replayable', out['error'])
+        self.assertFalse([c for c in out['calls'] if c[0] in
+                          ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
+        self.assertFalse(out['exits'])
+        self.assertFalse(out['suspended'])
+
+    def test_transit_built_off_loads_without_switching_either_direction(self):
+        for on in (0, 1):
+            with self.subTest(on=on):
+                live = restore_world()['level']
+                live.update(zombie_equipment_list={'riotshield_zm': 1, 'equip_turbine_zm': 1},
+                            buildables_built={}, flag={'power_on': on})
                 out = self.transaction(saved={'power': {
                     'model': 'transit.switch', 'version': 1,
-                    'data': {'state': state_name}}})
-                self.assertEqual(out['initial'], out['after'])
-                self.assertIn('power ' + state_name + ' cannot be reproduced', '\n'.join(out['trace']))
-                self.assertFalse(out['exits'])
-                self.assertFalse(out['suspended'])
+                    'data': {'state': 'built_off'}}}, level=live)
+                self.assertEqual(out['steps'][0], ['map_start', 1])
+                self.assertIn('power-built-not-reproduced', out['warning'])
+                self.assertFalse([c for c in out['calls'] if c[0] == 'adapter_power'])
+                self.assertEqual(out['live_power_on'], on)
+
+    def test_transaction_unknown_world_identities_skip(self):
+        out = self.transaction(saved={'doors': ['missing@0_0_0'],
+                                      'debris': ['missing@0_0_0']})
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertIn('door:missing@0_0_0', out['warning'])
+        self.assertIn('debris:missing@0_0_0', out['warning'])
+        self.assertFalse(out['exits'])
 
     def test_transaction_foreign_power_skips_without_guess_and_preserves_payload(self):
         envelope = {'model': 'other.generators', 'version': 3,

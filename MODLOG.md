@@ -521,3 +521,32 @@ timeout 600 python3 tools/test_install_savequit.py (22 tests, OK);
 git diff --check (clean).
 No game launch, game/profile write, dependency install or push. Runtime PC and
 Android acceptance and actual power/craftable reconstruction remain open.
+
+## 2026-10-30 — Iteration 4: nonfatal planning skips and bounded power fallback
+
+Applied the pilot's replacement contract in the TranZit lifecycle adapter.
+Built_off loads with an explicit craft-not-replayable warning and never switches
+live power in either direction. Built_on requires live power already on;
+otherwise validation refuses before player/world mutation with a panel error.
+Unknown power models retain the existing opaque skip/publication behaviour.
+The powerswitch ledger entry is power-owned, not a generic craftable failure.
+Other craftables and unresolved door/debris identities are individually named
+in the panel warning. Already-open doors remain conforming without an error.
+
+Planning skips no longer fail validation or post-apply readback. New skips
+during attempted debris replay still fail terminally; the existing irreversible
+exit/held-gate/no-retry test remains active. Reversible failure still restores
+the independent snapshot. No core map branch or schema change was added.
+
+Evidence: research/restore-replay.md (updated contract and limits);
+tools/lib/gsc_storage_tests.py transaction tests execute actual GSC. The shim
+exposes live power_on separately from preserved skipped payloads, so tests catch
+default activation or unintended shutdown. It only publishes after successful
+map_start, preserving refusal diagnostics for inspection.
+
+Verification: tools/test_roundtrip (138 tests, OK);
+tools/build_mod.sh --compile-gsc (exit 0; GSC Tool 1.6.2.364 parses shipped
+scripts; OAT completes); tools/test_build_mod.sh (PASS);
+python3 tools/test_install_savequit.py (22 tests, OK); git diff --check clean.
+No game launch, game/profile write, dependency install or push.
+Open: real switch/buildable replay and PC/Android transactional runtime acceptance.

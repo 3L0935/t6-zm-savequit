@@ -353,7 +353,7 @@ function execute(input) {
     let suspended = false;
     try {
       steps.push(['map_start',call('main','sq_map_start_hold')]);
-      if (input.publish) {
+      if (input.publish && steps[0][1]) {
         steps.push(['boundary',call('main','sq_on_round_boundary')]);
         steps.push(['readback',plain(call('store','read','zm_transit'))]);
       }
@@ -365,6 +365,7 @@ function execute(input) {
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
     return {initial, after, steps, suspended, exits, retry, calls, keys,
+            live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
             trace, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }

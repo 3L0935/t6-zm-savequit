@@ -33,15 +33,18 @@ synthetic-save proof in [restore-replay.md](../research/restore-replay.md)
 exercises those hooks, not the merged entry pipeline. The shipped entry uses
 `_savequit_main` and `_savequit_adapters::apply_restore` (validate, independent
 pre_restore snapshot, apply, rollback or terminal exit). TranZit registers
-`_savequit_transit`: nonempty craftables refuse before mutation (unknown ids
-included), with `sq_error` shown in the panel. Power is an opaque, versioned
-`{model,version,data}` envelope. TranZit's `transit.switch` v1 data is
+`_savequit_transit`: unsupported craftables and unresolved door/debris ids load
+with individual panel warnings. The powerswitch craftable belongs to power;
+it does not trigger a separate generic refusal or warning. Power is an opaque,
+versioned `{model,version,data}` envelope. TranZit's `transit.switch` v1 data is
 `{state:"unbuilt"|"built_off"|"built_on"}`; the core never interprets it.
-Known states must already match the live world; a mismatch refuses before
-mutation because craft/switch replay is unproven. No default power-on or fake
-construction occurs. A foreign model/version loads with a persistent “Skipped:
-power” panel warning and retains its opaque payload in later saves. A door
-already open is conforming, not a failure. See
+A saved built_off loads with a craft-not-replayable warning, leaving the live
+switch untouched, whether off or on. A saved built_on requires live power
+already on; otherwise validation refuses before mutation with an explicit
+panel error. No code turns power on/off or fakes construction.
+A foreign model/version loads with a persistent “Skipped: power” warning and
+retains its opaque payload in later saves. A door already open is conforming,
+not a failure. Planning skips never block the rest of the restore. See
 [the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). Other maps without
 adapters refuse cleanly. A reversible failure restores an independent snapshot;
 a failure after entering door/debris replay exits with the round gate held and

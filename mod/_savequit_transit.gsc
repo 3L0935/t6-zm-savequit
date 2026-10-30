@@ -30,14 +30,8 @@ validate(state)
     if (map.value != "zm_transit") return 0;
     plan = scripts\zm\_savequit_restore::plan_restore(state, player(), undefined);
     if (!isdefined(plan)) return 0;
-    // Known but unreplayable state refuses before mutation; foreign models skip.
     power = scripts\zm\_savequit_json::at(state, "power");
-    craftables = scripts\zm\_savequit_json::at(state, "craftables");
     if (!validate_power(power)) return 0;
-    if (craftables.keys.size)
-        return scripts\zm\_savequit_diag::fail("transit: power/craftables unsupported");
-    if (plan.report.skipped.size)
-        return scripts\zm\_savequit_diag::fail("transit: unresolved world identity");
     scripts\zm\_savequit_diag::note("transit: validated");
     return 1;
 }
@@ -69,6 +63,11 @@ restore(state)
     plan = scripts\zm\_savequit_restore::plan_restore(state, who, undefined);
     if (!isdefined(plan)) return 0;
     report_power(plan);
+    keep = [];
+    for (i = 0; i < plan.report.unsupported.size; i++)
+        if (plan.report.unsupported[i] != "craftable:powerswitch")
+            keep[keep.size] = plan.report.unsupported[i];
+    plan.report.unsupported = keep;
     rollback = state == rt.transit_snapshot;
     if (rollback)
     {
@@ -88,9 +87,12 @@ restore(state)
     // Set BEFORE the first door/debris mutation, including paths that time out.
     rt.restore_irreversible = 1;
     scripts\zm\_savequit_diag::note("transit: irreversible entered");
+    planning_skips = plan.report.skipped.size;
     scripts\zm\_savequit_restore::apply_irreversible(plan, who, undefined);
-    if (plan.report.skipped.size)
-        return scripts\zm\_savequit_diag::fail("transit: world replay incomplete");
+    // Only new skips indicate a failed attempted mutation. Planning skips
+    // name unsupported identities and are reported without blocking resume.
+    if (plan.report.skipped.size != planning_skips)
+        return scripts\zm\_savequit_diag::fail("transit: debris readback failed");
     for (i = 0; i < plan.doors.size; i++)
         if (!isdefined(plan.doors[i]._door_open) || !plan.doors[i]._door_open)
             return scripts\zm\_savequit_diag::fail("transit: door readback failed");
@@ -98,11 +100,13 @@ restore(state)
     level.sq_restore_report = plan.report;
     if (scripts\zm\_savequit_ids::string_in(plan.report.unsupported, "power"))
         rt.transit_skipped_power = plan.power;
-    if (plan.report.unsupported.size)
+    if (plan.report.unsupported.size || plan.report.skipped.size)
     {
         message = "Skipped:";
         for (i = 0; i < plan.report.unsupported.size; i++)
             message = message + " " + plan.report.unsupported[i];
+        for (i = 0; i < plan.report.skipped.size; i++)
+            message = message + " " + plan.report.skipped[i];
         // Warning shown by the same panel channel as errors, without failing.
         level.sq_restore_warning = message;
     }
@@ -214,18 +218,29 @@ validate_power(power)
     current_state = scripts\zm\_savequit_json::at(current_data, "state");
     // No proven craft/switch replay: do not fake build, flip a flag or silently
     // invert the player's off/on intent. Already conforming needs no mutation.
-    if (state.value != current_state.value)
-        return scripts\zm\_savequit_diag::fail("transit: power/craftables unsupported; power " + state.value + " cannot be reproduced");
+    if (state.value == "built_on" && current_state.value != "built_on")
+        return scripts\zm\_savequit_diag::fail("transit: save with power on: not replayable");
     return 1;
 }
 
-// Called after lifecycle validation: known power already matches the live map.
+// Called after lifecycle validation; unsupported power is reported, never replayed.
 report_power(plan)
 {
     if (!plan.has_power) return;
     model = scripts\zm\_savequit_json::at(plan.power, "model");
     revision = scripts\zm\_savequit_json::at(plan.power, "version");
     if (model.value != "transit.switch" || revision.value != "1") return;
+    data = scripts\zm\_savequit_json::at(plan.power, "data");
+    state = scripts\zm\_savequit_json::at(data, "state");
+    current = live_power();
+    current_data = scripts\zm\_savequit_json::at(current, "data");
+    current_state = scripts\zm\_savequit_json::at(current_data, "state");
+    if (state.value == "built_off")
+    {
+        plan.report.unsupported[plan.report.unsupported.size] = "power-built-not-reproduced(craft-not-replayable)";
+        return;
+    }
+    if (state.value != current_state.value) return;
     keep = [];
     for (i = 0; i < plan.report.unsupported.size; i++)
         if (plan.report.unsupported[i] != "power") keep[keep.size] = plan.report.unsupported[i];
