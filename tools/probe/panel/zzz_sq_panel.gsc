@@ -1,13 +1,13 @@
 // Saved Games panel rendering probe (not shipped).
 //
 // Proof plan, per docs/SPEC-v1.md §3.5 and the 2026-10-29 arbitration:
-//  1. at map start, the consultation list with two seeded saves (map, round,
+//  1. at map start, the consultation list with eight seeded saves (map, round,
 //     date) — scroll it, select a row, go back;
 //  2. at the next round boundary, the three-intent choice.
 // No pause menu is involved: research/gsc-input-and-pause.md proves the pause
 // is LUI and that no script runs while the server frame is paused.
 //
-// The two saves are built from _savequit_schema::fields() fallbacks, so the
+// The eight saves are built from _savequit_schema::fields() fallbacks, so the
 // probe never restates a field list; only map/round/timestamp are supplied.
 //
 // The probe writes into the real store, so it runs on a DISPOSABLE PROFILE:
@@ -18,7 +18,7 @@
 //  - when no slot is engaged it snapshots the 19 keys of all 16 slots and
 //    restores them at the end.
 // A run interrupted before the restore (quit, crash, disconnect) still leaves
-// two fabricated "committed" rows behind, which is why the profile must be
+// eight fabricated "committed" rows behind, which is why the profile must be
 // disposable; the snapshot only covers the complete path.
 //
 // No PrintLine (reported to crash the port). Progress accumulates in
@@ -56,10 +56,20 @@ sq_panel_probe()
     snapshot = sq_snapshot();
 
     // A metadata-valid committed save, without a capture adapter.
-    seeded = sq_seed("zm_transit", 12, 1793300000);
-    sq_seed("zm_prison", 7, 1793200000);
-    if (!isdefined(seeded)) sq_note("seed_failed " + level.sq_error);
-    else sq_note("seeded 2");
+    maps = sq_maps();
+    seeded = 0;
+    for (i = 0; i < maps.size; i++)
+    {
+        if (isdefined(sq_seed(maps[i], 12 + i, 1793300000 - i * 3600))) seeded++;
+        else sq_note("seed_failed " + level.sq_error);
+    }
+    sq_note("seeded " + seeded);
+    if (seeded != maps.size)
+    {
+        sq_restore(snapshot);
+        sq_flush("failed_restored");
+        return;
+    }
 
     scripts\zm\_savequit_hud::open_list(p, ::sq_on_select, ::sq_on_close);
     sq_note("list_open");
@@ -74,8 +84,7 @@ sq_panel_probe()
     while (scripts\zm\_savequit_hud::is_open(p)) wait 0.2;
     sq_flush("choice");
 
-    sq_destroy("zm_transit");
-    sq_destroy("zm_prison");
+    for (i = 0; i < maps.size; i++) sq_destroy(maps[i]);
     if (isdefined(snapshot))
     {
         sq_restore(snapshot);
@@ -184,4 +193,19 @@ sq_note(text)
 sq_flush(label)
 {
     logprint("t6sq_panel_" + label + " " + level.sq_panel_trace);
+}
+
+// Distinct map identities guarantee distinct committed slots on the empty store.
+sq_maps()
+{
+    out = [];
+    out[0] = "zm_transit";
+    out[1] = "zm_prison";
+    out[2] = "zm_tomb";
+    out[3] = "zm_buried";
+    out[4] = "zm_highrise";
+    out[5] = "zm_nuked";
+    out[6] = "zm_probe_06";
+    out[7] = "zm_probe_07";
+    return out;
 }

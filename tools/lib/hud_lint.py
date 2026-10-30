@@ -1,7 +1,6 @@
 """Offline lint for the engine surface of the Saved Games panel HUD.
 
-_savequit_hud.gsc cannot run outside the game, so this lint checks the one
-thing that can be checked without it: every engine function or method it calls
+The renderer executes offline with HUD mocks; this lint additionally checks: every engine function or method it calls
 is registered in the extracted builtin tables of BOTH builds. That turns
 "Android rendering unverified" into "the calls exist in the Android guest
 image"; it says nothing about what the engine draws.
@@ -25,7 +24,7 @@ MOD = ROOT / 'mod'
 # GSC language operators and keywords, not builtin table entries.
 LANGUAGE = {'isdefined', 'int', 'float', 'if', 'else', 'while', 'for',
             'switch', 'case', 'default', 'return', 'wait', 'break', 'continue',
-            'endon'}
+            'endon', 'waittill'}
 
 
 def definitions():
@@ -85,9 +84,7 @@ class HudLintTests(unittest.TestCase):
         self.assertTrue(bound)
         self.assertEqual(bound, handled)
 
-    # The remaining checks are source-shape guards: _savequit_hud.gsc cannot run
-    # offline, so instead of executing the loop we assert the shape that the
-    # review required, which would otherwise regress silently.
+    # Scheduling remains VM-only; source guards check the event wiring.
 
     def test_event_dispatch_is_guarded_before_every_handle(self):
         loop = re.search(r'\npanel_loop\(token\)\s*\{(.*?)\n\}', self.source, re.S)
@@ -99,7 +96,7 @@ class HudLintTests(unittest.TestCase):
         self.assertIn('live(is_open(self), token, session(self))', text)
         self.assertIn('handle(self, events[i])', text)
         self.assertLess(text.index('live('), text.index('handle('))
-        self.assertIn('session(self) == token', loop.group(1))
+        self.assertIn('restore_back(was_open, token, session(self))', loop.group(1))
 
     def test_undecided_exit_hands_control_back(self):
         # The loop also ends on death, with the panel still open: cleanup must
@@ -111,10 +108,18 @@ class HudLintTests(unittest.TestCase):
         text = tail.group(1)
         self.assertIn('callback = self.sq_panel_back;', text)
         self.assertIn('restore_back(was_open, token, session(self))', text)
-        self.assertIn('release(self)', text)
+        self.assertIn('close(self)', text)
         self.assertLess(text.index('restore_back('), text.index('[[callback]](self)'),
                         'the callback must run after the HUD is destroyed')
-        self.assertLess(text.index('release(self)'), text.index('[[callback]](self)'))
+        self.assertLess(text.index('close(self)'), text.index('[[callback]](self)'))
+
+    def test_boundary_watcher_is_wired_only_for_lists(self):
+        self.assertIn('if (mode == "list") player thread watch_boundary(player.sq_panel_session);', self.source)
+        watcher = re.search(r'\nwatch_boundary\(token\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        self.assertIn('level waittill("between_round_over");', watcher)
+        self.assertIn('boundary(self, token);', watcher)
+        close = re.search(r'\nclose\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        self.assertIn('player.sq_panel_session = session(player) + 1;', close)
 
     def test_layers_clear_every_observed_stock_sort(self):
         layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
@@ -134,7 +139,7 @@ class HudLintTests(unittest.TestCase):
 
     def test_spare_text_lines_drop_their_alpha(self):
         draw = re.search(r'\ndraw\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
-        for element in ('p.empty.alpha', 'p.message.alpha', 'p.scroll.alpha'):
+        for element in ('p.message.alpha',):
             with self.subTest(element=element):
                 self.assertIn(element, draw)
         self.assertIn('::opacity(text)', draw)

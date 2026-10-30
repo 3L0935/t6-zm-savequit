@@ -429,3 +429,45 @@ research/evidence/integration-seams-offline.txt. git diff --check passes.
 No game launch, game/profile write, dependency install or push.
 Open: PC x86 and Android aarch64 runtime acceptance of exit/teardown remains
 unverified; the held gate and returning exit are tested at source level only.
+
+
+## 2026-10-30 — panel HUD budget, boundary close and scroll probe
+
+Task 3f6543c7. Kept the data/GSC route; no native changes or binary analysis.
+The acquired Android engine evidence in research/panel-hud-static-audit.md
+establishes 31 copied HUD elements per category/client, shared with stock/global
+HUD. Reduced the panel to 5 fixed list elements plus min(rows,7), at most 12;
+choice uses 3 fixed elements plus actual rows, at most 6. Each save row is one
+composed map/round/UTC timestamp/committed-status text. Combined status/footer
+texts preserve errors, prompts and scrolling; no invisible row cells are
+allocated, including after a stale selection shrinks the index.
+
+A list-only between_round_over watcher closes its owned session, invalidates
+its token and calls on_close after release. Choice is explicitly excluded.
+Offline tests execute the real renderer allocation/draw/close/boundary code
+with HUD mocks; VM loops are excluded, with static guards for their wiring.
+They cover exact budgets, destruction, stale-error resizing, scroll text and
+both event orders for boundary versus confirm/back, plus choice survival.
+
+The rendering probe now seeds eight distinct committed map/slot rows from the
+single schema, retaining engaged-store refusal, exact snapshot and restoration.
+A failed seed also restores before returning. Its README specifies seven DOWN
+taps and the expected 2-8 / 8 capture. The PC deployment default now uses elo,
+with disposable-profile overrides still required for an authorized real run.
+
+Verification (all exit 0): timeout 600 tools/test_roundtrip (121 tests, OK);
+timeout 600 tools/build_mod.sh --compile-gsc (17 scripts, zero warnings/errors;
+no Bad system call or 159 on this host); timeout 600 tools/test_build_mod.sh
+(PASS); timeout 600 python3 tools/test_install_savequit.py (22 tests, OK);
+timeout 600 tools/probe/panel.sh --build-only (18 scripts, no deployment);
+git diff --check. Full outputs: research/evidence/panel-budget-offline.txt.
+Audit and mod/probe READMEs updated. No game/profile writes, game launch,
+dependency installation or push.
+
+Open: PC x86 then Android aarch64 rendering/input/lifecycle acceptance, same-tick
+VM event ordering and actual stock category occupancy N. The 12-element budget
+leaves 19 slots but is not proof that N+12 fits. Next authorized experiments:
+(1) PC initial/scrolled/choice captures and physical input mapping;
+(2) controlled boundary/confirm/back/death/replacement/disconnect with callbacks
+and control restoration observed; (3) Android repetition with stock/global pool
+occupancy and order recorded. Offline tests do not close runtime acceptance.

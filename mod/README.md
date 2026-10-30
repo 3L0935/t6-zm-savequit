@@ -41,7 +41,8 @@ separately parses/compiles every script. Existing OAT/gsc-tool installations
 are discovered by the build; no dependency installation is necessary. The panel
 index, model, date formatting, empty-list rendering, session guard and input
 repeat run in that harness too (`tools/lib/panel_tests.py`); `_savequit_hud.gsc`
-is engine-only and excluded from the source runner. Its engine surface is
+allocation/draw/close execute with mock HUD methods, while its VM loops remain
+excluded from the source runner. Its engine surface is
 linted against the extracted builtin tables of both builds
 (`tools/lib/hud_lint.py`), so every function and method it calls is known to be
 registered on PC and in the Android guest; that is not a runtime rendering
@@ -248,11 +249,26 @@ Four modules, one responsibility each:
   colours, button polling and the 20 Hz think loop. Element names and calls are
   copied from PC stock scripts; there is no PrintLine.
 
-The rendered layout follows the stock anchoring pattern instead of absolute
-coordinates. The 640x480 HUD space spans -320..320 by -240..240: the MAP column
-is pinned to `horzalign = "left"` with `x = 40`, ROUND is centred, DATE is
-pinned to `horzalign = "right"` with `x = -40`, and the footer lines stop at
-y = 212 so nothing straddles the bottom edge. Nothing hides the stock gameplay
+The list uses one composed text element per visible save (map truncated to 16
+characters, round, UTC timestamp, `SAVED` committed status), left anchored at
+`x = 40` in the 640x480 HUD space. Scale 1.1 leaves more horizontal space than
+the old three-cell layout; actual glyph width/readability still needs capture.
+The footer ends at y = 212. The status element combines scroll range, error or
+empty-list text; choice combines its status and both prompts into one footer.
+No headers or transparent spare choice rows are allocated.
+
+The hard panel budget is **12 list / 6 choice** in the default category:
+list = backdrop + title + status + 2 prompts + min(rows, 7), choice = backdrop +
+title + status/prompts + min(rows, 3). Empty lists allocate 5, empty choices 3.
+Rows are resized on index replacement; complete destruction covers the current
+pool. Offline tests execute the renderer with HUD mocks and count allocations.
+Android `HudElem_UpdateClient` (`0xa2b7b4`, checks `0xa2b930..978`) copies only
+**31 elements per category per client**, shared with stock/global HUD. The stock
+occupancy N is unknown, so 12 deliberately leaves 19 places but does not prove
+N + 12 <= 31. Only in-game inventory can establish the actual margin. Evidence:
+`research/panel-hud-static-audit.md` and `research/evidence/guest-panel-engine.asm`.
+
+Nothing hides the stock gameplay
 HUD, so the panel must outrank it: observed stock sorts in the local
 decompilation are `-3..-1` (`_hud_util.gsc:490/545` backdrop, `506` bar, `464/525`
 frame), `0` (`_zm_gametype.gsc:950` fade-to-black), `1` (`_zm_utility.gsc:329`
@@ -267,9 +283,8 @@ full-screen `black` backdrop (shape from `_zm_gametype.gsc:946/950`), `1003` for
 body text and `1004` for the status lines; two elements at the same sort have no
 defined order, so layers never share one. Map keys are truncated to 16 characters
 (`...` suffix) because modded map names are in scope and a 64-character key
-would run through the other columns. The fixed element pool also switches the
-alpha of the empty-list caption, message and scroll label, so an empty string
-never leaves the previous caption painted.
+would exceed the composed row's width. The shared status drops its alpha when
+empty, so an empty caption does not retain the previous text.
 
 ```c
 ok = scripts\zm\_savequit_hud::open_list( player, ::on_select, ::on_close );
@@ -281,7 +296,8 @@ is_open = scripts\zm\_savequit_hud::is_open( player );
 `on_select(player, map, generation)` fires for a list row after its persisted
 generation has been rechecked; `on_select(player, key)` fires for a choice entry;
 `on_close(player)` fires on back **and when the loop ends undecided** (the player
-died). Both callbacks run after the panel has destroyed its own HUD elements, so
+died, or a consultation list reached `between_round_over`). Both callbacks run
+after the panel has destroyed its own HUD elements, so
 the caller owns the next screen. Callbacks may be `undefined`, but then
 confirmation is a no-op. Choice entries are structs with `key` and `label`; the
 panel does not know what the intents mean.
@@ -301,7 +317,10 @@ The panel never pauses, never sets a match flag and never touches the native
 pause menu. It opens only where a live player and the gameplay HUD exist; the
 pre-host frontend has no GSC/player/input/render bridge (SPEC §3.1) and is out of
 scope. Cleanup runs when the loop ends: on confirm, on back, on death, and when
-a callback replaces the panel. A death exit leaves the panel open, so the old
+a callback replaces the panel. A list-only boundary watcher closes through the
+same path, increments the session token and invokes `on_close` once. Choice
+has no boundary watcher and survives its opening boundary. A stale watcher or
+queued input cannot close/release another session. A death exit leaves the panel open, so the old
 loop destroys its HUD and then calls `on_close` itself (guarded by the session
 token so a replacing panel is never disturbed). Every event of a think tick is
 re-checked against `is_open` and the session token before it is handled: a
