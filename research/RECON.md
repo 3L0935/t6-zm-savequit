@@ -846,3 +846,7 @@ thread in the same resumed frame, the meaning of `uiInfoArray+0x14f4`, HKS call
 order in `FinishEndGame`, cross-thread `Scr_NotifyLevel`, `writeconfig`
 durability, and whether the phone loads a mod copy of
 `ui_mp/t6/hud/endgamepopup.lua`. No runtime test ran.
+
+### Saved Games HUD static audit (2026-10-30)
+
+`research/panel-hud-static-audit.md` records the PC recovered-source citation checks, dual builtin-table comparison, 30-element pool, exit-path gaps and the unexecuted acceptance runbook. No rendering or Android acceptance was established. The current two-row probe cannot demonstrate scrolling; its default deploy path uses `steamuser` rather than the verified `elo` profile. The per-player HUD ceiling and disconnect cleanup remain unverified.
