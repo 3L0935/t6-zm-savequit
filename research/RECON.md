@@ -758,3 +758,82 @@ coherence of a capture taken at `between_round_over` without a `_zm.gsc`
 replacement, PC/Android hook ordering at runtime, the port's own menu-quit path
 (the `host_ended_game` evidence is PC), map-key stability for modded maps, and the
 VM cost of the per-level schema fingerprint and of the 50 ms entry poll.
+
+## 20. Native Quit-hook feasibility, both targets (2026-10-29)
+
+[native-pause-hook.md](native-pause-hook.md) owns the v2 question: cost of
+intercepting the pause menu's Quit on PC i386 and on the guest aarch64. No patch
+was applied and no game file was written.
+
+- **`CG_CloseInGameMenu_ClientHook` is not the Quit handler.** Guest
+  `0x101d118` emits the LUI event `close_all_ingame_menus` (rodata `0x17716a8`)
+  with key `controller` (`0x1771578`); its only caller is `CG_DeployServerCommand`
+  (`0x5d1678`, site `0x5d1fd0`). PC emits the same event inline at `0x404659`
+  and `0x5d2b4d` (literal VA `0xc40cd8`, two references in the exe).
+- **The button chain is Lua.** `ui_mp/t6/hud/class.lua` (menu
+  `ingameClassMenu`, title `MPUI_PAUSE_MENU`, sha256 `8fa4bcf2…`) → `EndGamePopup`
+  (`endgamepopup.lua`, sha256 `223520f1…`) → `Engine.SendMenuResponse(controller,"popup_leavegame","endround")`,
+  `Engine.UpdateStatsForQuit`, `Engine.Exec(controller,"disconnect")`. Guest
+  bindings `0x1091cd4` / `0x106b6ac` / `0x10818a8`; the PC binding table at
+  `0x4d8470…0x4da1xx` (`push func; push name; call 0x97e290`) gives
+  `0x96fe30` / `0x978590` / `0x96d560`. `SendMenuResponse` only queues the
+  console line `cmd mr %i %i %s`, which `Cmd_MenuResponse_f 0xa1f818` delivers
+  to GSC as the stock `"endround"` branch.
+- **The pause gate is `SV_Frame`, not the `svs+0x2fc` byte.** `SV_Frame
+  0xf7af58` calls `SV_CheckPaused 0xf78fd0` (which derives the `sv_paused` dvar
+  from `cl_paused`), then `SV_WaitServer 0xf7d6a8` instead of `SV_FrameInternal
+  0x51f514`. `G_RunFrame 0xa40438` has exactly one caller, `SV_RunFrame
+  0xf7cbf0`, itself reached from the block at `0x526e3c` whose only caller is
+  `0x527958` inside `SV_ServerThread` — not through a `jq*` job. The `svs+0x2fc`
+  byte has no setter (single writer: `SV_Shutdown`, clearing it).
+- **`wakeServerEvent` has a single `SetEvent` site.** `0x40e0890` (GOT
+  `0x1903288`) is set only by `SV_FrameInternal+0x170` (`0x51f684`), i.e. on the
+  unpaused branch of `SV_Frame`; `SV_WaitServer` sets only
+  `allowServerNetworkEvent` (`0xf7d700`). So no code on the paused path can wake
+  the server thread. Whether the thread's loop can still reach the frame block on
+  a timed-out wait is open (E1).
+- **`SV_WaitServer` parks on an event, it does not poll.** Its first wait is
+  `WaitForSingleObject(serverNetworkCompletedEvent, -1)` (`0xf7d6d8–0xf7d6e0`,
+  global `0x3b594a0`); the 0/1 ms loop only runs after a signalled return. No
+  instruction on the unpause path signals that event, so `cl_paused = 0` does not
+  by itself release a paused frame. The owning document makes step 4 of its safe
+  order conditional on an observed resume, and E1/E3 test it.
+- **The stock `endround` body is only queued at click time.** `Cmd_MenuResponse_f
+  0xa1f818` ends at `Scr_ExecEntThreadNum` (`0xa1fc58`); the freeze and
+  `level notify("end_game")` run after the unpause. That is why a
+  `CL_Disconnect`-only hook (Variant 1) cannot guarantee what its save captures,
+  and why the owning document rejects it.
+- **GSC can already quit**: `cmdexec` (`scrpluto_cmdExec 0x90b82c`) is
+  `Scr_GetString` → `snprintf("%s")` → `scrcustom_cat("\n")` → `Cbuf_AddText(0,…)`,
+  the same buffer `Engine.Exec` uses, so a mod can push `disconnect` itself after
+  writing the save — no new builtin is needed for any variant.
+- **The binding pointer slot is relocated, and one of the two bindings can be
+  swapped.** The `0x19032e0` slot holds `0x1091cd4`, is read only at `0x108a974`
+  in `LUI_CoD_RegisterFunctions` (entry `0x1089b5c`), and carries an
+  `R_AARCH64_P32_REL` relocation (`.rela.dyn` entry 130651 at file `0x17ed74`,
+  r_offset `0x19032e0`, addend `0x1091cd4` at file `0x17ed7c`): the loader writes
+  `base + addend` there, so a **file patch is a valid 8 B pointer swap** (addend
+  plus the slot word at `0x18f32e0`), applied before load, hence before
+  registration. `LUI_CoD_LuaCall_Exec` is a different case: its address is built
+  inline at `0x108a1cc` (`adrp 0x1081000` + `#0x8a8`), no slot holds it, so that
+  site needs a `.text` byte patch. PC registers both through `0x97e290` into
+  `ds:0x32203a0` (owning document §5.1).
+- Cost: on **Android**, "save then stock quit" has 1 site located (`CL_Disconnect`
+  is not a data slot: no swap applies) — that shape is rejected; the viable shape
+  is 2–3 sites: guest 8 B of file data (`SendMenuResponse` swap) + 4–16 B of
+  `.text` per remaining site, PC 7–14 B of `.text`, plus ~0.6 KB of cave per
+  target, and on Android it means repacking and re-signing the APK. The PC
+  `CL_Disconnect` site is not located. Verdict: feasible with reservations, test
+  the `endgamepopup.lua` mod override first. Three ordered experiments in the
+  owning document.
+
+### Unverified
+
+PC pause gate (`sv_paused` absent from the exe), PC `CL_Disconnect` address, the
+`disconnect` console handler on both targets, which site releases
+`serverNetworkCompletedEvent` on a paused frame (so whether `cl_paused = 0`
+suffices to resume), the order of the stock `endround` thread against a script
+thread in the same resumed frame, the meaning of `uiInfoArray+0x14f4`, HKS call
+order in `FinishEndGame`, cross-thread `Scr_NotifyLevel`, `writeconfig`
+durability, and whether the phone loads a mod copy of
+`ui_mp/t6/hud/endgamepopup.lua`. No runtime test ran.
