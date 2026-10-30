@@ -238,7 +238,7 @@ function execute(input) {
     ctx.level = {sq_error: ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.script) ctx.level.script = input.script;
-    if (input.host_ended) ctx.level.host_ended_game = 1;
+    if (input.host_ended !== undefined) ctx.level.host_ended_game = input.host_ended;
     if (input.previous_wait) ctx.level.initial_round_wait_func = () => { previousCalls++; };
     const captured = [], restored = [], panelCalls = [];
     let world = JSON.parse(JSON.stringify(input.restore_world || input.state || {}));
@@ -313,6 +313,7 @@ function execute(input) {
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
     return {result, suspended, keys, writes, error:ctx.level.sq_error, world, captured, restored, exits,
+            quitting:ctx.level.sq_runtime ? ctx.level.sq_runtime.quitting : null,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }

@@ -118,6 +118,7 @@ confirm()
     if (!rt.available || !rt.entry_armed) return 0;
     note( "entry: confirmed" );
     ok = scripts\zm\_savequit_integration::keep_save();
+    if (!ok) return 0; // Keep the panel open so its provider can show sq_error.
     close();
     return ok;
 }

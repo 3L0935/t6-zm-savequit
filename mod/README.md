@@ -24,13 +24,14 @@ The seam contract, the exact engine moments and the degradation matrix are in
 
 The Saved Games panel is provided by `_savequit_index.gsc`,
 `_savequit_panel.gsc`, `_savequit_input.gsc` and `_savequit_hud.gsc`.
-Its native pause Quit integration remains open; no script runs while the server
-frame is paused (`research/gsc-input-and-pause.md`).
+The native pause Quit is unchanged; `end_game` with `host_ended_game` preserves
+the save. No script runs while the server frame is paused
+(`research/gsc-input-and-pause.md`).
 
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip              # 109 tests
+timeout 600 tools/test_roundtrip              # storage, lifecycle and panel tests
 timeout 600 tools/build_mod.sh --compile-gsc  # 17 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
@@ -104,7 +105,13 @@ The three intents are asked at map start, in game. Two writers:
   the question is still open.
 
 Without an intent, or with `new_nosave`, lifecycle seams are inert.
-`voluntary_quit()` still leaves the match and `panel()` forwards to its provider. Per-map behaviour is registered, never branched:
+`voluntary_quit()` refuses to leave if `keep_save()` fails; stock Quit stays
+available. Confirmation checks that the last boundary save is readable before
+requesting the platform flush. This confirms publication in dvars, not durable
+disk acknowledgement. A failed entry confirmation leaves the panel open with
+`level.sq_error` for its provider to display. A successful `keep_save()` does not
+set a death-protection flag: a later real game over still destroys the save.
+`panel()` forwards to its provider. Per-map behaviour is registered, never branched:
 
 ```c
 spec = spawnstruct();
