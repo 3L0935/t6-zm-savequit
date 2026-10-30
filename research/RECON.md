@@ -599,15 +599,17 @@ leaves them at round 1 (`research/round-gate-android.md`).
 TranZit mapents contain 22 `zombie_door` triggers, `(label, origin)` unique for
 all 22, so the runtime door id needs no per-map table.
 
-`tools/test_roundtrip` now runs 50 offline tests (12 capture cases);
-`tools/build_mod.sh --compile-gsc` compiles all six scripts. Vectors are only
+`tools/test_roundtrip` ran 50 offline tests (12 capture cases) when this task
+closed, and `tools/build_mod.sh --compile-gsc` compiled the six scripts that
+existed then; after the wiring task merged (§19) the same tree carries 81 tests
+and 13 compiled scripts. Vectors are only
 indexed, never measured with `.size`: `Scr_EvalSizeValue` (guest `0x91b4d0`)
 raises a script error on any non-string, non-object value, which would kill the
 round driver that calls the capture synchronously. A source lint test guards the
-construct because the offline shim models a vector as a JS array. The boundary hook
-is not installed: a bounded probe is prepared under
-`tools/probe/capture-boundary/` and remains unexecuted. No game/profile write,
-no Android acceptance.
+construct because the offline shim models a vector as a JS array. This task
+installed no boundary hook — a bounded probe was prepared under
+`tools/probe/capture-boundary/` and remains unexecuted; §19 is what wires the
+`between_round_over` hook to it. No game/profile write, no Android acceptance.
 
 Tooling fix in this task: `tools/gsc_sources.py` records Unlinker `--list`
 `script, ,path` entries as `marked_not_extracted` instead of failing the
@@ -665,8 +667,9 @@ b8406a41. Generated excerpts:
   `G_UpdateHudElemsToClients` (`0xa41628`) run. No setter of that byte was located.
 - **No script hook on the pause menu's Quit.** The only script-visible voluntary
   quit is the stock `menuresponse == "endround"` branch
-  (`_zm_gametype.gsc:1661`), which writes a death stat and freezes players before
-  `level notify("end_game")`. `exitlevel()` (guest `0x77ffe0`, PC `0x852f70`) is
+  (`_zm_gametype.gsc:1659-1672`), which writes a death stat, sets
+  `level.host_ended_game`, freezes players and only then emits
+  `level notify("end_game")` (`:1671`). `exitlevel()` (guest `0x77ffe0`, PC `0x852f70`) is
   the script-level end-of-match, used by stock only at game over.
 
 - **`getdvar` is absent from both scanned builtin tables** — that is a limit of the
@@ -674,15 +677,20 @@ b8406a41. Generated excerpts:
   *string* `getdvar` in both binaries and implied a table entry; neither
   inventory registers one (server side has only
   `setdvar`/`setdvarint`/`makedvarserverinfo`; the named readers are the
-  client-only `getdebugdvar*`). But §15 reports a PC runtime call path that
-  returned a value across a process restart (`getdvar("mapname")` in
-  `_zm_ffotd.gsc:10,13`; `getdvar("t6sq_nonce")` in the restart probe,
-  [plutonium-gsc-api.md](plutonium-gsc-api.md)), and SPEC §4.4 records the same
-  read-back as proven. So the honest statement is: **the name tables are not the
-  whole resolution surface on PC**; reading a dvar from server GSC is proven on
-  PC, while its mechanism is unexplained and its Android availability is
-  unproven. Do not plan a server dvar-read path on Android from this PC evidence
-  alone.
+  client-only `getdebugdvar*`). But server GSC does read dvars on PC: the shipped
+  bytecode calls `getdvar` at map start (`_zm_ffotd.gsc:9,13`,
+  `_zm_playerhealth.gsc:12`) and a probe read an archived dvar back after a full
+  process restart (`getdvar("t6sq_nonce")`, [plutonium-gsc-api.md](plutonium-gsc-api.md);
+  SPEC §4.4). The guest ELF carries the symbol: `Scr_GetDvar` (`0x004cfb50`)
+  resolves a missing dvar to the empty-string constant at `0x11a6f18` (all-zero
+  bytes) after `Dvar_FindMalleableVar` returns null. So **the name tables are not
+  the whole resolution surface on PC**; what stays unproven is that the *port*
+  executes that read path end to end, which is the first Android experiment for
+  integration ([integration-seams.md](integration-seams.md) §6.1, §10).
+- **A readiness marker is mandatory, not cosmetic.** Because a missing dvar reads
+  as `""`, "installer absent" and "declared empty" are indistinguishable from
+  script. The installer writes `seta sq_ready "1"`; `sq_ready` is outside the
+  storage pool, so `declarations()` still equals the 304 store keys.
 - **Guest handler symbols are unreliable.** The shared stub `0x3941cc` is labelled
   `Recorder_GotoTime_f`; the table rows `quitlobby`/`quitparty` also point at it.
   Cite the table name string (and the PC twin) instead of the guest symbol for any
@@ -697,7 +705,70 @@ either target when it is in no scanned table (proven callable on PC, mechanism
 unknown, Android untested). Three ordered runtime experiments are in the owning
 document.
 
-## 19. Native Quit-hook feasibility, both targets (2026-10-29)
+## 19. Runtime wiring and seam contract (2026-10-29)
+
+[integration-seams.md](integration-seams.md) owns the runtime wiring: the seam
+entry points, their engine bindings, the adapter contract and the degradation
+matrix. `mod/main.gsc` installs hooks only; `mod/_savequit_integration.gsc` holds
+every decision and `mod/_savequit_main.gsc` every chainable body (no VM construct,
+so the harness runs it). Facts added by that task:
+
+- Guest `Scr_GetDvar` (`0x004cfb50`) resolves a missing dvar to the empty
+  string constant at `0x11a6f18` (all-zero bytes) after `Dvar_FindMalleableVar`
+  returns null; the adjacent `getdvar* expecting string or hash…` string
+  identifies the helper. Consequence: a readiness dvar is required to tell
+  "installer absent" from "declared empty". The installer now writes
+  `seta sq_ready "1"`; `sq_ready` is outside the storage pool, so
+  `declarations()` still equals the 304 store keys.
+- `end_game` (`_zm.gsc:4282-4312`) is emitted only when no player is left
+  standing; with a Quick Revive charge `_zm.gsc:4296-4298` returns without
+  notifying. `player_downed` is therefore not a destruction trigger.
+- The `end_game` notification at `_zm.gsc:5423` is a server player-cap
+  guard, not a solo game-over path (PC source from `tools/gsc_sources.py`).
+- **A stock menu quit does emit `end_game` on PC.** `menuresponse == "endround"`
+  (`_zm_gametype.gsc:1659-1672`) runs `gamehistoryplayerquit()`,
+  `add_weighted_down()`, sets `level.host_ended_game = 1` (`:1669`), freezes the
+  players and notifies `end_game` (`:1671`). The `"endgame"` branch (`:1625-1640`)
+  does the same but only under `if ( self issplitscreen() )`, so a solo
+  non-splitscreen host never takes it. No real game-over path sets
+  `host_ended_game` (regenerated PC source, `tools/gsc_sources.py`, `patch_zm`
+  tree). This is the discriminator the wiring uses: `host_ended_game` set means
+  "abandon, keep the save". Nothing in the script surface is known about the port
+  here — the dump is PC bytecode and the port's own quit path has not been probed.
+- Iteration 6 terminal restore handling is documented in
+  `integration-seams.md` §4.2: after a failed rollback, the project calls
+  `exitlevel(0)` directly and holds the synchronous round gate with a yielding
+  non-returning loop. Source-level regressions in
+  `tools/lib/gsc_storage_tests.py::test_gsc_failed_rollback_never_releases_map_start_gate`
+  model a returning exit call and verify no boundary executes. New-path PC x86
+  and Android aarch64 runtime acceptance is **Unverified**.
+- `exitlevel( 0 )` is the engine's own leave-match call (`_zm.gsc:4709`,
+  `maps/mp/gametypes_zm/_callbacksetup.gsc:204`).
+- Seam bindings: `between_round_over` (`_zm.gsc:3527-3528`, post-increment at
+  `:3508`, pre-spawner at `:3459`), `initial_round_wait_func` (`_zm.gsc:3397-3401`,
+  the Android-held restore point), `end_game`, and a panel entry point that never
+  waits. The in-world save entry spawns `trigger_radius_use`, which has nine
+  runtime spawn sites in the same dump (six with the `(origin, spawnflags,
+  radius, height)` form, one four-argument, two classname+origin only), so the
+  classname is a stock runtime pattern, not an invention.
+
+Offline verification after main merge and iteration-4 corrections:
+`tools/test_roundtrip` 109 tests OK, `tools/build_mod.sh --compile-gsc` 17 scripts compiled with 0 warnings/errors,
+`tools/test_build_mod.sh` PASS, `tools/test_install_savequit.py` 22 tests OK.
+Evidence file: [evidence/integration-seams-offline.txt](evidence/integration-seams-offline.txt),
+regenerated by `tools/collect_integration_evidence.sh`. No game launch, no install
+or profile write.
+
+### Unverified
+
+PC persistence through `setdvar` + `writeconfig` (the proven PC route used
+`cmdexec seta`), direct-to-frontend behaviour of `exitlevel( 0 )`, notification
+coherence of a capture taken at `between_round_over` without a `_zm.gsc`
+replacement, PC/Android hook ordering at runtime, the port's own menu-quit path
+(the `host_ended_game` evidence is PC), map-key stability for modded maps, and the
+VM cost of the per-level schema fingerprint and of the 50 ms entry poll.
+
+## 20. Native Quit-hook feasibility, both targets (2026-10-29)
 
 [native-pause-hook.md](native-pause-hook.md) owns the v2 question: cost of
 intercepting the pause menu's Quit on PC i386 and on the guest aarch64. No patch

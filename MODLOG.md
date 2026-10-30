@@ -231,6 +231,36 @@ Verification: `timeout 600 tools/test_roundtrip` -> 50 tests OK;
 warnings/errors. Offline only: no match was run, so capture, readback and the
 behavioural spawn-scalar acceptance remain open.
 
+## 2026-10-29 — runtime wiring and seam contract (forge, 36ccef6d)
+
+Route: GSC only. `mod/main.gsc` is no longer inert: `init()` arms the hooks when
+the installer marker is present and starts three loops (`between_round_over`,
+`end_game`, 50 ms entry poll); `_savequit_main.gsc` holds every chainable body so
+the offline harness executes them. One entry point per seam, per-map behaviour
+only through `_savequit_adapters::register_adapter()`, and every seam degrades to
+a no-op without the marker, without an intent, without a save or with an
+unreadable payload. Own report: research/integration-seams.md.
+
+Iteration 3 answered the review: the `trigger_radius_use` claim is now "nine
+runtime spawn sites in the regenerated PC tree, six with
+(origin, spawnflags, radius, height)", and the document states that the volume is
+an anchor only — the press is read globally with `usebuttonpressed()` and the
+radius that matters is `entry_radius()`. The evidence file is regenerated from
+the current tree by `tools/collect_integration_evidence.sh` (digests, 81 tests,
+13 scripts, current `mod.iwd`, real timestamp) and named in
+`integration-seams.md` §8. The two `fail()` definitions (json returns
+`undefined`, diag returns `0`) are documented as a hard include-graph invariant
+and enforced by `test_gsc_json_and_diag_fail_are_never_in_one_script`. RECON
+§19 replaces the old §15 text with the merged-tree counts, the requalified
+stock-quit `end_game` finding (verified on PC, port unprobed) and the nine spawn
+sites.
+
+Verification: `timeout 600 tools/test_roundtrip` -> 81 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` -> 13 scripts, zero warnings/errors;
+`tools/test_build_mod.sh` PASS; `python3 tools/test_install_savequit.py` ->
+22 tests OK. Offline only: no match run, so PC/Android runtime acceptance,
+`exitlevel(0)` landing and the port's own quit path remain open.
+
 ## 2026-10-29 — panel iteration 2 (forge, 41237448)
 
 Review of iteration 1 found the rendering and two runtime guards wrong: the
@@ -312,3 +342,90 @@ Offline: `Ran 62 tests, OK`; `mod.iwd
 launch, no write into the install, no dependency change. In-game screenshots
 remain absent (no display in this mission): PC then Android runtime proof is
 still the acceptance gate.
+
+## 2026-10-30 — integration review iteration 4 (forge, 36ccef6d)
+
+Merged main first, preserving the panel, installer and SPEC contributions alongside
+integration wiring. Applied the review mechanically: entry opening requires provider
+success, an open entry cannot reopen, confirmation retains the consumed press until
+release, and rearming closes the provider. Listing now checks marker version/schema
+and metadata map/generation before exposing a row. Cached empty map keys can recover;
+pending is published only after a successful write; ready means allocation only.
+Updated the provider/degradation documentation and classified `_zm.gsc:5423` as a
+PC server player-cap guard, not a solo game-over path. Historical iteration-3
+evidence was generated at 2026-10-29T22:37:15Z; the current evidence carries its
+own fresh timestamp.
+
+Verification: all six requested regression cases fail on the pre-fix entry/listing
+sources; the corrected tree passes `timeout 600 tools/test_roundtrip` (109 tests),
+`timeout 600 tools/build_mod.sh --compile-gsc` (17 scripts, zero warnings/errors),
+`timeout 600 tools/test_build_mod.sh` (PASS), and
+`timeout 600 python3 tools/test_install_savequit.py` (22 tests).
+Evidence: `research/evidence/integration-seams-offline.txt`, regenerated with
+`tools/collect_integration_evidence.sh`. No game launch, install/profile write or
+push. Runtime acceptance remains open on PC and Android, including persistence,
+entry/provider interaction, stock quit and final-death lifecycle behaviour.
+
+## 2026-10-30 — integration review iteration 5 (forge, 36ccef6d)
+
+Applied the pilot's two prescribed corrections without changing the validated
+panel lifecycle, listing filters or death/quit discrimination. `set_intent` now
+checks the passed gate before changing intent/disabled/late: a refused late choice
+leaves the accepted intent active, boundaries writable and game-over destruction
+operational. `late` remains a compatibility status initialized to zero.
+
+Restore now requires mutation-free validation and an independent world snapshot
+from `capture("pre_restore")` before invoking the adapter. A failed application
+restores that snapshot once and reports rollback success as a failed resume. A
+failed rollback reports both adapter messages, latches `restore_failed`, disables
+lifecycle seams, closes/disarms the entry and refuses restore/rearm retries for
+this level. This residual failure is explicitly unrecoverable, not a claim of
+atomic recovery for arbitrary broken adapters. The public contract is documented
+in `mod/README.md` and `research/integration-seams.md` §4.2.
+
+The offline harness now models a mutable restore world separately from its engine
+capture fixture. Regression checks cover mutation-before-failure followed by
+world restoration, missing validation/snapshot without a restore call, double
+failure with both diagnostics and no retry/rearm, and late intent followed by a
+successful boundary and game-over deletion. The three primary regression tests
+fail against the two original HEAD sources (five failing assertions/subtests),
+then pass with the fixes.
+
+Verification: `timeout 600 tools/test_roundtrip` (113 tests, OK),
+`timeout 600 tools/build_mod.sh --compile-gsc` (17 scripts, zero warnings/errors,
+exit 0; no Bad system call/159 on this host), `timeout 600 tools/test_build_mod.sh`
+(PASS), `timeout 600 python3 tools/test_install_savequit.py` (22 tests, OK).
+Evidence regenerated at `research/evidence/integration-seams-offline.txt` with
+`tools/collect_integration_evidence.sh`; `git diff --check` passes.
+No game launch, game/profile write, dependency installation or push. PC x86 and
+Android aarch64 runtime/restart acceptance remain open; source translation and
+compilation do not establish VM or in-game atomic recovery.
+
+## 2026-10-30 — Integration iteration 6: abort on failed rollback
+
+Applied review 4e2c1a08 option B without changing the validated intent, panel,
+listing or lifecycle discrimination paths. A double restore failure now records
+both adapter errors and an explicit exit/held-gate diagnostic, calls engine
+exitlevel(0) directly (bypassing the optional adapter exit hook), then yields in
+a non-returning loop until level teardown. The synchronous map-start callback
+cannot release the round driver into a partially restored world, even if the
+exit call returns before teardown.
+
+The source harness models a yielding call as suspended, while its exitlevel mock
+deliberately returns. Tests cover successful rollback with the initial world
+restored before the chained gate returns, failed rollback with a changed world
+but no gate return or subsequent boundary, direct exit despite an adapter exit
+override, and existing late-intent/game-over non-regression. Replacing only the
+adapter source with the original HEAD makes the two double-failure regressions
+fail; restoring the fix passes the complete suite.
+
+Verification: timeout 600 tools/test_roundtrip (115 tests, OK);
+timeout 600 tools/build_mod.sh --compile-gsc (17 scripts, 0 warnings, 0 errors,
+exit 0; no Bad system call/159 on this host); timeout 600 tools/test_build_mod.sh
+(PASS); timeout 600 python3 tools/test_install_savequit.py (22 tests, OK).
+Evidence: research/integration-seams.md section 4.2,
+research/RECON.md section 19 and regenerated
+research/evidence/integration-seams-offline.txt. git diff --check passes.
+No game launch, game/profile write, dependency install or push.
+Open: PC x86 and Android aarch64 runtime acceptance of exit/teardown remains
+unverified; the held gate and returning exit are tested at source level only.

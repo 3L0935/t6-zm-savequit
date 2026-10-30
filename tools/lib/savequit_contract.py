@@ -386,6 +386,22 @@ def declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     return sorted(keys)
 
 
+# Runtime readiness marker. getdvar cannot tell an undeclared dvar from a
+# declared empty one (guest Scr_GetDvar resolves a missing name to ""), so the
+# installer writes this key with a non-empty value and the runtime stays inert
+# without it. It is deliberately outside declarations(): the store never writes
+# it, and the storage key set must stay exactly the pool above.
+READY_KEY = 'sq_ready'
+READY_VALUE = '1'
+
+
+def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
+    """Name -> declared value for the installer's managed block."""
+    block = {key: '' for key in declarations(slots, max_chunks)}
+    block[READY_KEY] = READY_VALUE
+    return block
+
+
 def decode_token(token):
     if not re.fullmatch(r'[A-Za-z0-9_-]*', token):
         raise ValueError('unsafe console token')

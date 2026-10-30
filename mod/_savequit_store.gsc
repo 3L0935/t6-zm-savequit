@@ -12,9 +12,13 @@ key(slot, suffix)
 }
 
 // The only engine IO sites. Every value is encoded, including slot identity.
+// A platform that returns undefined for an undeclared dvar must not reach
+// unb64() (it would fault on .size); report the missing installer instead.
 raw(slot, suffix)
 {
-    return scripts\zm\_savequit_bytes::unb64(getdvar(key(slot, suffix)));
+    text = getdvar(key(slot, suffix));
+    if (!isdefined(text)) return fail("save keys not declared");
+    return scripts\zm\_savequit_bytes::unb64(text);
 }
 
 json(slot, suffix)
@@ -60,7 +64,11 @@ map_valid(map)
 locate(map)
 {
     if (!map_valid(map)) return fail("unsupported map key");
-    for (i = 0; i < slots(); i++) if (raw(i, "id") == map) return i;
+    for (i = 0; i < slots(); i++)
+    {
+        id = raw(i, "id");
+        if (isdefined(id) && id == map) return i;
+    }
     return -1;
 }
 
@@ -72,7 +80,8 @@ live(head)
 reserved(slot)
 {
     id = raw(slot, "id");
-    if (isdefined(id) && !id.size) return 0;
+    if (!isdefined(id)) return 1;
+    if (!id.size) return 0;
     h = marker(slot);
     if (!isdefined(h)) return 1;
     return string(h, "state") == "committed" || isdefined(at(h, "pending"));

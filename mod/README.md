@@ -1,22 +1,37 @@
-# Save & Quit v1 (storage core, live capture, Saved Games panel)
+# Save & Quit v1 (storage core, live capture, runtime wiring)
 
 The GSC storage library implements the Python protocol in
 `tools/lib/savequit_contract.py`. Live state capture is implemented in
-`_savequit_capture.gsc` and the Saved Games panel in `_savequit_index.gsc`,
-`_savequit_panel.gsc`, `_savequit_input.gsc` and `_savequit_hud.gsc`; both are
-tested offline. Nothing installs them in a match: there is no round hook, no map
-replay and nothing opens the panel. Its integration points (the map-start intent
-question, the in-world Saved Games entry, and per SPEC §3.5 the interception of
-the native pause Quit) belong to the integration task: the library is callable
-and never hooks the compiled `.menu` asset, and no script runs while the server
-frame is paused (`research/gsc-input-and-pause.md`). `main.gsc` remains inert:
-this is not a playable release. Android runtime acceptance is still required.
+`_savequit_capture.gsc`. `main.gsc` installs the engine hooks, exposes one
+entry point per lifecycle seam and ships the in-world save entry; the field
+restore adapter is still another task's deliverable,
+so this is not a playable release. Android runtime acceptance is still required.
+
+| Module | Role |
+|---|---|
+| `main.gsc` | engine entry point, the three loops |
+| `_savequit_main.gsc` | arming: gate, callback chain, PC flush, intent dvar |
+| `_savequit_integration.gsc` | the seams and the intent contract |
+| `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
+| `_savequit_entry.gsc` | in-world use volume and confirmation |
+| `_savequit_capture.gsc` | live state capture at the round boundary |
+| `_savequit_listing.gsc` | read side for the panel |
+| `_savequit_diag.gsc` | error and trace ring, never a developer print |
+| `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
+
+The seam contract, the exact engine moments and the degradation matrix are in
+[research/integration-seams.md](../research/integration-seams.md).
+
+The Saved Games panel is provided by `_savequit_index.gsc`,
+`_savequit_panel.gsc`, `_savequit_input.gsc` and `_savequit_hud.gsc`.
+Its native pause Quit integration remains open; no script runs while the server
+frame is paused (`research/gsc-input-and-pause.md`).
 
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip
-timeout 600 tools/build_mod.sh --compile-gsc
+timeout 600 tools/test_roundtrip              # 109 tests
+timeout 600 tools/build_mod.sh --compile-gsc  # 17 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
@@ -43,10 +58,82 @@ turn this offline contract into a playable Save & Quit release.
 
 Build output is `build/mod`. Deployment is a separate planned lab test with
 profile backup. `tools/deploy_mod.sh --destination /absolute/path/to/lab/mod`
-previews copying. The installer must first declare all 304 archived keys in
-`players/config_zm.cfg` using `tools/install_save_keys.py`; runtime calls only
-`setdvar`, and relies on the engine's automatic config flush. This task neither
+previews copying. The installer must first declare all 304 archived keys plus
+the `sq_ready "1"` readiness marker in `players/config_zm.cfg` using
+`tools/install_save_keys.py`; runtime calls only `setdvar`, and relies on the
+engine's automatic config flush. Without that marker the mod stays inert (it
+cannot tell an undeclared key from a declared empty one). This task neither
 writes a game/profile nor establishes that this IWD layout loads on Android.
+
+## Runtime wiring
+
+`main.gsc` is the engine entry point and owns the only `thread`/`waittill`/`wait`
+in the mod: `init()` calls `_savequit_main::arm()` and, when the installer marker
+is present, starts three loops (round boundary, `end_game`, in-world entry).
+`arm()` chains the map's `level.initial_round_wait_func`, registers the PC flush
+and clears the launch dvar. Without the installer marker nothing is chained and
+no thread starts. Entry points:
+
+| Call | When the engine reaches it | Effect |
+|---|---|---|
+| `_savequit_integration::round_boundary()` | `between_round_over`, after `round_number++` and before the next spawner | capture, write, flush, arm the entry |
+| `_savequit_integration::map_start()` | chained `level.initial_round_wait_func`, before the first spawner | read a save and restore it, or write the pending marker |
+| `_savequit_integration::final_death()` | `end_game` **without** `level.host_ended_game` | destroy the save (a real game over) |
+| `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
+| `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
+| `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
+| `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
+| `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
+
+A stock pause-menu quit also notifies `end_game`, but the `"endround"` branch
+sets `level.host_ended_game = 1` first (`_zm_gametype.gsc:1669`, notify at
+`:1671`), so it is an abandon and **keeps** the save. The pause menu's Quit itself
+is untouched: the
+save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
+at the inter-round boundary (SPEC §3.3), never a menu asset.
+
+### Intent, decided in game (SPEC §3.2)
+
+The three intents are asked at map start, in game. Two writers:
+
+- `sq_intent` (`resume`, `new_replace`, `new_nosave`) written before a launch by
+  the Saved Games path; `install()` reads it once and `arm()` clears it;
+- `_savequit_integration::set_intent( value )` from the panel, accepted **until
+  the round gate has passed**. Afterwards it is refused (`rt.late`) instead of
+  restoring into a running round; `intent_decidable()` / `status()` say whether
+  the question is still open.
+
+Without an intent, or with `new_nosave`, lifecycle seams are inert.
+`voluntary_quit()` still leaves the match and `panel()` forwards to its provider. Per-map behaviour is registered, never branched:
+
+```c
+spec = spawnstruct();
+spec.map = "zm_transit";       // omit or "" for every map
+spec.validate = ::my_validate; // validate( state ) -> 1 | 0, before any write
+spec.capture = ::my_capture;   // capture( phase ) -> state tree | undefined
+spec.restore = ::my_restore;   // restore( state ) -> 1 | 0, all or nothing
+spec.exit = ::my_exit;         // optional: leave the match without exitlevel
+scripts\zm\_savequit_adapters::register_adapter( spec );
+```
+
+`validate` is mandatory and must not mutate the world. Before calling `restore`,
+the seam requires an independent `capture("pre_restore")` snapshot covering every
+world field restore can change. Missing validation or snapshot refuses before any
+restore call. If application fails, `restore(snapshot)` runs once; successful
+rollback still reports failure with a rollback diagnostic. If rollback fails too,
+both errors are recorded and the world is declared unrecoverable: lifecycle seams
+are disabled, the entry is disarmed, and restore/rearm attempts are refused for
+this level. The seam calls engine `exitlevel(0)` directly, bypassing the optional
+adapter exit hook, then yields forever until teardown. It never returns to the
+synchronous round gate, even if the exit call returns before teardown. Thus a
+partially changed world cannot start its first round. Arbitrary broken adapters
+cannot be guaranteed atomic recovery; double failure aborts the level instead. See `research/integration-seams.md` §4.2.
+A panel provider is registered with
+`_savequit_adapters::register_panel( fn )`. The provider returns 1 when it has
+opened/closed the HUD, 0 otherwise. The entry marks itself open only after
+`panel(1)` returns 1; failed openings consume the press until release.
+`status.ready` only means runtime allocation; `status.available` is the sole
+availability verdict.
 
 ## Live capture
 

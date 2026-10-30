@@ -1,18 +1,11 @@
-// T6 Save & Quit — mod entry point.
+// T6 Save & Quit — engine entry point.
 //
-// This file exists so the build has a real source to package, and so the
-// merge guard's mandatory build has something valid to compile.
+// Deliberately tiny: the wiring lives in _savequit_main.gsc so the offline harness
+// can execute it (this file owns the only `thread` / `waittill` / `wait` in the
+// mod, and those need a VM). Each loop is three lines and calls one tested
+// function of _savequit_main.gsc.
 //
-// The format contract is declared in _savequit_schema.gsc and exercised by
-// tools/test_roundtrip. The storage library is available to explicit callers;
-// runtime capture and restore hooks are not installed. See README.md and
-// research/storage-core-gsc.md.
-//
-// Constraints that apply to everything added here later:
-//   - the target is the Android port: compiled bytecode only, and no
-//     PrintLine in shipped code (it is reported to crash the port);
-//   - one save per map, written at the inter-round boundary;
-//   - a game over destroys the save, a voluntary quit keeps it.
+// No PrintLine, no println, no iprintln: they are reported to crash the port.
 
 main()
 {
@@ -20,4 +13,36 @@ main()
 
 init()
 {
+    if (!scripts\zm\_savequit_main::arm()) return;
+    level thread sq_watch_round_boundary();
+    level thread sq_watch_end_game();
+    level thread sq_watch_entry();
+}
+
+sq_watch_round_boundary()
+{
+    level endon( "end_game" );
+    for (;;)
+    {
+        level waittill( "between_round_over" );
+        scripts\zm\_savequit_main::sq_on_round_boundary();
+    }
+}
+
+sq_watch_end_game()
+{
+    level waittill( "end_game" );
+    scripts\zm\_savequit_main::sq_on_end_game();
+}
+
+// The in-world entry polls one bit; the seam returns immediately when nothing is
+// armed, so an idle round costs one comparison per tick.
+sq_watch_entry()
+{
+    level endon( "end_game" );
+    for (;;)
+    {
+        wait 0.05;
+        scripts\zm\_savequit_entry::poll();
+    }
 }
