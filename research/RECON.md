@@ -578,3 +578,275 @@ No game/profile writes or new native engine findings occurred.
 The source-level runner and compiler do not prove T6 VM execution or Android
 acceptance. Capture/replay hooks remain absent, and physical config flush
 atomicity is not established. The owned report lists three runtime experiments.
+
+## 15. Inter-round state capture (2026-10-29)
+
+[state-capture.md](state-capture.md) owns the capture contract for forge task
+`fb74dac5`. `mod/_savequit_capture.gsc` fills every schema field from live
+state, validates it through the codec and publishes it with
+`_savequit_store::write`; failures set `level.sq_error` and write no key.
+
+Verified statically on owned PC bytecode: `getdvar("mapname")` is the map key
+(`_zm_ffotd.gsc:10,13`); doors come from `getentarray("zombie_door",
+"targetname")` with `_door_open` (`_zm_blockers.gsc:30,48,705,716`); craftables
+from truthy `level.buildables_built` keys (`_zm_buildables.gsc:25,1622`);
+equipment from `level.zombie_equipment_list` plus `hasweapon`; weapons from
+`getweaponslistprimaries`/ammo builtins; perks from `player getperks()`.
+Path-dependent spawn scalars `level.zombie_move_speed` and
+`level.zombie_vars["zombie_spawn_delay"]` are captured as first-class `decimal`
+fields, because the Android Town probe showed that setting only the round number
+leaves them at round 1 (`research/round-gate-android.md`).
+TranZit mapents contain 22 `zombie_door` triggers, `(label, origin)` unique for
+all 22, so the runtime door id needs no per-map table.
+
+`tools/test_roundtrip` ran 50 offline tests (12 capture cases) when this task
+closed, and `tools/build_mod.sh --compile-gsc` compiled the six scripts that
+existed then; after the wiring task merged (§19) the same tree carries 81 tests
+and 13 compiled scripts. Vectors are only
+indexed, never measured with `.size`: `Scr_EvalSizeValue` (guest `0x91b4d0`)
+raises a script error on any non-string, non-object value, which would kill the
+round driver that calls the capture synchronously. A source lint test guards the
+construct because the offline shim models a vector as a JS array. This task
+installed no boundary hook — a bounded probe was prepared under
+`tools/probe/capture-boundary/` and remains unexecuted; §19 is what wires the
+`between_round_over` hook to it. No game/profile write, no Android acceptance.
+
+Tooling fix in this task: `tools/gsc_sources.py` records Unlinker `--list`
+`script, ,path` entries as `marked_not_extracted` instead of failing the
+inventory comparison, so `zm_transit_patch.ff` now extracts with 0 errors.
+
+### Unverified
+
+No live capture, readback or probe installation was run. Android parity of the
+getters, `getperks()` semantics, door-id stability across restarts, and the
+post-increment boundary all remain open; see the owned report.
+
+## 16. Android initial-round hold (2026-10-29)
+
+Town solo runtime: custom `initial_round_wait_func` enters at 2050 ms, startup
+flag waiter returns at 3850 ms while held; release at 27450 ms sees no axis
+actors. Assigning round 10 yields HUD 10 and sampled actor health 1045, but
+speed=1 and spawn delay=2 remain from round-1 initialization. Remaining spawn
+budget observed at its notification is 32, not an exact initial-total sample.
+Evidence, scope, reproduction and next experiments:
+[round-gate-android.md](round-gate-android.md),
+[evidence/android-gate/markers.log](evidence/android-gate/markers.log).
+This proves a Town callback hold, not interception of the startup flag producer
+or exact/full Android resume acceptance.
+
+## 17. Loose-script installer packaging (2026-10-29)
+
+[installer-packaging.md](installer-packaging.md) owns filesystem-only evidence
+for task ae6e2c8a. `tools/install_savequit.py` installs compiled scripts without
+using a mod slot, declares missing archive keys, snapshots affected files and
+supports verification, uninstall and a standalone Android ZIP. Copied real PC
+configuration and empty-config lifecycle evidence is recorded in
+`evidence/installer/config-lifecycle.json`. No live profile was changed.
+Android on-device application and runtime acceptance remain **Unverified**.
+
+## 18. GSC input surface and pause-menu context (2026-10-29)
+
+[gsc-input-and-pause.md](gsc-input-and-pause.md) owns the evidence for task
+b8406a41. Generated excerpts:
+`evidence/gsc-input-pause-excerpts.{sh,txt}`, `evidence/gsc-input-builtins.txt`.
+
+- Both targets register the **same 1 760 builtin ids** (2 069 rows over 14 tables).
+  Guest table names are lost; join on the id, not on the guest symbol.
+- **No direction/dpad/axis/key-state builtin exists** on either target. The input
+  vocabulary scan returns 35 rows: 16 real gameplay-button reads, one device-class
+  query (`gamepadusedlast`), one label (`getenterbutton`), a `buttonpressed` that
+  always returns `0`, and stubs for `getnormalizedmovement`,
+  `getnormalizedcameramovement`, `getcontrollertype`.
+- **`precachemenu` registers a menu name at runtime** into server configstrings
+  `0x80a`–`0x829` (32 slots); `openmenu` indexes that block and sends `"N <i>"`
+  plus a LUI `"D … open_ingame_menu …"` notify. The zone-level menu list is not a
+  prerequisite; the client-side menu/LUI **asset** still is.
+- **The native pause gates the whole server game frame**: `SV_RunFrame`
+  (`0xf7cabc`) skips `G_RunFrame` (`0xa40438`) when `svs+0x2fc != 0`, and
+  `G_RunFrame` is where `VM_Resume` (`0xa40fb0`, `0xa4132c`) and
+  `G_UpdateHudElemsToClients` (`0xa41628`) run. No setter of that byte was located.
+- **No script hook on the pause menu's Quit.** The only script-visible voluntary
+  quit is the stock `menuresponse == "endround"` branch
+  (`_zm_gametype.gsc:1659-1672`), which writes a death stat, sets
+  `level.host_ended_game`, freezes players and only then emits
+  `level notify("end_game")` (`:1671`). `exitlevel()` (guest `0x77ffe0`, PC `0x852f70`) is
+  the script-level end-of-match, used by stock only at game over.
+
+- **`getdvar` is absent from both scanned builtin tables** — that is a limit of the
+  scan, not proof that server GSC cannot read a dvar. `RECON.md` §2.4 counted the
+  *string* `getdvar` in both binaries and implied a table entry; neither
+  inventory registers one (server side has only
+  `setdvar`/`setdvarint`/`makedvarserverinfo`; the named readers are the
+  client-only `getdebugdvar*`). But server GSC does read dvars on PC: the shipped
+  bytecode calls `getdvar` at map start (`_zm_ffotd.gsc:9,13`,
+  `_zm_playerhealth.gsc:12`) and a probe read an archived dvar back after a full
+  process restart (`getdvar("t6sq_nonce")`, [plutonium-gsc-api.md](plutonium-gsc-api.md);
+  SPEC §4.4). The guest ELF carries the symbol: `Scr_GetDvar` (`0x004cfb50`)
+  resolves a missing dvar to the empty-string constant at `0x11a6f18` (all-zero
+  bytes) after `Dvar_FindMalleableVar` returns null. So **the name tables are not
+  the whole resolution surface on PC**; what stays unproven is that the *port*
+  executes that read path end to end, which is the first Android experiment for
+  integration ([integration-seams.md](integration-seams.md) §6.1, §10).
+- **A readiness marker is mandatory, not cosmetic.** Because a missing dvar reads
+  as `""`, "installer absent" and "declared empty" are indistinguishable from
+  script. The installer writes `seta sq_ready "1"`; `sq_ready` is outside the
+  storage pool, so `declarations()` still equals the 304 store keys.
+- **Guest handler symbols are unreliable.** The shared stub `0x3941cc` is labelled
+  `Recorder_GotoTime_f`; the table rows `quitlobby`/`quitparty` also point at it.
+  Cite the table name string (and the PC twin) instead of the guest symbol for any
+  builtin handler.
+
+### Unverified
+
+Whether the guest ever sets the pause byte; hud rendering under the paused splash;
+command delivery while paused; the PC (stripped) pause gate; which stock menu emits
+which response string; old-UI rendering on the phone; how `getdvar` resolves on
+either target when it is in no scanned table (proven callable on PC, mechanism
+unknown, Android untested). Three ordered runtime experiments are in the owning
+document.
+
+## 19. Runtime wiring and seam contract (2026-10-29)
+
+[integration-seams.md](integration-seams.md) owns the runtime wiring: the seam
+entry points, their engine bindings, the adapter contract and the degradation
+matrix. `mod/main.gsc` installs hooks only; `mod/_savequit_integration.gsc` holds
+every decision and `mod/_savequit_main.gsc` every chainable body (no VM construct,
+so the harness runs it). Facts added by that task:
+
+- Guest `Scr_GetDvar` (`0x004cfb50`) resolves a missing dvar to the empty
+  string constant at `0x11a6f18` (all-zero bytes) after `Dvar_FindMalleableVar`
+  returns null; the adjacent `getdvar* expecting string or hash…` string
+  identifies the helper. Consequence: a readiness dvar is required to tell
+  "installer absent" from "declared empty". The installer now writes
+  `seta sq_ready "1"`; `sq_ready` is outside the storage pool, so
+  `declarations()` still equals the 304 store keys.
+- `end_game` (`_zm.gsc:4282-4312`) is emitted only when no player is left
+  standing; with a Quick Revive charge `_zm.gsc:4296-4298` returns without
+  notifying. `player_downed` is therefore not a destruction trigger.
+- The `end_game` notification at `_zm.gsc:5423` is a server player-cap
+  guard, not a solo game-over path (PC source from `tools/gsc_sources.py`).
+- **A stock menu quit does emit `end_game` on PC.** `menuresponse == "endround"`
+  (`_zm_gametype.gsc:1659-1672`) runs `gamehistoryplayerquit()`,
+  `add_weighted_down()`, sets `level.host_ended_game = 1` (`:1669`), freezes the
+  players and notifies `end_game` (`:1671`). The `"endgame"` branch (`:1625-1640`)
+  does the same but only under `if ( self issplitscreen() )`, so a solo
+  non-splitscreen host never takes it. No real game-over path sets
+  `host_ended_game` (regenerated PC source, `tools/gsc_sources.py`, `patch_zm`
+  tree). This is the discriminator the wiring uses: `host_ended_game` set means
+  "abandon, keep the save". Nothing in the script surface is known about the port
+  here — the dump is PC bytecode and the port's own quit path has not been probed.
+- Iteration 6 terminal restore handling is documented in
+  `integration-seams.md` §4.2: after a failed rollback, the project calls
+  `exitlevel(0)` directly and holds the synchronous round gate with a yielding
+  non-returning loop. Source-level regressions in
+  `tools/lib/gsc_storage_tests.py::test_gsc_failed_rollback_never_releases_map_start_gate`
+  model a returning exit call and verify no boundary executes. New-path PC x86
+  and Android aarch64 runtime acceptance is **Unverified**.
+- `exitlevel( 0 )` is the engine's own leave-match call (`_zm.gsc:4709`,
+  `maps/mp/gametypes_zm/_callbacksetup.gsc:204`).
+- Seam bindings: `between_round_over` (`_zm.gsc:3527-3528`, post-increment at
+  `:3508`, pre-spawner at `:3459`), `initial_round_wait_func` (`_zm.gsc:3397-3401`,
+  the Android-held restore point), `end_game`, and a panel entry point that never
+  waits. The in-world save entry spawns `trigger_radius_use`, which has nine
+  runtime spawn sites in the same dump (six with the `(origin, spawnflags,
+  radius, height)` form, one four-argument, two classname+origin only), so the
+  classname is a stock runtime pattern, not an invention.
+
+Offline verification after main merge and iteration-4 corrections:
+`tools/test_roundtrip` 109 tests OK, `tools/build_mod.sh --compile-gsc` 17 scripts compiled with 0 warnings/errors,
+`tools/test_build_mod.sh` PASS, `tools/test_install_savequit.py` 22 tests OK.
+Evidence file: [evidence/integration-seams-offline.txt](evidence/integration-seams-offline.txt),
+regenerated by `tools/collect_integration_evidence.sh`. No game launch, no install
+or profile write.
+
+### Unverified
+
+PC persistence through `setdvar` + `writeconfig` (the proven PC route used
+`cmdexec seta`), direct-to-frontend behaviour of `exitlevel( 0 )`, notification
+coherence of a capture taken at `between_round_over` without a `_zm.gsc`
+replacement, PC/Android hook ordering at runtime, the port's own menu-quit path
+(the `host_ended_game` evidence is PC), map-key stability for modded maps, and the
+VM cost of the per-level schema fingerprint and of the 50 ms entry poll.
+
+## 20. Native Quit-hook feasibility, both targets (2026-10-29)
+
+[native-pause-hook.md](native-pause-hook.md) owns the v2 question: cost of
+intercepting the pause menu's Quit on PC i386 and on the guest aarch64. No patch
+was applied and no game file was written.
+
+- **`CG_CloseInGameMenu_ClientHook` is not the Quit handler.** Guest
+  `0x101d118` emits the LUI event `close_all_ingame_menus` (rodata `0x17716a8`)
+  with key `controller` (`0x1771578`); its only caller is `CG_DeployServerCommand`
+  (`0x5d1678`, site `0x5d1fd0`). PC emits the same event inline at `0x404659`
+  and `0x5d2b4d` (literal VA `0xc40cd8`, two references in the exe).
+- **The button chain is Lua.** `ui_mp/t6/hud/class.lua` (menu
+  `ingameClassMenu`, title `MPUI_PAUSE_MENU`, sha256 `8fa4bcf2…`) → `EndGamePopup`
+  (`endgamepopup.lua`, sha256 `223520f1…`) → `Engine.SendMenuResponse(controller,"popup_leavegame","endround")`,
+  `Engine.UpdateStatsForQuit`, `Engine.Exec(controller,"disconnect")`. Guest
+  bindings `0x1091cd4` / `0x106b6ac` / `0x10818a8`; the PC binding table at
+  `0x4d8470…0x4da1xx` (`push func; push name; call 0x97e290`) gives
+  `0x96fe30` / `0x978590` / `0x96d560`. `SendMenuResponse` only queues the
+  console line `cmd mr %i %i %s`, which `Cmd_MenuResponse_f 0xa1f818` delivers
+  to GSC as the stock `"endround"` branch.
+- **The pause gate is `SV_Frame`, not the `svs+0x2fc` byte.** `SV_Frame
+  0xf7af58` calls `SV_CheckPaused 0xf78fd0` (which derives the `sv_paused` dvar
+  from `cl_paused`), then `SV_WaitServer 0xf7d6a8` instead of `SV_FrameInternal
+  0x51f514`. `G_RunFrame 0xa40438` has exactly one caller, `SV_RunFrame
+  0xf7cbf0`, itself reached from the block at `0x526e3c` whose only caller is
+  `0x527958` inside `SV_ServerThread` — not through a `jq*` job. The `svs+0x2fc`
+  byte has no setter (single writer: `SV_Shutdown`, clearing it).
+- **`wakeServerEvent` has a single `SetEvent` site.** `0x40e0890` (GOT
+  `0x1903288`) is set only by `SV_FrameInternal+0x170` (`0x51f684`), i.e. on the
+  unpaused branch of `SV_Frame`; `SV_WaitServer` sets only
+  `allowServerNetworkEvent` (`0xf7d700`). So no code on the paused path can wake
+  the server thread. Whether the thread's loop can still reach the frame block on
+  a timed-out wait is open (E1).
+- **`SV_WaitServer` parks on an event, it does not poll.** Its first wait is
+  `WaitForSingleObject(serverNetworkCompletedEvent, -1)` (`0xf7d6d8–0xf7d6e0`,
+  global `0x3b594a0`); the 0/1 ms loop only runs after a signalled return. No
+  instruction on the unpause path signals that event, so `cl_paused = 0` does not
+  by itself release a paused frame. The owning document makes step 4 of its safe
+  order conditional on an observed resume, and E1/E3 test it.
+- **The stock `endround` body is only queued at click time.** `Cmd_MenuResponse_f
+  0xa1f818` ends at `Scr_ExecEntThreadNum` (`0xa1fc58`); the freeze and
+  `level notify("end_game")` run after the unpause. That is why a
+  `CL_Disconnect`-only hook (Variant 1) cannot guarantee what its save captures,
+  and why the owning document rejects it.
+- **GSC can already quit**: `cmdexec` (`scrpluto_cmdExec 0x90b82c`) is
+  `Scr_GetString` → `snprintf("%s")` → `scrcustom_cat("\n")` → `Cbuf_AddText(0,…)`,
+  the same buffer `Engine.Exec` uses, so a mod can push `disconnect` itself after
+  writing the save — no new builtin is needed for any variant.
+- **The binding pointer slot is relocated, and one of the two bindings can be
+  swapped.** The `0x19032e0` slot holds `0x1091cd4`, is read only at `0x108a974`
+  in `LUI_CoD_RegisterFunctions` (entry `0x1089b5c`), and carries an
+  `R_AARCH64_P32_REL` relocation (`.rela.dyn` entry 130651 at file `0x17ed74`,
+  r_offset `0x19032e0`, addend `0x1091cd4` at file `0x17ed7c`): the loader writes
+  `base + addend` there, so a **file patch is a valid 8 B pointer swap** (addend
+  plus the slot word at `0x18f32e0`), applied before load, hence before
+  registration. `LUI_CoD_LuaCall_Exec` is a different case: its address is built
+  inline at `0x108a1cc` (`adrp 0x1081000` + `#0x8a8`), no slot holds it, so that
+  site needs a `.text` byte patch. PC registers both through `0x97e290` into
+  `ds:0x32203a0` (owning document §5.1).
+- Cost: on **Android**, "save then stock quit" has 1 site located (`CL_Disconnect`
+  is not a data slot: no swap applies) — that shape is rejected; the viable shape
+  is 2–3 sites: guest 8 B of file data (`SendMenuResponse` swap) + 4–16 B of
+  `.text` per remaining site, PC 7–14 B of `.text`, plus ~0.6 KB of cave per
+  target, and on Android it means repacking and re-signing the APK. The PC
+  `CL_Disconnect` site is not located. Verdict: feasible with reservations, test
+  the `endgamepopup.lua` mod override first. Three ordered experiments in the
+  owning document.
+
+### Unverified
+
+PC pause gate (`sv_paused` absent from the exe), PC `CL_Disconnect` address, the
+`disconnect` console handler on both targets, which site releases
+`serverNetworkCompletedEvent` on a paused frame (so whether `cl_paused = 0`
+suffices to resume), the order of the stock `endround` thread against a script
+thread in the same resumed frame, the meaning of `uiInfoArray+0x14f4`, HKS call
+order in `FinishEndGame`, cross-thread `Scr_NotifyLevel`, `writeconfig`
+durability, and whether the phone loads a mod copy of
+`ui_mp/t6/hud/endgamepopup.lua`. No runtime test ran.
+
+### Saved Games HUD static audit (2026-10-30)
+
+`research/panel-hud-static-audit.md` records the PC recovered-source citation checks, dual builtin-table comparison, 30-element pool, exit-path gaps and the unexecuted acceptance runbook. No rendering or Android acceptance was established. The current two-row probe cannot demonstrate scrolling; its default deploy path uses `steamuser` rather than the verified `elo` profile. The per-player HUD ceiling and disconnect cleanup remain unverified.

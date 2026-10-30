@@ -5,6 +5,18 @@ explicit GO.
 
 ## Deferred by the user (2026-10-29)
 
+- **Pause-menu surface.** The native pause menu's Quit cannot be scripted: no
+  builtin observes it, the menu is LUI, and the server script VM is frozen while
+  the pause is up (`research/gsc-input-and-pause.md` §3–4). v1 keeps the stock
+  Quit and puts both the save entry and the Saved Games list behind an in-world
+  interaction (SPEC §3.5). A native hook that turns the pause Quit into Save &
+  Quit is a v2 candidate, to be judged on its measured cost and on its fragility
+  across Plutonium and port updates (`research/native-pause-hook.md`, task
+  378bed41).
+- **A directional mapping for the panel.** No T6 builtin reads a direction, dpad
+  or axis on either target; the panel runs on a one-bit carousel over gameplay
+  buttons. `mod/_savequit_input.gsc` is the single table to change if a
+  directional is ever proven.
 - **Rage-quit window.** Quitting during a round keeps the save from the last
   inter-round boundary, so a player can leave a dying run and reload at the
   start of the round. Accepted for v1, closed later if ever. A fix would need a
@@ -23,3 +35,25 @@ explicit GO.
   as minor debt.
 - Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
   If it does, it counts as a game over.
+
+## Deferred by the capture task (2026-10-29)
+
+- **Three primaries (Mule Kick).** The v1 schema has exactly two weapon slots.
+  Capture refuses the save (`more than two primaries`) instead of dropping a
+  weapon. Supporting it needs a schema change and a restore order, not a code
+  tweak. Until then a Mule Kick player cannot save.
+- **Spawn-scalar restore acceptance.** `spawn_speed`/`spawn_delay` are now
+  captured, but the restore order (write both inside the held callback before
+  releasing the gate) and the behavioural acceptance (actor movement and spawn
+  cadence at the restored round) are unproven. That is experiment 2 of
+  `research/round-gate-android.md`.
+- **Round-stable timestamp.** `gettime()` restarts at zero per process, so the
+  storage LRU misorders saves across restarts once the 16-slot pool is full. A
+  restart-stable clock is unresolved.
+- **Map-owned state**: wonder quest milestones, distributed power (TranZit
+  stations, Origins generators), craftable piece progress and placement,
+  persistent-upgrade script flags, box/wall-buy/trap/world state. Each needs a
+  per-map adapter; v1 stores `{}`/nothing.
+- **`getperks()` semantics** are inferred from the registered player method.
+  Confirm on device before relying on the perk list; the fallback is
+  `_zm_perks::get_perk_array()`.

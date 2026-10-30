@@ -103,10 +103,25 @@ mod's `mod.iwd`, and inside a `mod_load.ff` built by the linker. Replacing the L
 inside a stock zone is not available either: no tool here rebuilds a stock zone,
 and it would be overwritten by any port update.
 
-So the panel is drawn **in game**, by the game, from GSC: HUD elements over the
-Zombies lobby and pause, navigable with the controller and the keyboard, styled
-like the rest of the game. It is still a game menu, not an external overlay: it
-must not look like a separate app, and it must not need a mouse.
+So the panel is drawn **in game**, by the game, from GSC: HUD elements at map
+start, navigable with the controller and the keyboard, styled like the rest of
+the game. It is still a game menu, not an external overlay: it must not look like
+a separate app, and it must not need a mouse. The pause-menu list promised in
+§3.2 is deferred, see §3.5.
+
+**The GSC input surface is one-bit (measured 2026-10-29 on both targets,
+`research/gsc-input-and-pause.md` §1).** The T6 builtin table registers the same
+1 760 ids on PC and on the port, and none of them returns a direction, a dpad
+state, an analogue axis, a mouse delta or a keyboard key state; the generic
+`buttonpressed` returns `0` unconditionally. A panel is therefore driven by
+gameplay-button reads, mapped through a single binding table
+(`mod/_savequit_input.gsc`), never by a direction. That table is the only place a
+proven directional mapping would ever be plugged in.
+
+There is no panel and no save list before the map is launched. "Lobby" in this
+document never means the pre-host Zombies frontend: the only contexts where GSC
+exists are a hosted match and, behind a native pause screen, its pause menu
+(§3.5: no script reaches that menu in v1).
 
 The enable/disable toggle of a mod lives in the launcher UI, never in the game, so
 it is not a candidate for this panel. `libt6host.so` contains the `/mods` path, so
@@ -114,7 +129,13 @@ the port enumerates the mods folder natively.
 
 ### 3.2 Launching a map that already has a save
 
-The game asks, before the match starts, which of three intents applies:
+Because the frontend is closed (§3.1), the question is asked **at map start**, not
+before the launch: the player picks the map as usual, and if a save exists for
+it the in-game panel offers the three intents before the round is released. The
+`Saved Games` list for consulting and managing them is opened from the same
+in-world entry (§3.3, §3.5), not from the pause menu.
+
+The game asks which of three intents applies:
 
 1. **Resume the saved game** — load the save, continue at its round.
 2. **New game, replacing the save** — play a fresh run; the existing save is
@@ -125,12 +146,27 @@ The game asks, before the match starts, which of three intents applies:
 
 ### 3.3 Saving
 
+- The entry is an **in-world interaction at the inter-round boundary**, not the
+  pause menu (arbitration 2026-10-29, §3.5): a `trigger_use` volume placed by the
+  mod, read with `usebuttonpressed()`, opens the Save & Quit confirmation. Both
+  primitives are stock zombies ones (`common_scripts/utility.gsc:1099`,
+  `_zm_equipment.gsc:149`, `_load.gsc:147`).
 - Snapshot is taken at the **inter-round boundary** (state is consistent there,
   see the round-lifecycle research).
-- The pause menu's **Quit** entry becomes **Save & Quit**: it writes the save for
-  the current map, then returns to the main menu **directly** — no scoreboard, no
-  intermission screen, no game-over ritual. Today, quitting behaves like a game
-  over and shows the summary; that path must not be taken by a voluntary quit.
+- The native pause menu is a compiled LUI/`.menu` surface with **no script hook**,
+  and **no script runs at all while the server is paused** (`SV_RunFrame` skips
+  `G_RunFrame`, measured). So the pause menu cannot gain an entry, cannot be
+  intercepted, and cannot display an interactive panel: the earlier idea of
+  catching its Quit to offer *Quit / Save & Quit* is **impossible in GSC** and is
+  withdrawn. Renaming Quit and suppressing the scoreboard remain v2 work that
+  needs a native client hook (§3.5).
+- The stock voluntary quit writes a death, freezes the players, then notifies
+  `end_game` (`_zm_gametype.gsc:1661`), which is also what a game over does. The
+  two are still distinguishable: both stock quit branches set
+  `level.host_ended_game` (`_zm_gametype.gsc:1637` and `:1669`) and **no
+  game-over path sets it** (verified against the regenerated PC source). That
+  flag, not the notification, is what tells the lifecycle code "the player left"
+  and protects the save.
 - Saving therefore always resumes at the start of the round in progress. The cost
   is capped at one round, which is the floor of this design.
 - No mid-round save in v1.
@@ -146,6 +182,49 @@ toolkit. It is a game menu, not an app. Since it is drawn with HUD elements
 (§3.1), the constraint is on the result, not on the primitive: readable at TV
 distance, no mouse, no dead end, and the same "back" gesture as the rest of the
 game.
+
+### 3.5 Entry surface: arbitration (2026-10-29)
+
+`research/gsc-input-and-pause.md` proves two blockers against the original §3.1 /
+§3.3 wording, on PC (`t6zm.exe`, i386) and on the port (guest aarch64 ELF)
+separately:
+
+1. **No navigable HUD menu.** Neither builtin table has a direction, dpad, axis,
+   mouse or key-state reader; `buttonpressed` is hard-wired to `0`
+   (`research/gsc-input-and-pause.md` §1.2, §1.5).
+   The best pure-GSC surface is a one-bit selection driven by gameplay buttons.
+2. **No script hook on the pause menu's Quit.** The in-game menu is LUI and reaches
+   the engine through the session layer (`research/gsc-input-and-pause.md` §3.3,
+   §4.1). The only script-visible
+   voluntary quit, `menuresponse == "endround"` (`_zm_gametype.gsc:1661`), writes a
+   death (`gamehistoryplayerquit`, `add_weighted_down`) and freezes the players
+   *before* `level notify("end_game")`, so it cannot carry a clean save-and-quit.
+   While the server frame is paused, no script thread resumes at all
+   (`research/gsc-input-and-pause.md` §3.1), so the write cannot happen from a
+   pause-menu click either.
+
+Decision, taken by the pilot:
+
+- **Route D** for v1: the save entry is an in-world interaction at the inter-round
+  boundary (§3.3), plus the existing one-bit panel for the map-start intent
+  question. No menu asset (OAT cannot compile T6 `menu`/`menulist`, the phone
+  ignores frontend Lua, the T6 menu dumper is disabled) and no native patch.
+  The pause menu keeps its stock Quit.
+- The 16-slot **Saved Games list is not reachable from the pause menu** in v1; it
+  is reached from the same in-world entry, which opens either the intent question
+  (map start) or the consultation list (in a running round).
+- **Option A (native hook on Quit) is a v2 candidate**, not a v1 dependency. The
+  blocker above justifies a native patch under `AGENTS.md`, but its cost and its
+  fragility across Plutonium/port updates must be measured in a dedicated study
+  before it is committed to.
+
+Consequence for §4 and for the lifecycle code: "voluntary quit" now means "the
+player used the in-world Save & Quit entry and the write was confirmed". A quit
+from the stock pause menu is an ordinary game end and must never destroy the save
+the in-world entry just wrote; the in-game acceptance must prove that distinction
+explicitly.
+
+
 
 ## 4. Save lifecycle (binding rule)
 
@@ -397,17 +476,15 @@ to shorten.
 
 ## 7. Open questions
 
-1. **Menu feasibility — answered in principle: Lua LUI, not `.menu` assets.**
-   OAT 0.34.0 cannot build `.menu`/`.menulist` for T6 (loaders disabled in the
-   pinned source), so a native menu asset is out. What works: Lua rawfiles
-   (build/extract/byte-compare of a Lua fastfile succeeded) plus the stock
-   `CoD.ListBox` widget, extracted from `patch_zm.ff`. The PC contract is
-   `menuresponse(menu, response)` in `_menus.gsc`; on the port, the `openmenu` /
-   response handlers and a mod-Lua loader were located with addresses.
-   Remaining: runtime validation in the Android frontend (render a 20-row list,
-   select row 20, close and reopen), controller navigation, the exhaustive
-   custom/DLC5 map catalogue, and addon coexistence. Detail in
-   `research/frontend-menu.md`.
+1. **Menu feasibility — closed for v1.** OAT 0.34.0 cannot build T6
+   `.menu`/`.menulist` for T6 (loaders disabled in the pinned source); the phone
+   loads frontend Lua from the game's zones only (four placement routes measured
+   and ignored); `precachemenu` + `openmenu` register a name at runtime but still
+   need the asset on the client; and no builtin on either target reads a
+   direction, dpad or axis. v1 takes route D (§3.5). What remains open is the v2
+   question: the cost and the update fragility of a native hook on the pause
+   menu's Quit. Detail in `research/frontend-menu.md` and
+   `research/gsc-input-and-pause.md`.
 2. **Map key for modded maps.** Which identifier is stable across a relaunch
    (`level.script`? the mod folder? the zone name). Owner: `owl`.
 3. **Cap / pruning** when many maps have saves. Proposal: keep all, prune

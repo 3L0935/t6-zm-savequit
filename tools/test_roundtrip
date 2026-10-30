@@ -9,7 +9,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
                                serialize, deserialize, dump, replay_ids, console_command,
-                               decode_token, declarations, write_call)
+                               decode_token, declarations, write_call, install_declarations,
+                               READY_KEY, READY_VALUE)
 
 
 def synthetic(map_key='zm_test'):
@@ -193,6 +194,8 @@ class ContractTests(unittest.TestCase):
     def test_bad_field_types_and_bounds(self):
         for key, value in [('round', 0), ('points', True), ('weapons', []),
                            ('origin', [float('nan'), 0, 0]), ('power', {'x': 1}),
+                           ('spawn_speed', -1), ('spawn_delay', True),
+                           ('spawn_speed', float('nan')),
                            ('perks', ['duplicate', 'duplicate'])]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 serialize(dict(self.state, **{key: value}))
@@ -382,8 +385,19 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(write_call(key, value)[0], 'setdvar')
             self.assertIn(key, declared)
 
+    def test_install_declarations_add_ready_marker_outside_the_pool(self):
+        """The runtime gate needs a non-empty key; getdvar cannot tell an
+        undeclared dvar from a declared empty one."""
+        block = install_declarations()
+        self.assertEqual(set(block) - set(declarations()), {READY_KEY})
+        self.assertEqual(block[READY_KEY], READY_VALUE)
+        self.assertTrue(READY_VALUE)
+        self.assertTrue(all(value == '' for key, value in block.items() if key != READY_KEY))
 
-from gsc_storage_tests import GSCStorageTests
+
+from gsc_storage_tests import GSCStorageTests, GSCCaptureTests
+from panel_tests import PanelTests
+from hud_lint import HudLintTests
 
 
 if __name__ == '__main__':

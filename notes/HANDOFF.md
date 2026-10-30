@@ -12,14 +12,22 @@ The **acceptance target is the Android port (T6Requiem)**; the PC Plutonium T6
 client is the development and evidence target.
 
 - One save per map (modded maps included), listed in a diegetic `Saved Games`
-  menu in the Zombies frontend, built in **Lua LUI** with the stock `CoD.ListBox`.
+  panel **drawn in game from GSC** (the phone loads no frontend Lua: measured,
+  `docs/SPEC-v1.md` §3.1). At map start the panel asks the three intents; the
+  consultation list and the save entry are in world, **not** in the pause menu
+  (arbitration 2026-10-29, `docs/SPEC-v1.md` §3.3).
 - Snapshot at the inter-round boundary; loading resumes at the start of that round.
 - Launching a map that already has a save asks three ways: resume / new game that
   replaces it at the end of round 1 / new game without saving.
 - **Voluntary quit keeps the save, a game over destroys it.** Being downed and
   revived is not a game over. Details in `docs/SPEC-v1.md` §4.
-- Pause menu's Quit becomes **Save & Quit** and returns straight to the menu, no
-  scoreboard, no intermission screen.
+- ~~Pause menu's Quit becomes **Save & Quit**~~ — superseded by the arbitration:
+  the pause menu's Quit has no script hook and keeps its stock behaviour. The save
+  entry is an in-world `trigger_use` volume plus `usebuttonpressed()` at the
+  inter-round boundary (`docs/SPEC-v1.md` §3.3,
+  `research/gsc-input-and-pause.md` §4.3). A stock menu quit must never destroy the
+  save: it sets `level.host_ended_game` before notifying `end_game`, which is the
+  discriminator the lifecycle code uses (`research/integration-seams.md` §2.3).
 
 ## What is proven (with evidence)
 
@@ -37,7 +45,8 @@ client is the development and evidence target.
 | **A save is a key set, not a file**: archived dvars land in the mod's own config, so "destroy" empties that map's keys and the next run reuses the same slot verbatim. Atomicity comes from write ordering plus a generation/committed marker, not from temp-file+rename (unreachable, the file is the engine's) | `docs/SPEC-v1.md` §4.1 and §4.3 |
 | No script file IO anywhere: `openfile`/`closefile`/`freadln`/`fprintln`/`fprintfields` are one shared stub (`0x3941cc` port, `0xa30d90` PC) | `research/engine-notes.md` §4 |
 | Doors are ordinary entities: `getentarray("zombie_door","targetname")` | `zzz_zm_theaterdoor.gsc` (DLC5) |
-| Menu route is Lua LUI, `.menu` assets are not buildable for T6 | `research/frontend-menu.md` |
+| Frontend Lua LUI does not load from loose files on the phone; the panel is in-game GSC | `docs/SPEC-v1.md` §3.1 (measured), `research/frontend-menu.md` §4 (no frontend GSC bridge) |
+| `.menu` assets are not buildable for T6 by OAT 0.34.0 | `research/frontend-menu.md` §1 |
 | The port loads **PC T6 bytecode**: DLC5 scripts decompile with `gsc-tool -s pc`, and `-m comp -g t6 -s pc` produces the same header | `research/android-port.md` |
 | Mod toolchain works: build, deploy, FF extract, GSC decompile, 209 scripts recovered | `research/tooling.md`, `research/gsc-sources.md` |
 
@@ -100,7 +109,8 @@ back (or set it explicitly to `gpt-6.1-sol`).
 ## Where things are
 
 ```
-mod/            entry stub only (main.gsc + mod.json), deliberately empty logic
+mod/            storage core + main.gsc (installs hooks) + integration seams;
+                capture/restore adapters and the HUD panel are still missing
 tools/          build_mod.sh (--compile-gsc for the port), deploy_mod.sh,
                 extract_ff.sh, dump_guest_symbols.sh, gsc_sources.py, probe/
 docs/SPEC-v1.md the product contract

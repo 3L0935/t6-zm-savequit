@@ -179,3 +179,253 @@ PASS. Corrected GSC path separators and offline function-definition detection
 before this verification. No dependency install, deployment, game launch or
 push. Open: actual T6/Android VM checks, restart/flush durability and capture/
 restore integration. The owned report gives the next three runtime experiments.
+
+
+# Android round gate probe
+
+2026-10-29: scoped mission, data/GSC route. Observe startup flag and install a
+chained synchronous initial_round_wait_func; hold 20 seconds, then set round 10.
+No native changes. Phone config and existing probes backed up under ignored
+artifacts/android-gate/backup before the planned solo test. Existing probes are
+left intact. Only a new loose bytecode script is installed; remove it after test.
+See research/round-gate-android.md for results and limitations.
+
+Runtime result: two Android Town launches confirmed the callback hold, startup
+flag reachability, round-10 HUD and actor health 1045. Second run measured
+remaining budget 32, speed 1 and delay 2: round assignment alone is incomplete.
+Probe removed, config restored with matching SHA-256. Fresh probe build passed
+with zero OAT warnings/errors; git diff --check passed. Exact total budget,
+actor movement and cross-map coverage remain open in the research report.
+
+## 2026-10-29 — loose-script installer (forge, ae6e2c8a)
+
+Route: compiled GSC copied from the existing build container, no native patch
+and no mod slot. Own report: research/installer-packaging.md. Added a Python
+installer with target-specific config/script paths, archive declarations from
+the contract, pre-write snapshots, idempotence, verification, uninstall and a
+standalone ZIP. Tests exercise filesystem lifecycles, not engine acceptance.
+Real PC config was read and copied only; its original hash stayed unchanged.
+Android phone application and gameplay acceptance remain open; next experiments
+are in the owned report. No game launch, profile write or dependency changes.
+
+## 2026-10-29 — inter-round state capture (forge, fb74dac5)
+
+Route: GSC adapter over the existing storage core, no native patch, no game or
+profile write. `mod/_savequit_capture.gsc` fills every schema field from live
+state, validates through the codec and publishes with `_savequit_store::write`;
+any required failure sets `level.sq_error` and writes no key. Doors and craftable
+keys are runtime-discovered (no per-map table) and an unrepresentable one is
+skipped individually and counted. Spawn speed and delay are first-class schema
+fields because the Android Town probe showed that round assignment alone leaves
+them at round 1. Own report: research/state-capture.md.
+
+Iteration 2 fixed a fatal defect: the adapter measured vectors with `.size`,
+which the T6 VM rejects with a script error (Scr_EvalSizeValue only accepts
+strings and object refs), killing the round driver that calls capture
+synchronously. Vectors are now indexed only, perk ids are de-duplicated, a
+craftable key the codec cannot carry is skipped instead of failing, and an
+out-of-range decimal is refused instead of silently wrapped.
+
+Verification: `timeout 600 tools/test_roundtrip` -> 50 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` -> six scripts parsed, zero OAT
+warnings/errors. Offline only: no match was run, so capture, readback and the
+behavioural spawn-scalar acceptance remain open.
+
+## 2026-10-29 — runtime wiring and seam contract (forge, 36ccef6d)
+
+Route: GSC only. `mod/main.gsc` is no longer inert: `init()` arms the hooks when
+the installer marker is present and starts three loops (`between_round_over`,
+`end_game`, 50 ms entry poll); `_savequit_main.gsc` holds every chainable body so
+the offline harness executes them. One entry point per seam, per-map behaviour
+only through `_savequit_adapters::register_adapter()`, and every seam degrades to
+a no-op without the marker, without an intent, without a save or with an
+unreadable payload. Own report: research/integration-seams.md.
+
+Iteration 3 answered the review: the `trigger_radius_use` claim is now "nine
+runtime spawn sites in the regenerated PC tree, six with
+(origin, spawnflags, radius, height)", and the document states that the volume is
+an anchor only — the press is read globally with `usebuttonpressed()` and the
+radius that matters is `entry_radius()`. The evidence file is regenerated from
+the current tree by `tools/collect_integration_evidence.sh` (digests, 81 tests,
+13 scripts, current `mod.iwd`, real timestamp) and named in
+`integration-seams.md` §8. The two `fail()` definitions (json returns
+`undefined`, diag returns `0`) are documented as a hard include-graph invariant
+and enforced by `test_gsc_json_and_diag_fail_are_never_in_one_script`. RECON
+§19 replaces the old §15 text with the merged-tree counts, the requalified
+stock-quit `end_game` finding (verified on PC, port unprobed) and the nine spawn
+sites.
+
+Verification: `timeout 600 tools/test_roundtrip` -> 81 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` -> 13 scripts, zero warnings/errors;
+`tools/test_build_mod.sh` PASS; `python3 tools/test_install_savequit.py` ->
+22 tests OK. Offline only: no match run, so PC/Android runtime acceptance,
+`exitlevel(0)` landing and the port's own quit path remain open.
+
+## 2026-10-29 — panel iteration 2 (forge, 41237448)
+
+Review of iteration 1 found the rendering and two runtime guards wrong: the
+empty-list caption was created at alpha 0 and never shown, every element shared
+`sort = 2`/`foreground = 1` including the backdrop, the columns sat at x ±350
+outside the 640x480 HUD space (-320..320), long modded map keys crossed the
+other columns, events queued in the same frame could reach a panel already
+closed, and a held `use` confirmed on the first poll. The panel now: pins the
+MAP/DATE columns to the safe-area edges (`horzalign` left + 40 / right - 40,
+stock `_zm_timer.gsc:26-30`), keeps the footer above the bottom edge,
+separates layers (backdrop 0, body 2, status 3; sort 2 is the chrono at
+`_zm_timer.gsc:31`, `create_simple_hud` being sort 1 at `_zm_utility.gsc:329`),
+truncates map keys to 16 characters, switches alpha for
+empty strings, seeds the debounce with the buttons held at open and re-checks
+`is_open` plus the session token before every event. Offline: 60 tests OK
+(`panel::live`, open-state seeding, empty caption, 64-character key), plus
+`tools/lib/hud_lint.py` which checks every engine call of `_savequit_hud.gsc`
+against `research/evidence/{guest,pc}-builtins.json`. The iteration-1 input
+citation was wrong for `actionslotone/threebuttonpressed` (absent from the PC
+source dump) and is replaced by the table entries in both builds; the d-pad
+semantics stay unverified. Compiled build: mod.iwd
+1b2163cf5c7398261a3cf9168331d1de9ec676d53eba0c0f0b03cafdd86a573e. No game
+launch, no write into the install, no dependency change.
+
+The pilot's later arbitration (research/gsc-input-and-pause.md) annuls the
+pause-menu proof: the menu is LUI, no script runs while the server frame is
+paused, and no GSC hook exists on its Quit, so SPEC §3.5 moves both surfaces to
+the in-world entry. Added the in-game proof path that needs neither the pause
+menu nor the integration code: `tools/probe/panel.sh` assembles a probe from the
+shipped library plus `tools/probe/panel/`, seeds two committed saves from the
+schema's own fallbacks, opens the list at map start and the three-intent choice
+at the next round boundary, and writes one logprint line per surface (no
+PrintLine; cmdexec is not in either builtin table). The probe compiles; the
+screenshots are the remaining step and need a host game session (this mission
+has no display). Wiring it also showed that `_savequit_store::raw` reads with
+`getdvar`, which is absent from the guest builtin table while `setdvar` is
+present: the populated list on Android is blocked on that storage read path.
+
+## 2026-10-29 — panel iteration 3 (forge, 41237448)
+
+Review 2 verified the suite and the builds, then found the panel drawn inside
+the stock HUD range. Checked against the local decompilation: persistent stock
+elements sit from -3 to 21 (`_hud_util.gsc:490/545` backdrop -3, `506` bar -2,
+`464/525` frame -1, `_zm_gametype.gsc:950` fade 0, `_zm_utility.gsc:329` and
+`_zm_gametype.gsc:733/1162` sort 1, `_zm_timer.gsc:31` and
+`_zm_laststand.gsc:1256` sort 2, `_zm_sidequests.gsc:711` sort 20), the game-over
+background is 100 (`_zm.gsc:4784`) and the match-start banner 1001
+(`_hostmigration.gsc:232/239`, `_hud_message.gsc:1229`). The panel now uses
+1002/1003/1004, so the backdrop covers the chrono, team icons and get-up bar and
+nothing shares a sort with a stock element; the map-start choice clears the 1001
+banner it can coincide with. `hud_lint` asserts the backdrop is above 1001
+instead of equal to 0.
+
+The probe used to write into the real store without looking: `store::write`
+reuses a same-map slot and evicts the oldest save on a full pool
+(`_savequit_store.gsc:181-198`). It now refuses to seed when any slot is engaged
+(non-empty identity, committed marker, pending wrapper) and otherwise snapshots
+the 19 keys of the 16 slots as exact dvar strings and restores them at the end.
+The "leaves no state behind" claim is gone: the README requires a disposable
+profile and says an interrupted run leaves two fabricated rows.
+
+A death exit left the panel open and never ran `on_close`, so the integration's
+frozen controls and in-world trigger stayed captured. `panel_loop` now reads
+`was_open` and `sq_panel_back` before `release()` and calls the callback when the
+session token still matches; the predicate is `panel::restore_back`, executed by
+the offline harness. The integration contract now also states that the panel does
+not consume input: the caller freezes controls at open and restores them in
+`on_close`, including on death, and E3 must show polling still works while frozen.
+
+Corrected citations: `create_simple_hud` is `sort = 1` (`_zm_utility.gsc:329`),
+sort 2 is the chrono (`_zm_timer.gsc:31`), and `_hud_util.gsc:490/545` is the
+backdrop (-3), `506` the bar (-2), `464/525` the frame (-1). The probe README now
+labels its 1/3/F/G mapping as expected PC defaults to confirm during the run.
+
+Offline: `Ran 62 tests, OK`; `mod.iwd
+4a634f1e050dfc18e78cd8fad83b3be7c1265b47e828d0914b6a0ceadd7027ff`;
+`test_build_mod.sh` PASS; probe IWD
+43a3c0f953ac29cbd3ca3ca80e47430bac1192a5e1b8e9e4bdb104f5235eb79d. No game
+launch, no write into the install, no dependency change. In-game screenshots
+remain absent (no display in this mission): PC then Android runtime proof is
+still the acceptance gate.
+
+## 2026-10-30 — integration review iteration 4 (forge, 36ccef6d)
+
+Merged main first, preserving the panel, installer and SPEC contributions alongside
+integration wiring. Applied the review mechanically: entry opening requires provider
+success, an open entry cannot reopen, confirmation retains the consumed press until
+release, and rearming closes the provider. Listing now checks marker version/schema
+and metadata map/generation before exposing a row. Cached empty map keys can recover;
+pending is published only after a successful write; ready means allocation only.
+Updated the provider/degradation documentation and classified `_zm.gsc:5423` as a
+PC server player-cap guard, not a solo game-over path. Historical iteration-3
+evidence was generated at 2026-10-29T22:37:15Z; the current evidence carries its
+own fresh timestamp.
+
+Verification: all six requested regression cases fail on the pre-fix entry/listing
+sources; the corrected tree passes `timeout 600 tools/test_roundtrip` (109 tests),
+`timeout 600 tools/build_mod.sh --compile-gsc` (17 scripts, zero warnings/errors),
+`timeout 600 tools/test_build_mod.sh` (PASS), and
+`timeout 600 python3 tools/test_install_savequit.py` (22 tests).
+Evidence: `research/evidence/integration-seams-offline.txt`, regenerated with
+`tools/collect_integration_evidence.sh`. No game launch, install/profile write or
+push. Runtime acceptance remains open on PC and Android, including persistence,
+entry/provider interaction, stock quit and final-death lifecycle behaviour.
+
+## 2026-10-30 — integration review iteration 5 (forge, 36ccef6d)
+
+Applied the pilot's two prescribed corrections without changing the validated
+panel lifecycle, listing filters or death/quit discrimination. `set_intent` now
+checks the passed gate before changing intent/disabled/late: a refused late choice
+leaves the accepted intent active, boundaries writable and game-over destruction
+operational. `late` remains a compatibility status initialized to zero.
+
+Restore now requires mutation-free validation and an independent world snapshot
+from `capture("pre_restore")` before invoking the adapter. A failed application
+restores that snapshot once and reports rollback success as a failed resume. A
+failed rollback reports both adapter messages, latches `restore_failed`, disables
+lifecycle seams, closes/disarms the entry and refuses restore/rearm retries for
+this level. This residual failure is explicitly unrecoverable, not a claim of
+atomic recovery for arbitrary broken adapters. The public contract is documented
+in `mod/README.md` and `research/integration-seams.md` §4.2.
+
+The offline harness now models a mutable restore world separately from its engine
+capture fixture. Regression checks cover mutation-before-failure followed by
+world restoration, missing validation/snapshot without a restore call, double
+failure with both diagnostics and no retry/rearm, and late intent followed by a
+successful boundary and game-over deletion. The three primary regression tests
+fail against the two original HEAD sources (five failing assertions/subtests),
+then pass with the fixes.
+
+Verification: `timeout 600 tools/test_roundtrip` (113 tests, OK),
+`timeout 600 tools/build_mod.sh --compile-gsc` (17 scripts, zero warnings/errors,
+exit 0; no Bad system call/159 on this host), `timeout 600 tools/test_build_mod.sh`
+(PASS), `timeout 600 python3 tools/test_install_savequit.py` (22 tests, OK).
+Evidence regenerated at `research/evidence/integration-seams-offline.txt` with
+`tools/collect_integration_evidence.sh`; `git diff --check` passes.
+No game launch, game/profile write, dependency installation or push. PC x86 and
+Android aarch64 runtime/restart acceptance remain open; source translation and
+compilation do not establish VM or in-game atomic recovery.
+
+## 2026-10-30 — Integration iteration 6: abort on failed rollback
+
+Applied review 4e2c1a08 option B without changing the validated intent, panel,
+listing or lifecycle discrimination paths. A double restore failure now records
+both adapter errors and an explicit exit/held-gate diagnostic, calls engine
+exitlevel(0) directly (bypassing the optional adapter exit hook), then yields in
+a non-returning loop until level teardown. The synchronous map-start callback
+cannot release the round driver into a partially restored world, even if the
+exit call returns before teardown.
+
+The source harness models a yielding call as suspended, while its exitlevel mock
+deliberately returns. Tests cover successful rollback with the initial world
+restored before the chained gate returns, failed rollback with a changed world
+but no gate return or subsequent boundary, direct exit despite an adapter exit
+override, and existing late-intent/game-over non-regression. Replacing only the
+adapter source with the original HEAD makes the two double-failure regressions
+fail; restoring the fix passes the complete suite.
+
+Verification: timeout 600 tools/test_roundtrip (115 tests, OK);
+timeout 600 tools/build_mod.sh --compile-gsc (17 scripts, 0 warnings, 0 errors,
+exit 0; no Bad system call/159 on this host); timeout 600 tools/test_build_mod.sh
+(PASS); timeout 600 python3 tools/test_install_savequit.py (22 tests, OK).
+Evidence: research/integration-seams.md section 4.2,
+research/RECON.md section 19 and regenerated
+research/evidence/integration-seams-offline.txt. git diff --check passes.
+No game launch, game/profile write, dependency install or push.
+Open: PC x86 and Android aarch64 runtime acceptance of exit/teardown remains
+unverified; the held gate and returning exit are tested at source level only.
