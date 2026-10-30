@@ -151,3 +151,26 @@ thread.
 the savegame readers do contain a write path — inside the animation loader, not
 a save serialiser. The bounded statement is: **no complete save writer is
 identified**, which is different from "no write path exists anywhere".
+
+## Input probes: E3 green on PC, phone pending (2026-10-30)
+
+Merged into main at `06e8edf` (task 1245b280). Full write-up:
+[research/input-probes.md](../research/input-probes.md).
+
+- **E3 on PC (Plutonium, `zm_buried` solo): proven.** `usebuttonpressed`
+  (`+activate`/E), `meleebuttonpressed` (Q) and `adsbuttonpressed` (right mouse)
+  all report edges **inside** the `freezecontrols(1)` window, and a hudelem panel
+  keeps drawing with the held row highlighted. Sample period = one 50 ms server
+  frame; tap reads 2–3 samples, hold 19+.
+- Not proven: the release tail in frames/ms (synthetic `xdotool` loses key
+  releases), and the "button already held when the panel opens" case — both need
+  a hands-on keyboard run.
+- **Everything Android is still open** (E3 touch, E2 `precachemenu`/`openmenu`).
+  Task `e7a3f5fd` resumes it on the phone after the codex cooldown; the runbook,
+  including the `adb` commands, is in the report.
+
+Two engine facts from those runs, worth not rediscovering: `waittillframeend`
+in a tight `while(true)` **freezes the PC server** (use a timed `wait`), and T6
+**copies arrays across a call boundary** (a returned state struct must be
+assigned back). `isdowned()` is BO3+, not T6: it fails as an unresolved external
+and shuts the server down.
