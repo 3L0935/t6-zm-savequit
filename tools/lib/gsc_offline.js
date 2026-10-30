@@ -1,17 +1,34 @@
 // Execute the project's restricted GSC subset offline. This is a source-level
 // oracle, NOT a T6 VM emulator. Compilation is verified separately by gsc-tool.
+//
+// HUD allocation/draw/close execute with mocks. Scheduling remains VM-only;
+// compilation checks the complete unmodified source separately.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const root = path.resolve(__dirname, '../..');
 const modules = {};
+// GSC entity-method builtins used by the capture adapter. The translator
+// rewrites `player getweaponslistprimaries()` to the JS mock's method form.
+const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
+  'getweaponammostock', 'hasweapon', 'getperks']);
 const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
 for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x))) {
   const name = file.slice(0, -4);
-  const source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
+  let source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
+  // Execute the real renderer with HUD mocks; only VM scheduling is omitted.
+  if (name === '_savequit_hud') {
+    source = source.replace(/^watch_boundary\(token\)[\s\S]*?^}\n/gm, '')
+      .replace(/^panel_loop\(token\)[\s\S]*?^}\n/gm, '')
+      .replace(/^.*player thread .*;$/gm, '');
+  }
   const names = [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1]);
   modules[name] = {source, names};
 }
+const probeSource = fs.readFileSync(path.join(root, 'tools/probe/panel/zzz_sq_panel.gsc'), 'utf8')
+  .replace(/^sq_panel_probe\(\)[\s\S]*?^}\n/gm, '');
+modules._savequit_probe = {source: probeSource,
+  names: [...probeSource.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
 function transform(name) {
   const {source, names} = modules[name];
   const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)].map(x => x[1]);
@@ -35,6 +52,9 @@ function transform(name) {
     if (t.startsWith('"')) return t;
     if (t.includes('::')) return t.replace(/^scripts\\zm\\/, '').replace('::', '__');
     if (t === 'size' && tokens[prev[i]] === '.') return 'length';
+    if (entityBuiltins.has(t) && tokens[next[i]] === '(' && tokens[prev[i]] !== '.' &&
+        (/^[A-Za-z_]\w*$/.test(tokens[prev[i]] || '') || tokens[prev[i]] === ']' || tokens[prev[i]] === ')'))
+      return '.' + t;
     if (tokens[next[i]] === '(' && tokens[prev[i]] !== '.') {
       let owner = names.includes(t) ? name : imports.find(x => modules[x].names.includes(t));
       if (owner) {
@@ -42,23 +62,54 @@ function transform(name) {
         if (depth === 0) return 'function ' + owner + '__' + t;
         return owner + '__' + t;
       }
+      // GSC method call (`self foo()`, `player usebuttonpressed()`): the receiver
+      // is the previous significant token. Keep it a JS method call.
+      const notReceiver = new Set(['if', 'else', 'while', 'for', 'return', 'switch',
+        'case', 'default', 'wait', 'thread', 'endon', 'break', 'continue', 'in']);
+      if (/^[A-Za-z_]\w*$/.test(t) && !notReceiver.has(t) && !notReceiver.has(tokens[prev[i]]) &&
+          (/^[A-Za-z_]\w*$/.test(tokens[prev[i]]) || tokens[prev[i]] === ']'))
+        return '.' + t;
     }
     return t;
-  }).join('').replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
+  }).join('').replace(/\bwait\s+([0-9.]+);/g, '__wait($1);').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
+    .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
     const params = s.slice(s.indexOf('(')+1,s.indexOf(')')).split(',').map(x=>x.trim());
     const vars = [...locals].filter(x => !params.includes(x));
     return s + '\nvar ' + vars.join(',') + ';\n';
   });
 }
+const gateHeld = Symbol('suspended GSC call');
+let exits = [], flushes = [];
+let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
+let undefinedKeys = new Set();
 const ctx = {
+  // Suspend the call at its first wait; exitlevel intentionally returns.
+  __wait: () => { throw gateHeld; },
   level: {}, spawnstruct: () => ({}),
   isdefined: x => x !== undefined,
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
   int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
+  tolower: x => String(x).toLowerCase(),
+  exitlevel: () => { exits.push('exitlevel'); },
+  cmdexec: cmd => { flushes.push(cmd); },
+  get_players: () => players,
+  distance: (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]),
+  spawn: (name, origin) => {
+    const ent = {classname: name, origin, delete: () => { deleted++; }};
+    spawned.push(ent);
+    return ent;
+  },
 };
-let keys = {}, writes = [];
-ctx.getdvar = key => keys[key] || '';
+let keys = {}, writes = [], reads = [], worldDvars = {};
+ctx.getdvar = key => {
+  reads.push(key);
+  return undefinedKeys.has(key) ? undefined : key in worldDvars ? worldDvars[key] : (keys[key] || '');
+};
 ctx.setdvar = (key, value) => { keys[key] = value; writes.push([key,value]); };
+ctx.getarraykeys = value => Object.keys(value);
+ctx.getentarray = () => [];
+ctx.gettime = () => 0;
+ctx.isarray = value => Array.isArray(value);
 vm.createContext(ctx);
 // Runtime probe sources are executed from their real file, so the state
 // machine the game runs is the one under test (no reimplementation).
@@ -79,13 +130,146 @@ function call(module, fn, ...args) { return ctx['_savequit_'+module+'__'+fn](...
 function probe(fn, ...args) { return ctx['_sq_input_edges__'+fn](...args); }
 function tree(x) { return call('json','parse',JSON.stringify(x)); }
 function plain(x) { return x === undefined ? null : JSON.parse(call('json','encode',x)); }
+// Mock world for the capture adapter: only the engine calls the adapter makes.
+function makeWorld(input) {
+  const w = input;
+  const player = {
+    score: w.player.score, kills: w.player.kills, downs: w.player.downs,
+    headshots: w.player.headshots, characterindex: w.player.characterindex,
+    origin: w.player.origin, angles: w.player.angles,
+    getweaponslistprimaries: () => Array.isArray(w.player.primaries) ? w.player.primaries.slice() : w.player.primaries,
+    getweaponammoclip: name => (w.player.ammo && name in w.player.ammo) ? w.player.ammo[name][0] : undefined,
+    getweaponammostock: name => (w.player.ammo && name in w.player.ammo) ? w.player.ammo[name][1] : undefined,
+    hasweapon: name => (w.player.held || []).includes(name),
+    getperks: () => Array.isArray(w.player.perks) ? w.player.perks.slice() : w.player.perks,
+  };
+  return {level: Object.assign({}, w.level || {}), player,
+          doors: (w.doors || []).map(door => Object.assign({}, door)), time: w.time};
+}
+function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
+function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
+function cells(m) {
+  const out = [];
+  for (let pos = 0; pos < m.visible; pos++)
+    out.push([0, 1, 2].map(col => call('panel','cell',m,pos,col)));
+  return out;
+}
+function panel_state(m, action, event) {
+  return {event, action: action === undefined ? null : action, cursor: m.cursor,
+          top: m.top, scroll: call('panel','scroll',m),
+          empty: call('panel','empty_text',m),
+          opacity: {scroll: call('panel','opacity',call('panel','scroll',m)),
+                    message: call('panel','opacity',m.message),
+                    empty: call('panel','opacity',call('panel','empty_text',m))},
+          selected: struct(call('panel','selected',m)), cells: cells(m)};
+}
 function execute(input) {
-  keys = {...(input.keys || {})}; writes = []; ctx.level.sq_error = '';
+  keys = {...(input.keys || {})}; writes = []; reads = []; exits = []; flushes = [];
+  spawned = []; deleted = 0; previousCalls = 0;
+  undefinedKeys = new Set(input.undefined_keys || []);
+  buttons = [...(input.buttons || [])];
+  players = (input.players || []).map(p => ({
+    origin: p.origin,
+    usebuttonpressed: () => buttons.length ? buttons.shift() : false,
+  }));
+  worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map} : {};
+  const world = input.world ? makeWorld(input.world) : null;
+  ctx.level = world ? world.level : {};
+  ctx.level.sq_error = '';
+  ctx.gettime = () => (world ? world.time : 0);
+  ctx.getentarray = name => (world && name === 'zombie_door') ? world.doors : [];
   let result;
+  let state;
+  if (input.op === 'probe_seed') {
+    const engaged = call('probe', 'sq_engaged');
+    const before = {...keys};
+    if (engaged) result = {engaged, rows: [], restored: JSON.stringify(before) === JSON.stringify(keys)};
+    else {
+      const snapshot = call('probe', 'sq_snapshot');
+      const maps = call('probe', 'sq_maps');
+      for (let i = 0; i < maps.length; i++) call('probe', 'sq_seed', maps[i], 12 + i, 1793300000 - i * 3600);
+      const rows = struct(call('index', 'scan'));
+      call('probe', 'sq_restore', snapshot);
+      result = {engaged, rows, restored: Object.keys(keys).every(k => keys[k] === (before[k] || ''))};
+    }
+  }
+  if (input.op === 'hud') {
+    const allocated = [];
+    ctx.newclienthudelem = () => {
+      const e = {destroyed: 0, settext(text) { this.text = text; },
+        setshader() {}, destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
+      allocated.push(e);
+      return e;
+    };
+    let backs = 0, selects = 0;
+    const player = Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
+      .map(b => [b + 'buttonpressed', () => 0]));
+    const rows = input.mode === 'choice' ? choice_rows(input.labels) : call('index', 'scan');
+    call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
+    const token = player.sq_panel_session;
+    const initial = {count: allocated.length, rows: player.sq_panel_hud.cells.length,
+      texts: allocated.map(e => e.text).filter(x => x !== undefined)};
+    for (const action of input.actions || []) {
+      if (action === 'boundary') call('hud', 'boundary', player, token);
+      else if (action === 'destroy_selected') call('store', 'destroy', call('panel', 'selected', player.sq_panel_model).map);
+      else if (action === 'close') call('hud', 'close', player);
+      else if (call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session))
+        call('hud', 'handle', player, action);
+    }
+    result = {initial, texts: allocated.filter(e => !e.destroyed).map(e => e.text).filter(x => x !== undefined),
+      rows: player.sq_panel_hud ? player.sq_panel_hud.cells.length : 0,
+      backs, selects, open: call('hud', 'is_open', player),
+      token, current: player.sq_panel_session, destroyed: allocated.filter(e => e.destroyed).length,
+      remaining: allocated.filter(e => !e.destroyed).length};
+  }
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
   if (input.op === 'fingerprint') result = call('codec','fingerprint');
+  if (input.op === 'capture' || input.op === 'capture_write') {
+    if (!world) throw new Error('capture requires a world');
+    state = call('capture','capture_state',world.player);
+    if (input.op === 'capture') result = plain(state);
+    else
+    {
+      const written = call('capture','capture_and_write',world.player,input.pending ? 1 : 0);
+      result = {state: plain(state), write: written === undefined ? null : written};
+    }
+  }
+  if (input.op === 'date') result = call('panel','date',input.seconds);
+  if (input.op === 'index') {
+    result = {rows: struct(call('index','scan')),
+              corrupt: ctx.level.sq_index_corrupt || 0,
+              diag: ctx.level.sq_index_diag || ''};
+  }
+  if (input.op === 'panel') {
+    const mode = input.mode || 'list';
+    const rows = mode === 'choice' ? choice_rows(input.labels) : call('index','scan');
+    const m = call('panel','model', rows, mode);
+    if (input.message) call('panel','set_message', m, input.message);
+    const states = [];
+    for (const event of (input.events || [])) {
+      const action = call('panel','action', m, event);
+      states.push(panel_state(m, action, event));
+    }
+    result = {mode, rows: struct(rows), visible: m.visible, message: m.message, states};
+  }
+  if (input.op === 'input') {
+    const bindings = call('input','bindings');
+    const s = call('input','state', bindings, input.initial_down);
+    let tick = 0;
+    result = [];
+    for (const frame of (input.frames || [])) {
+      tick += frame.dt || 1;
+      result.push({tick, events: call('input','step', bindings, frame.down, s, tick)});
+    }
+  }
+  if (input.op === 'guard') {
+    result = (input.cases || []).map(c => call('panel','live', c.open ? 1 : 0, c.token, c.current));
+  }
+  if (input.op === 'restore') {
+    result = (input.cases || []).map(c => call('panel','restore_back', c.was_open ? 1 : 0, c.token, c.current));
+  }
   if (input.op === 'keyset') {
     result = [];
     for(let i=0;i<call('store','slots');i++)
@@ -115,10 +299,99 @@ function execute(input) {
       if (action.op === 'destroy' || action.op === 'discard_pending') value = call('store',action.op,action.map);
       if (action.op === 'rebuild') value = call('store','rebuild');
       if (action.op === 'prune') value = call('store','prune',action.installed);
+      if (action.op === 'index') value = struct(call('index','scan'));
+      if (action.op === 'find') value = struct(call('index','find', call('index','scan'), action.map));
+      if (action.op === 'recheck') value = call('index','recheck',
+        {slot: action.slot, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
   }
-  return {result:result === undefined ? null : result, keys, writes, error:ctx.level.sq_error};
+  if (input.op === 'seams') {
+    ctx.level = {sq_error: ''};
+    if (input.round !== undefined) ctx.level.round_number = input.round;
+    if (input.script) ctx.level.script = input.script;
+    if (input.host_ended !== undefined) ctx.level.host_ended_game = input.host_ended;
+    if (input.previous_wait) ctx.level.initial_round_wait_func = () => { previousCalls++; };
+    const captured = [], restored = [], panelCalls = [];
+    let world = JSON.parse(JSON.stringify(input.restore_world || input.state || {}));
+    const adapterOf = spec => {
+      const a = {};
+      if (spec.map) a.map = spec.map;
+      if (spec.validate === 'ok') a.validate = state => { captured.push('validate'); return 1; };
+      if (spec.validate === 'fail') a.validate = () => { captured.push('validate-refused'); return 0; };
+      if (spec.capture === 'ok') a.capture = phase => {
+        captured.push(phase);
+        if (phase === 'pre_restore' && spec.pre_restore === 'absent') return undefined;
+        return tree(phase === 'pre_restore' ? JSON.parse(JSON.stringify(world)) : input.state);
+      };
+      if (spec.capture === 'fail') a.capture = () => { captured.push('declined'); return undefined; };
+      if (spec.restore === 'ok') a.restore = state => { world = plain(state); restored.push(plain(state)); return 1; };
+      if (spec.restore === 'fail') a.restore = () => 0;
+      if (spec.restore === 'partial' || spec.restore === 'rollback_fail') {
+        let calls = 0;
+        a.restore = state => {
+          calls++;
+          world = plain(state);
+          restored.push(plain(state));
+          if (calls === 1 || spec.restore === 'rollback_fail') {
+            world.points = -999;
+            ctx.level.sq_error = calls === 1 ? 'apply exploded' : 'rollback exploded';
+            return 0;
+          }
+          return 1;
+        };
+      }
+      if (spec.exit === 'ok') a.exit = () => { exits.push('adapter'); return 1; };
+      return a;
+    };
+    call('adapters','register_flusher', () => { flushes.push('flush'); return 1; });
+    for (const spec of input.adapters || []) call('adapters','register_adapter',adapterOf(spec));
+    if (input.panel === 'ok') call('adapters','register_panel', open => { panelCalls.push(open); return 1; });
+    result = [];
+    let suspended = false;
+    try {
+      for (const action of input.actions || []) {
+        const name = typeof action === 'string' ? action : action.op;
+        let value;
+        if (name === 'active') value = call('integration','active');
+        if (name === 'apply_restore') value = call('adapters','apply_restore', tree(input.state));
+        if (name === 'install') value = call('integration','install') ? 1 : 0;
+        if (name === 'arm') value = call('main','arm') ? 1 : 0;
+        if (name === 'map_start_hold') value = call('main','sq_map_start_hold');
+        if (name === 'flusher') value = call('main','sq_flush');
+        if (name === 'set_intent') value = call('integration','set_intent', action.value);
+        if (name === 'map_start') value = call('integration','map_start');
+        if (name === 'enter') value = call('integration','map_start');
+        if (name === 'round_boundary') value = call('integration','round_boundary');
+        if (name === 'on_round_boundary') value = call('main','sq_on_round_boundary');
+        if (name === 'final_death') value = call('integration','final_death');
+        if (name === 'on_end_game') value = call('main','sq_on_end_game');
+        if (name === 'keep_save') value = call('integration','keep_save');
+        if (name === 'voluntary_quit') value = call('integration','voluntary_quit');
+        if (name === 'panel_open') value = call('integration','panel',1);
+        if (name === 'panel_close') value = call('integration','panel',0);
+        if (name === 'entry_arm') value = call('entry','arm', action.map || keys.mapname || '');
+        if (name === 'entry_poll') value = call('entry','poll');
+        if (name === 'entry_confirm') value = call('entry','confirm');
+        if (name === 'entry_close') value = call('entry','close');
+        if (name === 'entry_disarm') value = call('entry','disarm');
+        if (name === 'saves') value = JSON.parse(JSON.stringify(call('listing','saves')));
+        if (name === 'status') value = JSON.parse(JSON.stringify(call('listing','status')));
+        result.push(value === undefined ? null : value);
+      }
+    } catch (error) {
+      if (error !== gateHeld) throw error;
+      suspended = true;
+    }
+    const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
+    return {result, suspended, keys, writes, error:ctx.level.sq_error, world, captured, restored, exits,
+            quitting:ctx.level.sq_runtime ? ctx.level.sq_runtime.quitting : null,
+            flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
+            spawned:spawned.length, deleted, previous_calls:previousCalls};
+  }
+  return {result:result === undefined ? null : result, keys, writes, reads,
+          error:ctx.level.sq_error,
+          skipped:ctx.level.sq_capture_skipped === undefined ? null : ctx.level.sq_capture_skipped};
 }
 const readline = require('readline').createInterface({input:process.stdin});
 readline.on('line', line => {

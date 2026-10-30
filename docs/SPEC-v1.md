@@ -153,13 +153,20 @@ The game asks which of three intents applies:
   `_zm_equipment.gsc:149`, `_load.gsc:147`).
 - Snapshot is taken at the **inter-round boundary** (state is consistent there,
   see the round-lifecycle research).
-- The native pause menu's **Quit** is untouched and keeps today's behaviour:
-  summary, game-over-like bookkeeping, no save. It is **not** Save & Quit in v1.
-  The stock voluntary-quit path writes a death and freezes the players *before*
-  notifying `end_game` (`_zm_gametype.gsc:1661`), so the lifecycle code must not
-  treat it as a save, and must not let it destroy a save that the in-world entry
-  just confirmed. Making the pause Quit itself save is a v2 candidate that needs a
-  native hook (§3.5).
+- The native pause menu is a compiled LUI/`.menu` surface with **no script hook**,
+  and **no script runs at all while the server is paused** (`SV_RunFrame` skips
+  `G_RunFrame`, measured). So the pause menu cannot gain an entry, cannot be
+  intercepted, and cannot display an interactive panel: the earlier idea of
+  catching its Quit to offer *Quit / Save & Quit* is **impossible in GSC** and is
+  withdrawn. Renaming Quit and suppressing the scoreboard remain v2 work that
+  needs a native client hook (§3.5).
+- The stock voluntary quit writes a death, freezes the players, then notifies
+  `end_game` (`_zm_gametype.gsc:1661`), which is also what a game over does. The
+  two are still distinguishable: both stock quit branches set
+  `level.host_ended_game` (`_zm_gametype.gsc:1637` and `:1669`) and **no
+  game-over path sets it** (verified against the regenerated PC source). That
+  flag, not the notification, is what tells the lifecycle code "the player left"
+  and protects the save.
 - Saving therefore always resumes at the start of the round in progress. The cost
   is capped at one round, which is the floor of this design.
 - No mid-round save in v1.
@@ -330,6 +337,27 @@ Two consequences of this choice:
   save only has to record which ones were open. Per-map adapters then handle
   the exceptions (a door whose state lives in a script variable rather than on
   the entity), not the norm.
+
+  **Power is per-map and never a boolean.** Measured against the shipped maps:
+
+  - **TranZit**: built first (craft), then switched on, and it can be switched
+    off again as a deliberate variant. Three states: not built / built and off /
+    built and on. Restoring it means replaying the craft, then lighting only if
+    the save says lit. Never default to on.
+  - **Mob of the Dead**: tied to Trépas (afterlife) until the player reaches the
+    bridge by plane; not a free switch.
+  - **Origins**: localised per generator; Paper (PaP) lights when every generator
+    is on, and a zombie event can shut them down if it is not stopped.
+  - **Survival maps**: power is always on; nothing to capture or replay.
+  - **Die Rise, Buried and most BO1 maps** (the DLC5 ports): a one-way switch,
+    activated once, never switched off.
+  - **Shangri-La**: two switches at the same place; both must be on for power.
+  - **Every other stock map**: on/off, one-way, no craft and no off state.
+
+  So the core stores an **opaque, versioned, map-specific structure** and never
+  interprets it; each adapter owns the semantics above and documents what it
+  cannot replay. A save whose power model has no adapter loads with that part
+  reported as skipped, never with a guessed state.
 
   Design: **generic core plus optional per-map adapters**. The core always
   restores scoreboard, weapons, ammo, perks, equipment, round, player position,

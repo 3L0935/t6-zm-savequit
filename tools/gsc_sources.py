@@ -145,7 +145,20 @@ def main():
         manifest["fastfiles"].append(entry)
         rc = run([unlinker, "--no-color", "--list", ff], output, listing, args.timeout)
         entry["list_exit"] = rc
-        entry["listed_scripts"] = re.findall(r"^script, (.+)$", listing.read_text(), re.M)
+        # "script, path" is present in this zone; "script, ,path" carries an
+        # empty second field and is not part of this zone's extraction. The
+        # empty-field semantics are not documented here: record those entries
+        # separately instead of failing the inventory comparison.
+        expected, marked = [], []
+        for row in listing.read_text().splitlines():
+            if not row.startswith("script, "):
+                continue
+            fields = [field.strip() for field in row[len("script, "):].split(",")]
+            if not fields[-1]:
+                continue
+            (expected if len(fields) == 1 else marked).append(fields[-1])
+        entry["listed_scripts"] = expected
+        entry["marked_not_extracted"] = marked
         if rc:
             manifest["errors"].append(f"listing failed: {ff}")
     save_manifest()

@@ -18,8 +18,11 @@ Code, commits, docs in the repo: **English**. Reports to the user: **French**.
 when you learn something factual; never let a claim live only in a chat message.
 
 - Game data (read-only): `/home/elo/SSD2TB/Games/pluto_t6_full_game`
-- Plutonium client exe (read-only): `.../Plutonium/games/t6zm.exe`
-- Prefix + mods + scripts (read-only for agents): `.../Plutonium/storage/t6`
+- Plutonium client exe (read-only): `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe`
+  (sha256 `2aff340f…`, see `research/RECON.md` §1.1; the `.../SSD2TB/...`
+  Plutonium path does not exist on this host)
+- Prefix + mods + scripts (read-only for agents):
+  `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6`
 - Android port extraction: `/tmp/opencode/t6/apk` (disposable, re-extractable)
 
 Never write into the game install, the prefix, or `storage/t6` outside an

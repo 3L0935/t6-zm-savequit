@@ -1,22 +1,53 @@
-# Save & Quit v1 storage core
+# Save & Quit v1 (storage core, live capture, runtime wiring)
 
 The GSC storage library implements the Python protocol in
-`tools/lib/savequit_contract.py`. It does not install capture, round hooks,
-map replay, or a menu. `main.gsc` remains inert: this is not a playable release.
-Android runtime acceptance is still required.
+`tools/lib/savequit_contract.py`. Live state capture is implemented in
+`_savequit_capture.gsc`. `main.gsc` installs the engine hooks, exposes one
+entry point per lifecycle seam and ships the in-world save entry; the field
+restore adapter is still another task's deliverable,
+so this is not a playable release. Android runtime acceptance is still required.
+
+| Module | Role |
+|---|---|
+| `main.gsc` | engine entry point, the three loops |
+| `_savequit_main.gsc` | arming: gate, callback chain, PC flush, intent dvar |
+| `_savequit_integration.gsc` | the seams and the intent contract |
+| `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
+| `_savequit_entry.gsc` | in-world use volume and confirmation |
+| `_savequit_capture.gsc` | live state capture at the round boundary |
+| `_savequit_listing.gsc` | read side for the panel |
+| `_savequit_diag.gsc` | error and trace ring, never a developer print |
+| `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
+
+The seam contract, the exact engine moments and the degradation matrix are in
+[research/integration-seams.md](../research/integration-seams.md).
+
+The Saved Games panel is provided by `_savequit_index.gsc`,
+`_savequit_panel.gsc`, `_savequit_input.gsc` and `_savequit_hud.gsc`.
+The native pause Quit is unchanged; `end_game` with `host_ended_game` preserves
+the save. No script runs while the server frame is paused
+(`research/gsc-input-and-pause.md`).
 
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip
-timeout 600 tools/build_mod.sh --compile-gsc
+timeout 600 tools/test_roundtrip              # storage, lifecycle and panel tests
+timeout 600 tools/build_mod.sh --compile-gsc  # 17 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
 Python 3 and Node (standard library only) run the tests. The GSC differential
 runner executes a restricted source translation, not an engine VM. gsc-tool
 separately parses/compiles every script. Existing OAT/gsc-tool installations
-are discovered by the build; no dependency installation is necessary.
+are discovered by the build; no dependency installation is necessary. The panel
+index, model, date formatting, empty-list rendering, session guard and input
+repeat run in that harness too (`tools/lib/panel_tests.py`); `_savequit_hud.gsc`
+allocation/draw/close execute with mock HUD methods, while its VM loops remain
+excluded from the source runner. Its engine surface is
+linted against the extracted builtin tables of both builds
+(`tools/lib/hud_lint.py`), so every function and method it calls is known to be
+registered on PC and in the Android guest; that is not a runtime rendering
+proof.
 
 The build uses the existing OAT/gsc-tool installation and outputs to `build/mod`.
 For loose-script deployment alongside DLC5, use the
@@ -29,10 +60,123 @@ turn this offline contract into a playable Save & Quit release.
 
 Build output is `build/mod`. Deployment is a separate planned lab test with
 profile backup. `tools/deploy_mod.sh --destination /absolute/path/to/lab/mod`
-previews copying. The installer must first declare all 304 archived keys in
-`players/config_zm.cfg` using `tools/install_save_keys.py`; runtime calls only
-`setdvar`, and relies on the engine's automatic config flush. This task neither
+previews copying. The installer must first declare all 304 archived keys plus
+the `sq_ready "1"` readiness marker in `players/config_zm.cfg` using
+`tools/install_save_keys.py`; runtime calls only `setdvar`, and relies on the
+engine's automatic config flush. Without that marker the mod stays inert (it
+cannot tell an undeclared key from a declared empty one). This task neither
 writes a game/profile nor establishes that this IWD layout loads on Android.
+
+## Runtime wiring
+
+`main.gsc` is the engine entry point and owns the only `thread`/`waittill`/`wait`
+in the mod: `init()` calls `_savequit_main::arm()` and, when the installer marker
+is present, starts three loops (round boundary, `end_game`, in-world entry).
+`arm()` chains the map's `level.initial_round_wait_func`, registers the PC flush
+and clears the launch dvar. Without the installer marker nothing is chained and
+no thread starts. Entry points:
+
+| Call | When the engine reaches it | Effect |
+|---|---|---|
+| `_savequit_integration::round_boundary()` | `between_round_over`, after `round_number++` and before the next spawner | capture, write, flush, arm the entry |
+| `_savequit_integration::map_start()` | chained `level.initial_round_wait_func`, before the first spawner | read a save and restore it, or write the pending marker |
+| `_savequit_integration::final_death()` | `end_game` **without** `level.host_ended_game` | destroy the save (a real game over) |
+| `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
+| `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
+| `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
+| `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
+| `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
+
+A stock pause-menu quit also notifies `end_game`, but the `"endround"` branch
+sets `level.host_ended_game = 1` first (`_zm_gametype.gsc:1669`, notify at
+`:1671`), so it is an abandon and **keeps** the save. The pause menu's Quit itself
+is untouched: the
+save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
+at the inter-round boundary (SPEC §3.3), never a menu asset.
+
+### Intent, decided in game (SPEC §3.2)
+
+The three intents are asked at map start, in game. Two writers:
+
+- `sq_intent` (`resume`, `new_replace`, `new_nosave`) written before a launch by
+  the Saved Games path; `install()` reads it once and `arm()` clears it;
+- `_savequit_integration::set_intent( value )` from the panel, accepted **until
+  the round gate has passed**. Afterwards it is refused (`rt.late`) instead of
+  restoring into a running round; `intent_decidable()` / `status()` say whether
+  the question is still open.
+
+Without an intent, or with `new_nosave`, lifecycle seams are inert.
+`voluntary_quit()` refuses to leave if `keep_save()` fails; stock Quit stays
+available. Confirmation checks that the last boundary save is readable before
+requesting the platform flush. This confirms publication in dvars, not durable
+disk acknowledgement. A failed entry confirmation leaves the panel open with
+`level.sq_error` for its provider to display. A successful `keep_save()` does not
+set a death-protection flag: a later real game over still destroys the save.
+`panel()` forwards to its provider. Per-map behaviour is registered, never branched:
+
+```c
+spec = spawnstruct();
+spec.map = "zm_transit";       // omit or "" for every map
+spec.validate = ::my_validate; // validate( state ) -> 1 | 0, before any write
+spec.capture = ::my_capture;   // capture( phase ) -> state tree | undefined
+spec.restore = ::my_restore;   // restore( state ) -> 1 | 0, all or nothing
+spec.exit = ::my_exit;         // optional: leave the match without exitlevel
+scripts\zm\_savequit_adapters::register_adapter( spec );
+```
+
+`validate` is mandatory and must not mutate the world. Before calling `restore`,
+the seam requires an independent `capture("pre_restore")` snapshot covering every
+world field restore can change. Missing validation or snapshot refuses before any
+restore call. If application fails, `restore(snapshot)` runs once; successful
+rollback still reports failure with a rollback diagnostic. If rollback fails too,
+both errors are recorded and the world is declared unrecoverable: lifecycle seams
+are disabled, the entry is disarmed, and restore/rearm attempts are refused for
+this level. The seam calls engine `exitlevel(0)` directly, bypassing the optional
+adapter exit hook, then yields forever until teardown. It never returns to the
+synchronous round gate, even if the exit call returns before teardown. Thus a
+partially changed world cannot start its first round. Arbitrary broken adapters
+cannot be guaranteed atomic recovery; double failure aborts the level instead. See `research/integration-seams.md` §4.2.
+A panel provider is registered with
+`_savequit_adapters::register_panel( fn )`. The provider returns 1 when it has
+opened/closed the HUD, 0 otherwise. The entry marks itself open only after
+`panel(1)` returns 1; failed openings consume the press until release.
+`status.ready` only means runtime allocation; `status.available` is the sole
+availability verdict.
+
+## Live capture
+
+`_savequit_capture.gsc` builds the schema tree from live state and publishes it
+through the storage core. The caller must hold the round driver:
+
+```c
+// In the round driver, after the round counter increment and before round_over().
+ok = scripts\zm\_savequit_capture::capture_and_write(players[0], 0);
+if (!isdefined(ok)) { /* level.sq_error; do not quit */ }
+```
+
+`capture_state(player)` returns the validated tree and writes nothing.
+`capture_and_write(player, pending)` writes it (pending for a fresh run's round
+one) and returns undefined with `level.sq_error` on any required-field failure;
+no key is written in that case. Read the field table, door identity and coverage
+limits in [research/state-capture.md](../research/state-capture.md). Highlights:
+
+- no per-map constants: map name, round, doors, craftables and equipment are
+  discovered through stock level fields and `getentarray`;
+- doors are stored as `label@x_cm_y_cm_z_cm` (open only); an entity whose id
+  cannot be derived or duplicates another is skipped and counted in
+  `level.sq_capture_skipped`, never fatal;
+- `weapons` is exactly two slots; a third primary refuses the save instead of
+  dropping it;
+- coordinates/angles are written as fixed 3-decimal strings chosen by the
+  adapter, not by engine float formatting;
+- path-dependent spawn scalars (`spawn_speed`, `spawn_delay`) are captured and
+  must be re-applied before releasing the restore hold; wonder quest,
+  distributed power, craftable pieces, remaining budget and persistent-upgrade
+  flags are **not** captured in v1.
+
+The bounded in-game probe and its procedure live in
+`tools/probe/capture-boundary/`. It proves install/capture/read-back/release,
+not the post-increment boundary; do not ship it as the hook.
 
 ## State API
 
@@ -42,7 +186,7 @@ numbers retain their wire types in GSC. A node has `kind`, `value`, `items`,
 and `keys`; callers should use the constructors rather than mutate internals.
 
 ```c
-// Illustrative caller; obtain every required field from a future capture adapter.
+// Illustrative direct caller; capture_state already fills every schema field.
 state = scripts\zm\_savequit_json::obj();
 scripts\zm\_savequit_json::put(state, "map", scripts\zm\_savequit_json::str("zm_test"));
 scripts\zm\_savequit_json::put(state, "round", scripts\zm\_savequit_json::num(23));
@@ -51,6 +195,7 @@ ok = scripts\zm\_savequit_store::write(state, 0);
 ```
 
 Construct strings with `str`, numbers with `num`, containers with `obj`/`arr`,
+booleans with `boolean`, empty weapon slots with `null_node`,
 and append using `put`/`push`. `parse` can construct the tree from ASCII JSON;
 `parse("true")`, `parse("false")`, and `parse("null")` construct distinct
 boolean/null nodes. `num` accepts a validated decimal string when exact text
@@ -83,6 +228,135 @@ A caller must inspect the return value, show/report errors through its safe UI,
 and refuse to resume on failure. No PrintLine or command execution is used.
 The library validates identifiers structurally; checking discovered craftable
 identities belongs to the future replay adapter before applying game state.
+
+## Saved Games panel
+
+Four modules, one responsibility each:
+
+- `_savequit_index.gsc` — metadata-only index. `scan()` reads `_id`, `_gen` and
+  `_meta` for the 16 slots, validates committed state, version/schema, live
+  generation and bank-indexed metadata, sorts newest first and returns rows
+  (`slot`, `map`, `round`, `timestamp`, `character`, `generation`). It never
+  reads a payload chunk, never repairs and never writes; an inconsistent slot is
+  skipped, counted in `level.sq_index_corrupt` and explained in
+  `level.sq_index_diag`. `recheck(row)` re-reads one slot and fails if its
+  generation changed. `find(rows, map)` is the integration helper for "is there
+  a save for this map?"; it searches the rows it is given and never touches the
+  store again.
+- `_savequit_panel.gsc` — pure model and view: cursor, window of 7 rows (3 for
+  the short choice), selection marker, scroll label, columns, footer prompts,
+  UTC date formatting, map-key truncation and the text-opacity rule. No HUD call
+  and no IO, so the offline harness runs it.
+- `_savequit_input.gsc` — the single button-to-event table (`bindings()`) plus
+  press/repeat/debounce (`step()`), driven by a frame counter so it does not
+  depend on an unpaused game clock. `state(rows, down)` seeds the debounce with
+  the buttons already held when the panel opens, so a held `use` cannot confirm
+  an intent on its own.
+- `_savequit_hud.gsc` — engine adapter only: `newclienthudelem` pool, texts,
+  colours, button polling and the 20 Hz think loop. Element names and calls are
+  copied from PC stock scripts; there is no PrintLine.
+
+The list uses one composed text element per visible save (map truncated to 16
+characters, round, UTC timestamp, `SAVED` committed status), left anchored at
+`x = 40` in the 640x480 HUD space. Scale 1.1 leaves more horizontal space than
+the old three-cell layout; actual glyph width/readability still needs capture.
+The footer ends at y = 212. The status element combines scroll range, error or
+empty-list text; choice combines its status and both prompts into one footer.
+No headers or transparent spare choice rows are allocated.
+
+The hard panel budget is **12 list / 6 choice** in the default category:
+list = backdrop + title + status + 2 prompts + min(rows, 7), choice = backdrop +
+title + status/prompts + min(rows, 3). Empty lists allocate 5, empty choices 3.
+Rows are resized on index replacement; complete destruction covers the current
+pool. Offline tests execute the renderer with HUD mocks and count allocations.
+Android `HudElem_UpdateClient` (`0xa2b7b4`, checks `0xa2b930..978`) copies only
+**31 elements per category per client**, shared with stock/global HUD. The stock
+occupancy N is unknown, so 12 deliberately leaves 19 places but does not prove
+N + 12 <= 31. Only in-game inventory can establish the actual margin. Evidence:
+`research/panel-hud-static-audit.md` and `research/evidence/guest-panel-engine.asm`.
+
+Nothing hides the stock gameplay
+HUD, so the panel must outrank it: observed stock sorts in the local
+decompilation are `-3..-1` (`_hud_util.gsc:490/545` backdrop, `506` bar, `464/525`
+frame), `0` (`_zm_gametype.gsc:950` fade-to-black), `1` (`_zm_utility.gsc:329`
+`create_simple_hud`, `_zm_gametype.gsc:733/1162` team icons), `2`
+(`_zm_timer.gsc:31` chrono, `_zm_laststand.gsc:1256` get-up bar), `3`
+(`_zm_timer.gsc:39` chrono glass), `20` (`_zm_sidequests.gsc:711` stage text),
+`21`, `50` (`_hud.gsc:109`), `100`
+(`_zm.gsc:4784` game-over background) and `1001` for the transient match-start
+banner (`_hostmigration.gsc:232/239`, `_hud_message.gsc:1229`) that can coincide
+with the map-start choice. The panel therefore uses `sort = 1002` for the
+full-screen `black` backdrop (shape from `_zm_gametype.gsc:946/950`), `1003` for
+body text and `1004` for the status lines; two elements at the same sort have no
+defined order, so layers never share one. Map keys are truncated to 16 characters
+(`...` suffix) because modded map names are in scope and a 64-character key
+would exceed the composed row's width. The shared status drops its alpha when
+empty, so an empty caption does not retain the previous text.
+
+```c
+ok = scripts\zm\_savequit_hud::open_list( player, ::on_select, ::on_close );
+ok = scripts\zm\_savequit_hud::open_choice( player, entries, ::on_select, ::on_close );
+scripts\zm\_savequit_hud::close( player );
+is_open = scripts\zm\_savequit_hud::is_open( player );
+```
+
+`on_select(player, map, generation)` fires for a list row after its persisted
+generation has been rechecked; `on_select(player, key)` fires for a choice entry;
+`on_close(player)` fires on back **and when the loop ends undecided** (the player
+died, or a consultation list reached `between_round_over`). Both callbacks run
+after the panel has destroyed its own HUD elements, so
+the caller owns the next screen. Callbacks may be `undefined`, but then
+confirmation is a no-op. Choice entries are structs with `key` and `label`; the
+panel does not know what the intents mean.
+
+The panel **does not consume game input**. Its four polling methods read the
+player's action state; the same `use`/`frag`/action-slot presses therefore still
+reach the game underneath (weapon swap, reload, interaction) while the panel is
+open. The integration must freeze the player's controls before or at `open_*`
+and restore them in `on_close`, which is now also the restore point on death.
+The panel does not know how the freeze is implemented (a client dvar, an input
+lock, a script flag) and must not be given one: it only guarantees that
+`on_close` runs on back, on a replacing panel and on an undecided exit. The E3
+run must show that the panel's polling still works while those controls are
+frozen.
+
+The panel never pauses, never sets a match flag and never touches the native
+pause menu. It opens only where a live player and the gameplay HUD exist; the
+pre-host frontend has no GSC/player/input/render bridge (SPEC §3.1) and is out of
+scope. Cleanup runs when the loop ends: on confirm, on back, on death, and when
+a callback replaces the panel. A list-only boundary watcher closes through the
+same path, increments the session token and invokes `on_close` once. Choice
+has no boundary watcher and survives its opening boundary. A stale watcher or
+queued input cannot close/release another session. A death exit leaves the panel open, so the old
+loop destroys its HUD and then calls `on_close` itself (guarded by the session
+token so a replacing panel is never disturbed). Every event of a think tick is
+re-checked against `is_open` and the session token before it is handled: a
+callback that closes the panel or opens another one stops the old loop instead
+of letting a queued event act on a model it no longer owns.
+
+**Input caveat.** `bindings()` maps `actionslotone`/`actionslotthree` to up/down
+and `use`/`frag` to confirm/back. These four methods are registered on **both**
+builds, checked against `research/evidence/guest-builtins.json`
+(`actionslotonebuttonpressed` 0x3089380 handler 0xa14590,
+`actionslotthreebuttonpressed` 0x30893b0 handler 0xa146f0) and
+`research/evidence/pc-builtins.json` (0xc686f8 handler 0x44aa10, 0xc68728
+handler 0x537090); `usebuttonpressed` and `fragbuttonpressed` are in the player
+method tables of both. No directional or axis builtin is registered for either
+build, so nothing proves these four actions are the d-pad on the Android port:
+the mapping is a working but **unverified** default. Replace `bindings()` once
+`research/entry-input.md` proves the real input; the model, the HUD and the
+tests do not change. Keyboard and controller both go through their normal game
+bindings; there is no mouse path. The footer still prints action names
+(`UP`, `DOWN`, `USE`, `FRAG`), not the localized button glyphs the stock HUD
+uses, because the mapping itself is provisional.
+
+**Storage read caveat.** `_savequit_store::raw` reads every key with
+`getdvar`. That call is not in the extracted guest builtin table
+(`research/evidence/guest-builtins.json`; `setdvar`/`setdvarint` are), while it
+is proven on Plutonium PC across a restart. Until the storage core shows the
+port registers it at runtime or replaces it, `open_list` cannot scan on Android
+and the phone run stops at the first read. That is a storage-layer dependency,
+not a panel bug.
 
 ## Pool and publication
 

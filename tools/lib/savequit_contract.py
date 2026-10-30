@@ -39,6 +39,8 @@ def valid(kind, value):
         return type(value) is list and all(text(x) and x for x in value) and len(set(value)) == len(value)
     if kind == 'vector3':
         return type(value) is list and len(value) == 3 and all(type(x) in (int, float) and -3.4028235e38 <= x <= 3.4028235e38 and math.isfinite(x) for x in value)
+    if kind == 'decimal':
+        return type(value) in (int, float) and 0 <= value <= 3.4028235e38 and math.isfinite(value)
     if kind == 'flags':
         return type(value) is dict and all(text(k) and k and type(v) is bool for k, v in value.items())
     if kind == 'weapons2':
@@ -382,6 +384,22 @@ def declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
         for i in range(2 * max_chunks):
             keys.add(slot_key(slot, f'c{i}'))
     return sorted(keys)
+
+
+# Runtime readiness marker. getdvar cannot tell an undeclared dvar from a
+# declared empty one (guest Scr_GetDvar resolves a missing name to ""), so the
+# installer writes this key with a non-empty value and the runtime stays inert
+# without it. It is deliberately outside declarations(): the store never writes
+# it, and the storage key set must stay exactly the pool above.
+READY_KEY = 'sq_ready'
+READY_VALUE = '1'
+
+
+def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
+    """Name -> declared value for the installer's managed block."""
+    block = {key: '' for key in declarations(slots, max_chunks)}
+    block[READY_KEY] = READY_VALUE
+    return block
 
 
 def decode_token(token):
