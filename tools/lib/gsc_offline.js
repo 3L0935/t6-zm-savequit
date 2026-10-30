@@ -238,20 +238,34 @@ function execute(input) {
     if (input.host_ended) ctx.level.host_ended_game = 1;
     if (input.previous_wait) ctx.level.initial_round_wait_func = () => { previousCalls++; };
     const captured = [], restored = [], panelCalls = [];
+    let world = JSON.parse(JSON.stringify(input.restore_world || input.state || {}));
     const adapterOf = spec => {
       const a = {};
       if (spec.map) a.map = spec.map;
       if (spec.validate === 'ok') a.validate = state => { captured.push('validate'); return 1; };
       if (spec.validate === 'fail') a.validate = () => { captured.push('validate-refused'); return 0; };
-      if (spec.capture === 'ok') a.capture = phase => { captured.push(phase); return tree(input.state); };
-      if (spec.capture === 'fail') a.capture = () => { captured.push('declined'); return undefined; };
-      if (spec.restore === 'ok') a.restore = state => { restored.push(plain(state)); return 1; };
-      if (spec.restore === 'fail') a.restore = () => 0;
-      if (spec.restore === 'partial') a.restore = state => {
-        // Models an adapter that writes and then reports failure: the seam must
-        // still report a refusal and must not publish anything.
-        restored.push('partial'); return 0;
+      if (spec.capture === 'ok') a.capture = phase => {
+        captured.push(phase);
+        if (phase === 'pre_restore' && spec.pre_restore === 'absent') return undefined;
+        return tree(phase === 'pre_restore' ? JSON.parse(JSON.stringify(world)) : input.state);
       };
+      if (spec.capture === 'fail') a.capture = () => { captured.push('declined'); return undefined; };
+      if (spec.restore === 'ok') a.restore = state => { world = plain(state); restored.push(plain(state)); return 1; };
+      if (spec.restore === 'fail') a.restore = () => 0;
+      if (spec.restore === 'partial' || spec.restore === 'rollback_fail') {
+        let calls = 0;
+        a.restore = state => {
+          calls++;
+          world = plain(state);
+          restored.push(plain(state));
+          if (calls === 1 || spec.restore === 'rollback_fail') {
+            world.points = -999;
+            ctx.level.sq_error = calls === 1 ? 'apply exploded' : 'rollback exploded';
+            return 0;
+          }
+          return 1;
+        };
+      }
       if (spec.exit === 'ok') a.exit = () => { exits.push('adapter'); return 1; };
       return a;
     };
@@ -262,6 +276,8 @@ function execute(input) {
     for (const action of input.actions || []) {
       const name = typeof action === 'string' ? action : action.op;
       let value;
+      if (name === 'active') value = call('integration','active');
+      if (name === 'apply_restore') value = call('adapters','apply_restore', tree(input.state));
       if (name === 'install') value = call('integration','install') ? 1 : 0;
       if (name === 'arm') value = call('main','arm') ? 1 : 0;
       if (name === 'map_start_hold') value = call('main','sq_map_start_hold');
@@ -287,7 +303,7 @@ function execute(input) {
       result.push(value === undefined ? null : value);
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
-    return {result, keys, writes, error:ctx.level.sq_error, captured, restored, exits,
+    return {result, keys, writes, error:ctx.level.sq_error, world, captured, restored, exits,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }

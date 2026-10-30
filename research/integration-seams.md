@@ -17,9 +17,9 @@ source-level evidence plus offline execution of the project's own GSC.
 | `mod/main.gsc` | The engine entry point: `init()` calls `arm()`, then starts the three loops. The only file with `thread` / `waittill` / `wait`. | 48 |
 | `mod/_savequit_main.gsc` | `arm()`: installer gate, callback chaining, intent dvar consumption, PC flusher. Plus the bodies the loops call. Contains no VM construct, so the harness executes it. | 76 |
 | `mod/_savequit_integration.gsc` | `install()`, the intent contract, map key, `active()`, and one entry point per seam. No `wait`, `thread` or `notify`. | 454 |
-| `mod/_savequit_adapters.gsc` | The adapter/panel/flusher registry and the calls into it, including the all-or-nothing restore. The public extension API. | 95 |
+| `mod/_savequit_adapters.gsc` | The adapter/panel/flusher registry and the calls into it, including restore rollback and terminal failure. The public extension API. | 111 |
 | `mod/_savequit_entry.gsc` | In-world save entry: `trigger_radius_use` volume, debounced `usebuttonpressed()`, confirmation open/confirm/close. | 133 |
-| `mod/_savequit_listing.gsc` | Read side for the panel (`saves()`, `status()`), no side effect. | 70 |
+| `mod/_savequit_listing.gsc` | Read side for the panel (`saves()`, `status()`), no side effect. | 71 |
 | `mod/_savequit_diag.gsc` | `note()`, `fail()`, `trace()`: the 8-entry ring, never a developer print. Holds the second `fail()` (returns `0`); `_savequit_json` holds the other (returns `undefined`) — a script graph never includes both, enforced by `test_gsc_json_and_diag_fail_are_never_in_one_script`. | 49 |
 | `mod/_savequit_store.gsc` | Unchanged contract; `raw()`, `locate()` and `reserved()` tolerate a platform that reports an undeclared dvar as undefined. | 320 |
 
@@ -79,11 +79,10 @@ adapter (§5).
   (old save untouched) and does not restore. One entry per level.
 - **Gate bookkeeping**: `map_start()` marks `rt.entered` *before* deciding, so a
   later `set_intent()` is refused rather than restoring into a running round (§4).
-- **All or nothing** (SPEC §4.2): the seam writes nothing itself, and
-  `adapters::apply_restore()` asks the adapter's `validate()` first when it
-  declares one. A refusal leaves the level exactly as stock and sets
-  `level.sq_error`; a restore that returns anything but `1` is a failure, never a
-  partial success.
+- **Restore transaction** (SPEC §4.2): mandatory mutation-free `validate()`,
+  then an independent `capture("pre_restore")` snapshot before any restore call.
+  Failed application restores that snapshot once; failed rollback is terminal.
+  See §4.2 for the residual failure contract.
 
 ### 2.3 `final_death()` — a real game over, never a quit
 
@@ -233,8 +232,9 @@ neither is part of the storage pool.
   2. the in-game panel (SPEC §3.2) calls `integration::set_intent( value )`.
 - **`set_intent()` is accepted until the round gate has passed**:
   `map_start()` sets `rt.entered` before it decides, and `set_intent()` refuses
-  itself afterwards (`rt.late = 1`, `active()` returns 0) instead of restoring into
-  a running round or letting the next boundary overwrite the committed save. The
+  itself afterwards before mutating `intent`, `disabled` or `late`. The active
+  intent stays in force: boundaries keep writing and real game over still destroys
+  the save. `late` remains a compatibility status field initialized to 0. The
   panel can read `integration::intent_decidable()` (also in `status()`) to know
   whether the question is still open.
   **Open UX risk**: SPEC §3.2 wants the question answered "before the round is
@@ -247,6 +247,30 @@ neither is part of the storage pool.
   inert, so an uninstalled copy neither writes undeclared dvars nor hashes the
   schema. `tools/install_save_keys.py` and `tools/install_savequit.py` both
   declare it; `savequit_contract.install_declarations()` is the single source.
+
+### 4.2 Restore rollback contract
+
+`adapters::apply_restore()` requires a mutation-free `validate(state) == 1`.
+Missing validation or a refusal returns 0 without calling `restore`. Next,
+`capture("pre_restore")` must return an independent world snapshot covering all
+fields that `restore` can mutate; missing capture or an undefined snapshot also
+refuses before `restore` is called. The snapshot must not alias live world state.
+
+If `restore(state) != 1`, the seam calls `restore(snapshot)` exactly once. A
+successful rollback still returns 0, with the original failure and
+`rollback succeeded` in `level.sq_error`. If rollback also fails, the diagnostic
+contains both failures and declares the world `unrecoverable`. The runtime latches
+`restore_failed`, disarms the entry (closing its panel), makes lifecycle seams
+inert and refuses further restore or entry-arm attempts for this level. No silent
+retry or rearm occurs. A rollback can fail too: atomic recovery is not guaranteed
+for an arbitrary broken adapter; the game world may then remain partially changed.
+This fail-stop state needs an explicit level restart, not continued save handling.
+
+Offline regressions in `tools/lib/gsc_storage_tests.py` exercise a mutable world
+in `tools/lib/gsc_offline.js`, including mutation-before-failure, successful rollback,
+missing validation/snapshot and double failure. These are source-level proofs,
+not PC x86 or Android aarch64 VM acceptance; runtime acceptance remains open.
+
 
 ## 5. Adapter contract
 
@@ -264,16 +288,11 @@ spec.exit    = ::my_exit;         // exit() -> 1 if it returned to the menu
 scripts\zm\_savequit_adapters::register_adapter( spec );
 ```
 
-Phase strings: `"round_boundary"`, `"map_start"`. Returning `undefined` from
-`capture` (or 0 from `restore`) declines cleanly: the seam logs to the trace and
-the game continues.
-
-**`restore` must validate before the first write.** The seam writes nothing
-itself, so a `validate()` refusal leaves the level untouched; an adapter that
-skips `validate` is responsible for applying its own state atomically and
-returning `1` only once the whole state is in place. A restore that returns 0
-after writing is a contract violation, not a partial resume: the seam reports it
-in `level.sq_error` and writes no save.
+Phase strings: `"round_boundary"`, `"map_start"`, `"pre_restore"`. Validation is
+mandatory and must not mutate the world. `pre_restore` captures an independent,
+complete rollback snapshot. Missing validation/snapshot declines before restore;
+failed restore rolls back once. Failed rollback is terminal (§4.2), not a clean
+refusal that leaves stock state intact.
 
 A panel provider is registered with `register_panel( fn )`; a platform flush with
 `register_flusher( fn )` (used by `_savequit_main.gsc` for the PC route).
@@ -334,11 +353,13 @@ or invalid key leaves the level inert (`test_gsc_empty_or_invalid_map_key_…`).
 |---|---|
 | No `sq_ready` (installer absent) | `arm()` chains nothing, starts no thread, writes no dvar; lifecycle seams return 0 |
 | `sq_intent` absent and no `set_intent()` | hooks installed, lifecycle seams return 0, no write |
-| `set_intent()` after the gate | refused, `rt.late` set, lifecycle seams return 0 |
+| `set_intent()` after the gate | refused without changing active intent; boundaries and game over remain operational |
 | `new_nosave` | nothing, including at game over: an existing save is untouched |
 | Save absent | `map_start` returns 0 and the game starts normally; nothing is written |
 | Save unreadable/corrupt | `map_start` returns 0, `level.sq_error` names the failure |
-| Adapter `validate()` refuses, or `restore()` returns 0 | `map_start` returns 0, error recorded, nothing written, no save touched |
+| Adapter validation/snapshot absent or validation refuses | no restore call, world untouched, error recorded |
+| Restore fails | rollback once; result 0 even when rollback succeeds; no save write |
+| Rollback fails too | both errors recorded, world unrecoverable, lifecycle seams disabled and entry disarmed; no retry |
 | No capture adapter | boundary and pending write do nothing; the entry is never armed |
 | No panel provider | `panel()` returns 0 and the entry opens nothing |
 | No player / out of range | entry does nothing |

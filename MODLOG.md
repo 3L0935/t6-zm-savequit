@@ -365,3 +365,38 @@ Evidence: `research/evidence/integration-seams-offline.txt`, regenerated with
 `tools/collect_integration_evidence.sh`. No game launch, install/profile write or
 push. Runtime acceptance remains open on PC and Android, including persistence,
 entry/provider interaction, stock quit and final-death lifecycle behaviour.
+
+## 2026-10-30 — integration review iteration 5 (forge, 36ccef6d)
+
+Applied the pilot's two prescribed corrections without changing the validated
+panel lifecycle, listing filters or death/quit discrimination. `set_intent` now
+checks the passed gate before changing intent/disabled/late: a refused late choice
+leaves the accepted intent active, boundaries writable and game-over destruction
+operational. `late` remains a compatibility status initialized to zero.
+
+Restore now requires mutation-free validation and an independent world snapshot
+from `capture("pre_restore")` before invoking the adapter. A failed application
+restores that snapshot once and reports rollback success as a failed resume. A
+failed rollback reports both adapter messages, latches `restore_failed`, disables
+lifecycle seams, closes/disarms the entry and refuses restore/rearm retries for
+this level. This residual failure is explicitly unrecoverable, not a claim of
+atomic recovery for arbitrary broken adapters. The public contract is documented
+in `mod/README.md` and `research/integration-seams.md` §4.2.
+
+The offline harness now models a mutable restore world separately from its engine
+capture fixture. Regression checks cover mutation-before-failure followed by
+world restoration, missing validation/snapshot without a restore call, double
+failure with both diagnostics and no retry/rearm, and late intent followed by a
+successful boundary and game-over deletion. The three primary regression tests
+fail against the two original HEAD sources (five failing assertions/subtests),
+then pass with the fixes.
+
+Verification: `timeout 600 tools/test_roundtrip` (113 tests, OK),
+`timeout 600 tools/build_mod.sh --compile-gsc` (17 scripts, zero warnings/errors,
+exit 0; no Bad system call/159 on this host), `timeout 600 tools/test_build_mod.sh`
+(PASS), `timeout 600 python3 tools/test_install_savequit.py` (22 tests, OK).
+Evidence regenerated at `research/evidence/integration-seams-offline.txt` with
+`tools/collect_integration_evidence.sh`; `git diff --check` passes.
+No game launch, game/profile write, dependency installation or push. PC x86 and
+Android aarch64 runtime/restart acceptance remain open; source translation and
+compilation do not establish VM or in-game atomic recovery.

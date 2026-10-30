@@ -5,14 +5,16 @@
 // no state of its own, everything lives on level.sq_runtime.
 //
 // adapter = spawnstruct(); adapter.map = "" (generic) or an asset name;
-// adapter.validate(state) -> 1 to accept the save, 0 to refuse before any write;
+// adapter.validate(state) -> required, 1 to accept, 0 to refuse; no mutation;
 // adapter.capture(phase) -> state tree or undefined;
 // adapter.restore(state) -> 1 only after the whole state was applied;
 // adapter.exit() -> 1 if it handled the menu return, otherwise exitlevel(0).
 //
-// Phase strings: "round_boundary", "map_start". Returning undefined from capture
-// (or 0 from restore) declines cleanly: the seam logs to the trace and the game
-// continues. Adapters own field getters and setters, number conversion, craftable
+// Phase strings: "round_boundary", "map_start", "pre_restore". The last must
+// return an independent snapshot covering every world field restore can change.
+// Missing validation/snapshot refuses before restore. Failed restore rolls back
+// once; failed rollback is unrecoverable and disables lifecycle seams.
+// Adapters own field getters and setters, number conversion, craftable
 // identity validation and the decision that a map's callback can produce a
 // coherent snapshot.
 //
@@ -73,18 +75,32 @@ capture( phase )
     return [[a.capture]]( phase );
 }
 
-// All-or-nothing apply (SPEC §4.2: never a half-applied load). An adapter that
-// declares validate() is asked first; the seam writes nothing itself, so a
-// refusal leaves the level exactly as stock. A restore that returns anything but
-// 1 is a failure, never a partial success.
+// Validate without mutation, capture an independent pre_restore snapshot, then
+// apply. On failure restore the snapshot once. A failed rollback is terminal:
+// disable lifecycle seams and disarm the entry, never retry this level.
 apply_restore( state )
 {
+    rt = scripts\zm\_savequit_integration::install();
+    if (rt.restore_failed) return scripts\zm\_savequit_diag::fail( "restore: unrecoverable; no retry" );
     a = adapter();
     if (!isdefined( a ) || !isdefined( a.restore )) return scripts\zm\_savequit_diag::fail( "restore: no adapter" );
-    if (isdefined( a.validate ))
-        if (![[a.validate]]( state )) return scripts\zm\_savequit_diag::fail( "restore: refused by validation" );
-    if ([[a.restore]]( state ) != 1) return scripts\zm\_savequit_diag::fail( "restore: adapter did not complete" );
-    return 1;
+    if (!isdefined( a.validate )) return scripts\zm\_savequit_diag::fail( "restore: validation required" );
+    if ([[a.validate]]( state ) != 1) return scripts\zm\_savequit_diag::fail( "restore: refused by validation" );
+    if (!isdefined( a.capture )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore capture required" );
+    snapshot = [[a.capture]]( "pre_restore" );
+    if (!isdefined( snapshot )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore snapshot absent" );
+    level.sq_error = "";
+    if ([[a.restore]]( state ) == 1) return 1;
+    message = level.sq_error;
+    if (!message.size) message = "adapter did not complete";
+    level.sq_error = "";
+    if ([[a.restore]]( snapshot ) == 1)
+        return scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback succeeded" );
+    rollback_message = level.sq_error;
+    if (!rollback_message.size) rollback_message = "adapter did not complete";
+    rt.restore_failed = 1;
+    scripts\zm\_savequit_entry::disarm();
+    return scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback failed: " + rollback_message + "; unrecoverable; no retry" );
 }
 
 flush()

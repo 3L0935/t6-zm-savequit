@@ -301,7 +301,7 @@ class GSCStorageTests(GSCRunner):
         result = self.seams({'mapname': 'zm_test'},
                             ['install', 'map_start', 'round_boundary', 'final_death',
                              'voluntary_quit', 'panel_open'],
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}], panel='ok')
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}], panel='ok')
         self.assertEqual(result['result'], [1, 0, 0, 0, 0, 1])
         self.assertEqual(result['writes'], [])
         self.assertEqual(result['captured'], [])
@@ -314,7 +314,7 @@ class GSCStorageTests(GSCRunner):
     def test_gsc_integration_seams_are_inert_without_intent(self):
         keys = {'sq_ready': '1', 'mapname': 'zm_test'}
         result = self.seams(keys, ['map_start', 'round_boundary', 'final_death'],
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'], [0, 0, 0])
         self.assertEqual(result['writes'], [])
         self.assertEqual(result['captured'], [])
@@ -339,7 +339,7 @@ class GSCStorageTests(GSCRunner):
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
         result = self.seams(keys, ['map_start', 'round_boundary', 'saves', 'final_death'],
                             round_number=24, status=True,
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'][0], 1)
         self.assertEqual(result['restored'], [state()])
         self.assertEqual(result['result'][2][0]['map'], 'zm_test')
@@ -351,7 +351,7 @@ class GSCStorageTests(GSCRunner):
 
     def test_gsc_integration_resume_without_save_does_not_restore(self):
         keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
-        result = self.seams(keys, ['map_start'], adapters=[{'capture': 'ok', 'restore': 'ok'}])
+        result = self.seams(keys, ['map_start'], adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'], [0])
         self.assertEqual(result['restored'], [])
         self.assertEqual(result['writes'], [])
@@ -361,7 +361,7 @@ class GSCStorageTests(GSCRunner):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
         result = self.seams(keys, ['map_start', 'final_death'], round_number=1,
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'], [0, 1])
         self.assertTrue(result['writes'])
         self.assertEqual(result['restored'], [])
@@ -384,7 +384,7 @@ class GSCStorageTests(GSCRunner):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
         result = self.seams(keys, ['voluntary_quit'], round_number=5,
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'], [1])
         self.assertEqual(result['writes'], [])
         self.assertEqual(result['captured'], [])
@@ -414,7 +414,7 @@ class GSCStorageTests(GSCRunner):
         keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
         result = self.seams(keys, ['arm', 'arm', 'map_start_hold', 'flusher'],
                             round_number=5, previous_wait=True,
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'][0], 1)
         self.assertEqual(result['result'][1], 1)     # idempotent, second arming
         self.assertEqual(result['previous_calls'], 1)
@@ -459,7 +459,7 @@ class GSCStorageTests(GSCRunner):
         keys = dict(seeded['keys'], sq_ready='1', mapname='zm_test')
         result = self.seams(keys, ['install', {'op': 'set_intent', 'value': 'resume'},
                                    'map_start'], round_number=5,
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'], [1, 1, 1])
         self.assertEqual(result['restored'], [state()])
 
@@ -469,11 +469,11 @@ class GSCStorageTests(GSCRunner):
                                    {'op': 'set_intent', 'value': 'new_replace'},
                                    'round_boundary', 'saves'],
                             round_number=1, status=True,
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'], [0, 0, 0, []])
         self.assertEqual(result['writes'], [])
-        self.assertTrue(result['status']['late'])
-        self.assertEqual(result['status']['intent'], 'new_replace')
+        self.assertFalse(result['status']['late'])
+        self.assertEqual(result['status']['intent'], 'none')
         self.assertFalse(result['status']['intent_decidable'])
 
     def test_gsc_unknown_intent_value_is_refused(self):
@@ -523,14 +523,66 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(refused['result'], [0])
         self.assertEqual(refused['restored'], [])
         self.assertIn('validation', refused['error'])
-        partial = self.seams(keys, ['map_start'], round_number=5,
-                             adapters=[{'restore': 'partial'}])
-        self.assertEqual(partial['result'], [0])
-        self.assertEqual(partial['restored'], ['partial'])
-        self.assertIn('did not complete', partial['error'])
-        self.assertEqual(partial['writes'], [])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], partial['keys'])
-        self.assertEqual(read['result'][0]['value'], state())
+        self.assertEqual(refused['world'], state())
+
+    def test_gsc_late_intent_preserves_active_lifecycle(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', mapname='zm_test')
+        result = self.seams(keys, [
+            {'op': 'set_intent', 'value': 'resume'}, 'map_start',
+            {'op': 'set_intent', 'value': 'new_nosave'}, 'active',
+            'round_boundary', 'final_death', 'saves'], round_number=5,
+            status=True, adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
+        self.assertEqual(result['result'], [1, 1, 0, 1, 1, 1, []])
+        self.assertEqual(result['status']['intent'], 'resume')
+        self.assertFalse(result['status']['disabled'])
+        self.assertFalse(result['status']['late'])
+        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        self.assertIsNone(read['result'][0]['value'])
+
+    def test_gsc_restore_rolls_back_world_mutation(self):
+        before = state(points=42, round=5)
+        result = self.seams({'sq_ready': '1', 'mapname': 'zm_test'},
+                            ['apply_restore'], restore_world=before,
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'partial'}])
+        self.assertEqual(result['result'], [0])
+        self.assertEqual(result['world'], before)
+        self.assertEqual(result['restored'], [state(), before])
+        self.assertIn('apply exploded; rollback succeeded', result['error'])
+        self.assertEqual(result['writes'], [])
+
+    def test_gsc_restore_requires_validation_and_snapshot(self):
+        for spec, diagnostic in (
+                ({'capture': 'ok', 'restore': 'partial'}, 'validation required'),
+                ({'validate': 'ok', 'restore': 'partial'}, 'capture required'),
+                ({'capture': 'ok', 'pre_restore': 'absent', 'validate': 'ok',
+                  'restore': 'partial'}, 'snapshot absent')):
+            with self.subTest(spec=spec):
+                before = state(points=42)
+                result = self.seams({'sq_ready': '1', 'mapname': 'zm_test'},
+                                    ['apply_restore'], restore_world=before, adapters=[spec])
+                self.assertEqual(result['result'], [0])
+                self.assertEqual(result['world'], before)
+                self.assertEqual(result['restored'], [])
+                self.assertIn(diagnostic, result['error'])
+
+    def test_gsc_failed_rollback_is_terminal_and_disarms_entry(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
+        result = self.seams(keys, [
+            {'op': 'entry_arm', 'map': 'zm_test'}, 'entry_poll',
+            'apply_restore', 'active', 'round_boundary', 'apply_restore',
+            {'op': 'entry_arm', 'map': 'zm_test'}],
+            restore_world=state(points=42), status=True, panel='ok',
+            players=[{'origin': [0, 0, 0]}], buttons=[1],
+            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'rollback_fail'}])
+        self.assertEqual(result['result'], [1, 1, 0, 0, 0, 0, 0])
+        self.assertTrue(result['status']['restore_failed'])
+        self.assertEqual(len(result['restored']), 2)
+        self.assertIn('apply exploded; rollback failed: rollback exploded; unrecoverable',
+                      ' '.join(result['trace']))
+        self.assertFalse(result['status']['entry_armed'])
+        self.assertEqual(result['panel'], [1, 0])
+        self.assertEqual(result['writes'], [])
 
     # --- in-world save entry (SPEC §3.3) ----------------------------------
 
@@ -543,7 +595,7 @@ class GSCStorageTests(GSCRunner):
                             round_number=5, panel='ok',
                             players=[{'origin': [0, 0, 0]}],
                             buttons=[1, 1, 0, 1],
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'][0], 1)      # map_start restores
         self.assertEqual(result['result'][1], 1)      # boundary writes
         self.assertEqual(result['spawned'], 1)
@@ -591,7 +643,7 @@ class GSCStorageTests(GSCRunner):
         result = self.seams(keys, ['map_start', 'round_boundary', 'entry_confirm'],
                             round_number=6, panel='ok',
                             players=[{'origin': [0, 0, 0]}],
-                            adapters=[{'capture': 'ok', 'restore': 'ok'}],
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}],
                             status=True)
         self.assertEqual(result['result'][-1], 1)
         self.assertEqual(result['flushes'], ['flush', 'flush'])

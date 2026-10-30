@@ -116,9 +116,16 @@ spec.exit = ::my_exit;         // optional: leave the match without exitlevel
 scripts\zm\_savequit_adapters::register_adapter( spec );
 ```
 
-`restore` must validate before its first write: the seam itself writes nothing,
-so a refusal leaves the level exactly as stock (SPEC §4.2, never a half-applied
-load). A panel provider is registered with
+`validate` is mandatory and must not mutate the world. Before calling `restore`,
+the seam requires an independent `capture("pre_restore")` snapshot covering every
+world field restore can change. Missing validation or snapshot refuses before any
+restore call. If application fails, `restore(snapshot)` runs once; successful
+rollback still reports failure with a rollback diagnostic. If rollback fails too,
+both errors are recorded and the world is declared unrecoverable: lifecycle seams
+are disabled, the entry is disarmed, and restore/rearm attempts are refused for
+this level. Restart the level explicitly; arbitrary broken adapters cannot be
+guaranteed atomic recovery. See `research/integration-seams.md` §4.2.
+A panel provider is registered with
 `_savequit_adapters::register_panel( fn )`. The provider returns 1 when it has
 opened/closed the HUD, 0 otherwise. The entry marks itself open only after
 `panel(1)` returns 1; failed openings consume the press until release.

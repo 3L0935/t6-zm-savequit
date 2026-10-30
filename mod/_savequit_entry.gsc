@@ -41,7 +41,7 @@ first_player()
 arm( map )
 {
     rt = scripts\zm\_savequit_integration::install();
-    if (!scripts\zm\_savequit_integration::available()) return 0;
+    if (!scripts\zm\_savequit_integration::available() || rt.restore_failed) return 0;
     if (!isdefined( map ) || !map.size) return 0;
     player = first_player();
     if (!isdefined( player ))

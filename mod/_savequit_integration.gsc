@@ -50,7 +50,8 @@ install()
     rt.intent = "none";
     rt.map = "";
     rt.disabled = 0;
-    rt.late = 0;
+    rt.late = 0; // Compatibility status: a refused intent never changes this.
+    rt.restore_failed = 0;
     rt.entered = 0;
     rt.quitting = 0;
     rt.pending = 0;
@@ -166,6 +167,11 @@ read_intent()
 set_intent( value )
 {
     rt = install();
+    if (rt.entered)
+    {
+        note( "intent: " + value + " refused after the gate" );
+        return 0;
+    }
     if (!rt.available) return fail( "intent: save keys not declared" );
     if (!rt.map.size) return fail( "intent: map unresolved" );
     if (value != "resume" && value != "new_replace" && value != "new_nosave")
@@ -173,12 +179,6 @@ set_intent( value )
     rt.intent = value;
     rt.disabled = 0;
     if (value == "new_nosave") rt.disabled = 1;
-    if (rt.entered)
-    {
-        rt.late = 1;
-        note( "intent: " + value + " refused after the gate" );
-        return 0;
-    }
     note( "intent: " + value );
     return 1;
 }
@@ -219,7 +219,7 @@ active()
 {
     rt = install();
     if (!rt.available) return 0;
-    if (rt.late) return 0;
+    if (rt.restore_failed) return 0;
     if (rt.disabled) return 0;
     if (rt.intent == "none") return 0;
     if (!rt.map.size) return 0;

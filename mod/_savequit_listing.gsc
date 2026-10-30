@@ -60,6 +60,7 @@ status()
     out.late = rt.late;
     out.pending = rt.pending;
     out.restored = rt.restored;
+    out.restore_failed = rt.restore_failed;
     out.writes = rt.writes;
     out.saved_round = rt.saved_round;
     out.entry_armed = rt.entry_armed;
