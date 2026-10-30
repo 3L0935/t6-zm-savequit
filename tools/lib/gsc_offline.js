@@ -238,7 +238,7 @@ function execute(input) {
     ctx.level = {sq_error: ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.script) ctx.level.script = input.script;
-    if (input.host_ended) ctx.level.host_ended_game = 1;
+    if (input.host_ended !== undefined) ctx.level.host_ended_game = input.host_ended;
     if (input.previous_wait) ctx.level.initial_round_wait_func = () => { previousCalls++; };
     const captured = [], restored = [], panelCalls = [];
     let world = JSON.parse(JSON.stringify(input.restore_world || input.state || {}));

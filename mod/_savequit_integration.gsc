@@ -407,6 +407,13 @@ keep_save()
             return fail( "keep: pending discard failed: " + level.sq_error );
         rt.pending = 0;
     }
+    // Refuse a successful confirmation if no complete boundary save is readable.
+    // This acknowledges publication in the dvar store, not a durable disk flush.
+    if (!(rt.intent == "new_replace" && round_number() <= 1))
+    {
+        saved = scripts\zm\_savequit_store::read( map );
+        if (!isdefined( saved )) return fail( "keep: boundary save unreadable: " + level.sq_error );
+    }
     scripts\zm\_savequit_adapters::flush();
     note( "keep: save kept at round " + round_number() );
     return 1;
@@ -419,6 +426,7 @@ keep_save()
 voluntary_quit()
 {
     ok = keep_save();
+    if (!ok) return 0; // Stay in game; never protect a later death on failure.
     rt = install();
     rt.quitting = 1;
     note( "quit: leave the match at round " + round_number() );

@@ -308,8 +308,8 @@ class GSCStorageTests(GSCRunner):
         # The panel seam stays callable so its provider can say "not installed";
         # it is the provider's job to read available().
         self.assertEqual(result['panel'], [1])
-        # The quit seam still leaves the match: it must never trap the player.
-        self.assertEqual(result['exits'], ['exitlevel'])
+        # Save & Quit must not leave on failed confirmation; stock Quit is untouched.
+        self.assertEqual(result['exits'], [])
 
     def test_gsc_integration_seams_are_inert_without_intent(self):
         keys = {'sq_ready': '1', 'mapname': 'zm_test'}
@@ -451,6 +451,60 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['result'], [1])
         read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
         self.assertIsNone(read['result'][0]['value'])
+
+    def test_lifecycle_down_revive_and_process_kill_have_no_storage_hook(self):
+        # A wiring check, not a simulation of engine notifications: only match
+        # end reaches final_death. Down/revive and OS termination install none.
+        source = (ROOT / 'mod/main.gsc').read_text()
+        code = '\n'.join(line.split('//', 1)[0] for line in source.splitlines())
+        self.assertEqual(code.count('::sq_on_end_game()'), 1)
+        self.assertIn('level waittill( "end_game" );', code)
+        for event in ('player_downed', 'revive', 'disconnect', 'killed_player'):
+            self.assertNotIn('waittill( "' + event + '"', code)
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
+        idle = self.seams(keys, ['install', 'active'])
+        self.assertEqual(idle['keys'], keys)
+        self.assertEqual(idle['writes'], [])
+
+    def test_lifecycle_false_host_flag_and_keep_do_not_protect_real_death(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
+        for flag in (0, False):
+            result = self.seams(keys, ['keep_save', 'on_end_game', 'saves'],
+                                host_ended=flag, round_number=23)
+            self.assertEqual(result['result'], [1, 1, []])
+            self.assertIn('death: save destroyed', result['trace'])
+
+    def test_lifecycle_confirmed_quit_survives_end_game_and_restart(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
+        for actions, extra in ((['voluntary_quit', 'on_end_game'], {}),
+                               (['on_end_game'], {'host_ended': 1})):
+            result = self.seams(keys, actions, **extra)
+            self.assertEqual(result['writes'], [])
+            restarted = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+            self.assertEqual(restarted['result'][0]['value'], state())
+
+    def test_lifecycle_failed_quit_does_not_protect_subsequent_game_over(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['voluntary_quit', 'on_end_game'])
+        self.assertEqual(result['result'][0], 0)
+        self.assertEqual(result['exits'], [])
+        self.assertIn('death: save destroyed', result['trace'])
+        self.assertNotIn('death: voluntary end, save kept', result['trace'])
+
+    def test_lifecycle_corrupt_boundary_refuses_confirmation_and_exit(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
+        keys['sq_slot00_c0'] = ''
+        result = self.seams(keys, ['entry_arm', 'entry_poll', 'entry_confirm', 'voluntary_quit'],
+                            panel='ok', players=[{'origin': [0, 0, 0]}], buttons=[1], status=True)
+        self.assertEqual(result['result'], [1, 1, 0, 0])
+        self.assertTrue(result['status']['entry_open'])
+        self.assertEqual(result['panel'], [1])
+        self.assertEqual(result['exits'], [])
+        self.assertIn('boundary save unreadable', result['error'])
 
     # --- intent decided in game (SPEC §3.2) ------------------------------
 
