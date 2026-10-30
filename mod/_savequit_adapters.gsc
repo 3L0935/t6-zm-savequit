@@ -13,7 +13,7 @@
 // Phase strings: "round_boundary", "map_start", "pre_restore". The last must
 // return an independent snapshot covering every world field restore can change.
 // Missing validation/snapshot refuses before restore. Failed restore rolls back
-// once; failed rollback is unrecoverable and disables lifecycle seams.
+// once; failed rollback exits the level and never releases the round gate.
 // Adapters own field getters and setters, number conversion, craftable
 // identity validation and the decision that a map's callback can produce a
 // coherent snapshot.
@@ -77,7 +77,7 @@ capture( phase )
 
 // Validate without mutation, capture an independent pre_restore snapshot, then
 // apply. On failure restore the snapshot once. A failed rollback is terminal:
-// disable lifecycle seams and disarm the entry, never retry this level.
+// exit directly (no adapter override) and hold the caller until level teardown.
 apply_restore( state )
 {
     rt = scripts\zm\_savequit_integration::install();
@@ -100,7 +100,11 @@ apply_restore( state )
     if (!rollback_message.size) rollback_message = "adapter did not complete";
     rt.restore_failed = 1;
     scripts\zm\_savequit_entry::disarm();
-    return scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback failed: " + rollback_message + "; unrecoverable; no retry" );
+    scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback failed: " + rollback_message + "; unrecoverable; exiting level; round gate held" );
+    // exitlevel may return before teardown. Never release initial_round_wait_func
+    // to the spawner, even then. Yield each frame; level teardown kills this call.
+    exitlevel( 0 );
+    for (;;) wait 0.05;
 }
 
 flush()

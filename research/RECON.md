@@ -735,6 +735,13 @@ so the harness runs it). Facts added by that task:
   tree). This is the discriminator the wiring uses: `host_ended_game` set means
   "abandon, keep the save". Nothing in the script surface is known about the port
   here — the dump is PC bytecode and the port's own quit path has not been probed.
+- Iteration 6 terminal restore handling is documented in
+  `integration-seams.md` §4.2: after a failed rollback, the project calls
+  `exitlevel(0)` directly and holds the synchronous round gate with a yielding
+  non-returning loop. Source-level regressions in
+  `tools/lib/gsc_storage_tests.py::test_gsc_failed_rollback_never_releases_map_start_gate`
+  model a returning exit call and verify no boundary executes. New-path PC x86
+  and Android aarch64 runtime acceptance is **Unverified**.
 - `exitlevel( 0 )` is the engine's own leave-match call (`_zm.gsc:4709`,
   `maps/mp/gametypes_zm/_callbacksetup.gsc:204`).
 - Seam bindings: `between_round_over` (`_zm.gsc:3527-3528`, post-increment at

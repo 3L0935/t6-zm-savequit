@@ -14,10 +14,10 @@ source-level evidence plus offline execution of the project's own GSC.
 
 | File | Responsibility | Lines |
 |---|---|---|
-| `mod/main.gsc` | The engine entry point: `init()` calls `arm()`, then starts the three loops. The only file with `thread` / `waittill` / `wait`. | 48 |
+| `mod/main.gsc` | The engine entry point: `init()` calls `arm()`, then starts the three loops. Owns the engine loops; the adapter abort also yields on terminal failure. | 48 |
 | `mod/_savequit_main.gsc` | `arm()`: installer gate, callback chaining, intent dvar consumption, PC flusher. Plus the bodies the loops call. Contains no VM construct, so the harness executes it. | 76 |
 | `mod/_savequit_integration.gsc` | `install()`, the intent contract, map key, `active()`, and one entry point per seam. No `wait`, `thread` or `notify`. | 454 |
-| `mod/_savequit_adapters.gsc` | The adapter/panel/flusher registry and the calls into it, including restore rollback and terminal failure. The public extension API. | 111 |
+| `mod/_savequit_adapters.gsc` | The adapter/panel/flusher registry and the calls into it, including restore rollback and terminal failure. The public extension API. | 115 |
 | `mod/_savequit_entry.gsc` | In-world save entry: `trigger_radius_use` volume, debounced `usebuttonpressed()`, confirmation open/confirm/close. | 133 |
 | `mod/_savequit_listing.gsc` | Read side for the panel (`saves()`, `status()`), no side effect. | 71 |
 | `mod/_savequit_diag.gsc` | `note()`, `fail()`, `trace()`: the 8-entry ring, never a developer print. Holds the second `fail()` (returns `0`); `_savequit_json` holds the other (returns `undefined`) — a script graph never includes both, enforced by `test_gsc_json_and_diag_fail_are_never_in_one_script`. | 49 |
@@ -262,13 +262,22 @@ successful rollback still returns 0, with the original failure and
 contains both failures and declares the world `unrecoverable`. The runtime latches
 `restore_failed`, disarms the entry (closing its panel), makes lifecycle seams
 inert and refuses further restore or entry-arm attempts for this level. No silent
-retry or rearm occurs. A rollback can fail too: atomic recovery is not guaranteed
-for an arbitrary broken adapter; the game world may then remain partially changed.
-This fail-stop state needs an explicit level restart, not continued save handling.
+retry or rearm occurs. It records both messages with `exiting level; round gate
+held`, calls engine `exitlevel(0)` directly (never the adapter exit hook), then
+executes `for (;;) wait 0.05;`. Even if the engine exit returns before teardown,
+this call cannot return to `map_start()` or `initial_round_wait_func`: the initial
+round driver stays held instead of starting a round in an unknown world.
+The engine leave call has PC x86 script evidence at `_zm.gsc:4709`; the synchronous
+gate has Android aarch64 evidence in `round-gate-android.md`. The new abort path
+still needs runtime acceptance on both targets; offline source execution and
+compilation do not prove engine teardown. Atomic recovery of an arbitrary broken
+adapter is not promised: a double failure aborts the level.
 
 Offline regressions in `tools/lib/gsc_storage_tests.py` exercise a mutable world
 in `tools/lib/gsc_offline.js`, including mutation-before-failure, successful rollback,
-missing validation/snapshot and double failure. These are source-level proofs,
+missing validation/snapshot and double failure through the actual chained gate.
+The offline exit mock deliberately returns immediately; the wait suspends the
+caller, and subsequent boundary actions cannot execute. These are source-level proofs,
 not PC x86 or Android aarch64 VM acceptance; runtime acceptance remains open.
 
 
@@ -359,7 +368,7 @@ or invalid key leaves the level inert (`test_gsc_empty_or_invalid_map_key_…`).
 | Save unreadable/corrupt | `map_start` returns 0, `level.sq_error` names the failure |
 | Adapter validation/snapshot absent or validation refuses | no restore call, world untouched, error recorded |
 | Restore fails | rollback once; result 0 even when rollback succeeds; no save write |
-| Rollback fails too | both errors recorded, world unrecoverable, lifecycle seams disabled and entry disarmed; no retry |
+| Rollback fails too | both errors recorded, world unrecoverable, entry disarmed, direct engine exit and non-returning round hold; no retry |
 | No capture adapter | boundary and pending write do nothing; the entry is never armed |
 | No panel provider | `panel()` returns 0 and the entry opens nothing |
 | No player / out of range | entry does nothing |

@@ -123,8 +123,11 @@ restore call. If application fails, `restore(snapshot)` runs once; successful
 rollback still reports failure with a rollback diagnostic. If rollback fails too,
 both errors are recorded and the world is declared unrecoverable: lifecycle seams
 are disabled, the entry is disarmed, and restore/rearm attempts are refused for
-this level. Restart the level explicitly; arbitrary broken adapters cannot be
-guaranteed atomic recovery. See `research/integration-seams.md` §4.2.
+this level. The seam calls engine `exitlevel(0)` directly, bypassing the optional
+adapter exit hook, then yields forever until teardown. It never returns to the
+synchronous round gate, even if the exit call returns before teardown. Thus a
+partially changed world cannot start its first round. Arbitrary broken adapters
+cannot be guaranteed atomic recovery; double failure aborts the level instead. See `research/integration-seams.md` §4.2.
 A panel provider is registered with
 `_savequit_adapters::register_panel( fn )`. The provider returns 1 when it has
 opened/closed the HUD, 0 otherwise. The entry marks itself open only after

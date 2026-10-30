@@ -65,17 +65,20 @@ function transform(name) {
         return '.' + t;
     }
     return t;
-  }).join('').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
+  }).join('').replace(/\bwait\s+([0-9.]+);/g, '__wait($1);').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
     .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
     const params = s.slice(s.indexOf('(')+1,s.indexOf(')')).split(',').map(x=>x.trim());
     const vars = [...locals].filter(x => !params.includes(x));
     return s + '\nvar ' + vars.join(',') + ';\n';
   });
 }
+const gateHeld = Symbol('suspended GSC call');
 let exits = [], flushes = [];
 let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
 let undefinedKeys = new Set();
 const ctx = {
+  // Suspend the call at its first wait; exitlevel intentionally returns.
+  __wait: () => { throw gateHeld; },
   level: {}, spawnstruct: () => ({}),
   isdefined: x => x !== undefined,
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
@@ -273,37 +276,43 @@ function execute(input) {
     for (const spec of input.adapters || []) call('adapters','register_adapter',adapterOf(spec));
     if (input.panel === 'ok') call('adapters','register_panel', open => { panelCalls.push(open); return 1; });
     result = [];
-    for (const action of input.actions || []) {
-      const name = typeof action === 'string' ? action : action.op;
-      let value;
-      if (name === 'active') value = call('integration','active');
-      if (name === 'apply_restore') value = call('adapters','apply_restore', tree(input.state));
-      if (name === 'install') value = call('integration','install') ? 1 : 0;
-      if (name === 'arm') value = call('main','arm') ? 1 : 0;
-      if (name === 'map_start_hold') value = call('main','sq_map_start_hold');
-      if (name === 'flusher') value = call('main','sq_flush');
-      if (name === 'set_intent') value = call('integration','set_intent', action.value);
-      if (name === 'map_start') value = call('integration','map_start');
-      if (name === 'enter') value = call('integration','map_start');
-      if (name === 'round_boundary') value = call('integration','round_boundary');
-      if (name === 'on_round_boundary') value = call('main','sq_on_round_boundary');
-      if (name === 'final_death') value = call('integration','final_death');
-      if (name === 'on_end_game') value = call('main','sq_on_end_game');
-      if (name === 'keep_save') value = call('integration','keep_save');
-      if (name === 'voluntary_quit') value = call('integration','voluntary_quit');
-      if (name === 'panel_open') value = call('integration','panel',1);
-      if (name === 'panel_close') value = call('integration','panel',0);
-      if (name === 'entry_arm') value = call('entry','arm', action.map || keys.mapname || '');
-      if (name === 'entry_poll') value = call('entry','poll');
-      if (name === 'entry_confirm') value = call('entry','confirm');
-      if (name === 'entry_close') value = call('entry','close');
-      if (name === 'entry_disarm') value = call('entry','disarm');
-      if (name === 'saves') value = JSON.parse(JSON.stringify(call('listing','saves')));
-      if (name === 'status') value = JSON.parse(JSON.stringify(call('listing','status')));
-      result.push(value === undefined ? null : value);
+    let suspended = false;
+    try {
+      for (const action of input.actions || []) {
+        const name = typeof action === 'string' ? action : action.op;
+        let value;
+        if (name === 'active') value = call('integration','active');
+        if (name === 'apply_restore') value = call('adapters','apply_restore', tree(input.state));
+        if (name === 'install') value = call('integration','install') ? 1 : 0;
+        if (name === 'arm') value = call('main','arm') ? 1 : 0;
+        if (name === 'map_start_hold') value = call('main','sq_map_start_hold');
+        if (name === 'flusher') value = call('main','sq_flush');
+        if (name === 'set_intent') value = call('integration','set_intent', action.value);
+        if (name === 'map_start') value = call('integration','map_start');
+        if (name === 'enter') value = call('integration','map_start');
+        if (name === 'round_boundary') value = call('integration','round_boundary');
+        if (name === 'on_round_boundary') value = call('main','sq_on_round_boundary');
+        if (name === 'final_death') value = call('integration','final_death');
+        if (name === 'on_end_game') value = call('main','sq_on_end_game');
+        if (name === 'keep_save') value = call('integration','keep_save');
+        if (name === 'voluntary_quit') value = call('integration','voluntary_quit');
+        if (name === 'panel_open') value = call('integration','panel',1);
+        if (name === 'panel_close') value = call('integration','panel',0);
+        if (name === 'entry_arm') value = call('entry','arm', action.map || keys.mapname || '');
+        if (name === 'entry_poll') value = call('entry','poll');
+        if (name === 'entry_confirm') value = call('entry','confirm');
+        if (name === 'entry_close') value = call('entry','close');
+        if (name === 'entry_disarm') value = call('entry','disarm');
+        if (name === 'saves') value = JSON.parse(JSON.stringify(call('listing','saves')));
+        if (name === 'status') value = JSON.parse(JSON.stringify(call('listing','status')));
+        result.push(value === undefined ? null : value);
+      }
+    } catch (error) {
+      if (error !== gateHeld) throw error;
+      suspended = true;
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
-    return {result, keys, writes, error:ctx.level.sq_error, world, captured, restored, exits,
+    return {result, suspended, keys, writes, error:ctx.level.sq_error, world, captured, restored, exits,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }

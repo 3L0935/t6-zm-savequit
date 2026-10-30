@@ -575,7 +575,9 @@ class GSCStorageTests(GSCRunner):
             restore_world=state(points=42), status=True, panel='ok',
             players=[{'origin': [0, 0, 0]}], buttons=[1],
             adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'rollback_fail'}])
-        self.assertEqual(result['result'], [1, 1, 0, 0, 0, 0, 0])
+        self.assertEqual(result['result'], [1, 1])
+        self.assertTrue(result['suspended'])
+        self.assertEqual(result['exits'], ['exitlevel'])
         self.assertTrue(result['status']['restore_failed'])
         self.assertEqual(len(result['restored']), 2)
         self.assertIn('apply exploded; rollback failed: rollback exploded; unrecoverable',
@@ -583,6 +585,39 @@ class GSCStorageTests(GSCRunner):
         self.assertFalse(result['status']['entry_armed'])
         self.assertEqual(result['panel'], [1, 0])
         self.assertEqual(result['writes'], [])
+
+    def test_gsc_successful_rollback_releases_gate_only_with_initial_world(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume',
+                    mapname='zm_test')
+        before = state(points=42)
+        result = self.seams(keys, ['arm', 'map_start_hold'],
+                            restore_world=before, status=True,
+                            adapters=[{'capture': 'ok', 'validate': 'ok',
+                                       'restore': 'partial'}])
+        self.assertEqual(result['world'], before)
+        self.assertEqual(result['result'], [1, 0])
+        self.assertFalse(result['suspended'])
+        self.assertEqual(result['exits'], [])
+        self.assertIn('rollback succeeded', result['error'])
+        self.assertFalse(result['status']['restored'])
+
+    def test_gsc_failed_rollback_never_releases_map_start_gate(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume',
+                    mapname='zm_test')
+        before = state(points=42)
+        result = self.seams(keys, ['arm', 'map_start_hold', 'round_boundary'],
+                            restore_world=before, status=True,
+                            adapters=[{'capture': 'ok', 'validate': 'ok',
+                                       'restore': 'rollback_fail', 'exit': 'ok'}])
+        self.assertNotEqual(result['world'], before)
+        self.assertEqual(result['result'], [1])  # Gate never returned.
+        self.assertTrue(result['suspended'])
+        self.assertEqual(result['exits'], ['exitlevel'])  # No adapter override.
+        self.assertEqual(result['writes'], [['sq_intent', '']])
+        self.assertIn('exiting level; round gate held', result['error'])
+        self.assertFalse(result['status']['restored'])
 
     # --- in-world save entry (SPEC §3.3) ----------------------------------
 

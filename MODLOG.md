@@ -400,3 +400,32 @@ Evidence regenerated at `research/evidence/integration-seams-offline.txt` with
 No game launch, game/profile write, dependency installation or push. PC x86 and
 Android aarch64 runtime/restart acceptance remain open; source translation and
 compilation do not establish VM or in-game atomic recovery.
+
+## 2026-10-30 — Integration iteration 6: abort on failed rollback
+
+Applied review 4e2c1a08 option B without changing the validated intent, panel,
+listing or lifecycle discrimination paths. A double restore failure now records
+both adapter errors and an explicit exit/held-gate diagnostic, calls engine
+exitlevel(0) directly (bypassing the optional adapter exit hook), then yields in
+a non-returning loop until level teardown. The synchronous map-start callback
+cannot release the round driver into a partially restored world, even if the
+exit call returns before teardown.
+
+The source harness models a yielding call as suspended, while its exitlevel mock
+deliberately returns. Tests cover successful rollback with the initial world
+restored before the chained gate returns, failed rollback with a changed world
+but no gate return or subsequent boundary, direct exit despite an adapter exit
+override, and existing late-intent/game-over non-regression. Replacing only the
+adapter source with the original HEAD makes the two double-failure regressions
+fail; restoring the fix passes the complete suite.
+
+Verification: timeout 600 tools/test_roundtrip (115 tests, OK);
+timeout 600 tools/build_mod.sh --compile-gsc (17 scripts, 0 warnings, 0 errors,
+exit 0; no Bad system call/159 on this host); timeout 600 tools/test_build_mod.sh
+(PASS); timeout 600 python3 tools/test_install_savequit.py (22 tests, OK).
+Evidence: research/integration-seams.md section 4.2,
+research/RECON.md section 19 and regenerated
+research/evidence/integration-seams-offline.txt. git diff --check passes.
+No game launch, game/profile write, dependency install or push.
+Open: PC x86 and Android aarch64 runtime acceptance of exit/teardown remains
+unverified; the held gate and returning exit are tested at source level only.
