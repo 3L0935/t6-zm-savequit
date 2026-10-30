@@ -338,6 +338,23 @@ Two consequences of this choice:
   the exceptions (a door whose state lives in a script variable rather than on
   the entity), not the norm.
 
+  **Power is per-map and never a boolean.** Measured against the shipped maps:
+
+  - **TranZit**: built first (craft), then switched on, and it can be switched
+    off again as a deliberate variant. Three states: not built / built and off /
+    built and on. Restoring it means replaying the craft, then lighting only if
+    the save says lit. Never default to on.
+  - **Mob of the Dead**: tied to Trépas (afterlife) until the player reaches the
+    bridge by plane; not a free switch.
+  - **Origins**: localised per generator; Paper (PaP) lights when every generator
+    is on, and a zombie event can shut them down if it is not stopped.
+  - **Every other stock map**: on/off, one-way, no craft and no off state.
+
+  So the core stores an **opaque, versioned, map-specific structure** and never
+  interprets it; each adapter owns the semantics above and documents what it
+  cannot replay. A save whose power model has no adapter loads with that part
+  reported as skipped, never with a guessed state.
+
   Design: **generic core plus optional per-map adapters**. The core always
   restores scoreboard, weapons, ammo, perks, equipment, round, player position,
   and every door it can enumerate and read. Anything not generically
