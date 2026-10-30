@@ -850,3 +850,18 @@ durability, and whether the phone loads a mod copy of
 ### Saved Games HUD static audit (2026-10-30)
 
 `research/panel-hud-static-audit.md` records the PC recovered-source citation checks, dual builtin-table comparison, 30-element pool, exit-path gaps and the unexecuted acceptance runbook. No rendering or Android acceptance was established. The current two-row probe cannot demonstrate scrolling; its default deploy path uses `steamuser` rather than the verified `elo` profile. The per-player HUD ceiling and disconnect cleanup remain unverified.
+
+## Guest panel engine follow-up (2026-10-30)
+
+On the verified acceptance guest ELF (`6addeabe…5c71`), `getdvar` is handled
+by VM opcode `0x68` (`VM_Execute` comparison `0x572770`, helper
+`Scr_GetDvar 0x4cfb50`), outside the conventional builtin TSV. HUD allocation
+is a shared 1,116-slot pool (`HudElem_Alloc 0xa2aaec`); client copying is
+bounded to 31 elements per category (`HudElem_UpdateClient 0xa2b7b4`).
+Client-owned HUD is freed on disconnect (`ClientDisconnect` call `0xa0f528`
+to `HudElem_ClientDisconnect 0xa2b2a0`). Full observations, offsets,
+limitations and remaining acceptance experiments:
+[panel-hud-static-audit.md](panel-hud-static-audit.md#guest-engine-inspection-2026-10-30).
+Evidence: `evidence/guest-panel-engine.asm`, `evidence/guest-panel-memory.txt`;
+TSV addressing/scope: `evidence/guest-server-builtins.scope.md`. These findings
+are guest-specific; no PC parity or in-game execution is asserted.
