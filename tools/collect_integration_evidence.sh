@@ -28,6 +28,7 @@ echo
 echo "== Source digests =="
 sha256sum mod/*.gsc mod/mod.json mod/README.md \
           tools/lib/gsc_offline.js tools/lib/gsc_storage_tests.py \
+          tools/lib/gsc_restore_tests.py tools/lib/gsc_testkit.py \
           tools/lib/savequit_contract.py \
           tools/install_save_keys.py tools/install_savequit.py \
           research/integration-seams.md research/RECON.md

@@ -326,6 +326,9 @@ draw(player)
         if (m.top + pos == m.cursor) e.color = (1, 0.82, 0.35);
         else e.color = (0.82, 0.82, 0.82);
     }
+
+    // One composed status line: scrolling caption, then the lifecycle message
+    // (restore error or skipped-power warning included), or the empty caption.
     text = scripts\zm\_savequit_panel::status(m);
     prompts = scripts\zm\_savequit_panel::prompts();
     if (m.mode == "choice") text = text + "\n" + prompts[0] + "\n" + prompts[1];

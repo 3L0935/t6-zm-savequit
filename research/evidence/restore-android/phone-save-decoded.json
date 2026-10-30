@@ -1,0 +1,44 @@
+{
+  "angles": [
+    0,
+    39.8,
+    0
+  ],
+  "character": "1",
+  "craftables": {},
+  "debris": [],
+  "doors": [
+    "OnPriDoorYar2@-685100_505800_-1400"
+  ],
+  "downs": 1,
+  "equipment": [],
+  "headshots": 30,
+  "kills": 120,
+  "map": "zm_transit",
+  "melee": "bowie_knife_zm",
+  "origin": [
+    -6915,
+    5155,
+    -47.563
+  ],
+  "perks": [
+    "specialty_armorvest"
+  ],
+  "points": 5400,
+  "power": {},
+  "round": 10,
+  "spawn_delay": 1.2605,
+  "spawn_speed": 72,
+  "timestamp": 3050,
+  "weapons": [
+    {
+      "clip": 20,
+      "id": "ak74u_zm",
+      "reserve": 120,
+      "upgrade": 0
+    },
+    null
+  ],
+  "wonder_quest": {},
+  "zone": ""
+}

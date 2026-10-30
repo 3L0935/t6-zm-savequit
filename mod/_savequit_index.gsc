@@ -28,7 +28,7 @@ scan()
         }
         rows[rows.size] = row;
     }
-    sort(rows);
+    rows = sort(rows);
     level.sq_index_corrupt = corrupt;
     level.sq_index_diag = level.sq_error;
     level.sq_error = saved;
@@ -83,6 +83,7 @@ sort(rows)
         }
         rows[j + 1] = row;
     }
+    return rows;
 }
 
 after(a, b)

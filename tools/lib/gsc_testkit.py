@@ -1,0 +1,159 @@
+"""Shared harness for the offline GSC differential tests.
+
+Node supplies only language/builtin shims; JSON, SHA, framing, validation and
+slot algorithms execute from mod/*.gsc.
+"""
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+from savequit_contract import ROWS, declarations, decode_token, write_call
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def state(map='zm_test', **changes):
+    result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(map=map, round=23, timestamp=1793300000, character='test_character',
+                  points=12540, perks=['p'], equipment=['e'],
+                  weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
+                  origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
+                  doors=['d'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}, craftables={'c': False})
+    result.update(changes)
+    return result
+
+
+def tokens(keys):
+    return {k: write_call(k, v)[2] for k, v in keys.items()}
+
+
+
+class GSCRunner(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.node = subprocess.Popen(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    text=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.node.stdin.close()
+        cls.node.wait(timeout=10)
+        cls.node.stdout.close()
+        if cls.node.returncode:
+            raise AssertionError('GSC offline runner failed')
+
+    def run_gsc(self, **request):
+        self.node.stdin.write(json.dumps(request, allow_nan=False) + '\n')
+        self.node.stdin.flush()
+        line = self.node.stdout.readline()
+        self.assertTrue(line, 'offline runner exited')
+        return json.loads(line)
+
+    def sequence(self, actions, keys=None):
+        result = self.run_gsc(op='sequence', actions=actions, keys=keys or {})
+        for key, value in result['writes']:
+            self.assertIn(key, declarations())
+            self.assertLessEqual(len(value), 1024)
+            decode_token(value)
+        return result
+
+
+def world():
+    """Synthetic TranZit-shaped world. Values are fixtures, not map claims."""
+    return {
+        'map': 'zm_transit',
+        'time': 1234567,
+        'player': {
+            'characterindex': 2, 'score': 12540, 'kills': 313, 'downs': 2,
+            'headshots': 127, 'origin': [-4835.125, -7493.5, -15],
+            'angles': [0, 179.875, 0],
+            'perks': ['specialty_armorvest', 'specialty_fastreload'],
+            'primaries': ['ak74u_zm', 'pnz_zm_up'],
+            'ammo': {'ak74u_zm': [17, 123], 'pnz_zm_up': [3, 0]},
+            'held': ['riotshield_zm', 'bowie_knife_zm'],
+        },
+        'level': {
+            'round_number': 23,
+            'zombie_melee_weapon_list': {'knife_zm': 'knife_zm',
+                                         'bowie_knife_zm': 'bowie_knife_zm'},
+            'buildables_built': {'turbine': 1, 'shield': 0, 'jetgun_zm': 1},
+            'zombie_equipment_list': {'riotshield_zm': 'riotshield_zm',
+                                      'equip_turbine_zm': 'equip_turbine_zm'},
+            'zombie_weapons_upgraded': {'pnz_zm_up': 'pnz_zm'},
+            'flag': {'power_on': 1, 'door_can_close': 0},
+            'zombie_move_speed': 1.15,
+            'zombie_vars': {'zombie_spawn_delay': 1.26},
+        },
+        'doors': [
+            {'script_flag': 'OnGasDoorGar', 'origin': [-4835, -7493, -15], '_door_open': 1},
+            {'script_flag': 'OnGasDoorGar', 'origin': [-5187, -7873, -15], '_door_open': 1},
+            {'script_flag': 'OnFarm_enter', 'origin': [7031, -5724, -6], '_door_open': 0},
+            {'script_flag': 'OnPriDoorYar2', 'target': 'busstop_doors',
+             'origin': [-6851, 5058, -14], '_door_open': 1},
+            {'target': 'auto2279', 'origin': [1, 2, 3], '_door_open': 1},
+            {'origin': [4, 5, 6], '_door_open': 1},
+            {'script_flag': 'NoOrigin', '_door_open': 1},
+        ],
+    }
+
+
+def expected_capture():
+    result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(
+        map='zm_transit', round=23, timestamp=1234567, character='2',
+        points=12540, kills=313, downs=2, headshots=127,
+        perks=['specialty_armorvest', 'specialty_fastreload'],
+        equipment=['riotshield_zm'],
+        weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 0},
+                 {'id': 'pnz_zm_up', 'clip': 3, 'reserve': 0, 'upgrade': 1}],
+        melee='bowie_knife_zm',
+        origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
+        doors=['OnGasDoorGar@-483500_-749300_-1500',
+               'OnGasDoorGar@-518700_-787300_-1500',
+               'OnPriDoorYar2@-685100_505800_-1400',
+               'auto2279@100_200_300', 'entity@400_500_600'],
+        power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
+        craftables={'turbine': True, 'jetgun_zm': True},
+        wonder_quest={}, spawn_speed=1.15, spawn_delay=1.26)
+    return result
+
+
+def restore_state(**changes):
+    result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(
+        map='zm_transit', round=10, timestamp=1234567, character='2',
+        points=5400, kills=120, downs=1, headshots=30,
+        perks=['specialty_armorvest'], equipment=['riotshield_zm'],
+        weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
+        melee='bowie_knife_zm',
+        origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
+        doors=['OnGasDoorGar@-483500_-749300_-1500'],
+        debris=['junk@100_100_100'],
+        power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}}, craftables={}, wonder_quest={},
+        spawn_speed=1.15, spawn_delay=1.197474)
+    result.update(changes)
+    return result
+
+
+def restore_world():
+    return {
+        'map': 'zm_transit', 'time': 1000,
+        'player': {'characterindex': 2, 'score': 0, 'kills': 0, 'downs': 0,
+                   'headshots': 0, 'origin': [0, 0, 0], 'angles': [0, 0, 0],
+                   'perks': [], 'primaries': [], 'ammo': {}, 'held': []},
+        'level': {'round_number': 1, 'first_round': 1, 'zombie_move_speed': 1,
+                  'zombie_melee_weapon_player_init': 'knife_zm',
+                  'zombie_vars': {'zombie_spawn_delay': 2}},
+        'doors': [
+            {'script_flag': 'OnGasDoorGar', 'target': 'g1',
+             'origin': [-4835, -7493, -15], '_door_open': 0},
+            {'script_flag': 'OnGasDoorGar', 'target': 'g1',
+             'origin': [-4836, -7493, -15], '_door_open': 0},
+            {'script_flag': 'Untouched', 'target': 'g2',
+             'origin': [0, 0, 0], '_door_open': 0},
+        ],
+        'debris': [{'script_flag': 'junk', 'origin': [1, 1, 1], 'zombie_cost': 750},
+                   {'script_flag': 'solid', 'origin': [2, 2, 2], 'zombie_cost': 750}],
+    }

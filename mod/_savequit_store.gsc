@@ -118,28 +118,38 @@ read_slot(slot, map)
 }
 
 // Plans hold already encoded values: all sizes checked before the first setdvar.
+// A plain array passed to a function is not reliably shared on the T6Requiem VM
+// (measured 2026-10-29), so the builder carries it in a struct and returns the
+// array for read-only application.
+new_plan()
+{
+    plan = spawnstruct();
+    plan.rows = [];
+    return plan;
+}
+
 append(plan, slot, suffix, value)
 {
     token = scripts\zm\_savequit_bytes::b64(value);
     if (!isdefined(token) || token.size > 1024) return fail("value exceeds declared capacity");
     row = spawnstruct(); row.key = key(slot, suffix); row.value = token;
-    plan[plan.size] = row;
+    plan.rows[plan.rows.size] = row;
     return 1;
 }
 
-apply(plan)
+apply(rows)
 {
-    for (i = 0; i < plan.size; i++) setdvar(plan[i].key, plan[i].value);
+    for (i = 0; i < rows.size; i++) setdvar(rows[i].key, rows[i].value);
     return 1;
 }
 
 clear_plan(slot)
 {
-    plan = [];
+    plan = new_plan();
     append(plan, slot, "gen", "{\"state\":\"dead\",\"generation\":0}");
     for (i = 0; i < 2 * chunks(); i++) append(plan, slot, "c" + i, "");
     append(plan, slot, "meta", ""); append(plan, slot, "id", "");
-    return plan;
+    return plan.rows;
 }
 
 destroy(map)
@@ -180,9 +190,9 @@ rebuild()
         }
         indexes = obj();
         put(indexes, "" + number(h, "bank"), metadata(state, number(h, "generation")));
-        plan = [];
+        plan = new_plan();
         if (!isdefined(append(plan, slot, "meta", encode(indexes)))) return undefined;
-        apply(plan);
+        apply(plan.rows);
     }
     return 1;
 }
@@ -242,8 +252,8 @@ plan(state, pending)
         if (isdefined(candidate) && candidate.kind == "object") indexes = candidate;
     }
     put(indexes, "" + bank, metadata(state, generation));
-    writes = [];
-    if (!same && raw(slot, "id") != "") writes = clear_plan(slot);
+    writes = new_plan();
+    if (!same && raw(slot, "id") != "") writes.rows = clear_plan(slot);
     for (i = 0; i < chunks(); i++)
     {
         chunk_value = "";
@@ -266,7 +276,7 @@ plan(state, pending)
         put(wrapper, "pending", h); put(wrapper, "pending_generation", num(generation)); h = wrapper;
     }
     if (!isdefined(append(writes, slot, "gen", encode(h)))) return undefined;
-    return writes;
+    return writes.rows;
 }
 
 write(state, pending)
@@ -291,7 +301,7 @@ discard_pending(map)
     clean = obj();
     for (i = 0; i < old.keys.size; i++)
         if (old.keys[i] != "pending" && old.keys[i] != "pending_generation") put(clean, old.keys[i], old.items[i]);
-    writes = [];
+    writes = new_plan();
     if (!isdefined(append(writes, slot, "gen", encode(clean)))) return undefined;
     pending = at(old, "pending");
     if (isdefined(pending))
@@ -300,7 +310,7 @@ discard_pending(map)
         if (bank < 0 || bank > 1 || bank == number(old, "bank")) return fail("invalid pending bank");
         for (i = 0; i < chunks(); i++) append(writes, slot, "c" + (bank * chunks() + i), "");
     }
-    return apply(writes);
+    return apply(writes.rows);
 }
 
 // Optional installed-map list is an array of strings; undefined means repair only.

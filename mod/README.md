@@ -3,9 +3,9 @@
 The GSC storage library implements the Python protocol in
 `tools/lib/savequit_contract.py`. Live state capture is implemented in
 `_savequit_capture.gsc`. `main.gsc` installs the engine hooks, exposes one
-entry point per lifecycle seam and ships the in-world save entry; the field
-restore adapter is still another task's deliverable,
-so this is not a playable release. Android runtime acceptance is still required.
+entry point per lifecycle seam and ships the in-world save entry; the TranZit
+transactional restore adapter is wired and tested offline. This is not a
+playable release. Android runtime acceptance is still required.
 
 | Module | Role |
 |---|---|
@@ -28,11 +28,35 @@ The native pause Quit is unchanged; `end_game` with `host_ended_game` preserves
 the save. No script runs while the server frame is paused
 (`research/gsc-input-and-pause.md`).
 
+The replay library (`_savequit_restore.gsc`) and standalone probe hooks
+(`_savequit_resume.gsc`, `_savequit_boundary.gsc`) are retained. The Android
+synthetic-save proof in [restore-replay.md](../research/restore-replay.md)
+exercises those hooks, not the merged entry pipeline. The shipped entry uses
+`_savequit_main` and `_savequit_adapters::apply_restore` (validate, independent
+pre_restore snapshot, apply, rollback or terminal exit). TranZit registers
+`_savequit_transit`: unsupported craftables and unresolved door/debris ids load
+with individual panel warnings. The powerswitch craftable belongs to power;
+it does not trigger a separate generic refusal or warning. Power is an opaque,
+versioned `{model,version,data}` envelope. TranZit's `transit.switch` v1 data is
+`{state:"unbuilt"|"built_off"|"built_on"}`; the core never interprets it.
+A saved built_off loads with a craft-not-replayable warning, leaving the live
+switch untouched, whether off or on. A saved built_on requires live power
+already on; otherwise validation refuses before mutation with an explicit
+panel error. No code turns power on/off or fakes construction.
+A foreign model/version loads with a persistent “Skipped: power” warning and
+retains its opaque payload in later saves. A door already open is conforming,
+not a failure. Planning skips never block the rest of the restore. See
+[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). Other maps without
+adapters refuse cleanly. A reversible failure restores an independent snapshot;
+a failure after entering door/debris replay exits with the round gate held and
+forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
+standalone resume hook alongside the shipped gate.
+
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip              # storage, lifecycle and panel tests
-timeout 600 tools/build_mod.sh --compile-gsc  # 17 scripts, 0 warnings/errors
+timeout 600 tools/test_roundtrip              # storage, lifecycle, restore and panel tests
+timeout 600 tools/build_mod.sh --compile-gsc  # 22 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
@@ -149,7 +173,9 @@ availability verdict.
 through the storage core. The caller must hold the round driver:
 
 ```c
-// In the round driver, after the round counter increment and before round_over().
+// Synchronously, at the top of the round loop after the increment and the
+// speed/delay update, before the spawner: _savequit_boundary::arm(player) makes
+// the driver call it at exactly that point on the next round.
 ok = scripts\zm\_savequit_capture::capture_and_write(players[0], 0);
 if (!isdefined(ok)) { /* level.sq_error; do not quit */ }
 ```
@@ -167,6 +193,11 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
   `level.sq_capture_skipped`, never fatal;
 - `weapons` is exactly two slots; a third primary refuses the save instead of
   dropping it;
+- `melee` stores the held melee weapon (Bowie knife, taser knuckles, a map's
+  registered melee); without one, restore grants the map's initial melee;
+- `debris` is `init snapshot - still present`, because an opened debris deletes
+  its own trigger and cannot be enumerated afterwards; snapshotting happens in
+  `main.gsc` (or `_savequit_capture::snapshot_debris()`);
 - coordinates/angles are written as fixed 3-decimal strings chosen by the
   adapter, not by engine float formatting;
 - path-dependent spawn scalars (`spawn_speed`, `spawn_delay`) are captured and
@@ -177,6 +208,40 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
 The bounded in-game probe and its procedure live in
 `tools/probe/capture-boundary/`. It proves install/capture/read-back/release,
 not the post-increment boundary; do not ship it as the hook.
+
+## Restore (replay, not an engine snapshot)
+
+`_savequit_resume::install("resume")` chains `level.initial_round_wait_func`;
+the callback runs the map's own callback first, reads the save for
+`getdvar("mapname")`, restores, and returns so the stock driver releases the
+round. A refused plan applies nothing and sets `level.sq_restore_error`; the
+session then continues as a fresh round 1.
+
+`_savequit_restore::restore_state(state, player, adapter)` is plan/apply: every
+required field, saved door/debris id and adapter craftable is checked before the
+first write, so a bad save never half-applies. Apply order is round and
+scoreboard, weapons + ammo + melee, perks and equipment, doors/debris, adapter
+power/craftables, position, scoreboard re-assert, then the spawn speed/delay
+last. The result is `level.sq_restore_report` with `restored`, `skipped`,
+`unsupported`; use it to tell the player what stayed manual. Doors are opened
+through the stock `_zm_blockers::door_opened(0, 1)` entry, once per target group,
+and debris through the stock forced-purchase notification.
+
+What is not generic goes through `_savequit_adapters::adapter(map)`, which
+returns undefined in v1. The core never branches on a map name; a map without an
+adapter loads with its unsupported fields named in the report.
+
+Saving arms `_savequit_boundary::arm(player)`. The hook replaces
+`level.zombie_round_change_custom` for one round, captures synchronously at the
+top of the next round loop (after the increment and the speed/delay update,
+before the spawner), removes itself, then runs the map's callback or replays the
+stock branch. Do not arm it from a notification listener: `between_round_over`
+does not hold the driver.
+
+**Measured VM constraint:** a plain array passed to a function is not shared on
+the T6Requiem build (structs are). Builders therefore take a struct and return
+the array; `tools/lib/gsc_offline.js` copies array arguments to catch this
+offline. See `research/restore-replay.md`.
 
 ## State API
 

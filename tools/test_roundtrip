@@ -21,7 +21,7 @@ def synthetic(map_key='zm_test'):
                  weapons=[{'id': 'test_upgraded', 'clip': 17, 'reserve': 123, 'upgrade': 1},
                           {'id': 'test_base', 'clip': 3, 'reserve': 27, 'upgrade': 0}],
                  origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
-                 zone='fallback', doors=['door_a', 'door_b'], power={'switch_a': True},
+                 zone='fallback', doors=['door_a', 'door_b'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
                  craftables={'test_buildable': True}, wonder_quest={'milestone_a': False})
     return state
 
@@ -395,7 +395,9 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(all(value == '' for key, value in block.items() if key != READY_KEY))
 
 
-from gsc_storage_tests import GSCStorageTests, GSCCaptureTests
+from gsc_storage_tests import GSCStorageTests
+from gsc_restore_tests import GSCRestoreTests, GSCCaptureTests
+
 from panel_tests import PanelTests
 from hud_lint import HudLintTests
 

@@ -10,6 +10,7 @@
 #include scripts\zm\_savequit_json;
 #include scripts\zm\_savequit_codec;
 #include scripts\zm\_savequit_store;
+#include scripts\zm\_savequit_ids;
 
 capture_state(player)
 {
@@ -33,6 +34,7 @@ capture_state(player)
     slots = weapon_slots(player);
     if (!isdefined(slots)) return undefined;
     put(state, "weapons", slots);
+    put(state, "melee", melee_id(player));
     put(state, "equipment", equipment_ids(player, slots));
     position = vector_node(player.origin);
     if (!isdefined(position)) return undefined;
@@ -43,6 +45,7 @@ capture_state(player)
     // Zone is derived from the origin at restore time; v1 records it empty.
     put(state, "zone", str(""));
     put(state, "doors", door_ids());
+    put(state, "debris", debris_ids());
     put(state, "power", power_flags());
     put(state, "craftables", craftable_flags());
     // Quest milestones are map-owned; v1 records none rather than guessing.
@@ -186,6 +189,28 @@ in_slots(slots, name)
     return 0;
 }
 
+// The melee weapon is not one of the two primary slots and takeallweapons()
+// removes it on restore, so it is saved separately. The map registers its melee
+// weapons in level.zombie_melee_weapon_list; the one the player actually holds
+// wins (Bowie knife, taser knuckles, a map's sickle), and current_melee_weapon
+// is the fallback stock keeps for scripted melee swaps.
+melee_id(player)
+{
+    if (isdefined(level.zombie_melee_weapon_list))
+    {
+        keys = getarraykeys(level.zombie_melee_weapon_list);
+        for (i = 0; i < keys.size; i++)
+        {
+            name = keys[i];
+            if (!isdefined(name) || !name.size) continue;
+            if (player hasweapon(name)) return str(name);
+        }
+    }
+    if (isdefined(player.current_melee_weapon) && player.current_melee_weapon.size)
+        return str(player.current_melee_weapon);
+    return str("");
+}
+
 // Equipment registry keys are the weapon names the map registered. A held item
 // already occupying a weapon slot stays there (ammo is authoritative).
 equipment_ids(player, slots)
@@ -223,12 +248,9 @@ perk_ids(player)
 
 power_flags()
 {
-    out = obj();
-    if (!isdefined(level.flag)) return out;
-    if (!isdefined(level.flag["power_on"])) return out;
-    if (!level.flag["power_on"]) return out;
-    put(out, "power_on", boolean(1));
-    return out;
+    adapter = scripts\zm\_savequit_adapters::replay_adapter(getdvar("mapname"));
+    if (!isdefined(adapter) || !isdefined(adapter.capture_power)) return obj();
+    return [[adapter.capture_power]]();
 }
 
 craftable_flags()
@@ -265,7 +287,7 @@ door_ids()
         door = doors[i];
         if (!isdefined(door)) continue;
         if (!isdefined(door._door_open) || door._door_open != 1) continue;
-        name = door_id(door);
+        name = scripts\zm\_savequit_ids::entity_id(door);
         if (!isdefined(name) || !name.size)
         {
             level.sq_capture_skipped = level.sq_capture_skipped + 1;
@@ -281,26 +303,27 @@ door_ids()
     return out;
 }
 
-// Runtime identity, not a per-map table: the map-authored label plus the static
-// trigger position at centimetre precision. Restore re-derives the same ids.
-door_id(door)
+// Opened debris deletes its trigger and its target junk, so an opened one cannot
+// be enumerated after the fact. The init snapshot is the generic recovery route:
+// opened = snapshot - still present. Restore re-derives the same ids.
+snapshot_debris()
 {
-    label = "";
-    if (isdefined(door.script_flag) && door.script_flag.size) label = door.script_flag;
-    else if (isdefined(door.target) && door.target.size) label = door.target;
-    else if (isdefined(door.script_noteworthy) && door.script_noteworthy.size) label = door.script_noteworthy;
-    origin = door.origin;
-    if (!isdefined(origin) || !isdefined(origin[0]) || !isdefined(origin[1]) || !isdefined(origin[2])) return "";
-    if (!label.size) label = "door";
-    name = label + "@" + cell(origin[0]) + "_" + cell(origin[1]) + "_" + cell(origin[2]);
-    if (name.size > 128) return "";
-    return name;
+    level.sq_debris_all = scripts\zm\_savequit_ids::present_ids("zombie_debris");
+    return level.sq_debris_all.size;
 }
 
-cell(value)
+debris_ids()
 {
-    if (!isdefined(value)) return "0";
-    return "" + int(value * 100);
+    out = arr();
+    if (!isdefined(level.sq_debris_all)) return out;
+    present = scripts\zm\_savequit_ids::present_ids("zombie_debris");
+    for (i = 0; i < level.sq_debris_all.size; i++)
+    {
+        name = level.sq_debris_all[i];
+        if (scripts\zm\_savequit_ids::string_in(present, name)) continue;
+        push(out, str(name));
+    }
+    return out;
 }
 
 in_list(list, name)

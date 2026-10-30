@@ -41,6 +41,12 @@ def valid(kind, value):
         return type(value) is list and len(value) == 3 and all(type(x) in (int, float) and -3.4028235e38 <= x <= 3.4028235e38 and math.isfinite(x) for x in value)
     if kind == 'decimal':
         return type(value) in (int, float) and 0 <= value <= 3.4028235e38 and math.isfinite(value)
+    if kind == 'map_state':
+        return type(value) is dict and (not value or
+            set(value) == {'model', 'version', 'data'} and
+            text(value['model']) and bool(value['model']) and
+            natural(value['version']) and value['version'] > 0 and
+            type(value['data']) is dict)
     if kind == 'flags':
         return type(value) is dict and all(text(k) and k and type(v) is bool for k, v in value.items())
     if kind == 'weapons2':

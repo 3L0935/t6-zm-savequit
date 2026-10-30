@@ -23,7 +23,7 @@ def sample(map_key='zm_test', **changes):
                  points=12540, perks=['p'], equipment=['e'],
                  weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
                  origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
-                 doors=['d'], power={'p': True}, craftables={'c': False})
+                 doors=['d'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}, craftables={'c': False})
     value.update(changes)
     return value
 
@@ -140,6 +140,24 @@ class PanelTests(unittest.TestCase):
                               actions=['destroy_selected', 'confirm', 'back', 'boundary'])['result']
         self.assertEqual(result['backs'], 1)
         self.assertEqual(result['remaining'], 0)
+
+    def test_lifecycle_error_survives_cursor_movement(self):
+        out = self.run_gsc(op='panel', mode='choice', labels=['Resume', 'New'],
+                           message='hint', error='transit: power/craftables unsupported',
+                           events=['down'])['result']
+        self.assertEqual(out['diagnostic'], 'transit: power/craftables unsupported')
+        clean = self.run_gsc(op='panel', mode='choice', labels=['Resume'],
+                             message='hint')['result']
+        self.assertEqual(clean['diagnostic'], 'hint')
+
+    def test_skipped_power_warning_survives_cursor_movement(self):
+        out = self.run_gsc(op='panel', mode='choice', labels=['Resume', 'New'],
+                           message='hint', warning='Skipped: power character',
+                           events=['down'])['result']
+        self.assertEqual(out['diagnostic'], 'Skipped: power character')
+        out = self.run_gsc(op='panel', mode='choice', labels=['Resume'],
+                           warning='Skipped: power', error='refused')['result']
+        self.assertEqual(out['diagnostic'], 'refused')
 
     def test_index_orders_newest_first_without_reading_payload(self):
         store = Store()

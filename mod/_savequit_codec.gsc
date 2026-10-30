@@ -115,6 +115,15 @@ valid(kind, n)
         }
         return 1;
     }
+    if (kind == "map_state")
+    {
+        if (n.kind != "object") return 0;
+        if (!n.keys.size) return 1;
+        if (n.keys.size != 3) return 0;
+        model = at(n, "model"); revision = at(n, "version"); data = at(n, "data");
+        return text(model) && model.value.size && natural(revision) && revision.value != "0"
+            && isdefined(data) && data.kind == "object";
+    }
     if (kind == "flags")
     {
         if (n.kind != "object") return 0;
@@ -157,7 +166,8 @@ valid(kind, n)
 validate(state)
 {
     rows = scripts\zm\_savequit_schema::fields();
-    if (!isdefined(state) || state.kind != "object" || state.keys.size != rows.size) return fail("missing/unexpected field");
+    if (!isdefined(state) || state.kind != "object") return fail("missing/unexpected field");
+    if (state.keys.size != rows.size) return fail("missing/unexpected field: " + state.keys.size + "/" + rows.size);
     for (i = 0; i < rows.size; i++)
         if (!valid(rows[i].type, at(state, rows[i].key))) return fail("invalid field: " + rows[i].key);
     return state;

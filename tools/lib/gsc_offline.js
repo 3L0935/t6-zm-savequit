@@ -1,23 +1,30 @@
 // Execute the project's restricted GSC subset offline. This is a source-level
 // oracle, NOT a T6 VM emulator. Compilation is verified separately by gsc-tool.
 //
-// HUD allocation/draw/close execute with mocks. Scheduling remains VM-only;
-// compilation checks the complete unmodified source separately.
+// Engine-only modules are excluded on purpose: _savequit_hud.gsc uses HUD
+// elements, button methods, function pointers and threads, none of which exist
+// offline. Their syntax/semantics are checked by gsc-tool compile, and the
+// panel model they drive is tested here through the same functions.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const root = path.resolve(__dirname, '../..');
 const modules = {};
-// GSC entity-method builtins used by the capture adapter. The translator
-// rewrites `player getweaponslistprimaries()` to the JS mock's method form.
+// GSC entity-method builtins. The translator rewrites `player <builtin>()` to
+// the JS mock's method form.
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
-  'getweaponammostock', 'hasweapon', 'getperks']);
-const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
-for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x))) {
-  const name = file.slice(0, -4);
+  'getweaponammostock', 'hasweapon', 'getperks', 'takeallweapons', 'giveweapon',
+  'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
+  'setorigin', 'setplayerangles', 'notify']);
+// Modules whose VM loops (threads, button polling) cannot run here. They are
+// compiled by gsc-tool; their source text is still loaded for that check.
+const ENGINE_ONLY = new Set(['_savequit_resume.gsc', '_savequit_boundary.gsc']);
+const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|\[\[|\]\]|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
+for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x) && !ENGINE_ONLY.has(x))) {
+  const name = file.slice(0, -4).replace(/^_savequit_/, '');
   let source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
   // Execute the real renderer with HUD mocks; only VM scheduling is omitted.
-  if (name === '_savequit_hud') {
+  if (name === 'hud') {
     source = source.replace(/^watch_boundary\(token\)[\s\S]*?^}\n/gm, '')
       .replace(/^panel_loop\(token\)[\s\S]*?^}\n/gm, '')
       .replace(/^.*player thread .*;$/gm, '');
@@ -25,42 +32,65 @@ for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequi
   const names = [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1]);
   modules[name] = {source, names};
 }
+// The rendering probe executes from its real file, so the state machine the
+// game runs is the one under test (no reimplementation).
 const probeSource = fs.readFileSync(path.join(root, 'tools/probe/panel/zzz_sq_panel.gsc'), 'utf8')
   .replace(/^sq_panel_probe\(\)[\s\S]*?^}\n/gm, '');
-modules._savequit_probe = {source: probeSource,
+modules.probe = {source: probeSource,
   names: [...probeSource.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
-function transform(name) {
+function translate(name) {
   const {source, names} = modules[name];
-  const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)].map(x => x[1]);
+  const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)]
+    .map(x => x[1].replace(/^_savequit_/, ''));
   const tokens = [...source.matchAll(tokenPattern)].map(x => x[0]);
   const significant = tokens.map((s, i) => /^\s+$/.test(s) ? null : i).filter(x => x !== null);
   const prev = {}, next = {};
   significant.forEach((index, j) => { prev[index] = significant[j-1]; next[index] = significant[j+1]; });
+  // Mark parenthesised triples returned as GSC vectors: `return (a, b, c)`.
+  const vector = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] !== '(' || tokens[prev[i]] !== 'return') continue;
+    let depth = 0, commas = 0, j = i;
+    for (; j < tokens.length; j++) {
+      if (tokens[j] === '(') depth++;
+      if (tokens[j] === ')' && --depth === 0) break;
+      if (tokens[j] === ',' && depth === 1) commas++;
+    }
+    if (commas === 2) vector.add(i);
+  }
   const locals = new Set();
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     if (/^[A-Za-z_]\w*$/.test(t) && tokens[prev[i]] !== '.' &&
         (tokens[next[i]] === '=' || (tokens[next[i]] === '+' && tokens[next[next[i]]] === '+'))) locals.add(t);
   }
-  // A separate JS function scope per GSC function; declarations include all
-  // assigned locals from this file (harmless unused names, never global leakage).
-  let depth = 0;
+  const sanitize = t => t.replace(/\\/g, '_').replace('::', '__');
+  const KEYWORDS = new Set(['return', 'if', 'else', 'while', 'for', 'switch', 'case',
+    'default', 'break', 'continue', 'wait', 'thread']);
+  const expressionEnd = i => (/^[A-Za-z_]\w*$/.test(tokens[prev[i]] || '') &&
+    !KEYWORDS.has(tokens[prev[i]])) || tokens[prev[i]] === ']' || tokens[prev[i]] === ')';
+  let depth = 0, waiting = 0;
   return tokens.map((t, i) => {
-    if (t === "{") depth++;
-    if (t === "}") depth--;
+    if (t === '{') depth++;
+    if (t === '}') depth--;
     if (t.startsWith('//') || t.startsWith('#')) return '';
     if (t.startsWith('"')) return t;
-    if (t.includes('::')) return t.replace(/^scripts\\zm\\/, '').replace('::', '__');
+    if (t === '[[') return '(';
+    if (t === ']]') return ')';
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === ';' && waiting) { waiting--; return ');'; }
+    if (t.includes('::')) {
+      const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
+      const fn = own ? own[1] + '__' + own[2] : sanitize(t);
+      return !own && expressionEnd(i) && tokens[next[i]] === '(' ? '.' + fn : fn;
+    }
     if (t === 'size' && tokens[prev[i]] === '.') return 'length';
-    if (entityBuiltins.has(t) && tokens[next[i]] === '(' && tokens[prev[i]] !== '.' &&
-        (/^[A-Za-z_]\w*$/.test(tokens[prev[i]] || '') || tokens[prev[i]] === ']' || tokens[prev[i]] === ')'))
+    if (entityBuiltins.has(t) && tokens[next[i]] === '(' && expressionEnd(i))
       return '.' + t;
     if (tokens[next[i]] === '(' && tokens[prev[i]] !== '.') {
-      let owner = names.includes(t) ? name : imports.find(x => modules[x].names.includes(t));
+      let owner = names.includes(t) ? name : imports.find(x => modules[x] && modules[x].names.includes(t));
       if (owner) {
-        // Function definition occurs at the beginning of a source line.
-        if (depth === 0) return 'function ' + owner + '__' + t;
-        return owner + '__' + t;
+        return depth === 0 ? 'function ' + owner + '__' + t : owner + '__' + t;
       }
       // GSC method call (`self foo()`, `player usebuttonpressed()`): the receiver
       // is the previous significant token. Keep it a JS method call.
@@ -70,14 +100,22 @@ function transform(name) {
           (/^[A-Za-z_]\w*$/.test(tokens[prev[i]]) || tokens[prev[i]] === ']'))
         return '.' + t;
     }
+    if (t === '(' && vector.has(i)) return 'vec(';
     return t;
   }).join('').replace(/\bwait\s+([0-9.]+);/g, '__wait($1);').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
     .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
     const params = s.slice(s.indexOf('(')+1,s.indexOf(')')).split(',').map(x=>x.trim());
     const vars = [...locals].filter(x => !params.includes(x));
-    return s + '\nvar ' + vars.join(',') + ';\n';
+    // Measured on the T6Requiem VM: appending to a plain array argument does
+    // not reach the caller. Model that by giving every array parameter a copy,
+    // so a builder that mutates its argument fails here too.
+    const copies = params.filter(x => x).map(x =>
+      `${x} = Array.isArray(${x}) ? ${x}.slice() : ${x};`).join('\n');
+    return s + '\nvar ' + vars.join(',') + ';\n' + copies + '\n';
   });
 }
+let world = null;
+const calls = [];
 const gateHeld = Symbol('suspended GSC call');
 let exits = [], flushes = [];
 let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
@@ -88,6 +126,12 @@ const ctx = {
   level: {}, spawnstruct: () => ({}),
   isdefined: x => x !== undefined,
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
+  vec: (x, y, z) => [x, y, z],
+  distancesquared: (a, b) => {
+    if (!a || !b) return Infinity;
+    return (a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2;
+  },
+  wait: () => {},
   int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
   tolower: x => String(x).toLowerCase(),
   exitlevel: () => { exits.push('exitlevel'); },
@@ -109,32 +153,25 @@ ctx.setdvar = (key, value) => { keys[key] = value; writes.push([key,value]); };
 ctx.getarraykeys = value => Object.keys(value);
 ctx.getentarray = () => [];
 ctx.gettime = () => 0;
+ctx.getplayers = () => world ? world.players : players;
 ctx.isarray = value => Array.isArray(value);
 vm.createContext(ctx);
-// Runtime probe sources are executed from their real file, so the state
-// machine the game runs is the one under test (no reimplementation).
-const probes = {};
-for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
-  const name = file.slice(0, -4);
-  const source = fs.readFileSync(path.join(root, 'tools/probe/input', file), 'utf8');
-  probes[name] = {source, names: [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
-}
-Object.assign(modules, probes);
-
 for (const name of Object.keys(modules)) {
-  const code = transform(name);
+  const code = translate(name);
   try { vm.runInContext(code,ctx,{filename:name+'.gsc.js'}); }
   catch(e) { console.error(code); throw e; }
 }
-function call(module, fn, ...args) { return ctx['_savequit_'+module+'__'+fn](...args); }
-function probe(fn, ...args) { return ctx['_sq_input_edges__'+fn](...args); }
+function call(module, fn, ...args) { return ctx[module+'__'+fn](...args); }
+function probe(fn, ...args) { return call('_sq_input_edges', fn, ...args); }
 function tree(x) { return call('json','parse',JSON.stringify(x)); }
 function plain(x) { return x === undefined ? null : JSON.parse(call('json','encode',x)); }
 // Mock world for the capture adapter: only the engine calls the adapter makes.
 function makeWorld(input) {
   const w = input;
+  const log = calls;
   const player = {
-    score: w.player.score, kills: w.player.kills, downs: w.player.downs,
+    current_melee_weapon: w.player.current_melee_weapon,
+    kills: w.player.kills, downs: w.player.downs,
     headshots: w.player.headshots, characterindex: w.player.characterindex,
     origin: w.player.origin, angles: w.player.angles,
     getweaponslistprimaries: () => Array.isArray(w.player.primaries) ? w.player.primaries.slice() : w.player.primaries,
@@ -142,9 +179,43 @@ function makeWorld(input) {
     getweaponammostock: name => (w.player.ammo && name in w.player.ammo) ? w.player.ammo[name][1] : undefined,
     hasweapon: name => (w.player.held || []).includes(name),
     getperks: () => Array.isArray(w.player.perks) ? w.player.perks.slice() : w.player.perks,
+    takeallweapons: () => { log.push(['takeallweapons']); w.player.held = []; w.player.primaries = []; w.player.ammo = {}; },
+    giveweapon: (name) => { log.push(['giveweapon', name]); if (!(w.player.held || []).includes(name)) (w.player.held = w.player.held || []).push(name); if (w.primary_ids && w.primary_ids.includes(name)) w.player.primaries.push(name); },
+    setweaponammoclip: (name, n) => { log.push(['setweaponammoclip', name, n]); (w.player.ammo[name] ||= [0,0])[0] = n; },
+    setweaponammostock: (name, n) => { log.push(['setweaponammostock', name, n]); (w.player.ammo[name] ||= [0,0])[1] = n; },
+    switchtoweaponimmediate: (name) => log.push(['switchtoweaponimmediate', name]),
+    setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
+    setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
+    notify: event => { log.push(['player_notify', event]); w.player.perks = w.player.perks.filter(p => event !== p + '_stop'); },
+    maps_mp_zombies__zm_perks__give_perk: (perk) => { log.push(['give_perk', perk]); if (!w.player.perks.includes(perk)) w.player.perks.push(perk); },
   };
-  return {level: Object.assign({}, w.level || {}), player,
-          doors: (w.doors || []).map(door => Object.assign({}, door)), time: w.time};
+  let scoreValue = w.player.score;
+  Object.defineProperty(player, 'score', {
+    get: () => scoreValue,
+    set: (value) => { scoreValue = value; log.push(['score', value]); },
+  });
+  const out = {level: Object.assign({}, w.level || {}), players: [player], player,
+               time: w.time};
+  const entities = (list, kind) => (list || []).map(e => {
+    const ent = e;
+    ent.maps_mp_zombies__zm_blockers__door_opened = function (cost, quick) {
+      log.push(['door_opened', ent.script_flag || ent.target || null, cost, quick]);
+      ent._door_open = 1;
+    };
+    ent.notify = function (event, who, force) {
+      log.push(['notify', kind, ent.script_flag || ent.target || null, event, force]);
+      if (kind === 'debris' && !w.fail_debris) {
+        // Stock debris_think charges the purchaser, then deletes its trigger.
+        player.score = player.score - (ent.zombie_cost === undefined ? 1000 : ent.zombie_cost);
+        const index = out.debris.indexOf(ent);
+        if (index >= 0) out.debris.splice(index, 1);
+      }
+    };
+    return ent;
+  });
+  out.doors = entities(w.doors, 'door');
+  out.debris = entities(w.debris, 'debris');
+  return out;
 }
 function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
@@ -172,12 +243,18 @@ function execute(input) {
     origin: p.origin,
     usebuttonpressed: () => buttons.length ? buttons.shift() : false,
   }));
+  calls.length = 0;
   worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map} : {};
-  const world = input.world ? makeWorld(input.world) : null;
+  world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
   ctx.level.sq_error = '';
   ctx.gettime = () => (world ? world.time : 0);
-  ctx.getentarray = name => (world && name === 'zombie_door') ? world.doors : [];
+  ctx.getentarray = (name) => {
+    if (!world) return [];
+    if (name === 'zombie_door') return world.doors;
+    if (name === 'zombie_debris') return world.debris;
+    return [];
+  };
   let result;
   let state;
   if (input.op === 'probe_seed') {
@@ -228,6 +305,11 @@ function execute(input) {
   if (input.op === 'fingerprint') result = call('codec','fingerprint');
   if (input.op === 'capture' || input.op === 'capture_write') {
     if (!world) throw new Error('capture requires a world');
+    if (input.snapshot) call('capture','snapshot_debris');
+    for (const flag of (input.open_debris || [])) {
+      const index = world.debris.findIndex(ent => ent.script_flag === flag);
+      if (index >= 0) world.debris.splice(index, 1);
+    }
     state = call('capture','capture_state',world.player);
     if (input.op === 'capture') result = plain(state);
     else
@@ -236,6 +318,27 @@ function execute(input) {
       result = {state: plain(state), write: written === undefined ? null : written};
     }
   }
+  if (input.op === 'restore' && input.world) {
+    if (!world) throw new Error('restore requires a world');
+    const spec = input.adapter;
+    const adapter = spec ? {
+      name: spec.name,
+      restore_power: () => calls.push(['adapter_power']),
+      craftable_known: (id) => { calls.push(['craftable_known', id]);
+                                 return (spec.known || []).includes(id) ? 1 : 0; },
+      restore_craftables: (who, ids) => calls.push(['adapter_craftables', ids.slice()]),
+    } : undefined;
+    const report = call('restore','restore_state',tree(input.state),world.player,adapter);
+    result = {report: report === undefined ? null : JSON.parse(JSON.stringify(report)),
+              level: Object.assign({}, ctx.level),
+              player: {score: world.player.score, kills: world.player.kills,
+                       downs: world.player.downs, headshots: world.player.headshots,
+                       origin: world.player.origin, angles: world.player.angles}};
+  }
+  if (input.op === 'snapshot') {
+    if (!world) throw new Error('snapshot requires a world');
+    result = call('capture','snapshot_debris');
+  }
   if (input.op === 'date') result = call('panel','date',input.seconds);
   if (input.op === 'index') {
     result = {rows: struct(call('index','scan')),
@@ -243,6 +346,7 @@ function execute(input) {
               diag: ctx.level.sq_index_diag || ''};
   }
   if (input.op === 'panel') {
+    ctx.level.sq_restore_warning = input.warning;
     const mode = input.mode || 'list';
     const rows = mode === 'choice' ? choice_rows(input.labels) : call('index','scan');
     const m = call('panel','model', rows, mode);
@@ -252,7 +356,8 @@ function execute(input) {
       const action = call('panel','action', m, event);
       states.push(panel_state(m, action, event));
     }
-    result = {mode, rows: struct(rows), visible: m.visible, message: m.message, states};
+    result = {mode, rows: struct(rows), visible: m.visible, message: m.message,
+              diagnostic: call('panel','diagnostic',m,input.error), states};
   }
   if (input.op === 'input') {
     const bindings = call('input','bindings');
@@ -267,7 +372,7 @@ function execute(input) {
   if (input.op === 'guard') {
     result = (input.cases || []).map(c => call('panel','live', c.open ? 1 : 0, c.token, c.current));
   }
-  if (input.op === 'restore') {
+  if (input.op === 'restore' && !input.world) {
     result = (input.cases || []).map(c => call('panel','restore_back', c.was_open ? 1 : 0, c.token, c.current));
   }
   if (input.op === 'keyset') {
@@ -275,19 +380,6 @@ function execute(input) {
     for(let i=0;i<call('store','slots');i++)
       for(const suffix of ['id','gen','meta',...Array.from({length:2*call('store','chunks')},(_,j)=>'c'+j)])
         result.push(call('store','key',i,suffix));
-  }
-  if (input.op === 'edges') {
-    // input.series: {slot: [0/1 per sample]}; executes mod-independent probe code.
-    result = {};
-    for (const slot of Object.keys(input.series)) {
-      let st = probe('sq_edges_init');
-      const events = [];
-      input.series[slot].forEach((value, index) => {
-        st = probe('sq_edges_step', st, value);
-        if (st[7]) events.push({index, event: st[7]});
-      });
-      result[slot] = {events, stats: st.slice(0, 7)};
-    }
   }
   if (input.op === 'sequence') {
     result = [];
@@ -305,6 +397,33 @@ function execute(input) {
         {slot: action.slot, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
+  }
+  if (input.op === 'transaction') {
+    const trace = [];
+    const originalNote = ctx.diag__note;
+    ctx.diag__note = tag => { trace.push(tag); return originalNote(tag); };
+    const initial = plain(call('capture','capture_state',world.player));
+    call('store','write',tree(input.state),0);
+    call('main','arm');
+    const steps = [];
+    let suspended = false;
+    try {
+      steps.push(['map_start',call('main','sq_map_start_hold')]);
+      if (input.publish && steps[0][1]) {
+        steps.push(['boundary',call('main','sq_on_round_boundary')]);
+        steps.push(['readback',plain(call('store','read','zm_transit'))]);
+      }
+    } catch (error) {
+      if (error !== gateHeld) throw error;
+      suspended = true;
+    }
+    const after = plain(call('capture','capture_state',world.player));
+    ctx.diag__note = originalNote;
+    const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
+    return {initial, after, steps, suspended, exits, retry, calls, keys,
+            live_power_on:ctx.level.flag?.power_on,
+            first_round:ctx.level.first_round, error:ctx.level.sq_error,
+            trace, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
     ctx.level = {sq_error: ''};
@@ -384,13 +503,13 @@ function execute(input) {
       suspended = true;
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
-    return {result, suspended, keys, writes, error:ctx.level.sq_error, world, captured, restored, exits,
+    return {result, suspended, keys, writes, error:ctx.level.sq_error, calls, world, captured, restored, exits,
             quitting:ctx.level.sq_runtime ? ctx.level.sq_runtime.quitting : null,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }
   return {result:result === undefined ? null : result, keys, writes, reads,
-          error:ctx.level.sq_error,
+          error:ctx.level.sq_error, calls,
           skipped:ctx.level.sq_capture_skipped === undefined ? null : ctx.level.sq_capture_skipped};
 }
 const readline = require('readline').createInterface({input:process.stdin});

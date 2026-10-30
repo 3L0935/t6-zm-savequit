@@ -494,3 +494,141 @@ leaves 19 slots but is not proof that N+12 fits. Next authorized experiments:
 (2) controlled boundary/confirm/back/death/replacement/disconnect with callbacks
 and control restoration observed; (3) Android repetition with stock/global pool
 occupancy and order recorded. Offline tests do not close runtime acceptance.
+
+## 2026-10-30 — restore by replay on Android TranZit (forge, 0c979825)
+
+Route: pure GSC, no native patch, no stock script replacement. Added the
+plan/apply replay (`_savequit_restore.gsc`), the chained initial-round hold
+(`_savequit_resume.gsc`), the one-round save hook on
+`level.zombie_round_change_custom` (`_savequit_boundary.gsc`), the shared
+entity identity module and the adapter dispatcher; schema gained `debris` and
+`melee`. Own report: research/restore-replay.md.
+
+Runtime proof on T6Requiem 2.1.0-beta / SM-F971B / TranZit: a synthetic round-10
+save was written through the real storage core, the app was restarted, and the
+resume replayed round 10 with 5400 points, the AK74u at 20/120, the Bowie knife,
+Juggernaut, the saved door, position, speed 72 and delay 1.2605. Spawn behaviour
+was verified, not just the HUD: zombie health 1045 at round 10, 10 actors nine
+seconds after release, max one-second displacement-squared 1404.59. Evidence:
+research/evidence/restore-android/.
+
+Two defects found in game and fixed: `takeallweapons()` dropped the melee weapon
+(now captured and restored, map-init fallback), and plain array arguments are
+not shared on the port (schema/store builders now carry a struct; the offline
+runner copies array parameters so it fails locally).
+
+Verification: `timeout 600 tools/test_roundtrip` 59 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` zero warnings/errors;
+`timeout 600 tools/test_build_mod.sh` PASS; `git diff --check` clean. The probe
+scripts were removed from the phone after the run. Open: the save hook's runtime
+ordering, a naturally completed round, other maps, PC parity, and the phone's
+config backup restore (probe declarations + save still in `config_zm.cfg`).
+
+## 2026-10-30 — restore branch merge reconciliation
+
+Preserved the integration entry and transactional apply_restore contract, along
+with the standalone replay libraries and their historical Android proof. The
+field-level provider is now replay_adapter(map), distinct from the lifecycle
+registry. No production replay provider is registered; missing adapters refuse.
+The merged harness covers both panel and replay operations, copies array
+arguments and preserves float32 conversion and the suspended terminal gate.
+This exposed two existing by-value array bugs: input bindings now build through
+a struct; index sort returns its reordered array. Runtime claims remain limited
+to the original standalone proof; see research/restore-replay.md merge status.
+
+Merge verification: timeout 600 tools/test_roundtrip (124 tests, OK),
+timeout 600 tools/build_mod.sh --compile-gsc (exit 0),
+timeout 600 tools/test_build_mod.sh (PASS), timeout 600 python3
+ tools/test_install_savequit.py (22 tests, OK), git diff --check (clean).
+No game launch, profile write, dependency installation or push.
+
+
+## 2026-10-30 — TranZit transactional lifecycle bridge
+
+Route: existing data/GSC lifecycle adapter, no native changes or game writes.
+Registered `_savequit_transit` from the installed entry. Retained strict
+pre-mutation refusal for nonempty power/craftables per pilot arbitration.
+Independent snapshot rollback covers reversible apply; world replay starts an
+irreversible phase whose failure exits and holds the synchronous gate. Detailed
+source-level evidence and next three runtime experiments are in
+`research/restore-replay.md`. The historical Android standalone proof does not
+accept this entry pipeline. No runtime launch or profile write in this step.
+
+Verification: tools/test_roundtrip (129 tests OK), build_mod.sh --compile-gsc
+(exit 0), test_build_mod.sh (PASS), test_install_savequit.py (22 tests OK),
+git diff --check (clean), each test/build bounded with timeout 600. Additional
+stock-mapents safety tests: 4 OK. Runtime evidence remains unchanged.
+
+## 2026-10-30 — Review: map-owned power and conforming world state
+
+Replaced the global boolean power contract with an opaque model/version/data
+envelope in the existing schema field. TranZit alone captures unbuilt, built_off
+and built_on; the core has no power semantics. Already conforming power needs
+no mutation. Known differing states still refuse before mutation: construction
+and stock switch replay remain unproven, never replaced with a flag write.
+Nonempty craftables still refuse, including a saved powerswitch. Foreign power
+models/versions skip visibly, retain their opaque payload across publication
+and never change the live switch. Already-open doors are conforming results,
+not skipped failures. Errors take precedence over persistent panel warnings.
+
+Evidence and limits: research/restore-replay.md, review correction section;
+GSCRestoreTests and PanelTests execute the changed GSC through the offline shim.
+Tests cover three distinct captures/conforming restores, refusal without default
+activation, malformed envelopes, transition capture refusal, foreign payload
+publication and panel warning, and an already-open-door transaction. Existing
+reversible rollback and irreversible failure/held-gate tests remain green.
+
+Fresh verification: timeout 600 tools/test_roundtrip (136 tests, OK);
+timeout 600 tools/build_mod.sh --compile-gsc (exit 0, OAT: 0 warnings/0 errors,
+all shipped GSC parsed with gsc-tool 1.6.2.364);
+timeout 600 tools/test_build_mod.sh (PASS);
+timeout 600 python3 tools/test_install_savequit.py (22 tests, OK);
+git diff --check (clean).
+No game launch, game/profile write, dependency install or push. Runtime PC and
+Android acceptance and actual power/craftable reconstruction remain open.
+
+## 2026-10-30 — Iteration 4: nonfatal planning skips and bounded power fallback
+
+Applied the pilot's replacement contract in the TranZit lifecycle adapter.
+Built_off loads with an explicit craft-not-replayable warning and never switches
+live power in either direction. Built_on requires live power already on;
+otherwise validation refuses before player/world mutation with a panel error.
+Unknown power models retain the existing opaque skip/publication behaviour.
+The powerswitch ledger entry is power-owned, not a generic craftable failure.
+Other craftables and unresolved door/debris identities are individually named
+in the panel warning. Already-open doors remain conforming without an error.
+
+Planning skips no longer fail validation or post-apply readback. New skips
+during attempted debris replay still fail terminally; the existing irreversible
+exit/held-gate/no-retry test remains active. Reversible failure still restores
+the independent snapshot. No core map branch or schema change was added.
+
+Evidence: research/restore-replay.md (updated contract and limits);
+tools/lib/gsc_storage_tests.py transaction tests execute actual GSC. The shim
+exposes live power_on separately from preserved skipped payloads, so tests catch
+default activation or unintended shutdown. It only publishes after successful
+map_start, preserving refusal diagnostics for inspection.
+
+Verification: tools/test_roundtrip (138 tests, OK);
+tools/build_mod.sh --compile-gsc (exit 0; GSC Tool 1.6.2.364 parses shipped
+scripts; OAT completes); tools/test_build_mod.sh (PASS);
+python3 tools/test_install_savequit.py (22 tests, OK); git diff --check clean.
+No game launch, game/profile write, dependency install or push.
+Open: real switch/buildable replay and PC/Android transactional runtime acceptance.
+
+## 2026-10-30 — Split the offline GSC test harness
+
+- Review iteration 3 rejected the branch on one blocking point: the single test
+  module `tools/lib/gsc_storage_tests.py` had grown to 1285 lines, past the
+  1000-line ceiling. The next two fixes added more cases to it instead of
+  splitting it.
+- Split by concern with no behaviour change: `gsc_testkit.py` (161 lines, the
+  node subprocess runner plus the `state`/`tokens`/`world`/`restore_*` fixtures),
+  `gsc_storage_tests.py` (677 lines, `GSCStorageTests`) and
+  `gsc_restore_tests.py` (470 lines, `GSCRestoreTests` and `GSCCaptureTests`).
+  `tools/test_roundtrip` imports each class from its own module; the evidence
+  collector now digests the three files.
+- Evidence: the same 138 tests run through the same shim
+  (`tools/lib/gsc_offline.js`); no GSC source, contract or fixture changed.
+- Verification: `timeout 600 tools/test_roundtrip` -> Ran 138 tests, OK;
+  `git diff --check` clean. No game launch, game/profile write or push.

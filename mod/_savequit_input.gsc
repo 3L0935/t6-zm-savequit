@@ -29,12 +29,13 @@ rate() { return 3; }
 
 bindings()
 {
-    out = [];
+    out = spawnstruct();
+    out.rows = [];
     add(out, "actionslotone", "up", "UP");
     add(out, "actionslotthree", "down", "DOWN");
     add(out, "use", "confirm", "USE");
     add(out, "frag", "back", "FRAG");
-    return out;
+    return out.rows;
 }
 
 add(out, button, event, label)
@@ -43,7 +44,7 @@ add(out, button, event, label)
     row.button = button;
     row.event = event;
     row.label = label;
-    out[out.size] = row;
+    out.rows[out.rows.size] = row;
 }
 
 // down is optional and parallel to rows: the buttons already held when the
