@@ -348,6 +348,10 @@ Two consequences of this choice:
     bridge by plane; not a free switch.
   - **Origins**: localised per generator; Paper (PaP) lights when every generator
     is on, and a zombie event can shut them down if it is not stopped.
+  - **Survival maps**: power is always on; nothing to capture or replay.
+  - **Die Rise, Buried and most BO1 maps** (the DLC5 ports): a one-way switch,
+    activated once, never switched off.
+  - **Shangri-La**: two switches at the same place; both must be on for power.
   - **Every other stock map**: on/off, one-way, no craft and no off state.
 
   So the core stores an **opaque, versioned, map-specific structure** and never
