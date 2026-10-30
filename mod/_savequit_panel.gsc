@@ -36,6 +36,13 @@ replace(m, rows)
 
 set_message(m, text) { m.message = text; }
 
+// Keep the lifecycle refusal visible even after a cursor movement.
+diagnostic(m, error)
+{
+    if (isdefined(error) && error.size) return error;
+    return m.message;
+}
+
 // A callback may close this panel, or open a new one on the same player. The
 // think loop owns one session token, so it must re-check both facts before it
 // handles the next event of the same frame: otherwise it would act on a panel

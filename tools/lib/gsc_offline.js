@@ -64,7 +64,7 @@ function translate(name) {
     if (t.startsWith('"')) return t;
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return name === 'restore' ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -156,6 +156,7 @@ function makeWorld(input) {
   const w = input;
   const log = calls;
   const player = {
+    current_melee_weapon: w.player.current_melee_weapon,
     kills: w.player.kills, downs: w.player.downs,
     headshots: w.player.headshots, characterindex: w.player.characterindex,
     origin: w.player.origin, angles: w.player.angles,
@@ -164,14 +165,15 @@ function makeWorld(input) {
     getweaponammostock: name => (w.player.ammo && name in w.player.ammo) ? w.player.ammo[name][1] : undefined,
     hasweapon: name => (w.player.held || []).includes(name),
     getperks: () => Array.isArray(w.player.perks) ? w.player.perks.slice() : w.player.perks,
-    takeallweapons: () => { log.push(['takeallweapons']); (w.player.held || []).length = 0; },
-    giveweapon: (name) => { log.push(['giveweapon', name]); if (!(w.player.held || []).includes(name)) (w.player.held = w.player.held || []).push(name); },
-    setweaponammoclip: (name, n) => log.push(['setweaponammoclip', name, n]),
-    setweaponammostock: (name, n) => log.push(['setweaponammostock', name, n]),
+    takeallweapons: () => { log.push(['takeallweapons']); w.player.held = []; w.player.primaries = []; w.player.ammo = {}; },
+    giveweapon: (name) => { log.push(['giveweapon', name]); if (!(w.player.held || []).includes(name)) (w.player.held = w.player.held || []).push(name); if (w.primary_ids && w.primary_ids.includes(name)) w.player.primaries.push(name); },
+    setweaponammoclip: (name, n) => { log.push(['setweaponammoclip', name, n]); (w.player.ammo[name] ||= [0,0])[0] = n; },
+    setweaponammostock: (name, n) => { log.push(['setweaponammostock', name, n]); (w.player.ammo[name] ||= [0,0])[1] = n; },
     switchtoweaponimmediate: (name) => log.push(['switchtoweaponimmediate', name]),
-    setorigin: (origin) => { log.push(['setorigin', origin]); if (!w.player.clamped) player.origin = origin; },
+    setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
     setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
-    maps_mp_zombies__zm_perks__give_perk: (perk) => log.push(['give_perk', perk]),
+    notify: event => { log.push(['player_notify', event]); w.player.perks = w.player.perks.filter(p => event !== p + '_stop'); },
+    maps_mp_zombies__zm_perks__give_perk: (perk) => { log.push(['give_perk', perk]); if (!w.player.perks.includes(perk)) w.player.perks.push(perk); },
   };
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
@@ -188,7 +190,7 @@ function makeWorld(input) {
     };
     ent.notify = function (event, who, force) {
       log.push(['notify', kind, ent.script_flag || ent.target || null, event, force]);
-      if (kind === 'debris') {
+      if (kind === 'debris' && !w.fail_debris) {
         // Stock debris_think charges the purchaser, then deletes its trigger.
         player.score = player.score - (ent.zombie_cost === undefined ? 1000 : ent.zombie_cost);
         const index = out.debris.indexOf(ent);
@@ -297,7 +299,8 @@ function execute(input) {
       const action = call('panel','action', m, event);
       states.push(panel_state(m, action, event));
     }
-    result = {mode, rows: struct(rows), visible: m.visible, message: m.message, states};
+    result = {mode, rows: struct(rows), visible: m.visible, message: m.message,
+              diagnostic: call('panel','diagnostic',m,input.error), states};
   }
   if (input.op === 'input') {
     const bindings = call('input','bindings');
@@ -337,6 +340,32 @@ function execute(input) {
         {slot: action.slot, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
+  }
+  if (input.op === 'transaction') {
+    const trace = [];
+    const originalNote = ctx.diag__note;
+    ctx.diag__note = tag => { trace.push(tag); return originalNote(tag); };
+    const initial = plain(call('capture','capture_state',world.player));
+    call('store','write',tree(input.state),0);
+    call('main','arm');
+    const steps = [];
+    let suspended = false;
+    try {
+      steps.push(['map_start',call('main','sq_map_start_hold')]);
+      if (input.publish) {
+        steps.push(['boundary',call('main','sq_on_round_boundary')]);
+        steps.push(['readback',plain(call('store','read','zm_transit'))]);
+      }
+    } catch (error) {
+      if (error !== gateHeld) throw error;
+      suspended = true;
+    }
+    const after = plain(call('capture','capture_state',world.player));
+    ctx.diag__note = originalNote;
+    const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
+    return {initial, after, steps, suspended, exits, retry, calls, keys,
+            first_round:ctx.level.first_round, error:ctx.level.sq_error,
+            trace, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
     ctx.level = {sq_error: ''};

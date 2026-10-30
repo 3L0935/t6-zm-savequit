@@ -2,7 +2,7 @@
 //
 // SPEC v1 §4.2: a T6 match cannot be rebuilt from an engine snapshot, so the
 // restore re-applies the consequences of the saved run in an order that is legal
-// at this point of the session: scoreboard, loadout, world, position, then the
+// at this point of the session: scoreboard, loadout, position, then the
 // round-derived spawn scalars, and only then the caller releases the driver.
 //
 // This module never branches on a map name. What it cannot replay generically
@@ -24,7 +24,8 @@ restore_state(state, player, adapter)
 {
     plan = plan_restore(state, player, adapter);
     if (!isdefined(plan)) return undefined;
-    return apply_restore(plan, player, adapter);
+    apply_restore(plan, player, adapter);
+    return apply_irreversible(plan, player, adapter);
 }
 
 plan_restore(state, player, adapter)
@@ -126,6 +127,16 @@ apply_restore(plan, player, adapter)
     restore_equipment(plan, player);
     report_entry(report, "equipment");
 
+    restore_position(plan, player, report);
+    level.zombie_move_speed = plan.spawn_speed;
+    if (!isdefined(level.zombie_vars)) level.zombie_vars = spawnstruct();
+    level.zombie_vars["zombie_spawn_delay"] = plan.spawn_delay;
+    return report;
+}
+
+apply_irreversible(plan, player, adapter)
+{
+    report = plan.report;
     // 4. Open what was open. Debris opening charges the player, hence the top-up.
     player.score = plan.points + debris_cost(plan);
     restore_doors(plan, player);
@@ -142,18 +153,7 @@ apply_restore(plan, player, adapter)
         if (plan.has_craftables) report_entry(report, "craftables");
     }
 
-    // 6. Position: exact origin and angles; the player stays at the stock spawn
-    //    if the engine refuses the spot, which is reported rather than hidden.
-    restore_position(plan, player, report);
-
-    // 7. Re-assert the scoreboard: opening debris spends points on the way.
     restore_score(plan, player);
-
-    // 8. Path-dependent spawn scalars, last, so nothing recomputes them before
-    //    the caller releases the driver.
-    level.zombie_move_speed = plan.spawn_speed;
-    if (!isdefined(level.zombie_vars)) level.zombie_vars = spawnstruct();
-    level.zombie_vars["zombie_spawn_delay"] = plan.spawn_delay;
     return report;
 }
 
@@ -197,7 +197,9 @@ restore_weapons(plan, player)
 
 restore_perks(plan, player)
 {
+    current = player getperks();
     for (i = 0; i < plan.perks.size; i++)
+        if (!scripts\zm\_savequit_ids::string_in(current, plan.perks[i]))
         player maps\mp\zombies\_zm_perks::give_perk(plan.perks[i], 0);
 }
 

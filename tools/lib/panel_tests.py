@@ -60,6 +60,15 @@ class PanelTests(unittest.TestCase):
                          'index read a payload chunk')
         return result['result']
 
+    def test_lifecycle_error_survives_cursor_movement(self):
+        out = self.run_gsc(op='panel', mode='choice', labels=['Resume', 'New'],
+                           message='hint', error='transit: power/craftables unsupported',
+                           events=['down'])['result']
+        self.assertEqual(out['diagnostic'], 'transit: power/craftables unsupported')
+        clean = self.run_gsc(op='panel', mode='choice', labels=['Resume'],
+                             message='hint')['result']
+        self.assertEqual(clean['diagnostic'], 'hint')
+
     def test_index_orders_newest_first_without_reading_payload(self):
         store = Store()
         for i in range(12):

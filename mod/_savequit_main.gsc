@@ -33,6 +33,8 @@ arm()
         return 0;
     }
 
+    scripts\zm\_savequit_transit::register();
+
     // Chain, never replace: a map-provided wait callback keeps running first,
     // then the restore seam runs just before the round driver resumes.
     level.sq_previous_round_wait = level.initial_round_wait_func;

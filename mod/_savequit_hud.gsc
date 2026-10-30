@@ -334,7 +334,7 @@ draw(player)
     p.scroll settext(text);
     p.scroll.alpha = scripts\zm\_savequit_panel::opacity(text) * 0.7;
 
-    text = m.message;
+    text = scripts\zm\_savequit_panel::diagnostic(m, level.sq_error);
     p.message settext(text);
     p.message.alpha = scripts\zm\_savequit_panel::opacity(text);
 

@@ -3,9 +3,9 @@
 The GSC storage library implements the Python protocol in
 `tools/lib/savequit_contract.py`. Live state capture is implemented in
 `_savequit_capture.gsc`. `main.gsc` installs the engine hooks, exposes one
-entry point per lifecycle seam and ships the in-world save entry; the field
-restore adapter is still another task's deliverable,
-so this is not a playable release. Android runtime acceptance is still required.
+entry point per lifecycle seam and ships the in-world save entry; the TranZit
+transactional restore adapter is wired and tested offline. This is not a
+playable release. Android runtime acceptance is still required.
 
 | Module | Role |
 |---|---|
@@ -32,15 +32,19 @@ The replay library (`_savequit_restore.gsc`) and standalone probe hooks
 synthetic-save proof in [restore-replay.md](../research/restore-replay.md)
 exercises those hooks, not the merged entry pipeline. The shipped entry uses
 `_savequit_main` and `_savequit_adapters::apply_restore` (validate, independent
-pre_restore snapshot, apply, rollback or terminal exit). No production replay
-adapter is registered yet; missing adapters refuse cleanly. Do not install the
+pre_restore snapshot, apply, rollback or terminal exit). TranZit registers `_savequit_transit`: nonempty `power` or `craftables`
+refuses before mutation (unknown craftable ids included), with `sq_error` shown
+in the panel. Both objects must be empty for this bridge. Other maps without
+adapters refuse cleanly. A reversible failure restores an independent snapshot;
+a failure after entering door/debris replay exits with the round gate held and
+forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
 
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip              # 109 tests
-timeout 600 tools/build_mod.sh --compile-gsc  # 17 scripts, 0 warnings/errors
+timeout 600 tools/test_roundtrip              # offline contract and source tests
+timeout 600 tools/build_mod.sh --compile-gsc  # compile every shipped script
 timeout 600 tools/test_build_mod.sh
 ```
 

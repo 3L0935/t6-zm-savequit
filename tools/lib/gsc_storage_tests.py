@@ -831,6 +831,68 @@ class GSCRestoreTests(GSCRunner):
         result = self.run_gsc(op='restore', **request)
         return result
 
+    def transaction(self, saved=None, **changes):
+        value = restore_world()
+        value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        value['level']['zombie_equipment_list'] = {'riotshield_zm': 1, 'equip_turbine_zm': 1}
+        value['player'].update(primaries=['m1911_zm'], ammo={'m1911_zm': [5, 19]},
+                               perks=['specialty_fastreload'])
+        value['player']['held'] = ['knife_zm', 'm1911_zm', 'equip_turbine_zm']
+        value['player']['current_melee_weapon'] = 'knife_zm'
+        value.update(changes)
+        desired = restore_state(spawn_delay=1.197)
+        if saved: desired.update(saved)
+        desired['weapons'][0]['upgrade'] = 0
+        return self.run_gsc(op='transaction', world=value, state=desired,
+                            keys={'sq_ready': '1', 'sq_intent': 'resume',
+                                  'mapname': 'zm_transit'}, publish=True)
+
+    def test_transaction_unsupported_fields_refuse_without_mutation(self):
+        for fields in ({'power': {'power_on': True}},
+                       {'craftables': {'unknown_buildable': True}}):
+            with self.subTest(fields=fields):
+                out = self.transaction(saved=fields)
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['exits'], [])
+                self.assertFalse(out['suspended'])
+                self.assertFalse([c for c in out['calls'] if c[0] in
+                                  ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
+                self.assertIn('power/craftables unsupported', '\n'.join(out['trace']))
+
+    def test_transaction_pre_world_failure_restores_independent_snapshot(self):
+        out = self.transaction(fail_position_once=True)
+        self.assertFalse(out['suspended'])
+        self.assertEqual(out['exits'], [])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['first_round'], 1)
+        self.assertFalse([c for c in out['calls'] if c[0] in ('door_opened', 'notify')])
+        self.assertIn('rollback succeeded', '\n'.join(out['trace']))
+
+    def test_transaction_world_failure_exits_holds_gate_and_refuses_retry(self):
+        out = self.transaction(fail_debris=True)
+        self.assertTrue(out['suspended'])
+        self.assertEqual(out['exits'], ['exitlevel'])
+        self.assertEqual(out['retry'], 0)
+        self.assertEqual(out['steps'], [])
+        self.assertIn('rollback forbidden', '\n'.join(out['trace']))
+        self.assertEqual(sum(c[0] == 'takeallweapons' for c in out['calls']), 1)
+
+    def test_transaction_nominal_reaches_publication_and_readback(self):
+        out = self.transaction()
+        self.assertFalse(out['suspended'])
+        self.assertEqual(out['exits'], [])
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertEqual(out['steps'][1], ['boundary', 1])
+        saved = out['steps'][2][1]
+        self.assertEqual(saved, out['after'])
+        expected = restore_state(timestamp=1000, spawn_delay=1.197)
+        expected['weapons'][0]['upgrade'] = 0
+        self.assertEqual(saved, expected)
+        trace = '\n'.join(out['trace'])
+        for tag in ('reversible verified', 'irreversible entered', 'world verified',
+                    'map_start: restored', 'boundary: saved round 10'):
+            self.assertIn(tag, trace)
+
     def test_restore_replays_in_order_and_reasserts_score(self):
         result = self.restore()
         self.assertEqual(result['error'], '')
@@ -854,7 +916,7 @@ class GSCRestoreTests(GSCRunner):
         self.assertLess(names.index('setweaponammostock'), names.index('give_perk'))
         self.assertLess(names.index('give_perk'), names.index('door_opened'))
         self.assertLess(names.index('door_opened'), names.index('notify'))
-        self.assertLess(names.index('notify'), names.index('setorigin'))
+        self.assertLess(names.index('setorigin'), names.index('door_opened'))
 
         # Weapons: the saved slot was re-given with its own ammo.
         self.assertIn(['giveweapon', 'ak74u_zm'], calls)

@@ -476,3 +476,20 @@ timeout 600 tools/build_mod.sh --compile-gsc (exit 0),
 timeout 600 tools/test_build_mod.sh (PASS), timeout 600 python3
  tools/test_install_savequit.py (22 tests, OK), git diff --check (clean).
 No game launch, profile write, dependency installation or push.
+
+
+## 2026-10-30 — TranZit transactional lifecycle bridge
+
+Route: existing data/GSC lifecycle adapter, no native changes or game writes.
+Registered `_savequit_transit` from the installed entry. Retained strict
+pre-mutation refusal for nonempty power/craftables per pilot arbitration.
+Independent snapshot rollback covers reversible apply; world replay starts an
+irreversible phase whose failure exits and holds the synchronous gate. Detailed
+source-level evidence and next three runtime experiments are in
+`research/restore-replay.md`. The historical Android standalone proof does not
+accept this entry pipeline. No runtime launch or profile write in this step.
+
+Verification: tools/test_roundtrip (129 tests OK), build_mod.sh --compile-gsc
+(exit 0), test_build_mod.sh (PASS), test_install_savequit.py (22 tests OK),
+git diff --check (clean), each test/build bounded with timeout 600. Additional
+stock-mapents safety tests: 4 OK. Runtime evidence remains unchanged.

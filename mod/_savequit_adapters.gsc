@@ -76,7 +76,8 @@ capture( phase )
 }
 
 // Validate without mutation, capture an independent pre_restore snapshot, then
-// apply. On failure restore the snapshot once. A failed rollback is terminal:
+// apply. Before irreversible replay, failure restores the snapshot once.
+// After irreversible replay or failed rollback, failure is terminal:
 // exit directly (no adapter override) and hold the caller until level teardown.
 apply_restore( state )
 {
@@ -85,18 +86,26 @@ apply_restore( state )
     a = adapter();
     if (!isdefined( a ) || !isdefined( a.restore )) return scripts\zm\_savequit_diag::fail( "restore: no adapter" );
     if (!isdefined( a.validate )) return scripts\zm\_savequit_diag::fail( "restore: validation required" );
-    if ([[a.validate]]( state ) != 1) return scripts\zm\_savequit_diag::fail( "restore: refused by validation" );
+    level.sq_error = "";
+    if ([[a.validate]]( state ) != 1)
+    {
+        reason = level.sq_error;
+        if (!reason.size) reason = "refused by validation";
+        return scripts\zm\_savequit_diag::fail( "restore: " + reason );
+    }
     if (!isdefined( a.capture )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore capture required" );
     snapshot = [[a.capture]]( "pre_restore" );
     if (!isdefined( snapshot )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore snapshot absent" );
+    rt.restore_irreversible = 0;
     level.sq_error = "";
     if ([[a.restore]]( state ) == 1) return 1;
     message = level.sq_error;
     if (!message.size) message = "adapter did not complete";
     level.sq_error = "";
-    if ([[a.restore]]( snapshot ) == 1)
+    if (!rt.restore_irreversible && [[a.restore]]( snapshot ) == 1)
         return scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback succeeded" );
     rollback_message = level.sq_error;
+    if (rt.restore_irreversible) rollback_message = "irreversible phase entered; rollback forbidden";
     if (!rollback_message.size) rollback_message = "adapter did not complete";
     rt.restore_failed = 1;
     scripts\zm\_savequit_entry::disarm();

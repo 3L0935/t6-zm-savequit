@@ -1,18 +1,56 @@
 # Restore by replay: implementation and Android proof
 
-> Merge status (2026-10-30): the implementation/observations below describe
-> f45072f and its standalone probes. The merged `main.gsc` retains the newer
-> integration entry and transactional adapter contract. The standalone replay
-> hooks are not installed by that entry; no production replay adapter is
-> registered. This proof does not establish the merged entry pipeline.
-> `replay_adapter(map)` is the optional field extension, separate from the
-> lifecycle `adapter()` registry. Missing lifecycle adapters refuse cleanly.
-> Next experiments: (1) implement/verify a replay adapter with an independent
-> pre_restore snapshot and honest handling of irreversible world effects;
-> (2) observe synchronous boundary capture before the spawner on a natural round;
-> (3) run entry → save → quit → restart → resume on PC then Android with actor
-> cadence/movement and lifecycle evidence. The notification listener alone
-> remains insufficient evidence for a stable capture window.
+> Current status (2026-10-30): the historical Android evidence below proves
+> only the standalone synthetic-save replay. The entry now registers the TranZit
+> lifecycle adapter in `_savequit_transit.gsc`; its transaction is tested offline,
+> not accepted in either runtime. Historical apply ordering below predates this
+> split. Missing adapters on other maps still refuse cleanly.
+
+## Transactional entry bridge (offline evidence)
+
+`_savequit_main::arm` registers TranZit after the installer gate. Its validator
+checks the codec, world identities and replay plan before any engine mutation.
+**Any nonempty power or craftables object refuses the load**, including unknown
+craftable ids. Empty objects permit generic replay. This is the accepted strict
+limit, not silent skipping; `_savequit_adapters::apply_restore` retains the
+specific `sq_error`, and `_savequit_hud::draw` displays it through
+`_savequit_panel::diagnostic`, including after cursor movement.
+
+`_savequit_transit::capture("pre_restore")` JSON-clones the schema tree and keeps
+exact origin/angles, first-round and spawn scalars separately. Replay first
+requests perk synchronization through `<perk>_stop`, then applies round, scoreboard,
+loadout, equipment, position and spawn scalars. Readback checks these before
+opening doors/debris. A failure here restores the independent snapshot and
+reports failure; it does not publish a successful resume.
+
+The adapter sets `rt.restore_irreversible` **before** world replay. Failure after
+that point forbids rollback, disarms the entry, refuses retries, calls
+`exitlevel(0)` and yields forever with the synchronous gate held. It cannot
+claim to close doors or reconstruct deleted debris. Success requires world
+readback before `map_start` marks restored and the next boundary publishes.
+
+Evidence: `tools/lib/gsc_storage_tests.py::GSCRestoreTests` transaction tests
+execute the actual GSC source through `tools/lib/gsc_offline.js`: nominal entry
+through publication/readback; injected one-shot position failure with exact
+snapshot restoration; injected debris failure with exit, held gate and retry
+refusal; power/unknown-craftable refusals with no player/world mutation. These
+are source-level shim tests, not proof of VM or engine timing.
+
+Verification on 2026-10-30: `timeout 600 tools/test_roundtrip` (129 tests, OK),
+`timeout 600 tools/build_mod.sh --compile-gsc` (all shipped scripts parsed,
+zero warnings/errors), `timeout 600 tools/test_build_mod.sh` (PASS),
+`timeout 600 python3 tools/test_install_savequit.py` (22 tests, OK),
+`git diff --check` (clean). Additional `tools/test_stock_mapents.py`: 4 tests OK.
+
+## Unverified bridge acceptance
+
+1. PC: entry → restore → natural round boundary → quit → process restart → read
+   back, observing actors, cadence and movement, not just HUD fields.
+2. PC then Android: inject reversible and irreversible failures and prove the
+   original state or terminal gate hold respectively, including perk threads.
+3. Android: repeat the complete installed pipeline and lifecycle acceptance
+   (quit preserves, down/revive is neutral, game over destroys). Power/craftable
+   stock replay remains deferred in `notes/BACKLOG.md`.
 
 Owner: forge, task `0c979825`. 2026-10-29/30. Target: T6Requiem 2.1.0-beta,
 Samsung SM-F971B, package `com.t6requiem.bo2arm`, offline solo TranZit,

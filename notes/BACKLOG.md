@@ -57,3 +57,13 @@ explicit GO.
 - **`getperks()` semantics** are inferred from the registered player method.
   Confirm on device before relying on the perk list; the fallback is
   `_zm_perks::get_perk_array()`.
+
+## TranZit bridge follow-up (2026-10-30)
+
+- **Power and craftables replay:** the transactional lifecycle adapter refuses
+  any nonempty saved power/craftables object before mutation, including unknown
+  ids. Prove stock switch consumers and buildable creation/placement before
+  replacing this refusal with per-map replay. No native patch is justified yet.
+- **Transactional runtime acceptance:** run the three experiments in
+  `research/restore-replay.md` before calling the installed pipeline playable;
+  offline rollback and terminal-gate tests do not establish engine recovery.
