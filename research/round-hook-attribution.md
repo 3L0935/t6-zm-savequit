@@ -39,3 +39,22 @@ MOONSPLASH wrapper entry and its print, not PROTOROUND callback execution,
 first-spawn ordering, a save hook or round-N re-entry. Android/PC behavioral
 parity remains unconfirmed. For the stock PC driver and its remaining runtime
 experiments, [resume-sequence.md](resume-sequence.md) is authoritative.
+
+## Additional usermap observations (ported from commits 3c1d6c9 / 4ab42db)
+
+Folded from the superseded `round lifecycle` documentation rather than kept in a
+second engine-notes file.
+
+- `usermaps/zm_moon/scripts/zm/zzz_zm_roundfix.gsc:18-25` replaces
+  `level._round_start_func` with a no-op; `console_zm.log:4313` records
+  `ROUNDFIX >> map-side round driver no-opped (gametype driver remains)`.
+  That field belongs to the map-side driver of these BO1-remaster usermaps and
+  is not evidence that stock BO2 maps expose it.
+- A rotated runtime log records `ROUNDWATCH >> round 0 -> 1 enemies=0 actors=0`
+  at `console_zm.log.007:4288`: the probe can observe `level.round_number`, and
+  the initial 0-to-1 transition was seen with no live enemy or actor at the
+  sampling instant. It does not establish the ordering of later round-end
+  cleanup, counter increment, inter-round wait and next spawn.
+
+Neither observation extends the claims above: no stock save hook, no round-N
+re-entry, no Android parity.
