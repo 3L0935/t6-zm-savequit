@@ -550,3 +550,20 @@ scripts; OAT completes); tools/test_build_mod.sh (PASS);
 python3 tools/test_install_savequit.py (22 tests, OK); git diff --check clean.
 No game launch, game/profile write, dependency install or push.
 Open: real switch/buildable replay and PC/Android transactional runtime acceptance.
+
+## 2026-10-30 — Split the offline GSC test harness
+
+- Review iteration 3 rejected the branch on one blocking point: the single test
+  module `tools/lib/gsc_storage_tests.py` had grown to 1285 lines, past the
+  1000-line ceiling. The next two fixes added more cases to it instead of
+  splitting it.
+- Split by concern with no behaviour change: `gsc_testkit.py` (161 lines, the
+  node subprocess runner plus the `state`/`tokens`/`world`/`restore_*` fixtures),
+  `gsc_storage_tests.py` (677 lines, `GSCStorageTests`) and
+  `gsc_restore_tests.py` (470 lines, `GSCRestoreTests` and `GSCCaptureTests`).
+  `tools/test_roundtrip` imports each class from its own module; the evidence
+  collector now digests the three files.
+- Evidence: the same 138 tests run through the same shim
+  (`tools/lib/gsc_offline.js`); no GSC source, contract or fixture changed.
+- Verification: `timeout 600 tools/test_roundtrip` -> Ran 138 tests, OK;
+  `git diff --check` clean. No game launch, game/profile write or push.

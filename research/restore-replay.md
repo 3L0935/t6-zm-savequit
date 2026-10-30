@@ -32,7 +32,7 @@ that point forbids rollback, disarms the entry, refuses retries, calls
 claim to close doors or reconstruct deleted debris. Success requires world
 readback before `map_start` marks restored and the next boundary publishes.
 
-Evidence: `tools/lib/gsc_storage_tests.py::GSCRestoreTests` transaction tests
+Evidence: `tools/lib/gsc_restore_tests.py::GSCRestoreTests` transaction tests
 execute the actual GSC source through `tools/lib/gsc_offline.js`: nominal entry
 through publication/readback; injected one-shot position failure with exact
 snapshot restoration; injected debris failure with exit, held gate and retry

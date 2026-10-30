@@ -1,0 +1,470 @@
+"""Restore replay and capture suites, executed through the actual GSC sources.
+
+The shared harness lives in gsc_testkit; the storage contract stays in
+gsc_storage_tests.
+"""
+from savequit_contract import ROWS, declarations, decode_token
+from gsc_testkit import (GSCRunner, ROOT, expected_capture, restore_state,
+                         restore_world, state, world)
+
+
+class GSCRestoreTests(GSCRunner):
+    def restore(self, state=None, world_value=None, **request):
+        request.setdefault('state', state if state is not None else restore_state())
+        request.setdefault('world', world_value if world_value is not None else restore_world())
+        result = self.run_gsc(op='restore', **request)
+        return result
+
+    def transaction(self, saved=None, **changes):
+        value = restore_world()
+        value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        value['level']['zombie_equipment_list'] = {'riotshield_zm': 1, 'equip_turbine_zm': 1}
+        value['player'].update(primaries=['m1911_zm'], ammo={'m1911_zm': [5, 19]},
+                               perks=['specialty_fastreload'])
+        value['player']['held'] = ['knife_zm', 'm1911_zm', 'equip_turbine_zm']
+        value['player']['current_melee_weapon'] = 'knife_zm'
+        value.update(changes)
+        desired = restore_state(spawn_delay=1.197)
+        if saved: desired.update(saved)
+        desired['weapons'][0]['upgrade'] = 0
+        return self.run_gsc(op='transaction', world=value, state=desired,
+                            keys={'sq_ready': '1', 'sq_intent': 'resume',
+                                  'mapname': 'zm_transit'}, publish=True)
+
+    def test_transaction_unknown_craftable_skips(self):
+        out = self.transaction(saved={'craftables': {'unknown_buildable': True, 'powerswitch': True}})
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertIn('craftable:unknown_buildable', out['warning'])
+        self.assertNotIn('craftable:powerswitch', out['warning'])
+
+    def test_transit_power_three_states_capture_and_conforming_restore(self):
+        for state_name, built, on in (('unbuilt', 0, 0), ('built_off', 1, 0),
+                                      ('built_on', 1, 1)):
+            with self.subTest(state=state_name):
+                envelope = {'model': 'transit.switch', 'version': 1,
+                            'data': {'state': state_name}}
+                live = restore_world()['level']
+                live.update(zombie_equipment_list={'riotshield_zm': 1, 'equip_turbine_zm': 1},
+                            buildables_built={'powerswitch': built},
+                            flag={'power_on': on})
+                captured = self.run_gsc(op='capture',
+                    world=dict(restore_world(), level=live))
+                self.assertEqual(captured['result']['power'], envelope)
+                out = self.transaction(saved={'power': envelope}, level=live)
+                self.assertEqual(out['steps'][0], ['map_start', 1])
+                self.assertEqual(out['after']['power'], envelope)
+                self.assertEqual(out['live_power_on'], on)
+                self.assertEqual(out['steps'][2][1]['power'], envelope)
+                if state_name == 'built_off':
+                    self.assertIn('power-built-not-reproduced', out['warning'])
+                else:
+                    self.assertNotIn('power', out['report']['unsupported'])
+                self.assertFalse(out['exits'])
+
+    def test_transit_power_on_refuses_off_without_mutation(self):
+        out = self.transaction(saved={'power': {
+            'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}})
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['steps'][0], ['map_start', 0])
+        self.assertIn('save with power on: not replayable', out['error'])
+        self.assertFalse([c for c in out['calls'] if c[0] in
+                          ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
+        self.assertFalse(out['exits'])
+        self.assertFalse(out['suspended'])
+
+    def test_transit_built_off_loads_without_switching_either_direction(self):
+        for on in (0, 1):
+            with self.subTest(on=on):
+                live = restore_world()['level']
+                live.update(zombie_equipment_list={'riotshield_zm': 1, 'equip_turbine_zm': 1},
+                            buildables_built={}, flag={'power_on': on})
+                out = self.transaction(saved={'power': {
+                    'model': 'transit.switch', 'version': 1,
+                    'data': {'state': 'built_off'}}}, level=live)
+                self.assertEqual(out['steps'][0], ['map_start', 1])
+                self.assertIn('power-built-not-reproduced', out['warning'])
+                self.assertFalse([c for c in out['calls'] if c[0] == 'adapter_power'])
+                self.assertEqual(out['live_power_on'], on)
+
+    def test_transaction_unknown_world_identities_skip(self):
+        out = self.transaction(saved={'doors': ['missing@0_0_0'],
+                                      'debris': ['missing@0_0_0']})
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertIn('door:missing@0_0_0', out['warning'])
+        self.assertIn('debris:missing@0_0_0', out['warning'])
+        self.assertFalse(out['exits'])
+
+    def test_transaction_foreign_power_skips_without_guess_and_preserves_payload(self):
+        envelope = {'model': 'other.generators', 'version': 3,
+                    'data': {'generators': [True, False], 'required': 2}}
+        out = self.transaction(saved={'power': envelope})
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertFalse(out['exits'])
+        self.assertIn('power', out['report']['unsupported'])
+        self.assertIn('power', out['warning'])
+        self.assertEqual(out['after']['power'], envelope)
+        self.assertEqual(out['steps'][2][1]['power'], envelope)
+        self.assertFalse([c for c in out['calls'] if c[0] == 'adapter_power'])
+
+    def test_power_envelope_rejects_malformed_metadata_before_mutation(self):
+        for power in ({'model': 'transit.switch', 'data': {}},
+                      {'model': 'transit.switch', 'version': 0, 'data': {}},
+                      {'model': 'transit.switch', 'version': 1, 'data': []},
+                      {'model': 'transit.switch', 'version': 1,
+                       'data': {'state': 'maybe_on'}}):
+            with self.subTest(power=power):
+                out = self.transaction(saved={'power': power})
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['steps'][0], ['map_start', 0])
+                self.assertFalse([c for c in out['calls'] if c[0] in
+                    ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
+
+    def test_power_capture_refuses_transition(self):
+        value = restore_world()
+        value['level']['power_event_in_progress'] = 1
+        out = self.run_gsc(op='capture', world=value)
+        self.assertIsNone(out['result'])
+        self.assertTrue(out['error'])
+
+    def test_transaction_already_open_door_succeeds(self):
+        doors = restore_world()['doors']
+        doors[0]['_door_open'] = 1
+        out = self.transaction(doors=doors)
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertFalse(out['exits'])
+        self.assertEqual(out['report']['skipped'], [])
+        self.assertEqual(out['error'], '')
+        self.assertFalse([c for c in out['calls'] if c[0] == 'door_opened'])
+
+    def test_transaction_pre_world_failure_restores_independent_snapshot(self):
+        out = self.transaction(fail_position_once=True)
+        self.assertFalse(out['suspended'])
+        self.assertEqual(out['exits'], [])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['first_round'], 1)
+        self.assertFalse([c for c in out['calls'] if c[0] in ('door_opened', 'notify')])
+        self.assertIn('rollback succeeded', '\n'.join(out['trace']))
+
+    def test_transaction_world_failure_exits_holds_gate_and_refuses_retry(self):
+        out = self.transaction(fail_debris=True)
+        self.assertTrue(out['suspended'])
+        self.assertEqual(out['exits'], ['exitlevel'])
+        self.assertEqual(out['retry'], 0)
+        self.assertEqual(out['steps'], [])
+        self.assertIn('rollback forbidden', '\n'.join(out['trace']))
+        self.assertEqual(sum(c[0] == 'takeallweapons' for c in out['calls']), 1)
+
+    def test_transaction_nominal_reaches_publication_and_readback(self):
+        out = self.transaction()
+        self.assertFalse(out['suspended'])
+        self.assertEqual(out['exits'], [])
+        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertEqual(out['steps'][1], ['boundary', 1])
+        saved = out['steps'][2][1]
+        self.assertEqual(saved, out['after'])
+        expected = restore_state(timestamp=1000, spawn_delay=1.197)
+        expected['weapons'][0]['upgrade'] = 0
+        self.assertEqual(saved, expected)
+        trace = '\n'.join(out['trace'])
+        for tag in ('reversible verified', 'irreversible entered', 'world verified',
+                    'map_start: restored', 'boundary: saved round 10'):
+            self.assertIn(tag, trace)
+
+    def test_restore_replays_in_order_and_reasserts_score(self):
+        result = self.restore()
+        self.assertEqual(result['error'], '')
+        report = result['result']['report']
+        self.assertEqual(report['unsupported'], ['power', 'character'])
+        self.assertEqual(report['skipped'], [])
+        for entry in ('round', 'scoreboard', 'weapons', 'perks', 'equipment',
+                      'doors', 'debris', 'position'):
+            self.assertIn(entry, report['restored'])
+
+        calls = result['calls']
+        names = [call[0] for call in calls]
+        self.assertLess(names.index('takeallweapons'), names.index('giveweapon'))
+        # The saved melee weapon removed by takeallweapons is granted again,
+        # not replaced by the stock knife.
+        self.assertIn(['giveweapon', 'bowie_knife_zm'], calls)
+        self.assertNotIn(['giveweapon', 'knife_zm'], calls)
+        self.assertLess(names.index('takeallweapons'),
+                        min(i for i, call in enumerate(calls)
+                            if call == ['giveweapon', 'bowie_knife_zm']))
+        self.assertLess(names.index('setweaponammostock'), names.index('give_perk'))
+        self.assertLess(names.index('give_perk'), names.index('door_opened'))
+        self.assertLess(names.index('door_opened'), names.index('notify'))
+        self.assertLess(names.index('setorigin'), names.index('door_opened'))
+
+        # Weapons: the saved slot was re-given with its own ammo.
+        self.assertIn(['giveweapon', 'ak74u_zm'], calls)
+        self.assertIn(['setweaponammoclip', 'ak74u_zm', 17], calls)
+        self.assertIn(['setweaponammostock', 'ak74u_zm', 123], calls)
+        self.assertIn(['switchtoweaponimmediate', 'ak74u_zm'], calls)
+
+        # The door group opened once even though two triggers belong to it, and
+        # the unrelated closed door was left alone.
+        opened = [call for call in calls if call[0] == 'door_opened']
+        self.assertEqual(len(opened), 1)
+        self.assertEqual(opened[0][1], 'OnGasDoorGar')
+        self.assertFalse([call for call in calls if call[0] == 'door_opened'
+                          and call[1] == 'Untouched'])
+
+        # Only the saved debris was forced open; the other one stays closed.
+        notified = [call for call in calls if call[0] == 'notify']
+        self.assertEqual(len(notified), 1)
+        self.assertEqual(notified[0][2], 'junk')
+
+        level = result['result']['level']
+        self.assertEqual(level['round_number'], 10)
+        self.assertEqual(level['first_round'], 0)
+        self.assertAlmostEqual(level['zombie_move_speed'], 1.15, places=6)
+        self.assertAlmostEqual(level['zombie_vars']['zombie_spawn_delay'], 1.197474, places=6)
+
+        player = result['result']['player']
+        self.assertEqual(player['score'], 5400)
+        self.assertEqual(player['kills'], 120)
+        self.assertEqual(player['downs'], 1)
+        self.assertEqual(player['headshots'], 30)
+        self.assertEqual(player['origin'], [-4835.125, -7493.5, -15])
+        self.assertEqual(player['angles'], [0, 179.875, 0])
+        # The world replay charged the debris cost before the final re-assert.
+        scores = [call[1] for call in calls if call[0] == 'score']
+        self.assertGreater(len(scores), 1)
+        self.assertEqual(scores[-1], 5400)
+        self.assertLess(scores.index(6150), len(scores) - 1)
+
+    def test_restore_falls_back_to_the_map_melee_when_none_was_saved(self):
+        world_value = restore_world()
+        world_value['level']['zombie_melee_weapon_player_init'] = 'bowie_knife_zm'
+        result = self.restore(state=restore_state(melee=''), world_value=world_value)
+        calls = result['calls']
+        self.assertIn(['giveweapon', 'bowie_knife_zm'], calls)
+        self.assertNotIn(['giveweapon', 'knife_zm'], calls)
+
+    def test_restore_reports_unknown_ids_without_aborting(self):
+        state = restore_state(doors=['OnGasDoorGar@-483500_-749300_-1500', 'gone@1_2_3'],
+                              debris=['junk@100_100_100', 'gone@4_5_6'])
+        result = self.restore(state=state)
+        self.assertEqual(result['error'], '')
+        self.assertIsNotNone(result['result']['report'])
+        self.assertIn('door:gone@1_2_3', result['result']['report']['skipped'])
+        self.assertIn('debris:gone@4_5_6', result['result']['report']['skipped'])
+        self.assertEqual(result['result']['level']['round_number'], 10)
+
+    def test_restore_clamped_position_is_reported(self):
+        world_value = restore_world()
+        world_value['player']['clamped'] = 1
+        world_value['player']['origin'] = [0, 0, 0]
+        result = self.restore(world_value=world_value)
+        # The mock keeps the stock origin when the saved spot is refused.
+        self.assertIn('position', result['result']['report']['skipped'])
+
+    def test_restore_refuses_plan_and_writes_nothing(self):
+        bad = {
+            'no round': restore_state(round=0),
+            'round too high': restore_state(round=256),
+            'negative points': restore_state(points=-1),
+            'short origin': restore_state(origin=[1, 2]),
+            'non-numeric angle': restore_state(angles=['a', 0, 0]),
+            'negative speed': restore_state(spawn_speed=-1),
+            'missing spawn delay': {k: v for k, v in restore_state().items()
+                                    if k != 'spawn_delay'},
+            'bad weapons': restore_state(weapons=[None]),
+            'bad perks': restore_state(perks=[1]),
+        }
+        for label, state in bad.items():
+            with self.subTest(label):
+                result = self.restore(state=state)
+                self.assertIsNone(result['result']['report'], result)
+                self.assertTrue(result['error'], result)
+                self.assertEqual(result['calls'], [])
+                self.assertEqual(result['writes'], [])
+                self.assertEqual(result['result']['level']['round_number'], 1)
+
+    def test_restore_routes_map_state_through_an_adapter(self):
+        state = restore_state(power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
+                              craftables={'turbine': True, 'jetgun_zm': True})
+        without = self.restore(state=state)
+        self.assertEqual(without['result']['report']['unsupported'],
+                         ['power', 'craftable:turbine', 'craftable:jetgun_zm', 'character'])
+        self.assertFalse([call for call in without['calls']
+                          if call[0].startswith('adapter_') or call[0] == 'craftable_known'])
+
+        with_adapter = self.restore(state=state,
+                                    adapter={'name': 'fake',
+                                             'known': ['turbine', 'jetgun_zm']})
+        self.assertEqual(with_adapter['result']['report']['unsupported'], ['character'])
+        calls = with_adapter['calls']
+        self.assertIn(['adapter_power'], calls)
+        self.assertIn(['adapter_craftables', ['turbine', 'jetgun_zm']], calls)
+        self.assertEqual([call for call in calls if call[0] == 'craftable_known'],
+                         [['craftable_known', 'turbine'],
+                          ['craftable_known', 'jetgun_zm']])
+
+    def test_restore_refuses_unknown_craftable_with_an_adapter(self):
+        state = restore_state(craftables={'mystery': True})
+        result = self.restore(state=state, adapter={'name': 'fake', 'known': ['turbine']})
+        self.assertIsNone(result['result']['report'])
+        self.assertIn('unknown craftable mystery', result['error'])
+        self.assertEqual([call for call in result['calls'] if call[0] != 'craftable_known'], [])
+
+    def test_restore_already_open_door_is_not_toggled_closed(self):
+        world_value = restore_world()
+        world_value['doors'][0]['_door_open'] = 1
+        result = self.restore(world_value=world_value)
+        self.assertFalse([call for call in result['calls'] if call[0] == 'door_opened'])
+        self.assertTrue(any(entry.startswith('door-already-open:')
+                            for entry in result['result']['report']['restored']))
+
+    def test_debris_snapshot_recovers_deleted_triggers(self):
+        captured = self.run_gsc(op='capture', world=restore_world(), snapshot=True)
+        self.assertEqual(captured['result']['debris'], [])
+        # The snapshot is taken at init; an opened debris deletes its trigger
+        # afterwards, so capture recovers it from the difference.
+        captured = self.run_gsc(op='capture', world=restore_world(), snapshot=True,
+                                open_debris=['junk'])
+        self.assertEqual(captured['result']['debris'], ['junk@100_100_100'])
+
+
+
+class GSCCaptureTests(GSCRunner):
+    def capture(self, world_value=None, **request):
+        request.setdefault('world', world_value if world_value is not None else world())
+        return self.run_gsc(op='capture', **request)
+
+    def test_capture_fills_every_schema_field(self):
+        result = self.capture()
+        self.assertEqual(result['error'], '')
+        self.assertEqual(result['result'], expected_capture())
+        self.assertEqual(set(result['result']), {row[0] for row in ROWS})
+        self.assertEqual(result['skipped'], 1)
+
+    def test_capture_write_then_read_matches(self):
+        captured = self.run_gsc(op='capture_write', world=world())
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result'], {'state': expected_capture(), 'write': 1})
+        self.assertTrue(captured['writes'])
+        for key, value in captured['writes']:
+            self.assertIn(key, declarations())
+            decode_token(value)
+        read = self.sequence([{'op': 'read', 'map': 'zm_transit'}], captured['keys'])
+        self.assertEqual(read['result'][0]['value'], expected_capture())
+
+    def test_capture_skips_duplicate_and_unidentifiable_entities(self):
+        value = world()
+        value['doors'] = value['doors'][:1] + [
+            {'script_flag': 'OnGasDoorGar', 'origin': [-4835, -7493, -15], '_door_open': 1},
+            {'script_flag': 'NoOrigin', '_door_open': 1},
+            {'script_flag': 'Closed', 'origin': [9, 9, 9], '_door_open': 0},
+        ]
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['doors'], ['OnGasDoorGar@-483500_-749300_-1500'])
+        self.assertEqual(captured['skipped'], 2)
+
+    def test_capture_aborts_on_required_field_errors(self):
+        cases = {
+            'no map': lambda w: w.update(map=''),
+            'bad map': lambda w: w.update(map='zm transit'),
+            'no round': lambda w: w['level'].pop('round_number'),
+            'round zero': lambda w: w['level'].update(round_number=0),
+            'no score': lambda w: w['player'].pop('score'),
+            'no character': lambda w: w['player'].pop('characterindex'),
+            'no origin': lambda w: w['player'].pop('origin'),
+            'no angles': lambda w: w['player'].pop('angles'),
+            'negative clip': lambda w: w['player']['ammo'].update(ak74u_zm=[-1, 123]),
+            'short origin': lambda w: w['player'].update(origin=[1, 2]),
+            'no ammo entry': lambda w: w['player']['ammo'].pop('ak74u_zm'),
+            'non-array perks': lambda w: w['player'].update(perks=7),
+            'non-array primaries': lambda w: w['player'].update(primaries='ak74u_zm'),
+            'no spawn speed': lambda w: w['level'].pop('zombie_move_speed'),
+            'no spawn delay': lambda w: w['level'].pop('zombie_vars'),
+            'negative spawn speed': lambda w: w['level'].update(zombie_move_speed=-1),
+        }
+        for label, mutate in cases.items():
+            with self.subTest(label):
+                value = world()
+                mutate(value)
+                captured = self.run_gsc(op='capture_write', world=value)
+                self.assertIsNone(captured['result']['state'], captured)
+                self.assertIsNone(captured['result']['write'], captured)
+                self.assertTrue(captured['error'], captured)
+                self.assertEqual(captured['writes'], [])
+
+    def test_capture_rejects_three_primaries(self):
+        value = world()
+        value['player']['primaries'] = ['ak74u_zm', 'pnz_zm_up', 'third_zm']
+        value['player']['ammo']['third_zm'] = [1, 2]
+        captured = self.run_gsc(op='capture_write', world=value)
+        self.assertIsNone(captured['result']['state'])
+        self.assertIn('more than two primaries', captured['error'])
+        self.assertEqual(captured['writes'], [])
+
+    def test_capture_minimal_world(self):
+        value = {'map': 'zm_test', 'time': 1,
+                 'player': {'characterindex': 0, 'score': 0, 'kills': 0, 'downs': 0,
+                            'headshots': 0, 'origin': [0, 0, 0], 'angles': [0, 0, 0],
+                            'perks': [], 'primaries': [], 'ammo': {}, 'held': []},
+                 'level': {'round_number': 1, 'zombie_move_speed': 1,
+                           'zombie_vars': {'zombie_spawn_delay': 2}}}
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        empty = expected_capture()
+        empty.update(map='zm_test', round=1, timestamp=1, character='0',
+                     points=0, kills=0, downs=0, headshots=0, perks=[], equipment=[],
+                     weapons=[None, None], melee='', origin=[0, 0, 0], angles=[0, 0, 0],
+                     doors=[], power={}, craftables={}, spawn_speed=1, spawn_delay=2)
+        self.assertEqual(captured['result'], empty)
+        self.assertEqual(captured['skipped'], 0)
+
+    def test_capture_equipment_in_slot_is_not_duplicated(self):
+        value = world()
+        value['player']['primaries'] = ['riotshield_zm', 'ak74u_zm']
+        value['player']['ammo']['riotshield_zm'] = [0, 0]
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['equipment'], [])
+        self.assertEqual(captured['result']['weapons'][0]['id'], 'riotshield_zm')
+
+    def test_capture_deduplicates_perks(self):
+        value = world()
+        value['player']['perks'] = ['specialty_armorvest', 'specialty_armorvest',
+                                    'specialty_fastreload']
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['perks'],
+                         ['specialty_armorvest', 'specialty_fastreload'])
+
+    def test_capture_skips_unrepresentable_craftable_key(self):
+        oversized = 'x' * 129
+        value = world()
+        value['level']['buildables_built'][oversized] = 1
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['craftables'],
+                         {'turbine': True, 'jetgun_zm': True})
+        # One unidentifiable door plus the oversized key, skipped individually.
+        self.assertEqual(captured['skipped'], 2)
+
+    def test_capture_rejects_out_of_range_decimal(self):
+        value = world()
+        value['player']['origin'] = [1e39, 0, 0]
+        captured = self.run_gsc(op='capture_write', world=value)
+        self.assertIsNone(captured['result']['state'])
+        self.assertIn('out of range', captured['error'])
+        self.assertEqual(captured['writes'], [])
+
+    def test_capture_never_measures_a_vector(self):
+        """A vector has no size on the T6 VM: measuring one kills the caller."""
+        source = (ROOT / 'mod/_savequit_capture.gsc').read_text()
+        for name in ('origin', 'angles', 'value'):
+            self.assertNotRegex(source, rf'\b{name}\.size')
+
+    def test_capture_decimal_representation(self):
+        value = world()
+        value['player']['origin'] = [0.0004, -12345.6789, 12345.6789]
+        value['player']['angles'] = [-179.9999, 179.9994, 0.0004]
+        captured = self.capture(value)
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['origin'], [0, -12345.679, 12345.679])
+        self.assertEqual(captured['result']['angles'], [-180, 179.999, 0])

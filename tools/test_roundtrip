@@ -395,7 +395,8 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(all(value == '' for key, value in block.items() if key != READY_KEY))
 
 
-from gsc_storage_tests import GSCStorageTests, GSCCaptureTests, GSCRestoreTests
+from gsc_storage_tests import GSCStorageTests
+from gsc_restore_tests import GSCRestoreTests, GSCCaptureTests
 
 from panel_tests import PanelTests
 from hud_lint import HudLintTests
