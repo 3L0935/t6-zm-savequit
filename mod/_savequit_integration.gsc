@@ -409,11 +409,9 @@ keep_save()
     }
     // Refuse a successful confirmation if no complete boundary save is readable.
     // This acknowledges publication in the dvar store, not a durable disk flush.
-    if (!(rt.intent == "new_replace" && round_number() <= 1))
-    {
-        saved = scripts\zm\_savequit_store::read( map );
-        if (!isdefined( saved )) return fail( "keep: boundary save unreadable: " + level.sq_error );
-    }
+    // Discarding pending data is not evidence that a committed save exists.
+    saved = scripts\zm\_savequit_store::read( map );
+    if (!isdefined( saved )) return fail( "keep: boundary save unreadable: " + level.sq_error );
     scripts\zm\_savequit_adapters::flush();
     note( "keep: save kept at round " + round_number() );
     return 1;

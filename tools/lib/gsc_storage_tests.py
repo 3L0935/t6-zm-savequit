@@ -506,6 +506,32 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['exits'], [])
         self.assertIn('boundary save unreadable', result['error'])
 
+    def test_lifecycle_round_one_replace_requires_readable_previous_save(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        for previous in ('missing', 'corrupt', 'valid'):
+            with self.subTest(previous=previous):
+                keys = {} if previous == 'missing' else dict(seeded['keys'])
+                if previous == 'corrupt':
+                    keys['sq_slot00_c0'] = ''
+                keys.update(sq_ready='1', sq_intent='new_replace', mapname='zm_test')
+                result = self.seams(keys, ['map_start', 'entry_arm', 'entry_poll',
+                                          'entry_confirm', 'voluntary_quit'],
+                                    round_number=1, panel='ok', status=True,
+                                    players=[{'origin': [0, 0, 0]}], buttons=[1],
+                                    adapters=[{'capture': 'ok'}])
+                allowed = previous == 'valid'
+                self.assertEqual(result['result'][-2:], [int(allowed)] * 2)
+                self.assertEqual(bool(result['quitting']), allowed)
+                self.assertEqual(result['exits'], ['exitlevel'] if allowed else [])
+                self.assertEqual(bool(result['status']['entry_open']), not allowed)
+                self.assertEqual(result['panel'], [1, 0] if allowed else [1])
+                if allowed:
+                    read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+                    self.assertEqual(read['result'][0]['value'], state())
+                else:
+                    self.assertIn('boundary save unreadable', result['error'])
+                    self.assertEqual(result['flushes'], [])
+
     # --- intent decided in game (SPEC §3.2) ------------------------------
 
     def test_gsc_panel_can_set_the_intent_before_the_gate(self):

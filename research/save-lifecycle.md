@@ -26,7 +26,7 @@ Quit and scoreboard stay unchanged, per SPEC §3.3.
   listener. Existing `new_nosave` and round-one replacement semantics remain
   unchanged; the latter discards pending data and preserves the previous run.
 - `keep_save` now refuses confirmation if the committed boundary payload is
-  absent or unreadable (except the existing round-one pending-discard path).
+  absent or unreadable, including after round-one pending discard.
   It requests flush only after validation; it does not capture mid-round.
 - `voluntary_quit` now exits and sets `rt.quitting` only after successful
   `keep_save`. Failed confirmation cannot protect a later real death.
@@ -77,3 +77,25 @@ without the host-quit flag; no universal custom-map guarantee is claimed.
    replacement/pending discard and `new_nosave`. For a supported exfill map,
    verify its driver emits an unflagged match end and the save is destroyed;
    otherwise list that map as unsupported. Retain per-target traces and config.
+
+## Review iteration 2: validate after round-one discard (2026-10-30)
+
+`mod/_savequit_integration.gsc::keep_save` now reads the committed snapshot
+unconditionally after `discard_pending`. A successful discard only confirms
+pending cleanup; it does not establish that a readable previous save exists.
+Missing or corrupt committed data returns failure with `sq_error`, leaves the
+entry panel open, and prevents `voluntary_quit` from setting `rt.quitting` or
+calling the exit hook. A valid previous save still permits exit unchanged.
+
+Evidence: `tools/lib/gsc_storage_tests.py::test_lifecycle_round_one_replace_requires_readable_previous_save`
+executes the actual GSC through the offline runner for missing, corrupt and
+valid previous saves, with a newly captured pending snapshot. The runner exposes
+`quitting` for direct assertions. Before the fix, the missing and corrupt cases
+both failed (`[1, 1]` confirmations instead of `[0, 0]`); afterward all 121
+roundtrip tests passed (11.740 s), including the original 120 tests.
+`timeout 600 tools/build_mod.sh --compile-gsc` exited 0: OAT reported zero
+warnings/errors and GSC Tool parsed all 17 scripts; the sandbox linker failure
+reported in review did not reproduce here. `timeout 600 tools/test_build_mod.sh`
+passed, `timeout 600 python3 tools/test_install_savequit.py` passed 22 tests,
+and `git diff --check` passed. These are offline checks only; the Unverified
+section and the three pilot-operated runtime experiments above still apply.

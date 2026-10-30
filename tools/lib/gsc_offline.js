@@ -313,6 +313,7 @@ function execute(input) {
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
     return {result, suspended, keys, writes, error:ctx.level.sq_error, world, captured, restored, exits,
+            quitting:ctx.level.sq_runtime ? ctx.level.sq_runtime.quitting : null,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }
