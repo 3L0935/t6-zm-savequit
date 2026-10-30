@@ -18,10 +18,14 @@ saves()
         if (!isdefined( map ) || !map.size) continue;
         head = scripts\zm\_savequit_store::marker( i );
         if (!isdefined( head )) continue;
+        if (scripts\zm\_savequit_store::number( head, "version" ) != scripts\zm\_savequit_schema::version()) continue;
+        if (scripts\zm\_savequit_store::string( head, "schema" ) != scripts\zm\_savequit_codec::fingerprint()) continue;
         if (scripts\zm\_savequit_store::string( head, "state" ) != "committed") continue;
         bank = scripts\zm\_savequit_store::number( head, "bank" );
         index = scripts\zm\_savequit_store::json( i, "meta" );
         entry = scripts\zm\_savequit_json::at( index, "" + bank );
+        if (scripts\zm\_savequit_store::string( entry, "map" ) != map) continue;
+        if (scripts\zm\_savequit_store::number( entry, "generation" ) != scripts\zm\_savequit_store::number( head, "generation" )) continue;
         row = spawnstruct();
         row.slot = i;
         row.map = map;

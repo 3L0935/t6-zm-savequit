@@ -35,10 +35,15 @@
 // the launch intent once, then every seam reads the cached runtime.
 install()
 {
-    if (isdefined(level.sq_runtime)) return level.sq_runtime;
+    if (isdefined(level.sq_runtime))
+    {
+        rt = level.sq_runtime;
+        if (!rt.map.size) rt.map = map_key();
+        return rt;
+    }
 
     rt = spawnstruct();
-    rt.ready = 1;
+    rt.ready = 1; // Runtime allocated only; available is the availability verdict.
     rt.target = detect_target();
     rt.schema = "";
     rt.available = 0;
@@ -282,7 +287,6 @@ map_start()
     existing = scripts\zm\_savequit_store::read( rt.map );
     if (rt.intent == "new_replace")
     {
-        rt.pending = 1;
         if (!isdefined( existing ))
         {
             level.sq_error = "";
@@ -301,6 +305,7 @@ map_start()
             return 0;
         }
         scripts\zm\_savequit_adapters::flush();
+        rt.pending = 1;
         note( "map_start: pending written" );
         return 0;
     }

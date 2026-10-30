@@ -34,7 +34,7 @@ sha256sum mod/*.gsc mod/mod.json mod/README.md \
 echo
 
 echo "== tools/test_roundtrip =="
-timeout 600 tools/test_roundtrip 2>&1 | grep -E '^(Ran |OK|FAILED|ERROR)' 
+timeout 600 tools/test_roundtrip 2>&1 | grep -E '^(Ran |OK|FAILED|ERROR)'
 echo
 
 echo "== tools/build_mod.sh --compile-gsc (tail) =="
@@ -48,7 +48,7 @@ timeout 600 tools/test_build_mod.sh 2>&1 | tail -3
 echo
 
 echo "== python3 tools/test_install_savequit.py =="
-timeout 600 python3 tools/test_install_savequit.py 2>&1 | grep -E '^(Ran |OK|FAILED|ERROR)' 
+timeout 600 python3 tools/test_install_savequit.py 2>&1 | grep -E '^(Ran |OK|FAILED|ERROR)'
 echo
 
 echo "== Nothing installed: every seam through the actual GSC =="

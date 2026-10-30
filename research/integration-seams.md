@@ -16,10 +16,10 @@ source-level evidence plus offline execution of the project's own GSC.
 |---|---|---|
 | `mod/main.gsc` | The engine entry point: `init()` calls `arm()`, then starts the three loops. The only file with `thread` / `waittill` / `wait`. | 48 |
 | `mod/_savequit_main.gsc` | `arm()`: installer gate, callback chaining, intent dvar consumption, PC flusher. Plus the bodies the loops call. Contains no VM construct, so the harness executes it. | 76 |
-| `mod/_savequit_integration.gsc` | `install()`, the intent contract, map key, `active()`, and one entry point per seam. No `wait`, `thread` or `notify`. | 448 |
+| `mod/_savequit_integration.gsc` | `install()`, the intent contract, map key, `active()`, and one entry point per seam. No `wait`, `thread` or `notify`. | 454 |
 | `mod/_savequit_adapters.gsc` | The adapter/panel/flusher registry and the calls into it, including the all-or-nothing restore. The public extension API. | 95 |
-| `mod/_savequit_entry.gsc` | In-world save entry: `trigger_radius_use` volume, debounced `usebuttonpressed()`, confirmation open/confirm/close. | 128 |
-| `mod/_savequit_listing.gsc` | Read side for the panel (`saves()`, `status()`), no side effect. | 66 |
+| `mod/_savequit_entry.gsc` | In-world save entry: `trigger_radius_use` volume, debounced `usebuttonpressed()`, confirmation open/confirm/close. | 133 |
+| `mod/_savequit_listing.gsc` | Read side for the panel (`saves()`, `status()`), no side effect. | 70 |
 | `mod/_savequit_diag.gsc` | `note()`, `fail()`, `trace()`: the 8-entry ring, never a developer print. Holds the second `fail()` (returns `0`); `_savequit_json` holds the other (returns `undefined`) — a script graph never includes both, enforced by `test_gsc_json_and_diag_fail_are_never_in_one_script`. | 49 |
 | `mod/_savequit_store.gsc` | Unchanged contract; `raw()`, `locate()` and `reserved()` tolerate a platform that reports an undeclared dvar as undefined. | 320 |
 
@@ -91,7 +91,8 @@ adapter (§5).
 - **`end_game` is emitted by both paths.** Real game over: `_zm.gsc:4282-4312`
   (solo death without a Quick Revive charge, preceded by `pre_end_game` at
   4289/4302), `_zm.gsc:1283-1284` (`checkforalldead`), `_zm.gsc:1517-1518` (solo
-  out of playable area), `_zm.gsc:5423` (player cap). Stock menu quit:
+  out of playable area). The notification at `_zm.gsc:5423` is a server
+  player-cap guard, not a solo game-over path. Stock menu quit:
   `_zm_gametype.gsc:1659-1672` (`menuresponse == "endround"` — `gamehistoryplayerquit`,
   `add_weighted_down`, `host_ended_game = 1` at `:1669`, `freeze_players( 1 )`,
   `notify( "end_game" )` at `:1671`). The `"endgame"` branch (`:1625-1640`) does the
@@ -136,7 +137,7 @@ the native pause is up, so the save entry is an in-world interaction instead.
   (`_zm_perks.gsc:2887-2891`), and the unitrigger stub applies
   `onspawnfunc`/`cursor_hint` then `triggerignoreteam()` after spawning
   (`_zm_unitrigger.gsc:566-583`). `entry::arm()` does none of that: it places the
-  volume as the visible anchor at the player's position, and `entry::poll()` reads
+  volume as an invisible anchor (the panel provider draws the prompt) at the player's position, and `entry::poll()` reads
   the press globally with `usebuttonpressed()` and measures `distance()` to the
   recorded origin. So the radius that gates the press is `entry_radius()`, not the
   spawn argument; the stock trigger prompt never appears and the volume's own
@@ -182,12 +183,16 @@ the native pause is up, so the save entry is an in-world interaction instead.
 - **Binding**: called by the panel task on open/close, and by the entry.
 - **Effect**: forwards to the last registered provider and returns immediately.
   The seam never waits on input or on a frame, so opening the panel cannot block
-  the game. With no provider it returns 0.
+  the game. With no provider it returns 0. The provider returns 1 when it
+  opened/closed the HUD, 0 otherwise. The entry marks itself open only after
+  `panel(1)` returns 1; a failed opening still consumes the press.
 - `listing::saves()` is the read side: identities, markers and bank-indexed
   metadata only, never chunks (the store's documented listing contract).
 - `listing::status()` exposes target, availability, intent and whether it can
   still be decided, map, pending/restored flags, `level.sq_error`, the entry state
   and the `trace` ring — the panel never has to read `level.sq_runtime`.
+  `ready` only means the runtime was allocated; `available` is the sole
+  availability verdict.
 
 ## 3. Lifecycle mapping
 
@@ -327,9 +332,9 @@ or invalid key leaves the level inert (`test_gsc_empty_or_invalid_map_key_…`).
 
 | Situation | Observed behaviour |
 |---|---|
-| No `sq_ready` (installer absent) | `arm()` chains nothing, starts no thread, writes no dvar; every seam returns 0 |
-| `sq_intent` absent and no `set_intent()` | hooks installed, every seam returns 0, no write |
-| `set_intent()` after the gate | refused, `rt.late` set, every seam returns 0 |
+| No `sq_ready` (installer absent) | `arm()` chains nothing, starts no thread, writes no dvar; lifecycle seams return 0 |
+| `sq_intent` absent and no `set_intent()` | hooks installed, lifecycle seams return 0, no write |
+| `set_intent()` after the gate | refused, `rt.late` set, lifecycle seams return 0 |
 | `new_nosave` | nothing, including at game over: an existing save is untouched |
 | Save absent | `map_start` returns 0 and the game starts normally; nothing is written |
 | Save unreadable/corrupt | `map_start` returns 0, `level.sq_error` names the failure |
@@ -341,11 +346,15 @@ or invalid key leaves the level inert (`test_gsc_empty_or_invalid_map_key_…`).
 | Stock pause-menu quit | save kept (never destroyed) |
 | Partial install (sibling scripts missing) | **not** covered: a call into a missing `scripts\zm\_savequit_*` module is a script load error. The installer copies and verifies the whole set atomically. |
 
+The degradation rows above concern lifecycle seams: `voluntary_quit()` still
+leaves the match and `panel()` still forwards to its provider, which reports
+`available()` to the HUD.
+
 ## 8. Non-regression proof (nothing installed)
 
 ```
-timeout 600 tools/test_roundtrip                    # 81 tests, OK
-timeout 600 tools/build_mod.sh --compile-gsc        # 13 scripts, 0 warnings / 0 errors
+timeout 600 tools/test_roundtrip                    # 109 tests, OK
+timeout 600 tools/build_mod.sh --compile-gsc        # 17 scripts, 0 warnings / 0 errors
 timeout 600 tools/test_build_mod.sh                 # PASS
 timeout 600 python3 tools/test_install_savequit.py  # 22 tests, OK
 ```

@@ -30,5 +30,5 @@ declared it with the archive bit. Declare `t6sq_mk_name`, `t6sq_mk_script`,
 - Both `MISSING`/`UNDEFINED` → the map key is unavailable at init on that target
   and the seam contract must move earlier or read the name from an adapter.
 
-This probe was **not run** for task `36ccef6d`; it is the first experiment of
+This probe was **not run** for task `36ccef6d`; it is a supporting map-key check for
 `research/integration-seams.md` §10.

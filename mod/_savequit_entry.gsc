@@ -70,6 +70,7 @@ disarm()
 {
     rt = scripts\zm\_savequit_integration::install();
     rt.entry_armed = 0;
+    if (rt.entry_open) scripts\zm\_savequit_integration::panel( 0 );
     rt.entry_open = 0;
     rt.entry_press = 0;
     if (isdefined( level.sq_entry_volume ))
@@ -90,6 +91,7 @@ poll()
     if (scripts\zm\_savequit_integration::map_key() != rt.entry_map) return 0;
     player = first_player();
     if (!isdefined( player )) return 0;
+    if (rt.entry_open) return 0;
     if (distance( player.origin, rt.entry_origin ) > entry_radius())
     {
         rt.entry_press = 0;
@@ -102,8 +104,9 @@ poll()
     }
     if (rt.entry_press) return 0;   // held: the builtin OR-s two button words
     rt.entry_press = 1;
+    if (scripts\zm\_savequit_integration::panel( 1 ) != 1) return 0;
     rt.entry_open = 1;
-    return scripts\zm\_savequit_integration::panel( 1 );
+    return 1;
 }
 
 // Confirmation accepted: make the boundary save durable and close the panel.
@@ -124,7 +127,7 @@ close()
 {
     rt = scripts\zm\_savequit_integration::install();
     rt.entry_open = 0;
-    rt.entry_press = 0;
+    // Keep the consumed press until poll observes a release.
     scripts\zm\_savequit_integration::panel( 0 );
     return 1;
 }

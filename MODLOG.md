@@ -342,3 +342,26 @@ Offline: `Ran 62 tests, OK`; `mod.iwd
 launch, no write into the install, no dependency change. In-game screenshots
 remain absent (no display in this mission): PC then Android runtime proof is
 still the acceptance gate.
+
+## 2026-10-30 — integration review iteration 4 (forge, 36ccef6d)
+
+Merged main first, preserving the panel, installer and SPEC contributions alongside
+integration wiring. Applied the review mechanically: entry opening requires provider
+success, an open entry cannot reopen, confirmation retains the consumed press until
+release, and rearming closes the provider. Listing now checks marker version/schema
+and metadata map/generation before exposing a row. Cached empty map keys can recover;
+pending is published only after a successful write; ready means allocation only.
+Updated the provider/degradation documentation and classified `_zm.gsc:5423` as a
+PC server player-cap guard, not a solo game-over path. Historical iteration-3
+evidence was generated at 2026-10-29T22:37:15Z; the current evidence carries its
+own fresh timestamp.
+
+Verification: all six requested regression cases fail on the pre-fix entry/listing
+sources; the corrected tree passes `timeout 600 tools/test_roundtrip` (109 tests),
+`timeout 600 tools/build_mod.sh --compile-gsc` (17 scripts, zero warnings/errors),
+`timeout 600 tools/test_build_mod.sh` (PASS), and
+`timeout 600 python3 tools/test_install_savequit.py` (22 tests).
+Evidence: `research/evidence/integration-seams-offline.txt`, regenerated with
+`tools/collect_integration_evidence.sh`. No game launch, install/profile write or
+push. Runtime acceptance remains open on PC and Android, including persistence,
+entry/provider interaction, stock quit and final-death lifecycle behaviour.

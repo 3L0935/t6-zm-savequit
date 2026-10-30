@@ -547,8 +547,8 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['result'][0], 1)      # map_start restores
         self.assertEqual(result['result'][1], 1)      # boundary writes
         self.assertEqual(result['spawned'], 1)
-        self.assertEqual(result['result'][2:], [1, 0, 0, 1])
-        self.assertEqual(result['panel'], [1, 1])
+        self.assertEqual(result['result'][2:], [1, 0, 0, 0])
+        self.assertEqual(result['panel'], [1])
         self.assertEqual(result['status'] if result['status'] else None, None)
 
     def test_gsc_entry_does_nothing_without_a_player_or_a_provider(self):
@@ -559,11 +559,30 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(no_player['spawned'], 0)
         no_provider = self.seams(keys, ['round_boundary', 'entry_poll'],
                                  round_number=2, players=[{'origin': [0, 0, 0]}],
-                                 buttons=[1],
+                                 buttons=[1], status=True,
                                  adapters=[{'capture': 'ok'}])
         self.assertEqual(no_provider['result'], [1, 0])
         self.assertEqual(no_provider['spawned'], 1)
         self.assertEqual(no_provider['panel'], [])
+        self.assertEqual(no_provider['status']['entry_open'], 0)
+
+    def test_gsc_entry_confirm_requires_release_before_reopening(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['round_boundary', 'entry_poll', 'entry_confirm',
+                                  'entry_poll', 'entry_poll', 'entry_poll'],
+                            panel='ok', players=[{'origin': [0, 0, 0]}],
+                            buttons=[1, 1, 0, 1], adapters=[{'capture': 'ok'}])
+        self.assertEqual(result['result'], [1, 1, 1, 0, 0, 1])
+        self.assertEqual(result['panel'], [1, 0, 1])
+
+    def test_gsc_entry_rearm_closes_provider(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['round_boundary', 'entry_poll',
+                                  {'op': 'entry_arm', 'map': 'zm_test'}],
+                            panel='ok', players=[{'origin': [0, 0, 0]}],
+                            buttons=[1], adapters=[{'capture': 'ok'}], status=True)
+        self.assertEqual(result['panel'], [1, 0])
+        self.assertEqual(result['status']['entry_open'], 0)
 
     def test_gsc_entry_confirm_keeps_the_save_and_stays_in_game(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
@@ -598,6 +617,25 @@ class GSCStorageTests(GSCRunner):
             '1': {'map': 'zm_test', 'round': 23, 'timestamp': 0, 'character': '',
                   'generation': 1}}))[2]
         result = self.seams(keys, ['saves'])
+        self.assertEqual(result['result'], [[]])
+
+    def test_gsc_integration_listing_rejects_wrong_map(self):
+        store = Store()
+        store.write(state())
+        meta = json.loads(store.keys['sq_slot00_meta'])
+        meta['0']['map'] = 'zm_other'
+        meta['0']['round'] = 23
+        store.keys['sq_slot00_meta'] = dump(meta)
+        result = self.seams(dict(tokens(store.keys), sq_ready='1'), ['saves'])
+        self.assertEqual(result['result'], [[]])
+
+    def test_gsc_integration_listing_rejects_old_schema(self):
+        store = Store()
+        store.write(state())
+        head = json.loads(store.keys['sq_slot00_gen'])
+        head['schema'] = 'old-schema'
+        store.keys['sq_slot00_gen'] = dump(head)
+        result = self.seams(dict(tokens(store.keys), sq_ready='1'), ['saves'])
         self.assertEqual(result['result'], [[]])
 
 def world():

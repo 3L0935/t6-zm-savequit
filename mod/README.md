@@ -30,8 +30,8 @@ frame is paused (`research/gsc-input-and-pause.md`).
 ## Build and offline checks
 
 ```sh
-timeout 600 tools/test_roundtrip              # 81 tests
-timeout 600 tools/build_mod.sh --compile-gsc  # 13 scripts, 0 warnings/errors
+timeout 600 tools/test_roundtrip              # 109 tests
+timeout 600 tools/build_mod.sh --compile-gsc  # 17 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
@@ -103,8 +103,8 @@ The three intents are asked at map start, in game. Two writers:
   restoring into a running round; `intent_decidable()` / `status()` say whether
   the question is still open.
 
-Without an intent, or with `new_nosave`, every seam is a no-op and the level is
-the stock one. Per-map behaviour is registered, never branched:
+Without an intent, or with `new_nosave`, lifecycle seams are inert.
+`voluntary_quit()` still leaves the match and `panel()` forwards to its provider. Per-map behaviour is registered, never branched:
 
 ```c
 spec = spawnstruct();
@@ -119,7 +119,11 @@ scripts\zm\_savequit_adapters::register_adapter( spec );
 `restore` must validate before its first write: the seam itself writes nothing,
 so a refusal leaves the level exactly as stock (SPEC §4.2, never a half-applied
 load). A panel provider is registered with
-`_savequit_adapters::register_panel( fn )`.
+`_savequit_adapters::register_panel( fn )`. The provider returns 1 when it has
+opened/closed the HUD, 0 otherwise. The entry marks itself open only after
+`panel(1)` returns 1; failed openings consume the press until release.
+`status.ready` only means runtime allocation; `status.available` is the sole
+availability verdict.
 
 ## Live capture
 
