@@ -1,0 +1,51 @@
+Source SHA256 6addeabea61ded13dc3b33a82197f287d29288e0a39549886530a50876925c71
+Memory reconstruction: extract_guest_tables.py through initialization/fixup loops only; no target execution.
+0x1905e54 d0f1810200daf90238e61503e8d55300f0c20b04780b990194eaac0110b082034ceb0d04d43baf0174f8ac0130f8bc01 b'\xd0\xf1\x81\x02'
+0x1ed8048 b810ac01e10100000000000000000000a4157800000000004094ac018b01000002000000020000007805780000000000 b'\xb8\x10\xac\x01\xe1\x01'
+0x1d052b0 e8459e01b3080000000000000000000060467a0001000000c8f19101e508000001000000ffffff7fcc41390000000000 b'\xe8E\x9e\x01\xb3\x08'
+0x1ef79f4 206c9e0150bd9f01309e9f01a804a00148319f0198f8ab01e85aab01c867ac01f8c79e01706fac01c8f8ab01c8e4ab01 b' l\x9e\x01P\xbd\x9f\x010\x9e\x9f\x01\xa8\x04\xa0\x01H1\x9f\x01\x98\xf8\xab\x01\xe8Z\xab\x01\xc8g\xac\x01\xf8\xc7\x9e\x01po\xac\x01\xc8\xf8\xab\x01\xc8\xe4\xab\x01'
+0x1ef7a08 98f8ab01e85aab01c867ac01f8c79e01706fac01c8f8ab01c8e4ab01d0d3a101b073ac0118579e0140c5ab011084ab01 b'\x98\xf8\xab\x01\xe8Z\xab\x01\xc8g\xac\x01\xf8\xc7\x9e\x01po\xac\x01\xc8\xf8\xab\x01\xc8\xe4\xab\x01\xd0\xd3\xa1\x01\xb0s\xac\x01\x18W\x9e\x01@\xc5\xab\x01\x10\x84\xab\x01'
+0x1ef7a0c e85aab01c867ac01f8c79e01706fac01c8f8ab01c8e4ab01d0d3a101b073ac0118579e0140c5ab011084ab01682d9f01 b'\xe8Z\xab\x01\xc8g\xac\x01\xf8\xc7\x9e\x01po\xac\x01\xc8\xf8\xab\x01\xc8\xe4\xab\x01\xd0\xd3\xa1\x01\xb0s\xac\x01\x18W\x9e\x01@\xc5\xab\x01\x10\x84\xab\x01h-\x9f\x01'
+0x19e6c20 6765746476617200626967666f6e74007461675f65796500636f6c6f724132007374616c6b657200534a43726f776500 b'getdvar'
+0x1ab5ae8 67657464766172696e7400000000000062617272656c547970650000000000005f6e6578746166746572000000000000 b'getdvarint'
+0x1abf898 67657464766172666c6f617400000000746167206d69736d61746368000000006d617877696e645f6c69666500000000 b'getdvarfloat'
+0x11ebb70 6f7574206f6620687564656c656d7300446562756720687564656c656d7320617265206e6f74206275696c7420696e74 b'out of hudelems'
+0x11a6f18 0000000000000000676574647661722a20657870656374696e6720737472696e67206f7220686173682c20676976656e b''
+
+ELF program headers (readelf -l):
+
+Elf file type is DYN (Position-Independent Executable file)
+Entry point 0x1164ff0
+There are 5 program headers, starting at offset 52
+
+Program Headers:
+  Type           Offset   VirtAddr   PhysAddr   FileSiz MemSiz  Flg Align
+  PHDR           0x000034 0x00000034 0x00000034 0x000a0 0x000a0 R   0x4
+  INTERP         0x0000d4 0x000000d4 0x000000d4 0x0000d 0x0000d R   0x1
+      [Requesting program interpreter: /lib/ld.so.1]
+  LOAD           0x000000 0x00000000 0x00000000 0x17d08f7 0x17d08f7 R E 0x10000
+  LOAD           0x17d1000 0x017e1000 0x017e1000 0x1485f8 0x30fecb4 RW  0x10000
+  DYNAMIC        0x18ec4d8 0x018fc4d8 0x018fc4d8 0x00090 0x00090 RW  0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00
+   01     .interp
+   02     .interp .hash .dynsym .dynstr .rela.dyn .text .rodata
+   03     .init_array .data.rel.ro .dynamic .got .got.plt .data .bss
+   04     .dynamic
+
+Symbol extent (nm -S -C):
+0281f1d0 000250e0 B g_hudelems
+0x1ac10b8 b'getatrloaded'
+0x11a6f20 b'getdvar* expecting string or hash, given %s'
+Exact byte searches for getdvarstring\0: source ELF 0 matches; reconstructed image 0 matches.
+
+REA attempt (no successful Evidence record; no inference taken from incomplete output):
+Command: GHIDRA_INSTALL_DIR=/home/elo/Applications/ghidra_12.1.4_PUBLIC JAVA_HOME=/usr/lib/jvm/java-25-microsoft-openjdk rea function /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf 0xa2aaec --provider ghidra --format json
+{
+  "code": "provider_timeout",
+  "message": "Ghidra did not finish importing and analyzing the target within its configured 330000 ms startup deadline (REA_GHIDRA_STARTUP_TIMEOUT_MS). Ghidra's output for this operation is incomplete. No OutOfMemoryError was confirmed; a memory cause cannot be ruled out.",
+  "category": "timeout"
+}
+Provider run_id: 9d1635d7-33cb-457f-bae7-71b62eae6c1e; startup cleanup removed owned runtime directory.
