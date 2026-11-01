@@ -46,7 +46,7 @@ provider_state()
 provider_timeout_ticks()
 {
     if (isdefined( level.sq_provider_timeout )) return int( level.sq_provider_timeout );
-    return 240;
+    return 60;
 }
 
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
