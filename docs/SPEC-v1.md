@@ -78,6 +78,12 @@ layout as PC" hypothesis.
 
 ## 2. Slot model
 
+**A map with no save starts saving on its own.** The three intents are only
+asked when a loadable save already exists for the map, because there is nothing
+to protect otherwise: a first run writes its save at the first round boundary
+without asking anything. (Found the hard way: gating the very first write behind
+an answer the panel only offers when a save exists deadlocked the feature.)
+
 **One save per map**, keyed by the map's asset name, modded maps included
 (the DLC5 add-on maps that ship BO1 maps into T6 are explicitly in scope).
 That key is a **candidate, not an accepted value**, for the DLC5 ports: §7.2

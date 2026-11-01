@@ -215,14 +215,28 @@ round_number()
 }
 
 // A seam may run before the hooks are armed, so every one of them re-checks.
+// True when a loadable save already exists for this map. Only then does an
+// unanswered intent block writing, because replacing a save is the player's
+// call. A map with no save has nothing to protect, so the run must be able to
+// write its first boundary save without asking anything.
+has_readable_save( map )
+{
+    rows = scripts\zm\_savequit_listing::saves();
+    for ( i = 0; i < rows.size; i++ )
+    {
+        if ( rows[i].map == map ) return 1;
+    }
+    return 0;
+}
+
 active()
 {
     rt = install();
     if (!rt.available) return 0;
     if (rt.restore_failed) return 0;
     if (rt.disabled) return 0;
-    if (rt.intent == "none") return 0;
     if (!rt.map.size) return 0;
+    if (rt.intent == "none" && has_readable_save( rt.map )) return 0;
     return 1;
 }
 

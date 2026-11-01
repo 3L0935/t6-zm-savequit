@@ -404,12 +404,24 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['exits'], [])
 
     def test_gsc_integration_seams_are_inert_without_intent(self):
-        keys = {'sq_ready': '1', 'mapname': 'zm_test'}
+        # An unanswered intent must not overwrite a save that already exists.
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', mapname='zm_test')
         result = self.seams(keys, ['map_start', 'round_boundary', 'final_death'],
                             adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'], [0, 0, 0])
         self.assertEqual(result['writes'], [])
         self.assertEqual(result['captured'], [])
+
+    def test_gsc_first_save_needs_no_intent(self):
+        # The deadlock guard: with no save for this map there is nothing to
+        # protect, so the first boundary writes without asking anything.
+        keys = {'sq_ready': '1', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['round_boundary'], round_number=1,
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
+        self.assertEqual(result['result'], [1])
+        self.assertTrue(result['writes'])
+        self.assertEqual(result['captured'], ['round_boundary'])
 
     def test_gsc_integration_unknown_intent_is_inert(self):
         keys = {'sq_ready': '1', 'sq_intent': 'bogus', 'mapname': 'zm_test'}
@@ -636,13 +648,15 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['restored'], [state()])
 
     def test_gsc_intent_after_the_gate_is_refused(self):
-        keys = {'sq_ready': '1', 'mapname': 'zm_test'}
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', mapname='zm_test')
         result = self.seams(keys, ['map_start',
                                    {'op': 'set_intent', 'value': 'new_replace'},
                                    'round_boundary', 'saves'],
                             round_number=1, status=True,
                             adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
-        self.assertEqual(result['result'], [0, 0, 0, []])
+        self.assertEqual(result['result'][:3], [0, 0, 0])
+        self.assertEqual(len(result['result'][3]), 1, 'the seeded save is listed')
         self.assertEqual(result['writes'], [])
         self.assertFalse(result['status']['late'])
         self.assertEqual(result['status']['intent'], 'none')
