@@ -440,6 +440,43 @@ spacing, selection, empty equipment, three weapons and mixed icon/text perks.
 Do not claim device acceptance until the new build is actually running in those
 captures.
 
+## 2026-11-01: rejected Android capture and next candidate
+
+The supplied `research/evidence/panel-layout/android-2327-rejected.jpg` is a
+900 x 679 JPEG; the reported source display was 2448 x 1848 (approximately
+4:3). In that image the action text is cut at the left edge and overlaps the
+loadout. Multiple oversized captions overlap. The capture alone does not prove
+whether these captions are stale elements or simultaneous current elements.
+The earlier 640 x 480 coordinate and font metrics are hypotheses, not a measured
+mapping to device pixels.
+
+Candidate: move the column centres from -145/+145 to -105/+105, reduce dynamic
+row fontscale from 0.8 to 0.35 and fallback perk text likewise, and narrow the
+perk column spacing to 90. Keep the stock default font and existing colours.
+On every choice redraw discard the previous row elements before allocating new
+ones; clear alpha before destroying any panel element. This tests a smaller
+layout and explicit lifecycle cleanup, but neither renderer scale nor destruction
+semantics have been measured on Android. The icon grid, header and footer retain
+the previous positions. The assumptions require device calibration.
+
+### Unverified
+
+No new screenshot establishes readability, actual bounding boxes, cleanup, or
+absence of clipping. Build and capture protocol: close the game and back up the
+phone game root and profile first. Run `timeout 600 tools/build_mod.sh --compile-gsc`;
+run `python3 tools/install_savequit.py zip --output build/panel-candidate.zip`,
+then `adb push build/panel-candidate.zip /sdcard/Download/panel-candidate.zip`.
+Extract outside the game folder on the phone and run the Android install and
+verify commands in `tools/INSTALL_SAVEQUIT.md` against the actual BO2 root. With an existing committed TranZit save,
+launch local solo and restore to open the three-intent surface; capture before
+the 10-second timeout using `adb exec-out screencap -p > choice.png`. Navigate
+between actions and capture again to inspect ghosting. Open Saved Games at the
+boundary and capture `adb exec-out screencap -p > list.png`. Record device,
+build hash (`sha256sum build/mod/mod.iwd`), both images and whether text clips,
+overlaps or leaves residual glyphs. The installer preserves config and has
+its own backup and verification; do not overwrite loose scripts with an
+untracked push. PC visual verification remains open too.
+
 ## 2026-11-01: startup choice deadline
 
 The post-restore startup choice expires after 10,000 ms of game time, sampled

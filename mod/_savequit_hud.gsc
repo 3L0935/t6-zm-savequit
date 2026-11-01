@@ -58,8 +58,8 @@ choice_head_y() { return -110; }
 choice_row0_y() { return -70; }
 choice_step() { return 65; }
 choice_message_y() { return 188; }
-choice_x() { return -145; }
-inv_x() { return 145; }
+choice_x() { return -105; }
+inv_x() { return 105; }
 inv_y() { return -70; }
 inv_step() { return 20; }
 inv_max() { return 4; }
@@ -68,8 +68,8 @@ perk_size() { return 20; }
 perk_step() { return 26; }
 perk_max() { return 8; }
 perk_text_cols() { return 2; }
-perk_text_col() { return 120; }
-perk_text_scale() { return 0.8; }
+perk_text_col() { return 90; }
+perk_text_scale() { return 0.35; }
 
 // Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
 // the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
@@ -159,7 +159,7 @@ show_inventory(player, inv)
     if (count > inv_max()) count = inv_max();
     for (i = 0; i < count; i++)
     {
-        e = make(player, "center", inv_x(), inv_y() + i * inv_step(), 0.8, 1, layer_front());
+        e = make(player, "center", inv_x(), inv_y() + i * inv_step(), 0.35, 1, layer_front());
         text_elem(e, inv.rows[i], 1);
         p.inv[p.inv.size] = e;
     }
@@ -348,13 +348,15 @@ sync_rows(player)
     p = player.sq_panel_hud;
     count = m.rows.size;
     if (count > m.visible) count = m.visible;
-    if (p.cells.size == count) return;
+    // Recreate choice rows on redraw so an old caption cannot remain attached
+    // to a reused element. Engine-side destruction still needs device proof.
+    if (p.cells.size == count && m.mode != "choice") return;
     for (i = 0; i < p.cells.size; i++) discard_elem(p.cells[i]);
     p.cells = [];
     for (i = 0; i < count; i++)
     {
         if (m.mode == "choice")
-            p.cells[i] = make(player, "center", choice_x(), choice_row0_y() + i * choice_step(), 0.8, 1, layer_body());
+            p.cells[i] = make(player, "center", choice_x(), choice_row0_y() + i * choice_step(), 0.35, 1, layer_body());
         else
         {
             p.cells[i] = make(player, "left", edge(), row0_y() + i * row_step(), 1.1, 1, layer_body());
@@ -459,7 +461,9 @@ release(player)
 
 discard_elem(e)
 {
-    if (isdefined(e)) e destroy();
+    if (!isdefined(e)) return;
+    e.alpha = 0;
+    e destroy();
 }
 
 // Called by the existing 50 ms engine poll. Reuse one element for rapid notices.

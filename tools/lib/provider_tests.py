@@ -513,6 +513,30 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(any('FRAG GRENADE' in text for text in texts))
         self.assertTrue(all(e.get('alpha') == 0 for e in opened['elements'] if e.get('text') == ''))
 
+    def test_startup_choice_uses_centered_bounded_columns(self):
+        opened = self.provider(self.seeded(),
+                               ['arm', 'hold', 'restored_fixture', 'startup'])['steps'][-1]
+        rows = [e for e in opened['elements'] if e.get('text') and
+                ('NEXT LAUNCH' in e['text'] or 'CONTINUE AT ROUND' in e['text'])]
+        self.assertEqual(len(rows), 3)
+        for e in rows:
+            self.assertEqual(e['alignx'], 'center')
+            self.assertEqual(e['horzalign'], 'center')
+            width = max(map(len, e['text'].split('\n'))) * GLYPH_ADVANCE * e['fontscale']
+            self.assertGreaterEqual(e['x'] - width / 2, -SAFE_X)
+            self.assertLessEqual(e['x'] + width / 2, 0)
+
+    def test_choice_redraw_replaces_rows_and_hides_destroyed_elements(self):
+        steps = self.provider(self.seeded(), ['arm', 'open', 'down', 'down', 'close'])['steps']
+        opened, first, second, closed = steps[1:]
+        self.assertEqual(first['count'], opened['count'])
+        self.assertEqual(second['count'], opened['count'])
+        self.assertEqual(first['destroyed'] - opened['destroyed'], 3)
+        self.assertEqual(second['destroyed'] - first['destroyed'], 3)
+        self.assertTrue(all(alpha == 0 for alpha in closed['destroyedAlphas']))
+        self.assertEqual(closed['count'], 0)
+        self.assertEqual(sum(text.startswith('>  ') for text in first['texts']), 1)
+
     def test_mixed_perks_appear_once(self):
         opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest',
                                'specialty_additionalprimaryweapon']), ['arm', 'open'],
