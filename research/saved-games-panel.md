@@ -397,3 +397,34 @@ in-world entry.
    with a keyboard; attach the two screenshots and the trace.
 3. With a proven input mapping (nothing today), replace `bindings()` and repeat
    experiment 1 with 9+ saves to force a second scroll window.
+
+## 2026-11-01: startup choice deadline
+
+The post-restore startup choice expires after 10,000 ms of game time, sampled
+by the existing 50 ms entry poll. `_savequit_provider.gsc::startup_tick` records
+`gettime()` and the HUD session; `startup_timeout_tick` closes only that same
+session through `provider_panel(0)`. The regular close releases the HUD pool and
+entry latch. A decision, dismissal, death or replacement cancels ownership of the
+old deadline. Expiry does not change the current intent or write `sq_intent`.
+The separate legacy synchronous gate retains its own timeout.
+
+The PC x86 input probe in `research/input-probes.md` E3 establishes readable
+buttons during `freezecontrols(1)`, not protection from zombie damage. The
+user's 2026-11-01 device observation reports that the in-world choice does not
+pause the game and zombies can down the player. No damage protection is added;
+10 seconds limits exposure but does not prevent it. The same probe documents
+that a tight `waittillframeend` loop froze the PC server.
+
+Device protocol, PC then Android: with a committed save, launch solo and allow
+restore to open the startup choice. Make no selection for 10 seconds; verify
+that the panel disappears, gameplay continues, and the restored round remains
+active. Repeat, select a deferred new-game choice before expiry, then relaunch
+and verify the selected `sq_intent` is applied. Record platform, build, timing,
+and video or logs. Separately test death and opening the consultation after a
+choice to check that no stale timeout closes it.
+
+### Unverified
+
+The deadline, cleanup and deferred choice require the device protocol above;
+o PC or Android runtime result is claimed by the offline tests. No protection
+against zombie attacks during the panel is established.

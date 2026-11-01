@@ -1,0 +1,35 @@
+2026-11-01T21:55:58.612720+00:00
+$ adb devices -l
+exit=0
+List of devices attached
+adb-R3GL800KSKV-kwQgf5._adb-tls-connect._tcp device product:h8qxeea model:SM_F971B device:h8q transport_id:1
+
+
+$ adb shell dumpsys display
+exit=0
+    mUniqueId=local:4630947004648141459
+    mState=OFF
+    mCommittedState=OFF
+    mUniqueId=local:4630947123231501204
+    mState=ON
+    mCommittedState=ON
+  mState=AUTO_BRIGHTNESS_DISABLED
+  mState=AUTO_BRIGHTNESS_DISABLED
+
+$ adb shell dumpsys activity activities
+exit=0
+      topResumedActivity=ActivityRecord{184402469 u0 com.sec.android.app.launcher/.activities.LauncherActivity t10}
+
+$ adb shell ls -l /sdcard/Emu/pluto_t6_full_game/players
+exit=0
+total 124
+-rw-rw---- 1 u0_a336 media_rw  5357 2026-10-29 22:20 config_mp.cfg
+-rw-rw---- 1 u0_a336 media_rw 24702 2026-11-01 19:51 config_zm.cfg
+-rw-rw---- 1 u0_a336 media_rw   506 2026-10-26 16:24 t6r_dht_nodes.dat
+-rw-rw---- 1 u0_a336 media_rw  1754 2026-10-27 20:19 t6r_dht_nodes.dat.tmp
+-rw-rw---- 1 u0_a336 media_rw    14 2026-10-26 14:26 t6r_identity.dat
+-rw-rw---- 1 u0_a336 media_rw 64536 2026-10-27 21:29 t6r_stats_mp.dat
+-rw-rw---- 1 u0_a336 media_rw  1000 2026-11-01 19:49 user_common.cgp
+-rw-rw---- 1 u0_a336 media_rw  1000 2026-10-27 21:29 user_mp.cgp
+-rw-rw---- 1 u0_a336 media_rw  1000 2026-11-01 19:49 user_zm.cgp
+

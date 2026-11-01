@@ -560,3 +560,97 @@ prove this new panel.
    repeat with explicit launch dvars.
 3. Record timeout, dismissal, death, existing panel, no save and unsupported map
    on device; separately establish the PC behavior.
+
+## 2026-11-01: restart probe safety dependency
+
+The Android AArch64 builtin inventory `research/evidence/guest-server-builtins.tsv`
+identifies `map_restart` as id `0x444`, handler `0x791758`. This is a table
+entry, not a runtime observation. No before/after restart trace was collected
+for this task.
+
+A dvar counter alone cannot guarantee the requested one-restart limit while the
+survival of `setdvar` across that same restart is the unknown. Starting from
+counter `0`, the probe could write `1`, restart, and read `0` again if the
+write is lost; the identical entry state would request another restart. The
+same problem applies to a second dvar used as an arm flag unless its survival
+is established independently. A `logprint` record does not itself provide a
+script-readable guard. Consequently no restart probe or production restart
+call has been added, and the deferred next-launch behavior remains in place.
+The trace before and after the proposed restart is unavailable, not negative
+proof of persistence.
+
+## Unverified
+
+1. Establish an independently persistent, script-readable one-shot guard on
+   Android, or arrange an external watchdog that disables the probe after its
+   first restart request. Verify the guard even when a dvar write is lost.
+2. With that guard and a backed-up isolated profile, capture the pre-restart
+   marker, restart request and subsequent entry in `t6requiem_log.txt`, plus
+   `players/config_zm.cfg`; test a declared intent marker separately from the
+   guard and identify lobby exit or hang with a bounded watchdog.
+3. Only if the marker survives, implement and exercise the production intent
+   and counter cleanup path. Otherwise retain the next-launch message and test
+   a launcher relaunch or independently durable state as an alternative.
+
+## 2026-11-01: non-restarting Android disk-flush probe
+
+The earlier proposed restart probe is superseded by
+`tools/probe/android-flush/zzz_sq_flush.gsc` and its ADB protocol in the adjacent
+README. The standalone script logs before and after one `setdvar` to the archived
+`sq_diag_probe_write`, using a fresh `sq_diag_probe_nonce`; both keys are explicitly declared in the isolated lab config by the runbook.
+It never restarts the map. `tools/probe/android-flush/test_declarations.py`
+checks the actual dvar references against those runbook declarations. Android AArch64's config-write call path is
+cited in `research/android-port.md` §4; that static path does not establish
+when a particular write reaches disk.
+
+No device run was made: before/after device config and log traces are absent.
+In particular, a later observed disk flush would not establish that a restart
+immediately following `setdvar` cannot preempt the flush. The earlier note's
+reference to `t6requiem_log.txt` for `logprint` is corrected: the Android gate
+runbook identifies the active match `games_mp.log` as the logprint destination;
+the port log is a separate artifact.
+
+## Unverified
+
+1. Capture prepared config, live PID-stamped ADB samples, match log and port log
+   on Android; determine whether the nonce reaches disk during the same process.
+2. Establish an external single-command transport and use the isolated observer
+   described below for one externally initiated map reload.
+3. Separately measure production intent consumption and evaluate launcher relaunch
+   or independently durable state if persistence is not established.
+
+## 2026-11-01: externally controlled map-restart observer
+
+Pilot arbitration retains the production deferred in-world choice unchanged.
+The standalone source `tools/probe/map-restart-observer/zzz_sq_restart_observer.gsc`
+reads and logs `t6sq_map_entry_marker` on every entry, then writes and logs the
+fixed test marker `sq_probe_written`. The marker is separate from `sq_intent`
+and save storage. The script has no branch, callback, thread, external command,
+include or restart call. `tools/probe/map-restart-observer/check.py` checks the
+entire source and rejects missing or additional probe GSC files. The runbook
+requires an isolated package and confirmation that no other custom scripts load.
+The external operator must issue a single restart through an already-proven
+transport; if none is established for the target, the procedure stops before
+any deployment. The runbook declares the marker only in the lab config, not
+in the production installer. It limits each observation phase to 60 seconds,
+starting at map entry and at the single command respectively; timeout ends log
+collection without another process action. The external one-shot action and
+restart-free source, not the timers or marker survival, prevent a restart loop.
+
+Offline evidence: the source guard passed and the isolated source compiled with
+GSC Tool 1.6.2.364; the generated IWD contained one script. Source SHA-256
+`1d410362b3dc1bb96b58bd6129bf75ca1af06f65747b3cd2194a10ed0ece848c`;
+IWD SHA-256 `bde70e15dae40f4c25e883c5a9760c75cea757296b2bab97a7ced3123f42fb9f`.
+These are build and source observations, not PC x86 or Android aarch64 runtime
+results. No game, device, deployment or process interaction was performed.
+The detailed protocol and stop conditions are in
+`tools/probe/map-restart-observer/README.md`.
+
+## Unverified
+
+1. Establish from existing evidence an external single-command transport on PC;
+   under separately authorized conditions, capture before/after marker logs.
+2. Establish the same transport on Android and repeat with the isolated probe,
+   retaining continuous logs and package/device identities.
+3. Separately test actual `sq_intent` consumption and the deferred choice on both
+   targets; this test marker cannot establish production intent persistence.

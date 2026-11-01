@@ -938,3 +938,24 @@ offline coverage and runtime limits: [restore-replay.md](restore-replay.md#door-
 ADB listed an SM_F971B and `com.t6requiem.bo2arm`; no game session or boundary
 timing was captured. Instrumentation details and unresolved clock validity are
 in `research/save-format-v1.md` (2026-11-01 section).
+## Android boundary profiling readiness — 2026-11-01 (ghost)
+
+Read-only ADB evidence at 21:55 UTC: SM_F971B reachable, internal display OFF,
+cover ON, Samsung Launcher foreground; players config/profile paths listed.
+See `research/evidence/boundary-profile-android/availability-2026-11-01.txt`
+and its README for the unexecuted procedure and remaining authorization/clock gates.
+No deployment or input was performed.
+
+## Restart probe guard dependency (2026-11-01)
+
+A dvar counter whose persistence is itself unverified cannot guarantee a single
+restart if its write is lost. The Android AArch64 builtin table has a
+`map_restart` entry; runtime behavior and the required independent guard remain
+unverified. See [gsc-input-and-pause.md](gsc-input-and-pause.md#2026-11-01-restart-probe-safety-dependency).
+
+
+## Restart observer protocol (2026-11-01)
+
+An offline standalone observer and externally controlled, single-restart
+runbook are documented in [gsc-input-and-pause.md](gsc-input-and-pause.md#2026-11-01-externally-controlled-map-restart-observer).
+No Android runtime or restart-persistence result is claimed.
