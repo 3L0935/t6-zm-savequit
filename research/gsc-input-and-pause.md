@@ -560,3 +560,34 @@ prove this new panel.
    repeat with explicit launch dvars.
 3. Record timeout, dismissal, death, existing panel, no save and unsupported map
    on device; separately establish the PC behavior.
+
+## 2026-11-01: restart probe safety dependency
+
+The Android AArch64 builtin inventory `research/evidence/guest-server-builtins.tsv`
+identifies `map_restart` as id `0x444`, handler `0x791758`. This is a table
+entry, not a runtime observation. No before/after restart trace was collected
+for this task.
+
+A dvar counter alone cannot guarantee the requested one-restart limit while the
+survival of `setdvar` across that same restart is the unknown. Starting from
+counter `0`, the probe could write `1`, restart, and read `0` again if the
+write is lost; the identical entry state would request another restart. The
+same problem applies to a second dvar used as an arm flag unless its survival
+is established independently. A `logprint` record does not itself provide a
+script-readable guard. Consequently no restart probe or production restart
+call has been added, and the deferred next-launch behavior remains in place.
+The trace before and after the proposed restart is unavailable, not negative
+proof of persistence.
+
+## Unverified
+
+1. Establish an independently persistent, script-readable one-shot guard on
+   Android, or arrange an external watchdog that disables the probe after its
+   first restart request. Verify the guard even when a dvar write is lost.
+2. With that guard and a backed-up isolated profile, capture the pre-restart
+   marker, restart request and subsequent entry in `t6requiem_log.txt`, plus
+   `players/config_zm.cfg`; test a declared intent marker separately from the
+   guard and identify lobby exit or hang with a bounded watchdog.
+3. Only if the marker survives, implement and exercise the production intent
+   and counter cleanup path. Otherwise retain the next-launch message and test
+   a launcher relaunch or independently durable state as an alternative.

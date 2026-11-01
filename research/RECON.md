@@ -939,3 +939,10 @@ cover ON, Samsung Launcher foreground; players config/profile paths listed.
 See `research/evidence/boundary-profile-android/availability-2026-11-01.txt`
 and its README for the unexecuted procedure and remaining authorization/clock gates.
 No deployment or input was performed.
+
+## Restart probe guard dependency (2026-11-01)
+
+A dvar counter whose persistence is itself unverified cannot guarantee a single
+restart if its write is lost. The Android AArch64 builtin table has a
+`map_restart` entry; runtime behavior and the required independent guard remain
+unverified. See [gsc-input-and-pause.md](gsc-input-and-pause.md#2026-11-01-restart-probe-safety-dependency).

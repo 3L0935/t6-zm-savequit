@@ -1035,3 +1035,13 @@ early selection, death and subsequent consultation. See
 protocol. `freezecontrols` has no demonstrated protection against zombie damage,
 so the player remains exposed until the panel closes. Runtime validation on both
 targets remains open.
+
+## 2026-11-01: restart probe safety dependency
+
+The requested dvar-only counter cannot establish its own one-restart safety if
+`setdvar` survival is the measurement under test: a lost counter write restores
+the initial state and can repeat the restart. No probe was deployed or restart
+called. The Android AArch64 builtin table does list `map_restart`; no runtime
+trace exists for this task. See `research/gsc-input-and-pause.md` for evidence,
+the missing before/after trace, and three experiments including an independent
+one-shot guard. Production remains deferred to the next launch.
