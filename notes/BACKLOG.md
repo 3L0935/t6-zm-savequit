@@ -3,6 +3,16 @@
 Out-of-scope findings and deferred decisions. Nothing here is coded without an
 explicit GO.
 
+## Deferred by the user (2026-11-01)
+
+- **Plutonium (PC) acceptance.** The code is already bi-target
+  (`integration::detect_target`, `sq_flush` on the PC `cmdexec` path, installer
+  `--target pc`), and the strongest persistence and input evidence in this repo
+  came from PC runs. But the user's priority is explicit: **Android first**,
+  until the phone build works cleanly on every map and the classic cases. PC is
+  revisited after that, not before. Do not spend cycles on a PC run while a
+  phone defect is open.
+
 ## Deferred by the user (2026-10-29)
 
 - **Pause-menu surface.** The native pause menu's Quit cannot be scripted: no
