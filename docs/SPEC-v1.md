@@ -10,6 +10,26 @@ Product spec for the first shippable version. Requirements come from the user
   PC but not on the phone does not ship.
 - Solo zombies only.
 - One save per map. A save holds the run state at the **start of a round**.
+
+### 1.0 Runtime guard — the mod must be inert outside solo zombies
+
+Added 2026-11-01 on a user instruction, and **not implemented yet**: the scripts
+are currently armed by the install gate alone, so a co-op lobby or a
+multiplayer match would run the capture/restore path over state it does not own.
+
+A game that is not solo zombies must never reach the save path. Before any
+capture, restore, panel or write, the mod must establish both facts and stay
+inert otherwise (log a single reason, arm nothing, touch no dvar):
+
+1. **Exactly one client.** `getplayers()` yields one element per connected
+   client (`mod/_savequit_players.gsc`); solo means size 1.
+2. **A zombies gametype**, not a multiplayer one. Read the live gametype and
+   require the zombies prefix, rather than assuming `zm_*` map names are enough:
+   the port loads the same scripts for both modes.
+
+The guard belongs in `mod/_savequit_main.gsc::arm`, before `level.sq_armed = 1`,
+so no seam can run on a refused session. Until it exists, treat any non-solo or
+non-zombies session as unsupported and out of scope for every test claim.
 - Loading a save puts the player back on that map, at that round, with the
   scoreboard, inventory and craftable state restored.
 
