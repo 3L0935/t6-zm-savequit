@@ -147,14 +147,14 @@ weapon_slots(player)
         {
             name = primaries[i];
             if (!isdefined(name) || !name.size) continue;
-            if (count >= 2) return fail("capture: more than two primaries");
+            if (count >= 3) return fail("capture: more than three primaries");
             record = weapon_record(player, name);
             if (!isdefined(record)) return undefined;
             push(slots, record);
             count = count + 1;
         }
     }
-    while (count < 2)
+    while (count < 3)
     {
         push(slots, null_node());
         count = count + 1;
@@ -189,7 +189,7 @@ in_slots(slots, name)
     return 0;
 }
 
-// The melee weapon is not one of the two primary slots and takeallweapons()
+// The melee weapon is not one of the three primary slots and takeallweapons()
 // removes it on restore, so it is saved separately. The map registers its melee
 // weapons in level.zombie_melee_weapon_list; the one the player actually holds
 // wins (Bowie knife, taser knuckles, a map's sickle), and current_melee_weapon

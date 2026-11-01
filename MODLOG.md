@@ -688,3 +688,12 @@ Verification: `timeout 600 tools/test_roundtrip` -> 155 tests, OK;
 full mod + observer `tools/build_mod.sh --compile-gsc` -> exit 0;
 `unzip -t build/quick-revive-lab/mod.iwd` -> no errors. These checks do not
 prove runtime counters or close the replay hole.
+## 2026-11-01 — Mule Kick format v2 (forge)
+
+Data/GSC route: extend the existing nullable weapon array to three slots;
+retain exact v1 fingerprint validation and append one null slot only after
+validating a legacy two-slot array. No native changes or map rules needed.
+Evidence: `research/mule-kick-v2.md`, frozen v1 fixture and full offline/build
+logs under `research/evidence/mule-kick-v2/`. All 153 offline tests and compiled
+GSC build passed. No game/prefix files touched. PC and Android live acceptance
+remains open; the report lists the next three experiments.

@@ -47,8 +47,7 @@ entry(slot, id)
     bank = scripts\zm\_savequit_store::number(h, "bank");
     version = scripts\zm\_savequit_store::number(h, "version");
     if (generation < 1 || bank < 0 || bank > 1) return undefined;
-    if (version != scripts\zm\_savequit_schema::version()) return undefined;
-    if (scripts\zm\_savequit_store::string(h, "schema") != scripts\zm\_savequit_codec::fingerprint()) return undefined;
+    if (!scripts\zm\_savequit_codec::compatible(version, scripts\zm\_savequit_store::string(h, "schema"))) return undefined;
     meta = scripts\zm\_savequit_store::json(slot, "meta");
     if (!isdefined(meta) || meta.kind != "object") return undefined;
     m = at(meta, "" + bank);

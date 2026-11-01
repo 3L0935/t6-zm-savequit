@@ -99,7 +99,7 @@ read_slot(slot, map)
     h = marker(slot);
     if (!live(h)) return fail("no committed save");
     generation = number(h, "generation"); bank = number(h, "bank"); count = number(h, "count");
-    if (number(h, "version") != scripts\zm\_savequit_schema::version() || string(h, "schema") != scripts\zm\_savequit_codec::fingerprint() || bank < 0 || bank > 1 || count < 1 || count > chunks()) return fail("invalid marker");
+    if (!scripts\zm\_savequit_codec::compatible(number(h, "version"), string(h, "schema")) || bank < 0 || bank > 1 || count < 1 || count > chunks()) return fail("invalid marker");
     payload = "";
     for (i = 0; i < count; i++)
     {

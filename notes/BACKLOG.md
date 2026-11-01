@@ -38,10 +38,9 @@ explicit GO.
 
 ## Deferred by the capture task (2026-10-29)
 
-- **Three primaries (Mule Kick).** The v1 schema has exactly two weapon slots.
-  Capture refuses the save (`more than two primaries`) instead of dropping a
-  weapon. Supporting it needs a schema change and a restore order, not a code
-  tweak. Until then a Mule Kick player cannot save.
+- **Three primaries (Mule Kick): implemented offline in format v2.** Capture
+  and replay preserve three slots; exact v1 two-slot saves remain readable.
+  Evidence and remaining PC/Android runtime acceptance: `research/mule-kick-v2.md`.
 - **Spawn-scalar restore acceptance.** `spawn_speed`/`spawn_delay` are now
   captured, but the restore order (write both inside the held callback before
   releasing the gate) and the behavioural acceptance (actor movement and spawn

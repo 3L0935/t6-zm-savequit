@@ -169,7 +169,7 @@ restore_weapons(plan, player)
 {
     player takeallweapons();
     // takeallweapons() also removes the melee weapon, which is not one of the
-    // two saved primary slots. The saved melee wins (Bowie knife, taser
+    // three saved primary slots. The saved melee wins (Bowie knife, taser
     // knuckles), so a purchased upgrade is not silently downgraded to the stock
     // knife; without one, the map's own initial melee is granted.
     melee = plan.melee;
@@ -183,7 +183,7 @@ restore_weapons(plan, player)
     // Keep the script-side melee identity in step with the granted weapon.
     player.current_melee_weapon = melee;
     first = undefined;
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < 3; i++)
     {
         weapon = plan.weapons[i];
         if (!isdefined(weapon)) continue;
@@ -402,11 +402,12 @@ restore_strings(state, key)
 weapons_from_state(state)
 {
     n = at(state, "weapons");
-    if (!isdefined(n) || n.kind != "array" || n.items.size != 2) return undefined;
+    if (!isdefined(n) || n.kind != "array" || n.items.size != 3) return undefined;
     out = [];
     out[0] = undefined;
     out[1] = undefined;
-    for (i = 0; i < 2; i++)
+    out[2] = undefined;
+    for (i = 0; i < 3; i++)
     {
         w = n.items[i];
         if (w.kind == "null") continue;
