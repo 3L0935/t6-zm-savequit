@@ -932,6 +932,12 @@ and displaces the trigger once when disabled. Door ids now prefer that original
 position to preserve matching after a restore and subsequent save. Source digest,
 offline coverage and runtime limits: [restore-replay.md](restore-replay.md#door-identity-after-trigger-disable-2026-11-01).
 
+
+## 2026-11-01 boundary profiling status
+
+ADB listed an SM_F971B and `com.t6requiem.bo2arm`; no game session or boundary
+timing was captured. Instrumentation details and unresolved clock validity are
+in `research/save-format-v1.md` (2026-11-01 section).
 ## Android boundary profiling readiness — 2026-11-01 (ghost)
 
 Read-only ADB evidence at 21:55 UTC: SM_F971B reachable, internal display OFF,

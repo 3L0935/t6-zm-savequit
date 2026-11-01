@@ -154,7 +154,8 @@ const ctx = {
     return ent;
   },
 };
-let keys = {}, writes = [], reads = [], worldDvars = {};
+let keys = {}, writes = [], reads = [], worldDvars = {}, logs = [];
+ctx.logprint = message => logs.push(message);
 ctx.getdvar = key => {
   reads.push(key);
   return undefinedKeys.has(key) ? undefined : key in worldDvars ? worldDvars[key] : (keys[key] || '');
@@ -837,7 +838,7 @@ function execute(input) {
       suspended = true;
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
-    return {result, suspended, confirmation:struct(ctx.level.sq_confirmation), keys, writes, error:ctx.level.sq_error, calls, world, captured, restored, exits,
+    return {result, suspended, confirmation:struct(ctx.level.sq_confirmation), keys, writes, logs, error:ctx.level.sq_error, calls, world, captured, restored, exits,
             quitting:ctx.level.sq_runtime ? ctx.level.sq_runtime.quitting : null,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};

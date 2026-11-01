@@ -181,3 +181,89 @@ The pool size is still the `64 slots × (identity, generation, metadata, 2 ×
 chunks)` shape. Once the capacity probe fixes the real per-value size, `MAX_CHUNKS`
 can drop sharply, which shrinks both the install block and the per-flush file
 size.
+
+
+## 2026-11-01: boundary profiling instrumentation
+
+Owner: forge, task a4d1ec70. `_savequit_integration::round_boundary` and
+`_savequit_store::{plan,append,write,publish_profile}` now publish diagnostic
+dvars after successful boundary publication. `tools/lib/savequit_contract.py`
+adds their declarations to the installer. All durations use `gettime()` in
+milliseconds: `sq_diag_capture_ms`, `sq_diag_json_ms`, `sq_diag_encode_ms`
+(hex plus base64), `sq_diag_write_ms`, and `sq_diag_flush_ms`.
+`sq_diag_plan_ms` covers the whole plan including serialization, SHA-256,
+encoding, allocation and the comparison, so it overlaps other durations.
+`sq_diag_chunks` counts payload chunks; `sq_diag_keys` counts storage writes
+including the marker, metadata and any eviction clear; `sq_diag_payload_bytes`
+is serialized length and `sq_diag_stored_bytes` sums written value lengths.
+`sq_diag_identical` compares corresponding 256-byte payload slices with the
+previous successful boundary in this level; `-1` means no comparable in-memory
+previous boundary. It does not compare encoded stored values: each chunk also
+contains its new generation (`_savequit_store.gsc::plan`). The diagnostics
+are written after the measured flush and do not acknowledge disk durability.
+
+No before/after phone timing was collected. On 2026-11-01 ADB listed an
+SM_F971B with package `com.t6requiem.bo2arm`, but the foreground activity was
+the launcher and no instrumented match was run. Android's registered flush is
+a no-op (`_savequit_main.gsc::sq_flush`); `sq_diag_flush_ms` does not measure
+the engine's later automatic config persistence. Existing source evidence says
+`gettime()` is level-relative (`state-capture.md` §3), not that it advances
+inside a single synchronous VM invocation. A zero duration therefore cannot
+be interpreted as zero wall-clock cost without a separate validation.
+
+### Unverified
+
+1. With a backed-up disposable profile, install the compiled build and declared
+   diagnostic dvars, then record at least two consecutive boundaries on Android.
+   Pull the archived config and retain the diagnostic values and recording.
+2. Compare total visible frame stall with the phase dvars. Validate that
+   `gettime()` advances during a single synchronous phase; if not, use a
+   supported independently verified wall-clock probe before ranking hotspots.
+3. Only after identifying the hotspot, implement and test a targeted change;
+   repeat the same trace and interruption/relaunch tests. No reduction below
+   one second, kill recovery, or measured flush floor is established here.
+
+## 2026-11-01: boundary log profiling build
+
+Owner: forge, task a4d1ec70. The Android device report for build `42df05c`
+recorded capture, JSON, plan, encode, write and flush as 0 ms, with 4 payload
+chunks, 11 keys, 806 payload bytes, 2731 stored bytes and 0 matching slices.
+Those zeros do not establish wall time. The reported Buried comparison had no
+save adapter and no observed movement correction; TranZit with publication did.
+The maps differ, so this observation alone does not isolate a particular call.
+
+Correction: `logprint` is observable in the active match's
+`mods/DLC5/games_mp.log`, not `t6requiem_log.txt`; the earlier claim that it did
+not reach a usable log was wrong. The reported run contained 8,486 SQDIAG lines;
+the original device log is not included here. The log timestamp's wall-clock
+behavior during a server stall still needs validation.
+
+For a planned, backed-up device test, set the already declared `sq_diag_keys`
+to `-1` in the lab profile before starting the match. This enables SQPROF for
+one successful boundary; `publish_profile` replaces it with the key count.
+An unsuccessful capture leaves the sentinel in place. Restore the original
+profile after the test. Extract `SQPROF` lines with their leading timestamps from
+`mods/DLC5/games_mp.log`, preserving all intervening lines and the full original
+log. Each line is `SQPROF <phase> <gettime()>`; use the bracketed log timestamp,
+not the trailing game clock, for differences. Pair each `_before` with its
+corresponding `_after` in order. `plan` includes JSON, encoding and allocation;
+hex and base64 pairs occur repeatedly within it. `write` encloses individual
+`write_<key>` pairs; the `_gen` key is the final publication marker for a normal
+plan. `diag` measures diagnostic dvar publication, `notice` and `arm` follow it.
+A long interval within a pair identifies where elapsed log time accrued, including
+logging overhead. A long interval from one pair's end to the next pair's start
+identifies the intervening code, not by itself a config flush: confirm the engine
+cause with an independent trace. Logging and timestamp precision can perturb or
+hide short calls; compare a baseline and a profiling run on the same map/profile.
+No PrintLine is used. The trace is enabled only by the sentinel; no new dvar or
+save format is introduced. The key assignments and their order are unchanged.
+
+### Unverified
+
+1. Capture a complete Android SQPROF trace and an external recording of the
+   same boundary; validate log-clock progression during the observed correction.
+2. Rank paired and intervening intervals, including diagnostic writes, and compare
+   against an equivalent uninstrumented run to quantify observer overhead.
+3. Only then choose an optimization, remeasure, and test interruption/relaunch
+   across pending and committed publication on PC and Android. No sub-second
+   result, durable flush, or kill recovery is established by this build.
