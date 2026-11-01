@@ -488,6 +488,8 @@ function execute(input) {
     // selection is delivered by calling the callback the HUD would call.
     const allocated = hud_mocks();
     const player = hud_player();
+    let providerTime = 0;
+    ctx.gettime = () => providerTime;
     // The hold only yields; there is no frame clock offline. A no-op wait lets
     // map_start_choice run its bounded loop to the timeout on its own; when the
     // scenario names a key, the first yield plays the HUD thread's selection.
@@ -546,12 +548,17 @@ function execute(input) {
       if (name === 'clear_failure_fixture') { ctx.level.sq_runtime.restore_failed = 0; ctx.level.sq_runtime.disabled = 0; value = 1; }
       if (name === 'startup') value = call('provider', 'startup_tick');
       if (name === 'startup_timeout') value = call('provider', 'startup_timeout_tick');
+      if (name === 'advance') { providerTime += action.ms; value = providerTime; }
       if (name === 'shutdown') value = call('provider', 'provider_shutdown');
       if (name === 'status') value = plain(call('listing', 'status'));
       if (name === 'hudclose') {
         // The HUD is closed behind the provider's back (the boundary watcher and
         // the death tail both do this): panel(0) must report what the HUD did.
         value = call('hud', 'close', player);
+      }
+      if (name === 'replace_hud') {
+        const rows = call('index', 'scan');
+        value = call('hud', 'open', player, 'list', rows, undefined, undefined);
       }
       if (name === 'confirm') {
         // The real HUD key handler: the selection stays where the model put it

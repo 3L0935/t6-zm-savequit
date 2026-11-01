@@ -318,13 +318,56 @@ class ProviderTests(unittest.TestCase):
 
     def test_startup_dismiss_death_timeout_and_existing_panel(self):
         for end in ('dismiss', 'die', 'startup_timeout'):
-            out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup', end], timeout=1)
+            out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
+                                                {'op': 'advance', 'ms': 10000}, end])
             self.assertEqual(out['steps'][-1]['open'], 0)
             self.assertEqual(out['intent'], 'resume')
             self.assertEqual(out['keys'].get('sq_intent'), '')
         out = self.provider(self.seeded(), ['arm', 'hold', 'open', 'restored_fixture', 'startup'])
         self.assertEqual(out['steps'][-1]['value'], 0)
         self.assertEqual(out['steps'][-1]['mode'], 'list')
+
+    def test_startup_deadline_closes_once_without_changing_intent(self):
+        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
+                            {'op': 'advance', 'ms': 9999}, 'startup_timeout',
+                            {'op': 'advance', 'ms': 1}, 'startup_timeout',
+                            'startup_timeout', 'startup'])
+        self.assertEqual(out['steps'][5]['open'], 1)
+        self.assertEqual(out['steps'][7]['value'], 1)
+        self.assertEqual(out['steps'][7]['count'], 0)
+        self.assertEqual(out['steps'][7]['entry_open'], 0)
+        self.assertEqual(out['steps'][8]['value'], 0)
+        self.assertEqual(out['steps'][9]['value'], 0)
+        self.assertEqual(out['intent'], 'resume')
+        self.assertEqual(out['keys'].get('sq_intent'), '')
+        self.assertEqual(out['trace'].count('provider: closed'), 1)
+
+    def test_startup_decision_or_death_cancels_deadline(self):
+        for end in ({'op': 'select', 'key': 'new_replace'}, 'die'):
+            with self.subTest(end=end):
+                out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
+                                    end, {'op': 'advance', 'ms': 10000}, 'startup_timeout'])
+                self.assertEqual(out['steps'][-1]['value'], 0)
+                self.assertEqual(out['steps'][-1]['count'], 0)
+                self.assertEqual(out['intent'], 'resume')
+                self.assertEqual(out['keys'].get('sq_intent'),
+                                 'new_replace' if isinstance(end, dict) else '')
+                self.assertNotIn('provider: startup timeout resume', out['trace'])
+
+    def test_old_startup_deadline_does_not_close_consultation(self):
+        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
+                            'dismiss', 'open', {'op': 'advance', 'ms': 10000},
+                            'startup_timeout'])
+        self.assertEqual(out['steps'][-1]['value'], 0)
+        self.assertEqual(out['steps'][-1]['mode'], 'list')
+        self.assertGreater(out['steps'][-1]['count'], 0)
+        # Also replace the HUD directly, before the provider sees a dismissal.
+        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
+                            'replace_hud', {'op': 'advance', 'ms': 10000},
+                            'startup_timeout'])
+        self.assertEqual(out['steps'][-1]['value'], 0)
+        self.assertEqual(out['steps'][-1]['mode'], 'list')
+        self.assertGreater(out['steps'][-1]['count'], 0)
 
     def test_startup_without_save_is_inert(self):
         out = self.provider({'sq_ready': '1'}, ['arm', 'hold', 'restored_fixture', 'startup'])

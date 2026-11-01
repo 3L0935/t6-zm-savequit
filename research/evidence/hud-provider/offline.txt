@@ -1,35 +1,35 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-01T17:17:15Z on the host.
-git: 281e48a-dirty
+Generated 2026-11-01T21:53:35Z on the host.
+git: 29d01c3-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
 ## Digests of the files touched
-f2c51c2226b0160f1f58af9e7618160b293bcd95509fc3192b39c6bcf53fecb3  mod/_savequit_provider.gsc
+f9b73b12b186592795a4797971a2079ed1742534550c80714ecaed7b7a499304  mod/_savequit_provider.gsc
 bb7312334d51288b9c58afda38efd4216e9a61dd69e0616834e08866174a6863  mod/_savequit_hud.gsc
 4896477c34a9d5c79c3cfe025ca9ccad69b7805dfcad0f7ce26b97e474cbe746  mod/_savequit_panel.gsc
 1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
-ab61842c8db9198bff27006cdb6f13a5587c4ec991c7fe220edc00b4c9b92690  mod/_savequit_main.gsc
-153b3b29a1ea595153692a9af66a1843dc0c17e8ae297d579f14555b1168a47a  tools/lib/provider_tests.py
-184f2047b051d431336cea3a613c5d46d0bee1f21cf53f1d4c1938668745ccae  tools/lib/hud_lint.py
-c1b545e43fd158ddf94d607c6acb03c67a8835b5d7617340903058bd3bd4b18c  tools/lib/gsc_offline.js
+8e229255378d1f9661a361d926de93e3afb6c3212a151c100e6cb5ebbcbd9d7b  mod/_savequit_main.gsc
+03ca9c67e685ae72b0b723f8d04e4cbeab8c599c739360f3bfaee87fdc8e4627  tools/lib/provider_tests.py
+59a34c13abdf6a8abcdbaec3523729e62b0e77ed359f2e7b5f82310360c90d13  tools/lib/hud_lint.py
+17755d3febcae0439a7e1b62b06ef60f30585e754f869c80177bc363aa7a717e  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 221 tests in 94.704s
+Ran 234 tests in 100.344s
 OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-13ad0669b591f7b6f92ae40072d418ca151e1e8eb9b35a77134838d8efe06585    mod.iwd
+8ace0edafc1f8f49efe8c4ef0ad20dad197b73000e219ec39923cabb70a16caf    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.594s
+Ran 22 tests in 0.635s
 OK
 
 ## Provider cases
@@ -53,17 +53,26 @@ test_map_start_choice_is_skipped_when_an_intent_already_exists (provider_tests.P
 test_map_start_hold_applies_the_selection_before_the_gate (provider_tests.ProviderTests.test_map_start_hold_applies_the_selection_before_the_gate) ... ok
 test_mid_round_panel_opens_the_read_only_list (provider_tests.ProviderTests.test_mid_round_panel_opens_the_read_only_list) ... ok
 test_no_save_or_another_map_does_not_open (provider_tests.ProviderTests.test_no_save_or_another_map_does_not_open) ... ok
+test_old_startup_deadline_does_not_close_consultation (provider_tests.ProviderTests.test_old_startup_deadline_does_not_close_consultation) ... ok
 test_perk_material_follows_the_map_zone (provider_tests.ProviderTests.test_perk_material_follows_the_map_zone) ... ok
 test_perk_text_fallback_leaves_the_icon_step (provider_tests.ProviderTests.test_perk_text_fallback_leaves_the_icon_step) ... ok
 test_provider_close_releases_the_entry_latch (provider_tests.ProviderTests.test_provider_close_releases_the_entry_latch) ... ok
 test_selection_after_the_gate_is_refused (provider_tests.ProviderTests.test_selection_after_the_gate_is_refused) ... ok
 test_shutdown_releases_an_open_panel (provider_tests.ProviderTests.test_shutdown_releases_an_open_panel) ... ok
 test_single_long_token_has_no_boundary_and_is_cut_at_the_limit (provider_tests.ProviderTests.test_single_long_token_has_no_boundary_and_is_cut_at_the_limit) ... ok
+test_startup_choices_are_deferred_after_auto_resume (provider_tests.ProviderTests.test_startup_choices_are_deferred_after_auto_resume) ... ok
+test_startup_deadline_closes_once_without_changing_intent (provider_tests.ProviderTests.test_startup_deadline_closes_once_without_changing_intent) ... ok
+test_startup_decision_or_death_cancels_deadline (provider_tests.ProviderTests.test_startup_decision_or_death_cancels_deadline) ... ok
+test_startup_discards_request_on_definitive_failure (provider_tests.ProviderTests.test_startup_discards_request_on_definitive_failure) ... ok
+test_startup_dismiss_death_timeout_and_existing_panel (provider_tests.ProviderTests.test_startup_dismiss_death_timeout_and_existing_panel) ... ok
+test_startup_only_after_success_and_not_with_launch_intent (provider_tests.ProviderTests.test_startup_only_after_success_and_not_with_launch_intent) ... ok
+test_startup_waits_for_restore_and_opens_once (provider_tests.ProviderTests.test_startup_waits_for_restore_and_opens_once) ... ok
+test_startup_without_save_is_inert (provider_tests.ProviderTests.test_startup_without_save_is_inert) ... ok
 test_text_fallback_owns_the_third_weapon_line (provider_tests.ProviderTests.test_text_fallback_owns_the_third_weapon_line) ... ok
 test_timeout_defaults_to_resume_instead_of_stranding_the_player (provider_tests.ProviderTests.test_timeout_defaults_to_resume_instead_of_stranding_the_player) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 30 tests in 2.633s
+Ran 39 tests in 4.852s
 OK
 
 ## HUD and provider lint
@@ -78,5 +87,5 @@ test_spare_text_lines_drop_their_alpha (hud_lint.HudLintTests.test_spare_text_li
 test_the_provider_engine_surface_is_exactly_what_is_documented (hud_lint.HudLintTests.test_the_provider_engine_surface_is_exactly_what_is_documented) ... ok
 test_the_shared_player_lookup_calls_the_guest_builtin (hud_lint.HudLintTests.test_the_shared_player_lookup_calls_the_guest_builtin) ... ok
 test_undecided_exit_hands_control_back (hud_lint.HudLintTests.test_undecided_exit_hands_control_back) ... ok
-Ran 11 tests in 0.020s
+Ran 11 tests in 0.021s
 OK
