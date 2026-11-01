@@ -384,25 +384,21 @@ saver, a phone call during a long round. This is not an edge case there, it is
 normal usage, and the design has to survive it without special-casing.
 
 - **App killed mid-round is not a game over.** It never tombstones the save. The
-  player resumes at the start of the round they were in. Only the in-progress
-  round is lost, which is the floor of this design and the reason mid-round
-  saves are a v2 candidate, not a v1 requirement.
-- **The save write is atomic by ordering, not by rename.** We do not own the
-  file: `writeconfig` rewrites the whole mod config from the in-memory dvar
-  table, so a temp-file + swap is not reachable from GSC. Atomicity comes from
-  the write order instead: every chunk is written first, and a `committed`
-  marker carrying the schema version, the chunk count and a **generation
-  counter** is written last. The loader accepts a save only when the marker
-  matches its own generation. Two banks per slot retain the previous committed
-  snapshot while writing the next bank: a lost current write can fall back to
-  the previous save instead of applying partial state. The first save has no
-  previous snapshot. This does not protect against loss of the entire config.
-  After publication, the HUD waits a bounded **one second of game time** before
-  showing `ROUND N SAVED` for 2.5 seconds. Capture/publication failure shows
+  player resumes at the start of the round they were in. With a complete readable boundary save, replay starts at that round.
+  This is the intended restore granularity, not a guarantee that a process
+  interruption loses at most one round. Mid-round saves remain a v2 candidate.
+- **Publication ordering is not disk atomicity.** GSC writes chunks before a
+  final committed marker carrying schema, count and generation. The loader
+  accepts only a complete matching generation. Two banks retain the previous
+  logical snapshot while publishing the next; fallback requires that complete
+  previous bank to survive in a readable config. `writeconfig` rewrites the
+  whole mod config, and interruption or truncation can lose both banks.
+  After logical publication the HUD delays one second of game time, then shows
+  `ROUND N SAVED` for 2.5 seconds. Capture/publication failure shows
   `ROUND N NOT SAVED` immediately, with details in the existing diagnostic.
-  This is atomicity by ordering plus a flush window, **not a disk acknowledgement**:
-  PC queues `writeconfig`; Android uses its dirty-config flush. Quitting early
-  may lose the latest boundary, leaving the previous committed round to resume.
+  The delay is presentation timing only; it proves no flush or durability.
+  PC queues `writeconfig`; Android uses its dirty-config route. Neither
+  immediate quit safety nor loss limited to one round is guaranteed.
   See [save-confirmation.md](../research/save-confirmation.md) for evidence and
   the outstanding PC/Android close/restart recipe.
 - **The mobile flow is the normal flow.** Relaunching the app and being asked

@@ -463,6 +463,7 @@ flush where available, then waits one second of game time before showing
 `ROUND N SAVED` for 2.5 seconds. This bounded window is not a disk acknowledgement.
 Capture/publication refusal shows `ROUND N NOT SAVED` immediately and retains
 failure details in `level.sq_error` and the existing trace. No controls are taken.
-The previous bank remains available if the current write is lost; the first save
-has no previous snapshot. PC and Android screenshot, close/restart and restore
+Previous-bank recovery requires a complete readable bank to survive the config
+rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
+limited to one round is guaranteed. The first save has no previous snapshot. PC and Android screenshot, close/restart and restore
 acceptance remains open; see [save-confirmation.md](../research/save-confirmation.md).

@@ -8,9 +8,10 @@ there is no script-visible disk acknowledgement. Runtime acceptance stays open.
 ## Evidence and implemented behavior
 
 - `mod/_savequit_store.gsc::plan/apply` writes chunks and metadata before the
-  final `gen` marker with state `committed`. Two banks preserve the previous
-  committed snapshot while the other bank is written. The first save has no
-  previous snapshot; this cannot protect against loss of the whole config.
+  final `gen` marker with state `committed`. Two banks retain the previous
+  committed snapshot in the logical dvar store while the other bank is written.
+  Recovery requires its marker and chunks to survive in a readable config; a
+  truncated config can lose both banks. The first save has no previous snapshot.
 - `mod/_savequit_integration.gsc::round_boundary` captures and publishes before
   calling `adapters::flush` and `boundary_notice(1)`. Capture/publication refusal
   records the existing `level.sq_error` / trace and calls `boundary_notice(0)`.
@@ -30,9 +31,12 @@ there is no script-visible disk acknowledgement. Runtime acceptance stays open.
   element at sort 1004, center x=0/y=90, scale 1.2, without backdrop or input.
   Replacements reuse that element; expiry/death/end_game clears it.
 
-The one-second window allows the existing flush route time to run; it does not
-prove completion. If the current write is lost, the previous committed snapshot
-is the fallback. No new engine persistence claim is made by this source change.
+The one-second delay is presentation timing only: it proves neither flush
+completion nor durability. `ROUND N SAVED` acknowledges logical publication.
+A previous snapshot is a fallback only if its complete bank survives; a config
+rewrite interruption or truncation may lose both saves. Immediate quit safety
+and a loss bounded to one round are not guaranteed. No new engine persistence
+claim is made by this source change.
 
 ## Offline verification
 
@@ -66,10 +70,11 @@ Next three experiments:
    closure method and config/build hashes.
 2. Repeat on Android with the internal display ON. Preserve screenshots and
    close/restart evidence. Exercise termination around publication/window to
-   check fallback to the previous committed bank rather than partial state.
+   check whether either complete committed bank survives; record loss or
+   truncation rather than assuming previous-bank recovery.
 3. Inject capture and publication failures on both targets; capture
-   `ROUND N NOT SAVED`, the existing diagnostic and successful previous-save
-   recovery. Include a first-save failure where no fallback exists.
+   `ROUND N NOT SAVED`, the existing diagnostic and the observed outcome of
+   any previous-save recovery. Include a first-save failure where no fallback exists.
 
 Back up all files a test will touch before deployment; retain the inventory,
 restore every existing file byte-for-byte afterward and verify hashes. No lab
