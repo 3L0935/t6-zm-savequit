@@ -1,4 +1,4 @@
-Integration seams — offline evidence, 2026-11-01T22:16:38Z
+Integration seams — offline evidence, 2026-11-01T22:25:02Z
 Host: Linux 7.3.0-2-cachyos-bore x86_64; no game launched, no install/profile written.
 GSC source runs through tools/lib/gsc_offline.js (source translation, not a
 T6 VM).
@@ -49,25 +49,25 @@ dc6ea84876d775e594a887e302faccd2bf96bf3fc54c6fd8825d51adf686fbc2  tools/install_
 33b7fa1bc2db163260c6b760b66df5d58220132985f690e3d1854a42fdeeeaf8  research/RECON.md
 
 == tools/test_roundtrip ==
-Ran 236 tests in 98.447s
+Ran 236 tests in 95.664s
 OK
 
 == tools/test_mod_builtins.py (call-surface guard) ==
-Ran 27 tests in 0.359s
+Ran 27 tests in 0.351s
 OK
-note: stock source tree absent (/home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/artifacts/pc-round-source-recovered/source); these declared stock references are not re-verified against the game data: common_scripts\utility::flag_set, common_scripts\utility::trigger_off, maps\mp\zombies\_zm::round_one_up, maps\mp\zombies\_zm_audio::change_zombie_music, maps\mp\zombies\_zm_buildables::onuseplantobjectuts, maps\mp\zombies\_zm_buildables::player_build, maps\mp\zombies\_zm_buildables::player_get_buildable_piece, maps\mp\zombies\_zm_buildables::player_take_piece, maps\mp\zombies\_zm_perks::give_perk, maps\mp\zombies\_zm_perks::solo_revive_buy_trigger_move
+note: stock source tree absent (/home/elo/.timon/worktrees/67be2633-5563-4cfc-9069-6df3a1fbd208/artifacts/pc-round-source-recovered/source); these declared stock references are not re-verified against the game data: common_scripts\utility::flag_set, common_scripts\utility::trigger_off, maps\mp\zombies\_zm::round_one_up, maps\mp\zombies\_zm_audio::change_zombie_music, maps\mp\zombies\_zm_buildables::onuseplantobjectuts, maps\mp\zombies\_zm_buildables::player_build, maps\mp\zombies\_zm_buildables::player_get_buildable_piece, maps\mp\zombies\_zm_buildables::player_take_piece, maps\mp\zombies\_zm_perks::give_perk, maps\mp\zombies\_zm_perks::solo_revive_buy_trigger_move
 
 == tools/build_mod.sh --compile-gsc (tail) ==
 Finished with 0 warnings, 0 errors
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/build/mod/mod.ff
-f66edc8356221e742878f07b8de0301e10599a93ad84cc6bfd1752c1730cd8ca  /home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/67be2633-5563-4cfc-9069-6df3a1fbd208/build/mod/mod.ff
+f66edc8356221e742878f07b8de0301e10599a93ad84cc6bfd1752c1730cd8ca  /home/elo/.timon/worktrees/67be2633-5563-4cfc-9069-6df3a1fbd208/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/67be2633-5563-4cfc-9069-6df3a1fbd208/build/mod/mod.json
 
 == tools/test_build_mod.sh ==
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
 
 == python3 tools/test_install_savequit.py ==
-Ran 22 tests in 0.590s
+Ran 22 tests in 0.599s
 OK
 
 == Nothing installed: every seam through the actual GSC ==
@@ -83,7 +83,7 @@ available         : 0
 trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'keep: inert']
 
 == Installer readiness marker ==
-added 317 declarations to /tmp/sq-evidence.SKdgr4/players/config_zm.cfg (36 -> 6951 bytes)
+added 317 declarations to /tmp/sq-evidence.8NfEXc/players/config_zm.cfg (36 -> 6951 bytes)
 config grew from 36 to 6951 bytes
 308:seta sq_ready "1"
 all declarations present; nothing to do

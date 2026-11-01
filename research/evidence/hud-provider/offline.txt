@@ -1,7 +1,7 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-01T22:18:18Z on the host.
-git: 33b7d3b-dirty
+Generated 2026-11-01T22:26:40Z on the host.
+git: 91698e0-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
@@ -18,7 +18,7 @@ bb7312334d51288b9c58afda38efd4216e9a61dd69e0616834e08866174a6863  mod/_savequit_
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 236 tests in 98.841s
+Ran 236 tests in 95.583s
 OK
 
 ## Compiled GSC build
@@ -29,7 +29,7 @@ f66edc8356221e742878f07b8de0301e10599a93ad84cc6bfd1752c1730cd8ca    mod.iwd
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.684s
+Ran 22 tests in 0.607s
 OK
 
 ## Provider cases
@@ -72,7 +72,7 @@ test_text_fallback_owns_the_third_weapon_line (provider_tests.ProviderTests.test
 test_timeout_defaults_to_resume_instead_of_stranding_the_player (provider_tests.ProviderTests.test_timeout_defaults_to_resume_instead_of_stranding_the_player) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 39 tests in 4.606s
+Ran 39 tests in 4.651s
 OK
 
 ## HUD and provider lint
