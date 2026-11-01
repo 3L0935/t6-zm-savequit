@@ -1,5 +1,23 @@
 # Restore by replay: implementation and Android proof
 
+## Door module extraction (2026-11-01)
+
+Implemented: door resolution, support checks and ordered replay now live in
+`mod/_savequit_restore_doors.gsc`, called through qualified references from
+`_savequit_restore.gsc`. The offline harness loads this module and exercises the
+same multi-model order and named unsupported-model skips; it tests the script,
+not the engine effect. The stock music sting and hint remain omitted.
+
+Approximated: `anim`, `physics` and unknown models remain explicitly skipped;
+the engine calls expose no demonstrated error return to this script. The PC x86
+stock source and exact references are recorded in the implementation section below.
+
+### Unverified
+
+Physical clearance, pathing and the hackable listener remain to be proved in a
+save/resume run on PC and on the Android device; this extraction adds no runtime
+evidence.
+
 ## Door identity after trigger disable (2026-11-01)
 
 The recovered PC x86 game-data `common_scripts/utility.gsc:1019-1041`
@@ -16,7 +34,7 @@ acceptance limits below still apply.
 
 ## Door replay implementation (2026-11-01)
 
-Implemented in `mod/_savequit_restore.gsc`: preflight names and skips a whole
+Implemented in `mod/_savequit_restore_doors.gsc`: preflight names and skips a whole
 unsupported group, then disables all matching triggers, sets their open fields,
 notifies them, sets comma-separated flags, and activates every model with
 `notsolid`, brush `connectpaths` and the stock rotate/move parameters. Clip

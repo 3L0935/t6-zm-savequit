@@ -977,3 +977,11 @@ uses that original position when available. A transaction restores a door,
 publishes again and resolves the new save against a fresh synthetic map. Evidence
 and digest: `research/restore-replay.md` and `research/RECON.md`. Physical door
 clearance and listener behavior remain unverified on PC and Android.
+
+## 2026-11-01: door replay module extraction
+
+Moved door resolution and replay into `mod/_savequit_restore_doors.gsc`; the
+general restore calls its entry points through qualified references. Existing
+offline tests exercise ordering, each model and named unsupported skips. See
+`research/restore-replay.md` for the stock PC evidence, approximations and
+remaining PC/Android physical acceptance. No game, device or profile was touched.
