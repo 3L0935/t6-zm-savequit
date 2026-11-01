@@ -13,10 +13,23 @@ from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tok
 
 
 class GSCStorageTests(GSCRunner):
+    def test_v2_reads_with_unknown_quickrevive_history_and_refuses_restore(self):
+        from savequit_contract import V2_ROWS, V2_SCHEMA
+        value = state()
+        payload = dump({'version': 2, 'schema': V2_SCHEMA,
+                        'fields': [[r[0], value[r[0]]] for r in V2_ROWS]})
+        expected = dict(value, solo_lives=None, solo_lives_given=None, solo_free_quickrevive=None)
+        self.assertEqual(deserialize(payload), expected)
+        self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], expected)
+        out = self.run_gsc(op='restore', state=expected, world=restore_world())
+        self.assertIn('v1/v2', out['error'])
+        self.assertEqual(out['calls'], [])
+
     def test_v1_two_weapons_compatibility(self):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])
         expected['weapons'].append(None)
+        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_')})
         model = Store(); model.keys = fixture['keys']
         self.assertEqual(model.read('zm_test'), expected)
         self.assertIn('zm_test', model.list_saves())

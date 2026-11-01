@@ -20,6 +20,7 @@ def state(map='zm_test', **changes):
                   weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None, None],
                   origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
                   doors=['d'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}, craftables={'c': False})
+    result.update(solo_lives=0, solo_lives_given=0)
     result.update(changes)
     return result
 
@@ -66,7 +67,7 @@ def world():
         'map': 'zm_transit',
         'time': 1234567,
         'player': {
-            'characterindex': 2, 'score': 12540, 'kills': 313, 'downs': 2,
+            'lives': 0, 'characterindex': 2, 'score': 12540, 'kills': 313, 'downs': 2,
             'headshots': 127, 'origin': [-4835.125, -7493.5, -15],
             'angles': [0, 179.875, 0],
             'perks': ['specialty_armorvest', 'specialty_fastreload'],
@@ -75,7 +76,7 @@ def world():
             'held': ['riotshield_zm', 'bowie_knife_zm'],
         },
         'level': {
-            'round_number': 23,
+            'solo_lives_given': 0, 'round_number': 23,
             'zombie_melee_weapon_list': {'knife_zm': 'knife_zm',
                                          'bowie_knife_zm': 'bowie_knife_zm'},
             'buildables_built': {'turbine': 1, 'shield': 0, 'jetgun_zm': 1},
@@ -101,6 +102,7 @@ def world():
 
 def expected_capture():
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(solo_lives=0, solo_lives_given=0)
     result.update(
         map='zm_transit', round=23, timestamp=1234567, character='2',
         points=12540, kills=313, downs=2, headshots=127,
@@ -133,6 +135,7 @@ def restore_state(**changes):
         debris=['junk@100_100_100'],
         power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}}, craftables={}, wonder_quest={},
         spawn_speed=1.15, spawn_delay=1.197474)
+    result.update(solo_lives=0, solo_lives_given=0)
     result.update(changes)
     return result
 
@@ -140,10 +143,10 @@ def restore_state(**changes):
 def restore_world():
     return {
         'map': 'zm_transit', 'time': 1000,
-        'player': {'characterindex': 2, 'score': 0, 'kills': 0, 'downs': 0,
+        'player': {'lives': 0, 'characterindex': 2, 'score': 0, 'kills': 0, 'downs': 0,
                    'headshots': 0, 'origin': [0, 0, 0], 'angles': [0, 0, 0],
                    'perks': [], 'primaries': [], 'ammo': {}, 'held': []},
-        'level': {'round_number': 1, 'first_round': 1, 'zombie_move_speed': 1,
+        'level': {'solo_lives_given': 0, 'round_number': 1, 'first_round': 1, 'zombie_move_speed': 1,
                   'zombie_melee_weapon_player_init': 'knife_zm',
                   'zombie_vars': {'zombie_spawn_delay': 2}},
         'doors': [

@@ -1,7 +1,7 @@
-// Declarative v2 contract. Capture and replay use this shared field registry.
+// Declarative v3 contract. Capture and replay use this shared field registry.
 // source records the verified getter or the
 // remaining TODO; it is never an instruction to raw-write memory.
-version() { return 2; }
+version() { return 3; }
 
 // A plain array passed to a function is not reliably shared on the T6Requiem
 // VM (measured 2026-10-29: appending inside the callee left the caller's array
@@ -33,6 +33,13 @@ fields(revision)
     field(rows, "wonder_quest", "TODO:owl:map adapter known quest milestones;v1 captures empty", "flags", "{}");
     field(rows, "spawn_speed", "level.zombie_move_speed;reapply before releasing the initial-round hold", "decimal", "1");
     field(rows, "spawn_delay", "level.zombie_vars[\"zombie_spawn_delay\"];reapply before releasing the initial-round hold", "decimal", "2");
+    // Null means unknown in legacy saves, never an inferred allowance.
+    if (!isdefined(revision) || revision >= 3)
+    {
+        field(rows, "solo_lives", "player.lives", "optional_natural", "null");
+        field(rows, "solo_lives_given", "level.solo_lives_given", "optional_natural", "null");
+        field(rows, "solo_free_quickrevive", "level.solo_game_free_player_quickrevive;defined value or null", "optional_natural", "null");
+    }
     // Reconstruct the exact v1 registry for fingerprint validation only.
     if (isdefined(revision) && revision == 1)
         for (i = 0; i < rows.rows.size; i++)

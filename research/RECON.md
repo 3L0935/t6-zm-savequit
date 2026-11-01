@@ -893,3 +893,11 @@ PC x86 GSC re-extraction identifies `player.lives` (current life) and
 changes both and triggers quota exhaustion. Evidence, offsets, digests and
 three pending PC/Android experiments: [quick-revive-counter.md](quick-revive-counter.md).
 **Save/reload quota hole remains open; this is not Android acceptance.**
+
+## Quick Revive schema v3 implementation (2026-11-01)
+
+Production capture/restore now carries both counters and the optional free
+value. v1/v2 decode without fabricated history; resume refuses unknown counters.
+Stock expiry routing, caller ordering, offline scope and the three remaining
+PC/Android experiments: [quick-revive-restore-v3.md](quick-revive-restore-v3.md).
+Runtime machine effects and Android acceptance remain unverified.

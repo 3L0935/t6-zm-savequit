@@ -82,8 +82,9 @@ function translate(name) {
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
       const fn = own ? own[1] + '__' + own[2] : sanitize(t);
-      return !own && expressionEnd(i) && tokens[next[i]] === '(' ? '.' + fn : fn;
+      return !own && (expressionEnd(i) || tokens[prev[i]] === 'thread') && tokens[next[i]] === '(' ? '.' + fn : fn;
     }
+    if (t === 'thread') return ''; // Scheduling is not an offline oracle.
     if (t === 'size' && tokens[prev[i]] === '.') return 'length';
     if (entityBuiltins.has(t) && tokens[next[i]] === '(' && expressionEnd(i))
       return '.' + t;
@@ -170,6 +171,7 @@ function makeWorld(input) {
   const w = input;
   const log = calls;
   const player = {
+    lives: w.player.lives,
     current_melee_weapon: w.player.current_melee_weapon,
     kills: w.player.kills, downs: w.player.downs,
     headshots: w.player.headshots, characterindex: w.player.characterindex,
@@ -187,7 +189,19 @@ function makeWorld(input) {
     setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
     setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
     notify: event => { log.push(['player_notify', event]); w.player.perks = w.player.perks.filter(p => event !== p + '_stop'); },
-    maps_mp_zombies__zm_perks__give_perk: (perk) => { log.push(['give_perk', perk]); if (!w.player.perks.includes(perk)) w.player.perks.push(perk); },
+    maps_mp_zombies__zm_perks__give_perk: (perk) => {
+      log.push(['give_perk', perk]);
+      if (!w.player.perks.includes(perk)) w.player.perks.push(perk);
+      if (perk === 'specialty_quickrevive') {
+        player.lives = 1;
+        if (out.level.solo_game_free_player_quickrevive !== undefined)
+          out.level.solo_game_free_player_quickrevive = undefined;
+        else out.level.solo_lives_given = (out.level.solo_lives_given || 0) + 1;
+        if (out.level.solo_lives_given >= 3) log.push(['stock_solo_revive_flag']);
+        player.maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move(perk);
+      }
+    },
+    maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move: perk => log.push(['stock_quickrevive_triggers', perk, out.level.solo_lives_given]),
   };
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
@@ -370,12 +384,13 @@ function execute(input) {
       result = {state: plain(state), write: written === undefined ? null : written};
     }
   }
+  ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
     const spec = input.adapter;
     const adapter = spec ? {
       name: spec.name,
-      restore_power: () => calls.push(['adapter_power']),
+      restore_power: () => { calls.push(['adapter_power']); if (spec.reenable_quickrevive) { world.player.lives++; ctx.level.solo_lives_given++; } },
       craftable_known: (id) => { calls.push(['craftable_known', id]);
                                  return (spec.known || []).includes(id) ? 1 : 0; },
       restore_craftables: (who, ids) => calls.push(['adapter_craftables', ids.slice()]),
@@ -383,7 +398,7 @@ function execute(input) {
     const report = call('restore','restore_state',tree(input.state),world.player,adapter);
     result = {report: report === undefined ? null : JSON.parse(JSON.stringify(report)),
               level: Object.assign({}, ctx.level),
-              player: {score: world.player.score, kills: world.player.kills,
+              player: {lives: world.player.lives, score: world.player.score, kills: world.player.kills,
                        downs: world.player.downs, headshots: world.player.headshots,
                        origin: world.player.origin, angles: world.player.angles}};
   }

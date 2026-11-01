@@ -15,6 +15,73 @@ class GSCRestoreTests(GSCRunner):
         result = self.run_gsc(op='restore', **request)
         return result
 
+    def test_quickrevive_repeated_replay_preserves_both_counters(self):
+        for given, lives in ((0, 0), (1, 1), (1, 0), (2, 1), (2, 0), (3, 1), (3, 0)):
+            for held in (False, True):
+                for free in (None, 0, 1):
+                    saved = restore_state(solo_lives=lives, solo_lives_given=given,
+                                          solo_free_quickrevive=free,
+                                          perks=['specialty_quickrevive'] if held else [])
+                    for replay in range(3):
+                        with self.subTest(given=given, lives=lives, held=held, free=free, replay=replay):
+                            payload = self.run_gsc(op='codec', state=saved)['result']
+                            decoded = self.run_gsc(op='deserialize', payload=payload)['result']
+                            self.assertEqual(decoded, saved)
+                            out = self.restore(state=decoded)
+                            self.assertEqual(out['error'], '')
+                            actual_lives = out['result']['player']['lives']
+                            actual_given = out['result']['level']['solo_lives_given']
+                            self.assertEqual((actual_given, actual_lives), (given, lives))
+                            self.assertEqual(out['result']['level'].get('solo_game_free_player_quickrevive'), free)
+                            self.assertLessEqual(max(0, 3-actual_given), max(0, 3-given))
+                            trigger_calls = [c for c in out['calls'] if c[0] == 'stock_quickrevive_triggers']
+                            self.assertEqual(len(trigger_calls), int(held or given >= 3))
+                            if given >= 3:
+                                self.assertEqual(trigger_calls[0][2], given)
+                            if not held:
+                                self.assertFalse([c for c in out['calls'] if c[0] == 'give_perk'])
+                            saved.update(solo_lives=actual_lives, solo_lives_given=actual_given,
+                                         solo_free_quickrevive=out['result']['level'].get('solo_game_free_player_quickrevive'))
+
+    def test_quickrevive_capture_preserves_absence_and_defined_zero(self):
+        for free in (None, 0, 1):
+            live = world()
+            live['player']['lives'] = 1
+            live['level']['solo_lives_given'] = 2
+            if free is not None:
+                live['level']['solo_game_free_player_quickrevive'] = free
+            out = self.run_gsc(op='capture', world=live)
+            self.assertEqual(out['error'], '')
+            self.assertEqual([out['result'][k] for k in ('solo_lives', 'solo_lives_given', 'solo_free_quickrevive')], [1, 2, free])
+
+    def test_quickrevive_exhaustion_failure_forbids_rollback(self):
+        out = self.transaction(saved=restore_state(solo_lives=0, solo_lives_given=3, perks=[]),
+                               fail_position_once=True)
+        self.assertTrue(out['suspended'])
+        self.assertEqual(out['exits'], ['exitlevel'])
+        self.assertIn('rollback forbidden', '\n'.join(out['trace']))
+
+    def test_quickrevive_power_reenable_does_not_refund_saved_counters(self):
+        saved = restore_state(solo_lives=1, solo_lives_given=2,
+                              perks=['specialty_quickrevive'])
+        out = self.restore(state=saved, adapter={'name': 'fake', 'known': [],
+                                                'reenable_quickrevive': True})
+        self.assertIn(['adapter_power'], out['calls'])
+        self.assertEqual(out['result']['player']['lives'], 1)
+        self.assertEqual(out['result']['level']['solo_lives_given'], 2)
+
+    def test_quickrevive_unknown_history_refuses_before_writes(self):
+        for field in ('solo_lives', 'solo_lives_given', 'solo_free_quickrevive'):
+            saved = restore_state()
+            saved.pop(field)
+            out = self.restore(state=saved)
+            self.assertIsNone(out['result']['report'])
+            self.assertTrue(out['error'])
+            self.assertEqual(out['calls'], [])
+        out = self.restore(state=restore_state(solo_lives=None, solo_lives_given=None))
+        self.assertIn('v1/v2', out['error'])
+        self.assertEqual(out['calls'], [])
+
     def transaction(self, saved=None, **changes):
         value = restore_world()
         value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
@@ -496,10 +563,10 @@ class GSCCaptureTests(GSCRunner):
 
     def test_capture_minimal_world(self):
         value = {'map': 'zm_test', 'time': 1,
-                 'player': {'characterindex': 0, 'score': 0, 'kills': 0, 'downs': 0,
+                 'player': {'lives': 0, 'characterindex': 0, 'score': 0, 'kills': 0, 'downs': 0,
                             'headshots': 0, 'origin': [0, 0, 0], 'angles': [0, 0, 0],
                             'perks': [], 'primaries': [], 'ammo': {}, 'held': []},
-                 'level': {'round_number': 1, 'zombie_move_speed': 1,
+                 'level': {'solo_lives_given': 0, 'round_number': 1, 'zombie_move_speed': 1,
                            'zombie_vars': {'zombie_spawn_delay': 2}}}
         captured = self.capture(value)
         self.assertEqual(captured['error'], '')
