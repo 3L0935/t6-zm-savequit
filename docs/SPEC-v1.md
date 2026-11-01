@@ -80,6 +80,8 @@ layout as PC" hypothesis.
 
 **One save per map**, keyed by the map's asset name, modded maps included
 (the DLC5 add-on maps that ship BO1 maps into T6 are explicitly in scope).
+That key is a **candidate, not an accepted value**, for the DLC5 ports: §7.2
+states the candidate and the Android experiments that still have to confirm it.
 
 - No global 3-slot cap. The menu lists **every active save**.
 - The earlier "3 visible saves" idea is dropped: it was a UI constraint, not a
@@ -506,8 +508,27 @@ to shorten.
    question: the cost and the update fragility of a native hook on the pause
    menu's Quit. Detail in `research/frontend-menu.md` and
    `research/gsc-input-and-pause.md`.
-2. **Map key for modded maps.** Which identifier is stable across a relaunch
-   (`level.script`? the mod folder? the zone name). Owner: `owl`.
+2. **Map key for modded maps — candidate chosen, runtime acceptance open.** The
+   candidate identity is `tolower(mapname)`. On the owned mobile DLC5 package
+   its nine authored identities are fixed strings, not session IDs
+   (`zm_asylum`, `zm_cosmodrome`, `zm_factory`, `zm_moon`, `zm_pentagon`,
+   `zm_prototype`, `zm_sumpf`, `zm_temple`, `zm_theater`); all nine fit
+   `[a-z0-9_]{1,64}` and their intersection with the seven stock BO2 base zones
+   (`zm_transit`, `zm_transit_dr`, `zm_nuked`, `zm_highrise`, `zm_prison`,
+   `zm_buried`, `zm_tomb`) is empty. The mod folder `dlc5` is unsuitable on its
+   own — it is shared by all nine maps — and `level.script` is not established
+   as a better identity by that inspection.
+
+   **This is not accepted at runtime.** Static package content does not show
+   what the port's native loader writes to `mapname` across two launches, nor
+   when the integration first caches that value (`map_key()` reads its cached
+   `level.sq_runtime.map` first, so a stale early cache is a failure even if a
+   later dvar becomes correct). Three Android experiments decide the question: a
+   first DLC5 launch on `zm_theater`, a cold relaunch of the same map, and a
+   stock/DLC5 separation round trip; the ordered matrix then repeats for the
+   other eight identities before catalogue-wide coverage is claimed. Procedure,
+   probe source, expected values and the conditional fix estimate live in
+   `research/map-key-dlcs.md`.
 3. **Cap / pruning** when many maps have saves. Proposal: keep all, prune
    oldest on write when above N (N=20). Needs a user decision later.
 4. **Save file location** on PC and on Android, once the write primitive is
