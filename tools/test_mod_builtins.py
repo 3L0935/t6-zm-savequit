@@ -9,14 +9,16 @@ and command line. Run it after any change to `mod/*.gsc`:
 It fails when a bare global call is neither a guest builtin, a guest extension
 row, a mod function in the file's `#include` closure, nor a declared exception;
 when a qualified stock reference is not declared in
-`tools/lib/mod_stock_refs.tsv`; when a declared row (exception or stock
-reference) is unused; and when a method name is absent from the guest method
-tables. `--stock-source` re-verifies the declared stock pairs against the
+`tools/lib/mod_stock_refs.tsv`; when a `::name` function pointer is not defined
+in the file or its `#include` closure; when a declared row (exception or stock
+reference) is unused; and when a method name is absent from the guest server
+method tables. `--stock-source` re-verifies the declared stock pairs against the
 extracted PC tree; without it the default tree is used when it exists.
 """
 import argparse
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
@@ -104,9 +106,49 @@ class ScannerTests(unittest.TestCase):
 
     def test_stale_exception_is_a_failure(self):
         report = self.analyse({'probe.gsc': 'arm() { return 1; }\n'},
-                              {'cmdexec': ('plutonium', 'unused')})
+                              {'cmdexec': ('language', 'unused')})
         self.assertFalse(report.ok)
         self.assertIn('not used', report.failures[0])
+
+    def test_a_plutonium_exception_kind_is_rejected(self):
+        # A name absent from the guest may kill the whole file there, so a
+        # `plutonium` allowlist row would re-open the incident class.
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'exceptions.tsv'
+            path.write_text('get_players\tplutonium\tPC-only helper\n')
+            with self.assertRaises(ValueError) as raised:
+                read_exceptions(path)
+        self.assertIn('cannot be justified offline', str(raised.exception))
+
+    def test_relative_pointer_to_an_undefined_function_is_a_failure(self):
+        report = self.analyse({'boundary.gsc':
+                               'arm() { level.cb = ::sq_round_chang; }\n'
+                               'sq_round_change() { return 1; }\n'})
+        self.assertFalse(report.ok)
+        self.assertIn('relative function pointer', report.failures[0])
+        self.assertIn('::sq_round_chang', report.failures[0])
+
+    def test_relative_pointer_to_a_local_function_passes(self):
+        report = self.analyse({'boundary.gsc':
+                               'arm() { level.cb = ::sq_round_change; }\n'
+                               'sq_round_change() { return 1; }\n'})
+        self.assertTrue(report.ok, report.failures)
+        self.assertEqual(report.resolved.get('::sq_round_change'), 'mod')
+
+    def test_relative_pointer_to_an_included_function_passes(self):
+        report = self.analyse({
+            'boundary.gsc': '#include scripts\\zm\\helper;\n'
+                            'arm() { level.cb = ::helper; }\n',
+            'helper.gsc': 'helper() { return 1; }\n',
+        })
+        self.assertTrue(report.ok, report.failures)
+        self.assertEqual(report.resolved.get('::helper'), 'mod')
+
+    def test_a_qualified_path_is_not_read_as_a_relative_pointer(self):
+        found = calls('arm() { player maps\\mp\\zombies\\_zm::round_one_up(); }',
+                      'probe.gsc')
+        self.assertEqual([(call.kind, call.name) for call in found],
+                         [('qualified', 'maps\\mp\\zombies\\_zm::round_one_up')])
 
     def test_undeclared_stock_reference_is_a_failure(self):
         # The incident shape: a stock helper name that no builtin table holds.
@@ -179,6 +221,22 @@ class RepositoryTests(unittest.TestCase):
         self.assertIn('getplayers', {call.name for call in players})
         self.assertEqual(self.report.resolved.get('getplayers'), 'guest')
         self.assertEqual(self.report.resolved.get('sq_first_player'), 'mod')
+
+    def test_the_function_pointers_resolve_to_their_own_module(self):
+        # The compiler accepts an unknown `::name`; only this guard checks it.
+        self.assertEqual(self.report.resolved.get('::sq_round_change'), 'mod')
+        self.assertEqual(self.report.resolved.get('::sq_initial_wait'), 'mod')
+
+    def test_a_relative_pointer_typo_fails(self):
+        files = {path.name: path.read_text() for path in sorted(MOD.glob('*.gsc'))}
+        self.assertIn('::sq_round_change', files['_savequit_boundary.gsc'])
+        files['_savequit_boundary.gsc'] = files['_savequit_boundary.gsc'].replace(
+            '::sq_round_change', '::sq_round_chang')
+        report = check_repository(stock_source=Path('/nonexistent-stock-tree'),
+                                  files=files)
+        self.assertFalse(report.ok)
+        self.assertTrue(any('::sq_round_chang' in failure
+                            for failure in report.failures), report.failures)
 
     def test_the_exception_list_is_short_and_used(self):
         self.assertLessEqual(len(self.report.exceptions), 4)

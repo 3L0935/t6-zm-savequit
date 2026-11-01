@@ -84,26 +84,33 @@ call kind:
 | --- | --- |
 | bare global `name(` | defined in the same file or an `#include`d mod file, or a `functions`/`common_functions` row of the guest TSV, or a `pluto_functions` row of `guest-pluto-builtins.json`, or a declared exception with a reason |
 | `path::name` | a `scripts\zm\_savequit_*` target must define `name`; a stock target must be declared in `tools/lib/mod_stock_refs.tsv` **and**, when the extracted stock tree is present, must define `name` there (the port loads the same PC game data) |
-| `receiver name()` | `name` must occur in some guest method table |
+| `::name` | the current file or its `#include` closure must define `name`. The token is emitted with or without `(`, because a function pointer is a bare reference: the reviewer's repro is `::sq_round_change` → `::sq_round_chang` in `_savequit_boundary.gsc`, which the guard used to pass and which `gsc-tool -m comp` compiles without an error. A renamed seam function now fails here instead of at runtime. |
+| `receiver name()` | `name` must occur in a guest **server** method table of the TSV (`methods__*`, `s_methods__*`) or in the extension dump's `pluto_methods` |
 
 It fails on an exception row no call uses and on a declared stock reference no
 call uses, so neither allowlist can rot, and it fails on a stock reference that
 is not declared at all. That last rule is what makes the guard fail-closed in a
 fresh worktree: `artifacts/` is gitignored, so a typo in a stock `path::function`
-would otherwise only produce a diagnostic note. Current rows:
-`tools/lib/mod_builtins_exceptions.tsv` (`isdefined` = VM intrinsic `OP_IsDefined`,
-`getdvar` = VM opcode `OP_GetDvar`, both proven directly by the shipped
-bytecode) and `tools/lib/mod_stock_refs.tsv` (the ten stock helpers listed
-below).
+would otherwise only produce a diagnostic note. Exception rows accept only
+`language` and `opcode` kinds: a `plutonium` row would allowlist a name that is
+absent from the guest, that is, exactly the incident class, so
+`read_exceptions()` rejects that kind with an explicit message. Current rows:
+`tools/lib/mod_builtins_exceptions.tsv` (`isdefined` = VM intrinsic
+`OP_IsDefined`, `getdvar` = VM opcode `OP_GetDvar`, both proven directly by the
+shipped bytecode) and `tools/lib/mod_stock_refs.tsv` (the ten stock helpers
+listed below).
 
-Baseline on this tree: **1,589 call sites over 24 scripts**, all resolved; 10
+Baseline on this tree: **1,591 call sites over 24 scripts**, all resolved; 10
 qualified stock references, each declared and each re-verified against the
 extracted patch_zm tree when it is present (in this worktree it is absent, so
 the run prints the ten names as unverified); two exceptions; every method name
-present in the guest method tables. Unit fixtures plant `get_players()` in a
-synthetic module and assert the guard fails, and another fixture types
-`give_perkk` in the real `_savequit_restore.gsc` source and asserts the guard
-fails *without* the stock tree, so the fail-closed path is tested, not assumed.
+present in the guest server method tables; two relative function pointers
+(`::sq_round_change`, `::sq_initial_wait`), each defined in its own module. Unit
+fixtures plant `get_players()` in a synthetic module and assert the guard fails;
+a fixture types `give_perkk` in the real `_savequit_restore.gsc` source and
+asserts the guard fails *without* the stock tree; another types
+`::sq_round_chang` in the real `_savequit_boundary.gsc` source and asserts the
+same for a relative pointer, so the fail-closed path is tested, not assumed.
 
 The ten declared stock helpers (`tools/lib/mod_stock_refs.tsv`):
 `_zm_audio::change_zombie_music`, `_zm::round_one_up`,
@@ -117,7 +124,12 @@ or runtime behaviour.
 
 The guard is part of the standard offline gate:
 `tools/collect_integration_evidence.sh` runs it next to `tools/test_roundtrip`,
-so the evidence bundle cannot be regenerated with an unguarded call surface.
+captures its exit status and refuses to finish green when the guard failed: the
+bundle records `CALL-SURFACE GUARD FAILED (exit N)` and the script itself exits
+non-zero (the other sections still run, so the bundle stays complete). Verified
+by running the script with a `python3` shim that makes only the guard fail:
+exit 1, marker present. No global `pipefail` is set, because the existing
+`| grep` pipelines legitimately exit 1 on "no match".
 
 ## 4. What else the guard found
 
@@ -129,6 +141,13 @@ so the evidence bundle cannot be regenerated with an unguarded call surface.
   reached when `integration::target()` is `"pc"`.
 * No other unresolved global call, qualified reference or method name exists in
   `mod/`.
+* The relative-pointer rule sees exactly two function pointers,
+  `::sq_round_change` (`_savequit_boundary.gsc:30`) and `::sq_initial_wait`
+  (`_savequit_resume.gsc:24`), both defined in their own module. The other `::`
+  occurrences under `mod/` are inside comments (`_savequit_diag.gsc:10`,
+  `_savequit_json.gsc:6`, `_savequit_main.gsc:45`,
+  `_savequit_integration.gsc:369`, `_savequit_panel.gsc:145`), which the scanner
+  drops before tokenising, and the qualified stock paths, which stay one token.
 * `research/integration-seams.md:415` lists `get_players` among engine
   primitives; it is a stock script helper. That file is not owned by this task
   and was not edited.
@@ -138,26 +157,30 @@ so the evidence bundle cannot be regenerated with an unguarded call surface.
 
 ## 5. Unverified
 
-* **Resolver scope.** For *global* names the guard reads the server conventional
-  tables only (`functions`, `common_functions`) plus the server Plutonium
-  extension rows. `research/evidence/guest-builtins.json` also holds 250
+* **Resolver scope.** The guard reads the guest **server** tables only: for
+  globals `functions` and `common_functions`, for methods `methods__*` and
+  `s_methods__*` of `research/evidence/guest-server-builtins.tsv`, plus the
+  server rows of the Plutonium extension dump (`pluto_functions`,
+  `pluto_methods`). `research/evidence/guest-builtins.json` also holds 250
   `client_functions`, 91 `client_project_functions`, 166 `client_methods` and 46
-  `client_project_methods` rows, and `getplayers` exists only under `functions`.
-  A global name that is registered *only* on the client resolver would therefore
-  not be caught. (Entity method names are the exception: they are checked
-  against the union of every guest method table, client ones included.) The risk
-  is bounded for this fix: the stock scripts that call `getplayers()`
-  (`_zm.gsc:3364`, `_zm.gsc:3462`) run in the same server script set as the mod.
-  Covering the client function tables is a separate change to the guard's table
-  model.
+  `client_project_methods` rows; none of them is read (142 method names and 218
+  function names exist only on the client side). `getplayers` exists under
+  `functions`, so the fix is unaffected.
+  The direction of the resulting error is conservative for the mod: a name
+  registered only on the client resolver is reported as unresolved (a false
+  failure, to fix by reading the client tables) rather than accepted and left to
+  fail in game. That matters because the mod runs in the server script set, as do
+  the stock scripts that call `getplayers()` (`_zm.gsc:3364`, `_zm.gsc:3462`).
+  Reading the client tables is a separate change to the guard's table model.
 * Whether the guest rejects a script at load or resolves the name on first call.
   The error string lives in `Scr_GetFunction`, which the call path uses; the
   observable guarantee is that `arm()` cannot complete on the port, not that the
   file is refused while loading.
 * No phone run was made: the entry's arming and the panel are not accepted.
 * Name existence does not prove argument counts, entity-class ownership or
-  behaviour. Method names are checked against the union of all guest method
-  tables because static class inference is not implemented.
+  behaviour. Method names are checked against the server method tables because
+  static class inference is not implemented, so a method that exists only on a
+  client class is reported as a failure.
 * The stock-reference declaration is only re-verified when the extracted tree is
   present, and `artifacts/` is gitignored. In a fresh worktree the guard fails on
   an undeclared reference and on an unused row, but a typo present in *both* the

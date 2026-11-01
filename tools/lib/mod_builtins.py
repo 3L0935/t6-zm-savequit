@@ -24,7 +24,16 @@ Rules, applied to every `mod/*.gsc` call site:
                        there (the port loads the same PC game data). A stock
                        reference that is not declared fails, and so does a
                        declared row no call uses;
-* `receiver name()` -> the method name must occur in some guest method table.
+* `::name`          -> a relative function pointer, with or without `(`: the
+                       current file or its `#include` closure must define
+                       `name`; a typo or a rename that leaves the pointer
+                       behind fails here (the compiler accepts an unknown name
+                       in a function pointer, so it is not a build error);
+* `receiver name()` -> the method name must occur in a guest server method
+                       table. Client method tables are not read: a method that
+                       only the client resolver knows is reported as a failure,
+                       which is the conservative direction for a server-side
+                       script set.
 
 The check is name existence. It does not prove argument counts, entity-class
 ownership or runtime behaviour; a registered name can still fail in game.
@@ -51,7 +60,11 @@ STOCK_REFS = ROOT / 'tools' / 'lib' / 'mod_stock_refs.tsv'
 DEFAULT_STOCK = ROOT / 'artifacts' / 'pc-round-source-recovered' / 'source'
 
 GLOBAL_TABLES = {'functions', 'common_functions'}
-EXCEPTION_KINDS = {'language', 'opcode', 'plutonium'}
+# A name absent from the guest cannot be justified: an exception row may only
+# document a VM intrinsic or opcode that the bytecode emits without a name
+# lookup. A `plutonium` row used to be accepted and would have allowed exactly
+# the incident (a PC-only name silently killing the file on the port).
+EXCEPTION_KINDS = {'language', 'opcode'}
 
 # Statement keywords may be followed by `(` without being calls.
 STATEMENT_KEYWORDS = {
@@ -66,6 +79,7 @@ TOKEN = re.compile(r'''
   | (?P<comment>//[^\n]*|/\*.*?\*/)
   | (?P<string>"(?:\\.|[^"\\])*"|\#"(?:\\.|[^"\\])*")
   | (?P<qualified>[A-Za-z_]\w*(?:\\[A-Za-z_]\w*)+::[A-Za-z_]\w*)
+  | (?P<relative>::[A-Za-z_]\w*)
   | (?P<name>[A-Za-z_]\w*)
   | (?P<operator>::|[^\s])
 ''', re.S | re.X)
@@ -82,7 +96,7 @@ class Token:
 class Call:
     path: str
     line: int
-    kind: str   # "global", "qualified", "method"
+    kind: str   # "global", "qualified", "relative", "method"
     name: str
 
 
@@ -200,6 +214,11 @@ def calls(source, path):
             # e.g. a function pointer passed to register_adapter().
             found.append(Call(path, line, 'qualified', token.value))
             continue
+        if token.kind == 'relative':
+            # `::name` is a function pointer to a function of this script set.
+            # The compiler does not check it, so the guard must.
+            found.append(Call(path, line, 'relative', token.value))
+            continue
         if token.kind != 'name' or token.value in STATEMENT_KEYWORDS:
             continue
         if index + 1 >= len(tokens) or tokens[index + 1].value != '(':
@@ -248,6 +267,11 @@ def read_exceptions(path):
         if len(columns) != 3:
             raise ValueError(f'{path}:{number}: expected name, kind, reason')
         name, kind, reason = (column.strip() for column in columns)
+        if kind == 'plutonium':
+            raise ValueError(
+                f'{path}:{number}: "plutonium" is not a valid kind: a name absent '
+                'from the guest cannot be justified offline, because the guest '
+                'may refuse the whole file over it; use a portable call instead')
         if kind not in EXCEPTION_KINDS:
             raise ValueError(f'{path}:{number}: unknown kind {kind!r}')
         if not reason:
@@ -312,6 +336,12 @@ def analyse(files, guest, methods, pc_globals, exceptions, stock_lookup=None,
         scopes[name] = seen
         return seen
 
+    def local_definitions(path):
+        local = set()
+        for member in scope(path):
+            local |= defined[member]
+        return local
+
     for path in sorted(files):
         for target in includes(files[path]):
             if target not in files:
@@ -320,10 +350,7 @@ def analyse(files, guest, methods, pc_globals, exceptions, stock_lookup=None,
         for call in calls(files[path], path):
             report.calls += 1
             if call.kind == 'global':
-                local = set()
-                for member in scope(path):
-                    local |= defined[member]
-                if call.name in local:
+                if call.name in local_definitions(path):
                     report.resolved[call.name] = 'mod'
                     continue
                 if call.name in guest:
@@ -375,13 +402,22 @@ def analyse(files, guest, methods, pc_globals, exceptions, stock_lookup=None,
                     report.resolved[call.name] = 'stock-declared'
                 else:
                     report.resolved[call.name] = 'stock-verified'
+            elif call.kind == 'relative':
+                function = call.name[2:]
+                if function in local_definitions(path):
+                    report.resolved[call.name] = 'mod'
+                    continue
+                report.failures.append(
+                    f'{call.path}:{call.line}: relative function pointer '
+                    f'{call.name} is not defined in this file or its #include '
+                    'closure')
             else:
                 if call.name in methods:
                     report.resolved[call.name] = 'method'
                     continue
                 report.failures.append(
                     f'{call.path}:{call.line}: method {call.name} is not registered '
-                    'in any Android guest method table')
+                    'in any Android guest server method table')
 
     for name in report.stale_exceptions():
         report.failures.append(

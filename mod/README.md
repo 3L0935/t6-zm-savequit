@@ -77,8 +77,12 @@ call uses. When the extracted PC source tree is present (`--stock-source DIR`,
 default `artifacts/pc-round-source-recovered/source`, which is gitignored) every
 declared pair is re-verified against that tree and a pair the tree does not
 define fails; without the tree the guard prints the unverified pairs as a note
-and passes on the declaration alone. Method names are checked against the union
-of the guest method tables.
+and passes on the declaration alone. A relative function pointer `::name` (the
+form registered in `level.zombie_round_change_custom` and
+`level.initial_round_wait_func`) must be defined in the file or its `#include`
+closure: the compiler accepts an unknown pointer target, so only this check
+catches a renamed seam function. Method names are checked against the guest
+**server** method tables.
 
 This is the guard that catches a PC-only stock helper such as `get_players()`
 before a phone run; the incident, limits and evidence are in
