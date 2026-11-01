@@ -1003,3 +1003,16 @@ offers a next-launch intent after successful restore; the installer declares
 the intent as archived. Offline harness and Android diagnostic procedure are
 described in `research/gsc-input-and-pause.md`. Device behavior and durable
 persistence remain unverified; no game files or device were touched.
+
+## 2026-11-01: legacy shifted door ids
+
+Added read-only matching for the stock trigger_off z offset, exact-id priority,
+clean recapture and named missing-id coverage. Copied the local untracked v5
+Android diagnostic into the worktree and changed it to log every door; the dvar
+remains a bounded preview. Evidence, device protocol and the distinction between
+reported OnPriDoorYar2 and observed OnGas labels: research/restore-replay.md.
+No device or game/profile writes. Physical passage and complete live identity
+matching remain open on Android.
+Verification: `tools/test_roundtrip` 223 tests OK (plus the separately run
+exact-match priority test); `tools/test_mod_builtins.py` 27 tests OK with the
+stock-tree caveat; `tools/test_build_mod.sh` PASS; mod and v6 probe compiled.

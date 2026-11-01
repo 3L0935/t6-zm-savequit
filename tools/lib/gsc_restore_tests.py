@@ -408,6 +408,35 @@ class GSCRestoreTests(GSCRunner):
         self.assertFalse(any(item.startswith('door:') for item in again['result']['report']['skipped']))
         self.assertEqual([c[1] for c in again['calls'] if c[0] == 'moveto'], ['leaf'])
 
+    def test_legacy_door_resolves_replays_and_publishes_clean_id(self):
+        legacy = 'OnGasDoorGar@-483500_-749300_-1001500'
+        out = self.transaction(saved={'doors': [legacy]})
+        self.assertFalse(out['suspended'])
+        self.assertNotIn('door:' + legacy, out['report']['skipped'])
+        self.assertEqual([c[1] for c in out['calls'] if c[0] == 'moveto'], ['leaf'])
+        published = next(value for name, value in out['steps'] if name == 'readback')
+        self.assertIn('OnGasDoorGar@-483500_-749300_-1500', published['doors'])
+        self.assertNotIn(legacy, published['doors'])
+
+    def test_exact_door_identity_wins_over_shifted_candidate(self):
+        value = restore_world()
+        value['doors'][0]['origin'][2] = -10015
+        value['doors'].append({'script_flag': 'OnGasDoorGar', 'target': 'other',
+                               'origin': [-4835, -7493, -15], '_door_open': 0,
+                               'doors': [{'id': 'other_leaf', 'classname': 'script_model',
+                                          'script_string': 'rotate', 'script_angles': [0, 90, 0]}]})
+        saved = restore_state(doors=['OnGasDoorGar@-483500_-749300_-1001500'], debris=[])
+        out = self.restore(state=saved, world_value=value)
+        self.assertEqual([c[1] for c in out['calls'] if c[0] == 'notsolid'], ['leaf'])
+        self.assertNotIn('door:' + saved['doors'][0], out['result']['report']['skipped'])
+
+    def test_missing_legacy_door_skips_without_door_mutation(self):
+        legacy = 'missing@1_2_-1001500'
+        out = self.restore(state=restore_state(doors=[legacy], debris=[]))
+        self.assertIn('door:' + legacy, out['result']['report']['skipped'])
+        self.assertFalse(any(c[0] in ('trigger_off', 'notsolid', 'moveto', 'rotateto')
+                             for c in out['calls']))
+
     def test_door_multiple_models_and_unsupported_are_reported(self):
         value = restore_world()
         models = value['doors'][0]['doors']
