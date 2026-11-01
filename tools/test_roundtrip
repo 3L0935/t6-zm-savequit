@@ -400,6 +400,7 @@ from gsc_storage_tests import GSCStorageTests
 from gsc_restore_tests import GSCRestoreTests, GSCCaptureTests
 
 from panel_tests import PanelTests
+from provider_tests import ProviderTests
 from hud_lint import HudLintTests
 
 

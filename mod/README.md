@@ -14,6 +14,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_integration.gsc` | the seams and the intent contract |
 | `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
+| `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
@@ -55,7 +56,7 @@ standalone resume hook alongside the shipped gate.
 
 ```sh
 timeout 600 tools/test_roundtrip              # storage, lifecycle, restore and panel tests
-timeout 600 tools/build_mod.sh --compile-gsc  # 22 scripts, 0 warnings/errors
+timeout 600 tools/build_mod.sh --compile-gsc  # 24 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
@@ -64,7 +65,9 @@ runner executes a restricted source translation, not an engine VM. gsc-tool
 separately parses/compiles every script. Existing OAT/gsc-tool installations
 are discovered by the build; no dependency installation is necessary. The panel
 index, model, date formatting, empty-list rendering, session guard and input
-repeat run in that harness too (`tools/lib/panel_tests.py`); `_savequit_hud.gsc`
+repeat run in that harness too (`tools/lib/panel_tests.py`); the provider, its
+map-start hold and the panel content run in `tools/lib/provider_tests.py`.
+`_savequit_hud.gsc`
 allocation/draw/close execute with mock HUD methods, while its VM loops remain
 excluded from the source runner. Its engine surface is
 linted against the extracted builtin tables of both builds
@@ -92,12 +95,15 @@ writes a game/profile nor establishes that this IWD layout loads on Android.
 
 ## Runtime wiring
 
-`main.gsc` is the engine entry point and owns the only `thread`/`waittill`/`wait`
-in the mod: `init()` calls `_savequit_main::arm()` and, when the installer marker
-is present, starts three loops (round boundary, `end_game`, in-world entry).
-`arm()` chains the map's `level.initial_round_wait_func`, registers the PC flush
-and clears the launch dvar. Without the installer marker nothing is chained and
-no thread starts. Entry points:
+`main.gsc` is the engine entry point and owns the engine loops (`thread` /
+`waittill`). `_savequit_provider.gsc` owns the only `wait`: the bounded
+map-start hold, inside the chained callback, so `_savequit_main.gsc` stays
+plainly executable offline. `init()` calls `_savequit_main::arm()` and, when the
+installer marker is present, starts three loops (round boundary, `end_game`,
+in-world entry).
+`arm()` chains the map's `level.initial_round_wait_func`, registers the PC flush,
+registers the HUD provider and clears the launch dvar. Without the installer
+marker nothing is chained and no thread starts. Entry points:
 
 | Call | When the engine reaches it | Effect |
 |---|---|---|
@@ -107,6 +113,8 @@ no thread starts. Entry points:
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
 | `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
 | `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
+| `_savequit_provider::map_start_choice()` | chained map-start hold, before `map_start()` | auto-open the three intents, hold until selected/closed/timed out |
+| `_savequit_provider::provider_panel( open )` | registry and panel action | open/close the HUD, 1 only when it really did |
 | `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
 | `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
 
@@ -127,6 +135,52 @@ The three intents are asked at map start, in game. Two writers:
   the round gate has passed**. Afterwards it is refused (`rt.late`) instead of
   restoring into a running round; `intent_decidable()` / `status()` say whether
   the question is still open.
+
+### HUD provider (`_savequit_provider.gsc`)
+
+`arm()` registers the provider with `_savequit_adapters::register_panel()`. It
+implements the seam contract: `provider_panel(open)` returns 1 only when the HUD
+really opened or closed.
+
+The map-start question has no key press to open it. `sq_map_start_hold()` calls
+`provider::map_start_choice()` **before** `integration::map_start()` marks the
+gate as passed. When a committed save exists for the current map and no launch
+intent answered it, the provider:
+
+1. builds the three rows from that save (RESUME / NEW GAME / NEW GAME WITHOUT
+   SAVING), each with one short English sentence;
+2. prints the header `MAP - ROUND N` (map key without its `zm_`, ASCII only);
+3. reads the stored state and shows the loadout: one line per weapon with
+   clip/reserve and `UP`, the equipment line when three weapons leave room, and
+   one icon per perk;
+4. waits inside the callback until the HUD thread closes the panel (selection,
+   back, death) or `provider_timeout_ticks()` elapses. A timeout closes the
+   question, keeps the intent `none` and writes nothing; the round then starts
+   as stock and the old save is untouched.
+
+The selection calls `integration::set_intent()` while the gate is still open, so
+a RESUME restores and a NEW GAME writes its pending marker or disables the mod.
+A selection delivered after the gate is refused by the integration, not silently
+applied.
+
+Perk icons use the machine shaders precached by the extracted `_zm_perks.gsc`
+(`specialty_armorvest` → `specialty_juggernaut_zombies`, and so on). A perk id
+with no proven material keeps its name as text instead of a blank or white
+square; unknown ids lose the `specialty_` prefix. No external icon file is
+loaded. Layers stay 1002/1003/1004 and every text is English.
+
+The same provider serves the consultation list when the in-world entry calls
+`panel(1)` outside the map-start window (intent already set, or gate passed).
+That surface is read-only in this task: selecting a row closes the list and
+reports the identity, and the Save & Quit confirmation of the entry is not bound
+yet. Opening/closing is fully released, including on death (`panel_loop` tail),
+on `end_game` (`provider_shutdown()`) and on timeout.
+
+**Unverified in game:** that a HUD element draws during the held initial-round
+callback (the port holds the intro blackscreen there), that gameplay buttons
+reach the script during that hold, and that the machine shaders resolve as perk
+icons on both builds. The offline tests prove the wiring, the intent, the
+release and the content, not the rendering.
 
 Without an intent, or with `new_nosave`, lifecycle seams are inert.
 `voluntary_quit()` refuses to leave if `keep_save()` fails; stock Quit stays

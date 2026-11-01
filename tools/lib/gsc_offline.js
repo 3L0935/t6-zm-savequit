@@ -135,6 +135,7 @@ const ctx = {
   wait: seconds => world?.advance?.(seconds),
   int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
   tolower: x => String(x).toLowerCase(),
+  toupper: x => String(x).toUpperCase(),
   exitlevel: () => { exits.push('exitlevel'); },
   cmdexec: cmd => { flushes.push(cmd); },
   get_players: () => players,
@@ -307,6 +308,37 @@ function panel_state(m, action, event) {
                     empty: call('panel','opacity',call('panel','empty_text',m))},
           selected: struct(call('panel','selected',m)), cells: cells(m)};
 }
+function hud_mocks() {
+  const allocated = [];
+  ctx.newclienthudelem = () => {
+    const e = {destroyed: 0, settext(text) { this.text = text; },
+      setshader(material) { this.material = material; },
+      destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
+    allocated.push(e);
+    return e;
+  };
+  return allocated;
+}
+function hud_player() {
+  return Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
+    .map(b => [b + 'buttonpressed', () => 0]));
+}
+function panel_summary(player, allocated, value) {
+  const m = player.sq_panel_model;
+  const live = allocated.filter(e => !e.destroyed);
+  return {value: value === undefined ? null : value,
+          open: call('hud', 'is_open', player),
+          header: m ? m.header : null,
+          mode: m ? m.mode : null,
+          rows: m ? struct(m.rows) : null,
+          title: m ? call('panel', 'title', m) : null,
+          status: m ? call('panel', 'status', m) : null,
+          texts: live.map(e => e.text).filter(x => x !== undefined),
+          materials: live.map(e => e.material).filter(x => x !== undefined),
+          cells: m ? m.cells : 0,
+          count: live.length,
+          destroyed: allocated.filter(e => e.destroyed).length};
+}
 function execute(input) {
   keys = {...(input.keys || {})}; writes = []; reads = []; exits = []; flushes = [];
   spawned = []; deleted = 0; previousCalls = 0;
@@ -317,6 +349,7 @@ function execute(input) {
     usebuttonpressed: () => buttons.length ? buttons.shift() : false,
   }));
   calls.length = 0;
+  ctx.__wait = () => { throw gateHeld; };
   worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map} : {};
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
@@ -348,16 +381,9 @@ function execute(input) {
     }
   }
   if (input.op === 'hud') {
-    const allocated = [];
-    ctx.newclienthudelem = () => {
-      const e = {destroyed: 0, settext(text) { this.text = text; },
-        setshader() {}, destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
-      allocated.push(e);
-      return e;
-    };
+    const allocated = hud_mocks();
     let backs = 0, selects = 0;
-    const player = Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
-      .map(b => [b + 'buttonpressed', () => 0]));
+    const player = hud_player();
     const rows = input.mode === 'choice' ? choice_rows(input.labels) : call('index', 'scan');
     call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
     const token = player.sq_panel_session;
@@ -375,6 +401,56 @@ function execute(input) {
       backs, selects, open: call('hud', 'is_open', player),
       token, current: player.sq_panel_session, destroyed: allocated.filter(e => e.destroyed).length,
       remaining: allocated.filter(e => !e.destroyed).length};
+  }
+  if (input.op === 'provider') {
+    // The real provider, the real HUD renderer, the real integration seam and
+    // the real store reader; only the VM (threads, frame clock) is absent, so a
+    // selection is delivered by calling the callback the HUD would call.
+    const allocated = hud_mocks();
+    const player = hud_player();
+    // The hold only yields; there is no frame clock offline. A no-op wait lets
+    // map_start_choice run its bounded loop to the timeout on its own; when the
+    // scenario names a key, the first yield plays the HUD thread's selection.
+    let chosen = null;
+    ctx.__wait = () => {
+      if (chosen || !input.select_on_wait) return;
+      chosen = input.select_on_wait;
+      call('hud', 'close', player);
+      call('provider', 'choice_selected', player, chosen);
+    };
+    players = [player];
+    ctx.getplayers = () => players;
+    ctx.level = {sq_error: ''};
+    if (input.round !== undefined) ctx.level.round_number = input.round;
+    if (input.timeout !== undefined) ctx.level.sq_provider_timeout = input.timeout;
+    if (input.map) worldDvars.mapname = input.map;
+    const steps = [];
+    for (const action of input.actions || []) {
+      const name = typeof action === 'string' ? action : action.op;
+      let value;
+      if (name === 'arm') value = call('main', 'arm') ? 1 : 0;
+      if (name === 'open') value = call('integration', 'panel', 1);
+      if (name === 'close') value = call('integration', 'panel', 0);
+      if (name === 'select') {
+        call('hud', 'close', player); // the HUD closes before the callback
+        value = call('provider', 'choice_selected', player, action.key || 'resume');
+      }
+      if (name === 'dismiss' || name === 'death') {
+        call('hud', 'close', player);
+        value = call('provider', 'choice_dismissed', player);
+      }
+      if (name === 'map_start_choice') value = call('provider', 'map_start_choice');
+      if (name === 'gate') value = call('integration', 'map_start');
+      if (name === 'shutdown') value = call('provider', 'provider_shutdown');
+      if (name === 'status') value = plain(call('listing', 'status'));
+      steps.push(panel_summary(player, allocated, value));
+    }
+    result = {steps,
+              intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
+              keys,
+              writes,
+              error: ctx.level.sq_error,
+              trace: ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : []};
   }
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));

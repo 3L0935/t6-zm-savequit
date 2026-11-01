@@ -18,6 +18,9 @@ model(rows, mode)
     m.cursor = 0;
     m.top = 0;
     m.message = "";
+    // Optional banner supplied by the provider ("TRANZIT - ROUND 7"). Empty
+    // keeps the generic caption, so the model stays usable without a caller.
+    m.header = "";
     m.visible = visible();
     if (mode == "choice" && rows.size < m.visible) m.visible = rows.size;
     if (m.visible < 1) m.visible = 1;
@@ -119,7 +122,11 @@ selected(m)
 
 title(m)
 {
-    if (m.mode == "choice") return "START GAME";
+    if (m.mode == "choice")
+    {
+        if (isdefined(m.header) && m.header.size) return m.header;
+        return "START GAME";
+    }
     return "SAVED GAMES";
 }
 

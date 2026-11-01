@@ -54,7 +54,17 @@ choice_head_y() { return -110; }
 choice_row0_y() { return -70; }
 choice_step() { return 54; }
 choice_scroll_y() { return 110; }
-choice_message_y() { return 140; }
+choice_message_y() { return 188; }
+
+// Inventory summary, between the last choice row (two lines at -70..62) and the
+// footer (three centred lines around 188, i.e. 158..218). Text rows stop at 110,
+// the perk row is centred at 140 (32-high icons reach 124..156).
+inv_y() { return 66; }
+inv_step() { return 22; }
+perk_y() { return 140; }
+perk_size() { return 32; }
+perk_step() { return 40; }
+perk_max() { return 8; }
 
 is_open(player)
 {
@@ -108,6 +118,68 @@ close(player)
     player.sq_panel_session = session(player) + 1;
     release(player);
     return 1;
+}
+
+// Replace the choice banner ("TRANZIT - ROUND 7") after open() drew the generic
+// caption. The provider builds the text; the label itself stays in the model.
+set_header(player, text)
+{
+    if (!isdefined(player) || !isdefined(player.sq_panel_hud)) return 0;
+    m = player.sq_panel_model;
+    if (!isdefined(m)) return 0;
+    m.header = text;
+    player.sq_panel_hud.title settext(scripts\zm\_savequit_panel::title(m));
+    return 1;
+}
+
+// Inventory TLDR: one text line per weapon (clip/reserve, upgrade marker), the
+// equipment line when it still fits, then the perk row. Perk entries carry a
+// proven stock material or a text label; the caller decides which, this only
+// draws. Called once per open; elements are released with the rest of the panel.
+show_inventory(player, inv)
+{
+    if (!isdefined(player) || !isdefined(inv) || !isdefined(player.sq_panel_hud)) return 0;
+    p = player.sq_panel_hud;
+    if (p.inv.size) return 0;
+    count = inv.rows.size;
+    if (count > 3) count = 3;
+    for (i = 0; i < count; i++)
+    {
+        e = make(player, "center", 0, inv_y() + i * inv_step(), 1.1, 1, layer_front());
+        e settext(inv.rows[i]);
+        p.inv[p.inv.size] = e;
+    }
+    perks = inv.perks.size;
+    if (perks > perk_max()) perks = perk_max();
+    if (!perks) return 1;
+    start = 0;
+    if (perks > 1) start = -int((perks - 1) * perk_step() / 2);
+    for (i = 0; i < perks; i++)
+    {
+        perk = inv.perks[i];
+        x = start + i * perk_step();
+        if (isdefined(perk.material) && perk.material.size)
+        {
+            p.inv[p.inv.size] = make_icon(player, x, perk_y(), perk.material);
+            continue;
+        }
+        e = make(player, "center", x, perk_y(), 0.9, 1, layer_front());
+        e settext(perk.label);
+        p.inv[p.inv.size] = e;
+    }
+    return 1;
+}
+
+make_icon(player, x, y, material)
+{
+    e = layer_elem(player, layer_front());
+    e.horzalign = "center";
+    e.vertalign = "middle";
+    e.x = x;
+    e.y = y;
+    e.alpha = 1;
+    e setshader(material, perk_size(), perk_size());
+    return e;
 }
 
 // A list is consultation during play. The map-start choice must survive the
@@ -236,9 +308,10 @@ build(player, mode)
     p.bg = backdrop(player);
     p.cells = [];
     p.prompt = [];
+    p.inv = [];
     if (mode == "choice")
     {
-        p.title = make(player, "center", 0, choice_title_y(), 2.2, 1, layer_body());
+        p.title = make(player, "center", 0, choice_title_y(), 1.8, 1, layer_body());
         p.message = make(player, "center", 0, choice_message_y(), 1.1, 1, layer_front());
         return p;
     }
@@ -262,7 +335,7 @@ sync_rows(player)
     for (i = 0; i < count; i++)
     {
         if (m.mode == "choice")
-            p.cells[i] = make(player, "center", 0, choice_row0_y() + i * choice_step(), 1.7, 1, layer_body());
+            p.cells[i] = make(player, "center", 0, choice_row0_y() + i * choice_step(), 1.5, 1, layer_body());
         else
         {
             p.cells[i] = make(player, "left", edge(), row0_y() + i * row_step(), 1.1, 1, layer_body());
@@ -347,6 +420,8 @@ release(player)
         discard_elem(p.message);
         for (i = 0; i < p.cells.size; i++) discard_elem(p.cells[i]);
         for (i = 0; i < p.prompt.size; i++) discard_elem(p.prompt[i]);
+        if (isdefined(p.inv))
+            for (i = 0; i < p.inv.size; i++) discard_elem(p.inv[i]);
     }
     player.sq_panel_hud = undefined;
     player.sq_panel_model = undefined;

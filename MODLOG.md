@@ -748,3 +748,29 @@ timeout 600 tools/test_build_mod.sh (PASS);
 timeout 600 python3 tools/test_install_savequit.py (22 tests OK);
 git diff --check clean. No dependency install, game/profile write or launch.
 Open: PC and Android runtime acceptance and physical flush durability.
+
+## 2026-11-01 — HUD provider: the panel is wired to the intent gate
+
+`integration::panel(1)` returned 0 because no provider was ever registered. Added
+`mod/_savequit_provider.gsc`, registered from `_savequit_main::arm()`. The
+provider implements `panel(open)`, builds the three map-start intents from the
+committed save and opens them from `sq_map_start_hold()` **before**
+`integration::map_start()` passes the gate, so the selection's `set_intent()`
+still applies. It holds the callback until the HUD closes (selection, back,
+death) or 90 s elapse; a timeout keeps intent `none` and writes nothing.
+
+Panel content: header `MAP - ROUND N`, two-line choice labels, and a loadout
+summary (weapons with clip/reserve and UP, equipment when it fits, perk icons).
+Perk materials are the `_zombies` shaders precached by `_zm_perks.gsc`; an
+unknown id keeps its name as text. `_savequit_panel` gained an optional header,
+`_savequit_hud` gained `set_header`/`show_inventory`; layouts stay on layers
+1002-1004 and all text is English. No PrintLine. The mid-round entry now opens
+the read-only consultation list through the same provider.
+
+Evidence: research/hud-provider.md, evidence/hud-provider/{perk-materials,offline}.txt.
+`timeout 600 tools/test_roundtrip` -> 186 tests OK; provider cases 16/16;
+`tools/build_mod.sh --compile-gsc` -> 24 scripts, 0 warnings/errors, mod.iwd
+0c8b8838…1859; `tools/test_build_mod.sh` PASS; installer 22 tests OK.
+Open: no PC/Android runtime frame yet (panel under the held intro callback, input
+during the hold, material rendering), and the entry's Save & Quit confirmation is
+still unbound. No game launch, game/profile write or push.

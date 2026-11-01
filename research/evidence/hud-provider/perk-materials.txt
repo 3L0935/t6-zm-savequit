@@ -1,0 +1,84 @@
+# Perk icon materials, from the extracted stock scripts and zone listings
+
+Generated 2026-11-01T13:19:49Z on the host.
+
+## Map shaders precached by the stock perk machines
+File: patch_zm, maps/mp/zombies/_zm_perks.gsc (decompiled with gsc-tool 1.6.2.364, -s pc)
+
+142:        precacheshader( "specialty_additionalprimaryweapon_zombies" );
+156:        precacheshader( "specialty_ads_zombies" );
+170:        precacheshader( "specialty_doubletap_zombies" );
+184:        precacheshader( "specialty_juggernaut_zombies" );
+198:        precacheshader( "specialty_marathon_zombies" );
+212:        precacheshader( "specialty_quickrevive_zombies" );
+227:        precacheshader( "specialty_fastreload_zombies" );
+241:        precacheshader( "specialty_tombstone_zombies" );
+256:        precacheshader( "specialty_quickrevive_zombies" );
+
+## Perk id -> machine asset (same file)
+
+147:        level.machine_assets["additionalprimaryweapon"] = spawnstruct();
+148:        level.machine_assets["additionalprimaryweapon"].weapon = "zombie_perk_bottle_additionalprimaryweapon";
+149:        level.machine_assets["additionalprimaryweapon"].off_model = "zombie_vending_three_gun";
+150:        level.machine_assets["additionalprimaryweapon"].on_model = "zombie_vending_three_gun_on";
+161:        level.machine_assets["deadshot"] = spawnstruct();
+162:        level.machine_assets["deadshot"].weapon = "zombie_perk_bottle_deadshot";
+163:        level.machine_assets["deadshot"].off_model = "zombie_vending_ads";
+164:        level.machine_assets["deadshot"].on_model = "zombie_vending_ads_on";
+175:        level.machine_assets["doubletap"] = spawnstruct();
+176:        level.machine_assets["doubletap"].weapon = "zombie_perk_bottle_doubletap";
+177:        level.machine_assets["doubletap"].off_model = "zombie_vending_doubletap2";
+178:        level.machine_assets["doubletap"].on_model = "zombie_vending_doubletap2_on";
+189:        level.machine_assets["juggernog"] = spawnstruct();
+190:        level.machine_assets["juggernog"].weapon = "zombie_perk_bottle_jugg";
+191:        level.machine_assets["juggernog"].off_model = "zombie_vending_jugg";
+192:        level.machine_assets["juggernog"].on_model = "zombie_vending_jugg_on";
+203:        level.machine_assets["marathon"] = spawnstruct();
+204:        level.machine_assets["marathon"].weapon = "zombie_perk_bottle_marathon";
+205:        level.machine_assets["marathon"].off_model = "zombie_vending_marathon";
+206:        level.machine_assets["marathon"].on_model = "zombie_vending_marathon_on";
+
+## specialty materials present in the map zones
+Command: Unlinker --no-color --list <zone>/<ff>, grep -i specialty
+
+### zm_transit.ff
+a77b22580d701c7206134003fc89468028e8f7f3ae520d5aa53b437aa2a7c38d  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit.ff
+material, specialty_doubletap_zombies
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+material, specialty_marathon_zombies
+material, specialty_quickrevive_zombies
+material, specialty_quickrevive_zombies_pro
+material, specialty_tombstone_zombies
+
+### zm_prison.ff
+ebfd53156542bc61e842087879475c7515851ddcc6d4f0ae743099590177dcb1  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_prison.ff
+material, specialty_ads_zombies
+material, specialty_doubletap_zombies
+material, specialty_electric_cherry_zombie
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_firesale_zombies
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+
+### zm_tomb.ff
+663c2f6e275fb6a8a2844bcc0e31808abe681ce7c2a2ddc6f616ef98fc7cd0b5  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_tomb.ff
+material, specialty_additionalprimaryweapon_zombies
+material, specialty_ads_zombies
+material, specialty_divetonuke_zombies
+material, specialty_doubletap_zombies
+material, specialty_electric_cherry_zombie
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_firesale_zombies
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+material, specialty_marathon_zombies
+material, specialty_quickrevive_zombies
+material, specialty_quickrevive_zombies_pro
+material, specialty_zomblood_zombies
+
+Unlinker: [37mOpenAssetTools Unlinker v0.34.0[0m
