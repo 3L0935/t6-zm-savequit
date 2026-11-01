@@ -151,7 +151,8 @@ def restore_world():
                   'zombie_vars': {'zombie_spawn_delay': 2}},
         'doors': [
             {'script_flag': 'OnGasDoorGar', 'target': 'g1',
-             'origin': [-4835, -7493, -15], '_door_open': 0},
+             'origin': [-4835, -7493, -15], '_door_open': 0,
+             'doors': [{'id': 'leaf', 'classname': 'script_brushmodel', 'script_string': 'move', 'origin': [0, 0, 0], 'script_vector': [0, 0, 10]}]},
             {'script_flag': 'OnGasDoorGar', 'target': 'g1',
              'origin': [-4836, -7493, -15], '_door_open': 0},
             {'script_flag': 'Untouched', 'target': 'g2',

@@ -960,3 +960,11 @@ physical evidence. See `research/restore-replay.md`, Door replay investigation,
 for source locations, digests, limits and three next experiments. No GSC change,
 game launch, device test or game/profile write was made. A fail-loud replacement
 still needs observable engine outcomes and bus-stop model data.
+
+## 2026-11-01: door replay implementation
+
+Replaced the stock door-open call with an ordered trigger, flag and model replay.
+The offline mock records model operations separately; unsupported model groups
+are named before mutation. See `research/restore-replay.md` for source evidence,
+the animation/physics exclusions and remaining PC and Android physical tests.
+No game, prefix, device or save was touched.

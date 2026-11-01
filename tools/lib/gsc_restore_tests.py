@@ -141,7 +141,7 @@ class GSCRestoreTests(GSCRunner):
                 self.assertEqual(names.count('stock_player_build'), 3)
                 self.assertEqual(names.count('stock_place_callback'), 3)
                 self.assertEqual(names.count('stock_power_trigger'), int(desired == 'built_on'))
-                self.assertLess(names.index('stock_player_build'), names.index('door_opened'))
+                self.assertLess(names.index('stock_player_build'), names.index('trigger_off'))
                 if desired == 'built_on':
                     self.assertLess(max(i for i,n in enumerate(names) if n == 'stock_player_build'),
                                     names.index('stock_power_trigger'))
@@ -225,7 +225,7 @@ class GSCRestoreTests(GSCRunner):
                 self.assertTrue(out['suspended'])
                 self.assertEqual(out['retry'], 0)
                 self.assertIn('power replay:', out['failure_error'])
-                self.assertFalse([c for c in out['calls'] if c[0] == 'door_opened'])
+                self.assertFalse([c for c in out['calls'] if c[0] == 'trigger_off'])
 
     def test_transaction_unknown_world_identities_skip(self):
         out = self.transaction(saved={'doors': ['missing@0_0_0'],
@@ -258,7 +258,7 @@ class GSCRestoreTests(GSCRunner):
                 self.assertEqual(out['initial'], out['after'])
                 self.assertEqual(out['steps'][0], ['map_start', 0])
                 self.assertFalse([c for c in out['calls'] if c[0] in
-                    ('takeallweapons', 'door_opened', 'notify', 'setorigin')])
+                    ('takeallweapons', 'trigger_off', 'notify', 'setorigin')])
 
     def test_power_capture_refuses_transition(self):
         value = restore_world()
@@ -275,7 +275,7 @@ class GSCRestoreTests(GSCRunner):
         self.assertFalse(out['exits'])
         self.assertEqual(out['report']['skipped'], [])
         self.assertEqual(out['error'], '')
-        self.assertFalse([c for c in out['calls'] if c[0] == 'door_opened'])
+        self.assertFalse([c for c in out['calls'] if c[0] == 'trigger_off'])
 
     def test_transaction_pre_world_failure_restores_independent_snapshot(self):
         out = self.transaction(fail_position_once=True)
@@ -283,7 +283,7 @@ class GSCRestoreTests(GSCRunner):
         self.assertEqual(out['exits'], [])
         self.assertEqual(out['initial'], out['after'])
         self.assertEqual(out['first_round'], 1)
-        self.assertFalse([c for c in out['calls'] if c[0] in ('door_opened', 'notify')])
+        self.assertFalse([c for c in out['calls'] if c[0] in ('trigger_off', 'notify')])
         self.assertIn('rollback succeeded', '\n'.join(out['trace']))
 
     def test_transaction_world_failure_exits_holds_gate_and_refuses_retry(self):
@@ -303,7 +303,7 @@ class GSCRestoreTests(GSCRunner):
         self.assertEqual(out['steps'][1], ['boundary', 1])
         saved = out['steps'][2][1]
         self.assertEqual(saved, out['after'])
-        expected = restore_state(timestamp=1000, spawn_delay=1.197)
+        expected = restore_state(timestamp=1000, spawn_delay=1.197, doors=['OnGasDoorGar@-483500_-749300_-1500', 'OnGasDoorGar@-483600_-749300_-1500'])
         expected['weapons'][0]['upgrade'] = 0
         self.assertEqual(saved, expected)
         trace = '\n'.join(out['trace'])
@@ -352,9 +352,9 @@ class GSCRestoreTests(GSCRunner):
                         min(i for i, call in enumerate(calls)
                             if call == ['giveweapon', 'bowie_knife_zm']))
         self.assertLess(names.index('setweaponammostock'), names.index('give_perk'))
-        self.assertLess(names.index('give_perk'), names.index('door_opened'))
-        self.assertLess(names.index('door_opened'), names.index('notify'))
-        self.assertLess(names.index('setorigin'), names.index('door_opened'))
+        self.assertLess(names.index('give_perk'), names.index('trigger_off'))
+        self.assertLess(names.index('trigger_off'), names.index('notify'))
+        self.assertLess(names.index('setorigin'), names.index('trigger_off'))
 
         # Weapons: the saved slot was re-given with its own ammo.
         self.assertIn(['giveweapon', 'ak74u_zm'], calls)
@@ -362,18 +362,13 @@ class GSCRestoreTests(GSCRunner):
         self.assertIn(['setweaponammostock', 'ak74u_zm', 123], calls)
         self.assertIn(['switchtoweaponimmediate', 'ak74u_zm'], calls)
 
-        # The door group opened once even though two triggers belong to it, and
-        # the unrelated closed door was left alone.
-        opened = [call for call in calls if call[0] == 'door_opened']
-        self.assertEqual(len(opened), 1)
-        self.assertEqual(opened[0][1], 'OnGasDoorGar')
-        self.assertFalse([call for call in calls if call[0] == 'door_opened'
-                          and call[1] == 'Untouched'])
-
-        # Only the saved debris was forced open; the other one stays closed.
-        notified = [call for call in calls if call[0] == 'notify']
-        self.assertEqual(len(notified), 1)
-        self.assertEqual(notified[0][2], 'junk')
+        # Both triggers are disabled before flags; the leaf is activated once.
+        self.assertEqual([c[1] for c in calls if c[0] == 'trigger_off'], ['g1', 'g1'])
+        self.assertLess(max(i for i, c in enumerate(calls) if c[0] == 'trigger_off'),
+                        min(i for i, c in enumerate(calls) if c[0] == 'flag_set'))
+        self.assertLess(names.index('notsolid'), names.index('connectpaths'))
+        self.assertEqual([c[1] for c in calls if c[0] == 'moveto'], ['leaf'])
+        self.assertTrue(any(c[0] == 'notify' and c[1] == 'debris' and c[2] == 'junk' for c in calls))
 
         level = result['result']['level']
         self.assertEqual(level['round_number'], 10)
@@ -393,6 +388,22 @@ class GSCRestoreTests(GSCRunner):
         self.assertGreater(len(scores), 1)
         self.assertEqual(scores[-1], 5400)
         self.assertLess(scores.index(6150), len(scores) - 1)
+
+    def test_door_multiple_models_and_unsupported_are_reported(self):
+        value = restore_world()
+        models = value['doors'][0]['doors']
+        models.append({'id': 'second', 'classname': 'script_model', 'script_string': 'rotate',
+                       'script_angles': [0, 90, 0]})
+        out = self.restore(world_value=value)
+        calls = out['calls']
+        self.assertEqual([c[1] for c in calls if c[0] == 'notsolid'], ['leaf', 'second'])
+        self.assertEqual([c[1] for c in calls if c[0] == 'rotateto'], ['second'])
+        value = restore_world()
+        value['doors'][0]['doors'][0]['script_string'] = 'unknown'
+        out = self.restore(world_value=value)
+        self.assertTrue(any('door-model-unsupported:' in x and x.endswith(':unknown')
+                            for x in out['result']['report']['skipped']))
+        self.assertFalse(any(c[0] in ('trigger_off', 'notsolid', 'moveto') for c in out['calls']))
 
     def test_restore_falls_back_to_the_map_melee_when_none_was_saved(self):
         world_value = restore_world()
@@ -473,7 +484,7 @@ class GSCRestoreTests(GSCRunner):
         world_value = restore_world()
         world_value['doors'][0]['_door_open'] = 1
         result = self.restore(world_value=world_value)
-        self.assertFalse([call for call in result['calls'] if call[0] == 'door_opened'])
+        self.assertFalse([call for call in result['calls'] if call[0] == 'trigger_off'])
         self.assertTrue(any(entry.startswith('door-already-open:')
                             for entry in result['result']['report']['restored']))
 

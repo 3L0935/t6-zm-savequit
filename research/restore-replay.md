@@ -1,5 +1,30 @@
 # Restore by replay: implementation and Android proof
 
+## Door replay implementation (2026-11-01)
+
+Implemented in `mod/_savequit_restore.gsc`: preflight names and skips a whole
+unsupported group, then disables all matching triggers, sets their open fields,
+notifies them, sets comma-separated flags, and activates every model with
+`notsolid`, brush `connectpaths` and the stock rotate/move parameters. Clip
+models only receive collision/path operations. The stock music sting and hint
+are intentionally omitted. Readback checks the trigger fields only; engine calls
+have no demonstrated error return and their internal failures cannot be caught.
+
+Approximation: `anim` and `physics` models are explicitly skipped, as are unknown
+classes, missing models and missing movement fields; stock callbacks, solid
+threads, level notification and effects are not replayed. The stock default
+transition time of one second is used when the entity has no override. The PC
+game-data evidence is `_zm_blockers.gsc:270-383,699-780` and
+`common_scripts/utility.gsc:1019-1041` in the recovered tree named below.
+The offline mock records calls and distinguishes model operations from flags;
+this tests the script, not engine effects.
+
+### Unverified
+
+Physical clearance, animations, pathing and hackable listener behavior still
+require a reproducible save/resume run on PC and then Android; no device or game
+was run for this implementation.
+
 ## Door replay investigation (2026-11-01)
 
 The reported Android run found that the saved bus-stop trigger reached
@@ -21,9 +46,9 @@ notification to deregister hackables. The matching raw compiled artifacts have
 SHA-256 `f2f1d3f377f09949887382f36dbfc2dff383325157443cdceaed4c4a89c638a5`
 and `71b5b3e991bcd0d5f9a0b493e642d9217abd0058804f84c7a08045ba2662e3ef`.
 
-The existing offline mock (`tools/lib/gsc_offline.js`, `makeWorld`) implements
+At the time of this investigation, the offline mock (`tools/lib/gsc_offline.js`, `makeWorld`) implemented
 `door_opened` by setting `_door_open` only. It therefore cannot distinguish the
-reported physical failure from success. No replacement is delivered here: the
+reported physical failure from success. No replacement was delivered in that investigation: the
 available evidence does not establish a readback for trigger state, delivered
 notifications or model collision, or the bus-stop model's movement parameters.
 The Android builtin inventory `research/evidence/guest-builtins.json` lists

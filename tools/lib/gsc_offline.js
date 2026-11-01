@@ -15,7 +15,7 @@ const modules = {};
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
   'getweaponammostock', 'hasweapon', 'getperks', 'takeallweapons', 'giveweapon',
   'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
-  'setorigin', 'setplayerangles', 'notify']);
+  'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
 // Modules whose VM loops (threads, button polling) cannot run here. They are
 // compiled by gsc-tool; their source text is still loaded for that check.
 const ENGINE_ONLY = new Set(['_savequit_resume.gsc', '_savequit_boundary.gsc']);
@@ -229,10 +229,11 @@ function makeWorld(input) {
                time: w.time};
   const entities = (list, kind) => (list || []).map(e => {
     const ent = e;
-    ent.maps_mp_zombies__zm_blockers__door_opened = function (cost, quick) {
-      log.push(['door_opened', ent.script_flag || ent.target || null, cost, quick]);
-      ent._door_open = 1;
-    };
+    ent.common_scripts_utility__trigger_off = () => { log.push(['trigger_off', ent.target]); ent.trigger_disabled = true; };
+    for (const model of (ent.doors || [])) {
+      for (const op of ['notsolid', 'connectpaths', 'rotateto', 'moveto'])
+        model[op] = (...args) => { log.push([op, model.id, ...args]); model[op + '_called'] = true; };
+    }
     ent.notify = function (event, who, force) {
       log.push(['notify', kind, ent.script_flag || ent.target || null, event, force]);
       if (kind === 'debris' && !w.fail_debris) {
@@ -385,8 +386,9 @@ function execute(input) {
   ctx.level.sq_error = '';
   ctx.gettime = () => (world ? world.time : 0);
   ctx.getent = name => world?.powerEntities[name];
-  ctx.getentarray = (name) => {
+  ctx.getentarray = (name, field) => {
     if (!world) return [];
+    if (field === 'target') return world.doors.filter(e => e.target === name);
     if (name === 'zombie_door') return world.doors;
     if (name === 'zombie_debris') return world.debris;
     return [];
@@ -577,6 +579,7 @@ function execute(input) {
       result = {state: plain(state), write: written === undefined ? null : written};
     }
   }
+  ctx.strtok = (value, delimiter) => value.split(delimiter);
   ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
