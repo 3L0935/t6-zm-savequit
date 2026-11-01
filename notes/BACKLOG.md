@@ -47,8 +47,9 @@ explicit GO.
   cadence at the restored round) are unproven. That is experiment 2 of
   `research/round-gate-android.md`.
 - **Round-stable timestamp.** `gettime()` restarts at zero per process, so the
-  storage LRU misorders saves across restarts once the 16-slot pool is full. A
-  restart-stable clock is unresolved.
+  payload timestamp cannot order saves across restarts. Storage and listing now
+  use a persisted publication counter; offline evidence and compatibility limits
+  are in `research/restart-stable-clock.md`. PC/Android runtime acceptance remains open.
 - **Map-owned state**: wonder quest milestones, distributed power (TranZit
   stations, Origins generators), craftable piece progress and placement,
   persistent-upgrade script flags, box/wall-buy/trap/world state. Each needs a

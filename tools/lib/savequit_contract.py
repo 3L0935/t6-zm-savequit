@@ -175,6 +175,24 @@ class Store:
             return True
         return marker.get('state') == 'committed' or bool(marker.get('pending'))
 
+    @staticmethod
+    def order(head):
+        value = head.get('order', 0)
+        if type(value) is not int or not 0 <= value <= 2147483647:
+            raise ValueError('invalid save clock')
+        return value
+
+    def next_order(self):
+        maximum = 0
+        for slot in range(SLOTS):
+            if not self.keys.get(slot_key(slot, 'id')):
+                continue
+            head = self.marker(slot)
+            maximum = max(maximum, self.order(head), self.order(head.get('pending', {})))
+        if maximum == 2147483647:
+            raise ValueError('save clock exhausted')
+        return maximum + 1
+
     def allocate(self, map_key):
         slot = self.locate(map_key)
         if slot is not None:
@@ -192,6 +210,7 @@ class Store:
         if not live:
             raise ValueError('no slot available and no live save to bury')
         return min(live, key=lambda i: (
+            self.order(self.marker(i)),
             self.index[self.keys[slot_key(i, 'id')]]['timestamp'], i))
 
     def plan(self, state, pending=False):
@@ -200,8 +219,9 @@ class Store:
         chunks = [payload[i:i+CHUNK_SIZE].hex() for i in range(0, len(payload), CHUNK_SIZE)]
         if len(chunks) > MAX_CHUNKS:
             raise ValueError('payload exceeds fixed bank capacity')
+        clock = self.next_order()
         slot = self.allocate(state['map'])
-        old = self.marker(slot)
+        old = self.marker(slot) if self.keys.get(slot_key(slot, 'id')) else {}
         same = self.keys.get(slot_key(slot, 'id')) == state['map']
         generation = max(old.get('generation', 0), old.get('pending_generation', 0)) + 1
         if generation > 2147483647:
@@ -209,7 +229,7 @@ class Store:
         bank = 1 - old.get('bank', 1) if same else 0
         marker = {'state': 'pending' if pending else 'committed',
                   'version': VERSION, 'schema': SCHEMA, 'generation': generation,
-                  'bank': bank, 'count': len(chunks),
+                  'order': clock, 'bank': bank, 'count': len(chunks),
                   'digest': hashlib.sha256(payload).hexdigest()}
         meta = {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}
         try:

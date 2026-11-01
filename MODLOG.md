@@ -633,6 +633,22 @@ Open: real switch/buildable replay and PC/Android transactional runtime acceptan
 - Verification: `timeout 600 tools/test_roundtrip` -> Ran 138 tests, OK;
   `git diff --check` clean. No game launch, game/profile write or push.
 
+## 2026-11-01 — Restart-stable publication clock
+
+Route: existing data/GSC pool only, with an optional `order` counter in `_gen`.
+The writer scans committed and pending markers and publishes max+1. Purge and
+listing use this order before the legacy uptime timestamp. No payload/schema
+change, new dvar declaration, install change or native modification.
+
+Evidence: `research/restart-stable-clock.md`; actual-GSC regressions in
+`tools/lib/clock_tests.py` cover process uptime reset, 32 post-restart writes
+against 16 slots, legacy v1 migration, rebuild, pending order and overflow.
+The restart regression fails against baseline store/index in a disposable copy.
+Verification: `timeout 600 tools/test_roundtrip` -> 153 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` -> exit 0;
+`timeout 600 tools/test_build_mod.sh` -> PASS; `git diff --check` clean.
+Open: PC/Android in-game acceptance and engine flush durability. No game launch,
+game/profile write, dependency installation or push.
 ## 2026-11-01 — TranZit power replay
 
 Route: stock data/GSC primitives only, in the TranZit adapter. Verified static
@@ -714,3 +730,21 @@ observer-only compiled build (0 warnings/errors); unzip -t (two scripts, OK);
 git diff --check clean. No dependencies installed, device deployment, game
 launch or game/profile writes. Next experiments remain PC lifecycle, PC
 save/restart control, then Android observer/full-runtime parity as gated above.
+
+## 2026-11-01 — Restart clock review iteration 2
+
+Resolved the main merge conflict by retaining both journals before code changes.
+Empty identities now exclude orphan marker bytes from next_order and initialize
+an empty marker when reused. Occupied corrupt markers still refuse before any
+write; explicit existing rebuild/prune can bury them before a new publication.
+Python reference aligned. Evidence: research/restart-stable-clock.md and actual
+GSC cases in tools/lib/clock_tests.py (unrelated empty slot, selected empty slot,
+occupied corruption with no writes and explicit repair). Both empty-slot cases
+failed before the fix, then passed. Existing restart/capacity ordering tests pass.
+
+Verification: timeout 600 tools/test_roundtrip (163 tests OK, 72.852 seconds);
+timeout 600 tools/build_mod.sh --compile-gsc (exit 0, zero OAT warnings/errors);
+timeout 600 tools/test_build_mod.sh (PASS);
+timeout 600 python3 tools/test_install_savequit.py (22 tests OK);
+git diff --check clean. No dependency install, game/profile write or launch.
+Open: PC and Android runtime acceptance and physical flush durability.

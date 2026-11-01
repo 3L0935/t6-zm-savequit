@@ -197,6 +197,40 @@ rebuild()
     return 1;
 }
 
+// Optional publication clock, separate from the unchanged v1 payload schema.
+// Legacy markers rank before clocked markers; their timestamps only break ties.
+order(head)
+{
+    if (!isdefined(at(head, "order"))) return 0;
+    return number(head, "order");
+}
+
+next_order()
+{
+    maximum = 0;
+    for (i = 0; i < slots(); i++)
+    {
+        // Empty identities cannot retain a save; interrupted clears may leave
+        // arbitrary marker bytes behind. Occupied unreadable markers refuse:
+        // their publication order cannot safely be inferred or skipped.
+        id = raw(i, "id");
+        if (!isdefined(id)) return undefined;
+        if (!id.size) continue;
+        h = marker(i);
+        if (!isdefined(h)) return undefined;
+        n = order(h);
+        if (n < 0) return fail("invalid save clock");
+        if (n > maximum) maximum = n;
+        pending = at(h, "pending");
+        if (!isdefined(pending)) continue;
+        n = order(pending);
+        if (n < 0) return fail("invalid pending clock");
+        if (n > maximum) maximum = n;
+    }
+    if (maximum == 2147483647) return fail("save clock exhausted");
+    return maximum + 1;
+}
+
 allocate(map)
 {
     found = locate(map);
@@ -204,14 +238,17 @@ allocate(map)
     for (i = 0; i < slots(); i++) if (!reserved(i)) return i;
     if (!isdefined(rebuild())) return undefined;
     for (i = 0; i < slots(); i++) if (!reserved(i)) return i;
-    oldest = -1; timestamp = 2147483647;
+    oldest = -1; timestamp = 2147483647; oldest_order = 2147483647;
     for (i = 0; i < slots(); i++)
     {
         h = marker(i);
         if (!live(h)) continue;
         indexes = json(i, "meta"); meta = at(indexes, "" + number(h, "bank"));
         stamp = number(meta, "timestamp");
-        if (stamp >= 0 && (oldest < 0 || stamp < timestamp)) { oldest = i; timestamp = stamp; }
+        rank = order(h);
+        if (rank < 0) return fail("invalid save clock");
+        if (stamp >= 0 && (oldest < 0 || rank < oldest_order || (rank == oldest_order && stamp < timestamp)))
+        { oldest = i; timestamp = stamp; oldest_order = rank; }
     }
     if (oldest < 0) return fail("no slot available and no live save to bury");
     return oldest;
@@ -224,11 +261,16 @@ plan(state, pending)
     if (payload.size > 256 * chunks()) return fail("payload exceeds fixed bank capacity");
     map = string(state, "map");
     if (!map_valid(map)) return fail("unsupported map key");
+    clock = next_order();
+    if (!isdefined(clock)) return undefined;
     slot = allocate(map);
     if (!isdefined(slot)) return undefined;
-    old = marker(slot);
+    id = raw(slot, "id");
+    if (!isdefined(id)) return undefined;
+    old = obj();
+    if (id.size) old = marker(slot);
     if (!isdefined(old)) return undefined;
-    same = raw(slot, "id") == map;
+    same = id == map;
     generation = number(old, "generation");
     if (generation < 0) generation = 0;
     previous_pending = number(old, "pending_generation");
@@ -243,6 +285,7 @@ plan(state, pending)
     if (pending) status = "pending";
     put(h, "state", str(status)); put(h, "version", num(scripts\zm\_savequit_schema::version()));
     put(h, "schema", str(scripts\zm\_savequit_codec::fingerprint())); put(h, "generation", num(generation));
+    put(h, "order", num(clock));
     put(h, "bank", num(bank)); put(h, "count", num(count));
     put(h, "digest", str(scripts\zm\_savequit_bytes::sha256(payload)));
     indexes = obj();
