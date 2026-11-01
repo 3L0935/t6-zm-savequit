@@ -98,11 +98,114 @@ tools/deploy_mod.sh --build build/quick-revive-lab \
 rg 'SQQR' "$LAB_T6_STORAGE/mods/sq_quick_revive/games_mp.log"
 ```
 
-Use the Android lab's existing compiled-IWD deployment procedure from
-`round-gate-android.md`; archive its `t6requiem_log.txt` and match log, filtering
-`SQQR`. The command above targets a declared lab storage directory, not the
-production profile. Remove the probe by redeploying the production package
-and restart the game after the lab. No new console/dvar command is required.
+### Android: loose observer only, not a save/restart test
+
+`round-gate-android.md` proves loading a **single loose compiled script**;
+its README does not install an IWD or the full Save & Quit runtime. The PC
+package above is not an Android deployment recipe. No verified full-runtime
+Android deployment procedure is supplied by this investigation. Experiment 3's
+save/restart portion is **blocked** until that separate deployment has been
+verified with runtime startup/save/resume logs and a complete artifact manifest.
+Do not run the save/restart matrix by installing only this observer.
+
+The following planned procedure installs only the observer and its diagnostic
+library, using the loose-script route witnessed in `round-gate-android.md`
+(Reproduction and Artifact verification). This exact two-script combination
+has not been run on Android. With no runtime, `diag::note` returns silently;
+`logprint` remains the observation channel. It can test counter lifecycle only.
+Use an offline lab profile with active mod `probe-android`, as in that witness;
+stop if the expected paths below are absent. Do not change the active mod or
+install the full runtime as part of this procedure.
+
+Build a separate observer-only package (the IWD is an extraction container,
+never pushed to the phone):
+
+```sh
+mkdir -p build/quick-revive-observer-source
+cp mod/_savequit_diag.gsc build/quick-revive-observer-source/
+cp tools/probe/quick-revive/zzz_sq_quick_revive.gsc build/quick-revive-observer-source/
+timeout 600 tools/build_mod.sh --source build/quick-revive-observer-source \
+  --output build/quick-revive-observer --compile-gsc
+for name in _savequit_diag zzz_sq_quick_revive; do
+  unzip -p build/quick-revive-observer/mod.iwd "scripts/zm/$name.gsc" \
+    > "build/quick-revive-observer/$name.gsc"
+  test -s "build/quick-revive-observer/$name.gsc" || exit 1
+done
+```
+
+Run these commands in one Bash session, with exactly one authorized lab device
+connected. Back up both overwritten scripts (including absence), the entire
+players directory, and existing logs before any push. The unique local backup
+is under ignored `artifacts/`; retain it until restoration is checked.
+
+```sh
+set -euo pipefail
+qr_root=/sdcard/Emu/pluto_t6_full_game
+mkdir -p artifacts
+qr_backup=$(mktemp -d "$PWD/artifacts/qr-android-XXXXXXXX")
+adb shell am force-stop com.t6requiem.bo2arm
+adb shell test -d "$qr_root/scripts/zm"
+adb shell test -d "$qr_root/players"
+adb shell test -f "$qr_root/mods/probe-android/games_mp.log"
+adb pull "$qr_root/players" "$qr_backup/players"
+adb pull "$qr_root/mods/probe-android/games_mp.log" "$qr_backup/match-before.log"
+for name in _savequit_diag zzz_sq_quick_revive; do
+  if adb shell test -e "$qr_root/scripts/zm/$name.gsc"; then
+    adb pull "$qr_root/scripts/zm/$name.gsc" "$qr_backup/$name.gsc"
+  else
+    touch "$qr_backup/$name.absent"
+  fi
+done
+# Inventory the port log instead of assuming its location.
+adb shell find "$qr_root" -name t6requiem_log.txt > "$qr_backup/port-log-paths.txt"
+# If empty, locate the port log in the lab before deployment; do not proceed.
+test -s "$qr_backup/port-log-paths.txt"
+for name in _savequit_diag zzz_sq_quick_revive; do
+  adb push "build/quick-revive-observer/$name.gsc" "$qr_root/scripts/zm/$name.gsc"
+done
+adb shell dumpsys display | grep -E 'uniqueId|mState='
+# Require the internal display ON before capture/input. Launch manually:
+adb shell am start -n com.t6requiem.bo2arm/org.wiiucoop.bo2android.MenuActivity
+```
+
+Perform only experiment 1's purchase/down/revive sequence on Android. Before
+cleanup, collect the full logs, including startup/errors, not just markers:
+
+```sh
+adb shell am force-stop com.t6requiem.bo2arm
+adb pull "$qr_root/mods/probe-android/games_mp.log" "$qr_backup/match-after.log"
+while IFS= read -r port_log; do
+  port_log=${port_log%$'\r'}
+  adb pull "$port_log" "$qr_backup/port-log-$(printf '%s' "$port_log" | sha256sum | cut -c1-12).txt"
+done < "$qr_backup/port-log-paths.txt"
+rg SQQR "$qr_backup/match-after.log" > "$qr_backup/markers.log" || true
+```
+
+Cleanup is required even after an unsuccessful launch. Restore each original
+script or remove it if originally absent. Redeploying an IWD cannot remove a
+loose observer. No other probe is removed. This observer writes no config;
+retain the players backup for recovery if pre-existing lab scripts changed it.
+Do not blindly replace the players directory, which may contain unrelated saves.
+
+```sh
+for name in _savequit_diag zzz_sq_quick_revive; do
+  if test -f "$qr_backup/$name.absent"; then
+    adb shell rm "$qr_root/scripts/zm/$name.gsc"
+    ! adb shell test -e "$qr_root/scripts/zm/$name.gsc"
+  else
+    adb push "$qr_backup/$name.gsc" "$qr_root/scripts/zm/$name.gsc"
+    adb pull "$qr_root/scripts/zm/$name.gsc" "$qr_backup/$name.restored"
+    cmp "$qr_backup/$name.gsc" "$qr_backup/$name.restored"
+  fi
+done
+```
+
+The only deployed artifacts are those two loose scripts; both are accounted
+for above. Logs are retained as evidence. Before another experiment, compare
+`players` to the backup and restore any changed lab config from that backup
+with the app stopped, recording each restored path. Full-runtime deployment,
+its config-write restoration manifest, and save/restart validation remain
+separate prerequisites, not achievements of this observer-only runbook.
 
 ## Unverified
 
@@ -122,7 +225,9 @@ Next three experiments, in order:
    Record immediately before save and after resume, then exhaust remaining
    purchases. Compare to uninterrupted control. Also inspect/observe the free
    grant and perk-power resume paths before designing stock-call replay ordering.
-3. Repeat the same matrix on Android, first checking internal display is ON
+3. Android: run the observer-only lifecycle control above first. Repeat the
+   save/restart matrix only after the separate full-runtime deployment gate
+   above is verified. First check internal display is ON
    (`adb shell dumpsys display | grep -E 'uniqueId|mState='`). Archive SQQR
    logs plus purchase-refusal/last-revive video. After a future schema fix,
    repeat multiple reload cycles: neither current life nor future purchase

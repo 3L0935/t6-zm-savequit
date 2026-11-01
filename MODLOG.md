@@ -697,3 +697,20 @@ Evidence: `research/mule-kick-v2.md`, frozen v1 fixture and full offline/build
 logs under `research/evidence/mule-kick-v2/`. All 153 offline tests and compiled
 GSC build passed. No game/prefix files touched. PC and Android live acceptance
 remains open; the report lists the next three experiments.
+
+## 2026-11-01 — Quick Revive review iteration 2
+
+Corrected research/quick-revive-counter.md: the Android round-gate witness
+installs loose bytecode, not an IWD or the full runtime. Added an explicitly
+observer-only two-script build/deployment recipe, prior-file/absence backups,
+players backup, match/port log collection and exact script restoration/removal.
+The exact observer combination remains runtime-unverified. Android save/restart
+experiments are explicitly blocked on a separately verified full-runtime
+installation and cleanup manifest. Redeploying a package is no longer claimed
+to remove loose probes. The Quick Revive replay hole remains OPEN.
+
+Verification: timeout 600 tools/test_roundtrip (158 tests, OK); documented
+observer-only compiled build (0 warnings/errors); unzip -t (two scripts, OK);
+git diff --check clean. No dependencies installed, device deployment, game
+launch or game/profile writes. Next experiments remain PC lifecycle, PC
+save/restart control, then Android observer/full-runtime parity as gated above.
