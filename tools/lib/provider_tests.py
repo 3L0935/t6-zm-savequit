@@ -142,7 +142,7 @@ class ProviderTests(unittest.TestCase):
                          ['resume', 'new_replace', 'new_nosave'])
         self.assertTrue(labels[0].startswith('RESUME\n'))
         self.assertIn('ROUND 23', labels[0])
-        self.assertIn('REPLACE THE SAVE AFTER ROUND 1', labels[1])
+        self.assertIn('REPLACE THE SAVE', labels[1])
         self.assertIn('WITHOUT WRITING ANY SAVE', labels[2])
 
     def test_no_save_or_another_map_does_not_open(self):
@@ -454,6 +454,22 @@ class ProviderTests(unittest.TestCase):
         for row in (row0, row0 + hud_number('perk_text_step')):
             self.assertEqual(len([e for e in drawn if e['y'] == row]), 4)
         self.assert_safe(elements)
+
+    def test_choice_band_stays_inside_the_safe_area(self):
+        """The choice rows are the widest strings in the panel; budget them too."""
+        opened = self.provider(self.seeded('zm_transit'), ['arm', 'open'],
+                               map_key='zm_transit')['steps'][-1]
+        choices = [e for e in opened['elements']
+                   if e.get('text') and e.get('y') is not None
+                   and e['y'] < hud_number('inv_y')]
+        self.assertTrue(choices, 'the choice band must draw text')
+        for element in choices:
+            scale = element.get('fontscale') or 1
+            for line in element['text'].split('\n'):
+                half_w = len(line) * GLYPH_ADVANCE * scale / 2
+                with self.subTest(line=line):
+                    self.assertLessEqual(abs(element['x']) + half_w, SAFE_X,
+                                         f'{line!r} leaves the horizontal safe area')
 
     def test_perk_text_fallback_leaves_the_icon_step(self):
         # A stock map where one perk has a material and one does not: the icon

@@ -1,40 +1,41 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-01T14:20:09Z on the host.
-git: 8ead898-dirty
+Generated 2026-11-01T14:39:00Z on the host.
+git: 04613bb-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
 ## Digests of the files touched
-b5d1db2f8c285e8ed4d5f883d5c8a2b93d415c8c2a855747e6636293449c03dc  mod/_savequit_provider.gsc
+aa44aeb12c3920adc3dcece32339d8047f11bec92695c7d1c2c28ae3564a5766  mod/_savequit_provider.gsc
 8b4d002a619d54950bec1c344a31119d3f01180b906b33f1695939393a27e12a  mod/_savequit_hud.gsc
 4896477c34a9d5c79c3cfe025ca9ccad69b7805dfcad0f7ce26b97e474cbe746  mod/_savequit_panel.gsc
 1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
 e7cb1bdb9bb5b311e4f6a4f10ea724e1d56d284f64fb606ea399c3f7ba4f45de  mod/_savequit_main.gsc
-c073cba1029b54cb922369fb05f7bfec55b0c046042c63fa77048c4cbcce8257  tools/lib/provider_tests.py
+89ec79114984602dd08510f1b5294682110e6c3fac9d1bec9ffd60e28eb4955b  tools/lib/provider_tests.py
 3225677077462aeeb83ff059732614f6f542d1c37684bbb39b7087aebd99a406  tools/lib/hud_lint.py
 3cb7a9a9b0a3d1f46e806383406dbd3679a025e6448e5e6640f360179a838df5  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 210 tests in 116.644s
+Ran 211 tests in 114.759s
 OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-ce9eff96985f3aa6a5b6d20af454f5cd3e1243153a191cf8d57acd00820ff5bc    mod.iwd
+4024528833da49a43e901a206d1183f43b90bc0c27af6d0260d110d484fa1a08    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.804s
+Ran 22 tests in 0.825s
 OK
 
 ## Provider cases
 test_an_unknown_map_never_draws_a_material (provider_tests.ProviderTests.test_an_unknown_map_never_draws_a_material) ... ok
 test_chained_hold_runs_previous_then_the_question_then_map_start (provider_tests.ProviderTests.test_chained_hold_runs_previous_then_the_question_then_map_start) ... ok
+The choice rows are the widest strings in the panel; budget them too. ... ok
 test_choice_opens_for_a_committed_save_and_reports_one (provider_tests.ProviderTests.test_choice_opens_for_a_committed_save_and_reports_one) ... ok
 test_close_reports_what_the_hud_did (provider_tests.ProviderTests.test_close_reports_what_the_hud_did) ... ok
 test_confirm_after_navigation_selects_the_next_choice (provider_tests.ProviderTests.test_confirm_after_navigation_selects_the_next_choice) ... ok
@@ -62,7 +63,7 @@ test_text_fallback_owns_the_third_weapon_line (provider_tests.ProviderTests.test
 test_timeout_closes_without_intent (provider_tests.ProviderTests.test_timeout_closes_without_intent) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 29 tests in 3.278s
+Ran 30 tests in 3.365s
 OK
 
 ## HUD and provider lint
@@ -77,5 +78,5 @@ test_spare_text_lines_drop_their_alpha (hud_lint.HudLintTests.test_spare_text_li
 test_the_provider_engine_surface_is_exactly_what_is_documented (hud_lint.HudLintTests.test_the_provider_engine_surface_is_exactly_what_is_documented) ... ok
 test_the_shared_player_lookup_calls_the_guest_builtin (hud_lint.HudLintTests.test_the_shared_player_lookup_calls_the_guest_builtin) ... ok
 test_undecided_exit_hands_control_back (hud_lint.HudLintTests.test_undecided_exit_hands_control_back) ... ok
-Ran 11 tests in 0.024s
+Ran 11 tests in 0.034s
 OK

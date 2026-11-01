@@ -285,7 +285,7 @@ choice_rows( row )
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_replace";
-    r.label = "NEW GAME\n   START AT ROUND 1, REPLACE THE SAVE AFTER ROUND 1";
+    r.label = "NEW GAME\n   START AT ROUND 1 AND REPLACE THE SAVE";
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_nosave";

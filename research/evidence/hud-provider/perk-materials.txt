@@ -1,13 +1,13 @@
 # Perk icon materials and labels, from the extracted stock scripts and the game fastfiles
 
-Generated 2026-11-01T13:58:11Z on the host.
+Generated 2026-11-01T14:38:26Z on the host.
 
 ## Digests of the files this evidence describes
 
 031034049434329ef114570efffaa6d0f1d352bac952fe809fc1acf5d4200a75  /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_perks.gsc
 4ab8a2770a2b25a5cd667546a79dae4b5b082c2e5a7c335b1a7e4425671190fb  /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_perk_electric_cherry.gsc
-cbbba5d973a4f08e6947335e9fa1d90f4287fada8d354505329b35a43442328a  mod/_savequit_provider.gsc
-a88315cfe06035138a4b1b80202b4412e863eaa276e656331d3cede563a4fee6  mod/_savequit_hud.gsc
+aa44aeb12c3920adc3dcece32339d8047f11bec92695c7d1c2c28ae3564a5766  mod/_savequit_provider.gsc
+8b4d002a619d54950bec1c344a31119d3f01180b906b33f1695939393a27e12a  mod/_savequit_hud.gsc
 
 The localized strings are read from the game fastfiles, which are only
 listed/unlinked into a temporary directory and never modified.
