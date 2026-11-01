@@ -25,8 +25,8 @@ the death loop invokes it for the owning session.
 
 The list uses a centred title at y=-160, left-anchored rows at x=40 and
  y=-80..100 in steps of 30, a combined status at y=128 and prompts at y=188
-and 212. Choice uses a centred title at -150, rows at -70/-16/38 and combined
-status/prompts at 188. Coordinates and separations are measured from the real
+and 212. Choice uses a centred title at -150, rows at -70/-5/60 and combined
+status/prompts at 188 (see the composition revision below). Coordinates and separations are measured from the real
 GSC constants by the offline tests, not from rendered glyphs. The backdrop uses
 fullscreen anchoring. Stock PC scripts and both builtin tables supporting these
 fields and methods are cited in `panel-hud-static-audit.md` sections 1 and 2;
@@ -397,6 +397,85 @@ in-world entry.
    with a keyboard; attach the two screenshots and the trace.
 3. With a proven input mapping (nothing today), replace `bindings()` and repeat
    experiment 1 with 9+ saves to force a second scroll window.
+
+## Composition revision, 2026-11-01
+
+The three-intent surface uses a 640 x 480 logical canvas. The existing default
+font, white text, gold selection and black backdrop are retained from the existing
+panel. The stock PC backdrop and HUD field sources are cited in the HUD source;
+the exact selection colour is an existing panel choice, not a verified stock colour.
+The geometry is a layout hypothesis, not a measured phone rendering.
+
+```text
+ y=-150                 MAP - ROUND
+ y=-110       ACTIONS                 LOADOUT
+ y= -70       RESUME                  WEAPON / AMMO
+ y= -50                               WEAPON / AMMO
+ y= -30                               WEAPON / AMMO
+ y= -10       NEW GAME                EQUIPMENT
+ y=  30                               PERK       PERK
+ y=  56       NEW WITHOUT SAVING      PERK       PERK
+ y=  82                               PERK       PERK
+ y= 108                               PERK       PERK
+ y= 188                  STATUS / CONTROLS
+```
+
+Actions occupy the left half and loadout the right half, with headings and
+consistent rows. Each perk appears once, as a proven map material or as text.
+Weapon and equipment names retain the existing identifier fallback: no verified
+id-to-display-name table was located in the available project artifacts. The PC
+and Android AArch64 builtin tables list `getweapondisplayname` (respectively
+`research/evidence/pc-builtins.tsv` and `research/evidence/guest-server-builtins.tsv`),
+but registration alone does not establish its output or safety for unknown IDs. The
+layout budget uses the existing unmeasured 8-unit glyph advance and 15-unit line
+height from `research/hud-provider.md`. The old fallback layout in that document
+is superseded for this surface by this revision.
+
+### Unverified
+
+Offline geometry is not visual acceptance. On PC and Android, open both the
+saved-games list and the three-intent panel against a bright scene; capture the
+Android surfaces with `adb exec-out screencap -p`, inspect readability, clipping,
+spacing, selection, empty equipment, three weapons and mixed icon/text perks.
+Do not claim device acceptance until the new build is actually running in those
+captures.
+
+## 2026-11-01: rejected Android capture and next candidate
+
+The supplied `research/evidence/panel-layout/android-2327-rejected.jpg` is a
+900 x 679 JPEG; the reported source display was 2448 x 1848 (approximately
+4:3). In that image the action text is cut at the left edge and overlaps the
+loadout. Multiple oversized captions overlap. The capture alone does not prove
+whether these captions are stale elements or simultaneous current elements.
+The earlier 640 x 480 coordinate and font metrics are hypotheses, not a measured
+mapping to device pixels.
+
+Candidate: move the column centres from -145/+145 to -105/+105, reduce dynamic
+row fontscale from 0.8 to 0.35 and fallback perk text likewise, and narrow the
+perk column spacing to 90. Keep the stock default font and existing colours.
+On every choice redraw discard the previous row elements before allocating new
+ones; clear alpha before destroying any panel element. This tests a smaller
+layout and explicit lifecycle cleanup, but neither renderer scale nor destruction
+semantics have been measured on Android. The icon grid, header and footer retain
+the previous positions. The assumptions require device calibration.
+
+### Unverified
+
+No new screenshot establishes readability, actual bounding boxes, cleanup, or
+absence of clipping. Build and capture protocol: close the game and back up the
+phone game root and profile first. Run `timeout 600 tools/build_mod.sh --compile-gsc`;
+run `python3 tools/install_savequit.py zip --output build/panel-candidate.zip`,
+then `adb push build/panel-candidate.zip /sdcard/Download/panel-candidate.zip`.
+Extract outside the game folder on the phone and run the Android install and
+verify commands in `tools/INSTALL_SAVEQUIT.md` against the actual BO2 root. With an existing committed TranZit save,
+launch local solo and restore to open the three-intent surface; capture before
+the 10-second timeout using `adb exec-out screencap -p > choice.png`. Navigate
+between actions and capture again to inspect ghosting. Open Saved Games at the
+boundary and capture `adb exec-out screencap -p > list.png`. Record device,
+build hash (`sha256sum build/mod/mod.iwd`), both images and whether text clips,
+overlaps or leaves residual glyphs. The installer preserves config and has
+its own backup and verification; do not overwrite loose scripts with an
+untracked push. PC visual verification remains open too.
 
 ## 2026-11-01: startup choice deadline
 

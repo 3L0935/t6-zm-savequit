@@ -959,3 +959,12 @@ unverified. See [gsc-input-and-pause.md](gsc-input-and-pause.md#2026-11-01-resta
 An offline standalone observer and externally controlled, single-restart
 runbook are documented in [gsc-input-and-pause.md](gsc-input-and-pause.md#2026-11-01-externally-controlled-map-restart-observer).
 No Android runtime or restart-persistence result is claimed.
+
+## Android panel capture (2026-11-01)
+
+The rejected Android screenshot at
+`research/evidence/panel-layout/android-2327-rejected.jpg` shows clipped and
+overlapping choice text. Its JPEG dimensions are 900 x 679; the reported source
+display is 2448 x 1848. The cause of the overlapping captions and the mapping
+from HUD coordinates to device pixels remain unverified. The next candidate and
+its capture protocol are in [saved-games-panel.md](saved-games-panel.md#2026-11-01-rejected-android-capture-and-next-candidate).

@@ -332,7 +332,7 @@ function hud_mocks() {
       setshader(material, width, height) {
         this.material = material; this.width = width; this.height = height;
       },
-      destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
+      destroy() { if (this.destroyed) throw new Error('double destroy'); this.alphaAtDestroy = this.alpha; this.destroyed++; }};
     allocated.push(e);
     return e;
   };
@@ -374,7 +374,8 @@ function panel_summary(player, allocated, value) {
           entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
           cells: m ? m.cells : 0,
           count: live.length,
-          destroyed: allocated.filter(e => e.destroyed).length};
+          destroyed: allocated.filter(e => e.destroyed).length,
+          destroyedAlphas: allocated.filter(e => e.destroyed).map(e => e.alphaAtDestroy)};
 }
 function execute(input) {
   keys = {...(input.keys || {})}; writes = []; reads = []; exits = []; flushes = [];

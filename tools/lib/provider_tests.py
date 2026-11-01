@@ -143,7 +143,7 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(labels[0].startswith('RESUME\n'))
         self.assertIn('ROUND 23', labels[0])
         self.assertIn('REPLACE THE SAVE', labels[1])
-        self.assertIn('WITHOUT WRITING ANY SAVE', labels[2])
+        self.assertIn('NO SAVE WILL BE WRITTEN', labels[2])
 
     def test_no_save_or_another_map_does_not_open(self):
         for keys in ({'sq_ready': '1'}, self.seeded('zm_other')):
@@ -441,7 +441,7 @@ class ProviderTests(unittest.TestCase):
         self.assertIn("WHO'S WHO", texts)
         self.assertIn('CUSTOM', texts)
 
-    def test_equipment_is_dropped_when_three_weapons_are_saved(self):
+    def test_equipment_is_shown_with_three_weapons(self):
         # TranZit draws both saved perks as icons, so the inventory keeps the
         # three weapon lines and the equipment line is the one that yields.
         three = [{'id': 'ak74u_zm', 'clip': 20, 'reserve': 120, 'upgrade': 0},
@@ -454,7 +454,7 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('AK74U  20/120', texts)
         self.assertIn('GALIL  30/150  UP', texts)
         self.assertIn('RAY GUN  3/9', texts)
-        self.assertNotIn('FRAG GRENADE', texts)
+        self.assertIn('FRAG GRENADE', texts)
 
     def test_long_multi_word_key_is_cut_on_a_word_boundary(self):
         # A modded map named with words must lose whole words, never half of one.
@@ -480,127 +480,70 @@ class ProviderTests(unittest.TestCase):
 
     # --- layout budget ----------------------------------------------------
 
-    @staticmethod
-    def inventory_elements(opened):
-        """Live elements of the inventory band, below the last choice row.
+    def test_choice_zones_and_perks_do_not_overlap(self):
+        perks = list(perk_table())[:8]
+        weapons = [{'id': name, 'clip': 20, 'reserve': 120, 'upgrade': 0}
+                   for name in ('ak74u_zm', 'galil_zm', 'ray_gun_zm')]
+        opened = self.provider(self.seeded('zm_modded_map', perks=perks, weapons=weapons,
+                                           equipment=['frag_grenade_zm']),
+                               ['arm', 'open'], map_key='zm_modded_map')['steps'][-1]
+        elements = [e for e in opened['elements'] if e.get('text') or
+                    (e.get('material') and e['material'] != 'black')]
+        boxes = []
+        for e in elements:
+            text = e.get('text')
+            if text:
+                lines = text.split('\n')
+                w = max(map(len, lines)) * GLYPH_ADVANCE * e['fontscale']
+                h = len(lines) * LINE_HEIGHT * e['fontscale']
+            else:
+                w, h = e['width'], e['height']
+            x, y = e['x'], e['y']
+            box = (x-w/2, y-h/2, x+w/2, y+h/2)
+            self.assertGreaterEqual(box[0], -SAFE_X, text)
+            self.assertLessEqual(box[2], SAFE_X, text)
+            for previous, other in boxes:
+                overlap = box[0] < previous[2] and box[2] > previous[0] and box[1] < previous[3] and box[3] > previous[1]
+                self.assertFalse(overlap, f'{text or e.get("material")} overlaps {other}')
+            boxes.append((box, text or e.get('material')))
+        texts = opened['texts']
+        for label in (perk_table()[perk] for perk in perks):
+            self.assertTrue(label_shown(label, texts), label)
+        self.assertTrue(any('RAY GUN' in text for text in texts))
+        self.assertTrue(any('FRAG GRENADE' in text for text in texts))
+        self.assertTrue(all(e.get('alpha') == 0 for e in opened['elements'] if e.get('text') == ''))
 
-        The footer message sits at choice_message_y and the choice rows above
-        inv_y(), so this is exactly the block whose placement is under test.
-        """
-        top = hud_number('inv_y') - 1
-        bottom = hud_number('choice_message_y')
-        return [e for e in opened['elements']
-                if e.get('y') is not None and top <= e['y'] < bottom]
+    def test_startup_choice_uses_centered_bounded_columns(self):
+        opened = self.provider(self.seeded(),
+                               ['arm', 'hold', 'restored_fixture', 'startup'])['steps'][-1]
+        rows = [e for e in opened['elements'] if e.get('text') and
+                ('NEXT LAUNCH' in e['text'] or 'CONTINUE AT ROUND' in e['text'])]
+        self.assertEqual(len(rows), 3)
+        for e in rows:
+            self.assertEqual(e['alignx'], 'center')
+            self.assertEqual(e['horzalign'], 'center')
+            width = max(map(len, e['text'].split('\n'))) * GLYPH_ADVANCE * e['fontscale']
+            self.assertGreaterEqual(e['x'] - width / 2, -SAFE_X)
+            self.assertLessEqual(e['x'] + width / 2, 0)
 
-    @staticmethod
-    def half_size(element):
-        """Declared half extent of an element (glyph advance / line height)."""
-        if element.get('text'):
-            scale = element.get('fontscale') or 1
-            return (len(element['text']) * GLYPH_ADVANCE * scale / 2,
-                    LINE_HEIGHT * scale / 2)
-        return ((element.get('width') or 0) / 2, (element.get('height') or 0) / 2)
+    def test_choice_redraw_replaces_rows_and_hides_destroyed_elements(self):
+        steps = self.provider(self.seeded(), ['arm', 'open', 'down', 'down', 'close'])['steps']
+        opened, first, second, closed = steps[1:]
+        self.assertEqual(first['count'], opened['count'])
+        self.assertEqual(second['count'], opened['count'])
+        self.assertEqual(first['destroyed'] - opened['destroyed'], 3)
+        self.assertEqual(second['destroyed'] - first['destroyed'], 3)
+        self.assertTrue(all(alpha == 0 for alpha in closed['destroyedAlphas']))
+        self.assertEqual(closed['count'], 0)
+        self.assertEqual(sum(text.startswith('>  ') for text in first['texts']), 1)
 
-    def assert_safe(self, elements):
-        """Nothing leaves the safe area and nothing reaches the footer band."""
-        footer_top = hud_number('choice_message_y') - 1.5 * LINE_HEIGHT * 1.1
-        for element in elements:
-            half_w, half_h = self.half_size(element)
-            label = element.get('text') or element.get('material')
-            with self.subTest(element=label):
-                self.assertLessEqual(abs(element['x']) + half_w, SAFE_X,
-                                     f'{label} leaves the horizontal safe area')
-                self.assertLessEqual(element['y'] + half_h, footer_top,
-                                     f'{label} reaches the footer band')
-
-    def test_eight_text_perks_stay_inside_the_declared_budget(self):
-        # The all-text case the phone will hit on a modded map: eight perks, no
-        # material proven, so every label must be drawn as text without touching
-        # the icon step or the footer.
-        perks = ['specialty_armorvest', 'specialty_quickrevive', 'specialty_fastreload',
-                 'specialty_rof', 'specialty_longersprint', 'specialty_deadshot',
-                 'specialty_additionalprimaryweapon', 'specialty_scavenger']
-        labels = [perk_table()[perk] for perk in perks]
-        opened = self.provider(self.seeded('zm_modded_map', perks=perks), ['arm', 'open'],
-                               map_key='zm_modded_map')['steps'][-1]
-        elements = self.inventory_elements(opened)
-        self.assertEqual([e['material'] for e in elements if e.get('material')], [],
-                         'an unknown map must never draw a material')
-        self.assertEqual([e for e in elements if e.get('text') and e['y'] == hud_number('perk_y')],
-                         [], 'no label may sit on the icon step')
-        texts = [e['text'] for e in elements if e.get('text')]
-        for label in labels:
-            with self.subTest(label=label):
-                self.assertTrue(label_shown(label, texts), f'{label} is not drawn')
-        drawn = [e for e in elements if e.get('text')
-                 and any(label_shown(label, [e['text']]) for label in labels)]
-        self.assertEqual(len(drawn), len(labels), 'each perk is drawn exactly once')
-        # Budget: eight labels of at most perk_text_max() characters, in two rows
-        # of four. Both numbers are the ones declared in research/hud-provider.md.
-        self.assertEqual(len(drawn), 8)
-        self.assertLessEqual(max(len(e['text']) for e in drawn), perk_label_max())
-        row0 = hud_number('perk_text_y')
-        self.assertEqual(sorted({e['y'] for e in drawn}),
-                         [row0, row0 + hud_number('perk_text_step')])
-        for row in (row0, row0 + hud_number('perk_text_step')):
-            self.assertEqual(len([e for e in drawn if e['y'] == row]), 4)
-        self.assert_safe(elements)
-
-    def test_choice_band_stays_inside_the_safe_area(self):
-        """The choice rows are the widest strings in the panel; budget them too."""
-        opened = self.provider(self.seeded('zm_transit'), ['arm', 'open'],
+    def test_mixed_perks_appear_once(self):
+        opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest',
+                               'specialty_additionalprimaryweapon']), ['arm', 'open'],
                                map_key='zm_transit')['steps'][-1]
-        choices = [e for e in opened['elements']
-                   if e.get('text') and e.get('y') is not None
-                   and e['y'] < hud_number('inv_y')]
-        self.assertTrue(choices, 'the choice band must draw text')
-        for element in choices:
-            scale = element.get('fontscale') or 1
-            for line in element['text'].split('\n'):
-                half_w = len(line) * GLYPH_ADVANCE * scale / 2
-                with self.subTest(line=line):
-                    self.assertLessEqual(abs(element['x']) + half_w, SAFE_X,
-                                         f'{line!r} leaves the horizontal safe area')
-
-    def test_perk_text_fallback_leaves_the_icon_step(self):
-        # A stock map where one perk has a material and one does not: the icon
-        # keeps its row, the label goes to the text grid below it, never to the
-        # 40-unit step where the neighbouring icon sits.
-        opened = self.provider(
-            self.seeded('zm_transit', perks=['specialty_armorvest',
-                                             'specialty_additionalprimaryweapon']),
-            ['arm', 'open'], map_key='zm_transit')['steps'][-1]
-        elements = self.inventory_elements(opened)
-        icon_y = hud_number('perk_y_fallback')
-        icons = [e for e in elements if e.get('material')]
-        self.assertEqual([e['material'] for e in icons], ['specialty_juggernaut_zombies'])
-        self.assertEqual(icons[0]['y'], icon_y)
-        self.assertEqual(icons[0]['x'], 0)
-        fallback = [e for e in elements if e.get('text') == 'MULE KICK']
-        self.assertEqual(len(fallback), 1)
-        self.assertEqual(fallback[0]['y'], hud_number('perk_text_y'))
-        self.assertEqual(fallback[0]['x'], 0)
-        self.assertEqual([e for e in elements if e.get('text') and e['y'] == icon_y], [],
-                         'text must not share the icon step')
-        self.assert_safe(elements)
-
-    def test_text_fallback_owns_the_third_weapon_line(self):
-        # Documented cost of the fallback layout: two weapon lines, the icon row,
-        # then the text grid. The third weapon and the equipment line yield, the
-        # label does not (research/hud-provider.md, "Text fallback block").
-        three = [{'id': 'ak74u_zm', 'clip': 20, 'reserve': 120, 'upgrade': 0},
-                 {'id': 'galil_zm', 'clip': 30, 'reserve': 150, 'upgrade': 1},
-                 {'id': 'ray_gun_zm', 'clip': 3, 'reserve': 9, 'upgrade': 0}]
-        opened = self.provider(
-            self.seeded('zm_transit', weapons=three, equipment=['frag_grenade_zm'],
-                        perks=['specialty_additionalprimaryweapon']),
-            ['arm', 'open'], map_key='zm_transit')['steps'][-1]
-        texts = ' | '.join(opened['texts'])
-        self.assertIn('AK74U  20/120', texts)
-        self.assertIn('GALIL  30/150  UP', texts)
-        self.assertNotIn('RAY GUN  3/9', texts)
-        self.assertNotIn('FRAG GRENADE', texts)
-        self.assertIn('MULE KICK', texts)
+        self.assertIn('specialty_juggernaut_zombies', opened['materials'])
+        self.assertNotIn('JUGGER-NOG', opened['texts'])
+        self.assertEqual(opened['texts'].count('MULE KICK'), 1)
 
     # --- entry latch and HUD result ---------------------------------------
 

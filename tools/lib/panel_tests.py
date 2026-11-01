@@ -90,8 +90,8 @@ class PanelTests(unittest.TestCase):
         for count in range(4):
             labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(count)]
             result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
-            self.assertEqual(result['initial']['count'], 3 + count)
-            self.assertLessEqual(result['initial']['count'], 6)
+            self.assertEqual(result['initial']['count'], 4 + count)
+            self.assertLessEqual(result['initial']['count'], 7)
             self.assertEqual(result['initial']['rows'], count)
             self.assertEqual(result['remaining'], 0)
 
@@ -129,7 +129,7 @@ class PanelTests(unittest.TestCase):
         result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
         elems = result['initial']['elements']
         rows = [e for e in elems if 'CHOICE ' in (e.get('text') or '')]
-        self.assertEqual([e['y'] for e in rows], [-70, -16, 38])
+        self.assertEqual([e['y'] for e in rows], [-70, -5, 60])
         self.assertTrue(all(e['horzalign'] == 'center' and e['vertalign'] == 'middle' for e in rows))
         self.assertEqual(result['remaining'], 0)
         self.assertEqual(result['destroyed'], result['initial']['count'])
