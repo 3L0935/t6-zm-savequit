@@ -801,7 +801,38 @@ class GSCStorageTests(GSCRunner):
         result = self.seams(dict(tokens(store.keys), sq_ready='1'), ['saves'])
         self.assertEqual(result['result'], [[]])
 
-    def test_gsc_integration_listing_rejects_old_schema(self):
+    def test_legacy_committed_saves_are_listed_selectable_and_refuse_without_mutation(self):
+        for name in ('save-v1-two-weapons.json', 'save-v2-three-weapons.json'):
+            with self.subTest(fixture=name):
+                fixture = json.loads((ROOT / 'tools/lib/fixtures' / name).read_text())
+                keys = dict(tokens(fixture['keys']), sq_ready='1', mapname='zm_test')
+                listed = self.seams(keys, ['saves'])
+                self.assertEqual([r['map'] for r in listed['result'][0]], ['zm_test'])
+                self.assertEqual(listed['writes'], [])
+                self.assertEqual(listed['keys'], keys)
+                panel = self.run_gsc(op='panel', keys=keys, events=['confirm'])
+                selected = panel['result']['states'][0]
+                self.assertEqual(selected['action'], 'confirm')
+                self.assertEqual(selected['selected']['map'], 'zm_test')
+                self.assertEqual(panel['writes'], [])
+                loaded = self.sequence([{'op': 'read', 'map': selected['selected']['map']}], keys)
+                saved = loaded['result'][0]['value']
+                self.assertIsNotNone(saved)
+                self.assertEqual(saved['solo_lives'], None)
+                self.assertEqual(loaded['writes'], [])
+                before = restore_world()
+                refused = self.run_gsc(op='restore', state=saved, world=before, keys=keys)
+                self.assertIn('Quick Revive history unavailable', refused['error'])
+                self.assertIn('v1/v2', refused['error'])
+                self.assertEqual(refused['calls'], [])
+                self.assertEqual(refused['writes'], [])
+                self.assertEqual(refused['keys'], keys)
+                self.assertEqual(refused['result']['player'],
+                                 {k: before['player'][k] for k in refused['result']['player']})
+                self.assertEqual({k: v for k, v in refused['result']['level'].items()
+                                  if k != 'sq_error'}, before['level'])
+
+    def test_gsc_integration_listing_rejects_invalid_version_fingerprint_pair(self):
         store = Store()
         store.write(state())
         head = json.loads(store.keys['sq_slot00_gen'])

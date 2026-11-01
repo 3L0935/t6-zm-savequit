@@ -78,6 +78,32 @@ Compiled `build/mod/mod.iwd` SHA-256:
 `965edff5e4f98c57fed69e9f6b7894eff6bdfcaf704fcb1bf79f98da3cf715fa`.
 Build products and extracted stock scripts are ignored and not distributed.
 
+## Review correction: legacy listing (iteration 2)
+
+`mod/_savequit_listing.gsc:saves` now calls the codec's version-aware
+`compatible(revision, schema)` instead of requiring the current revision and
+fingerprint. Committed-state, map identity, bank, generation and round/index
+checks are unchanged; listing still reads no payload chunks.
+
+`tools/lib/gsc_storage_tests.py` exercises both frozen committed fixtures:
+`fixtures/save-v1-two-weapons.json` and `fixtures/save-v2-three-weapons.json`.
+The v2 fixture uses the v2 field set/fingerprint, three weapon slots, framed
+payload chunks and a matching SHA-256 marker digest. Each fixture passes the
+real listing, panel confirmation/selection, storage read and restore preflight.
+Restore reports `Quick Revive history unavailable` without engine calls,
+storage writes or player/level gameplay-state changes. The diagnostic error
+is the only expected level change. The invalid version/fingerprint test is
+retained under a more accurate name.
+
+The regression test failed for both fixtures before the listing fix and
+passed afterwards. The full `timeout 600 tools/test_roundtrip` suite passed
+**165 tests, OK** (36.059 seconds); `git diff --check` exited 0.
+Compilation and packaging checks were rerun successfully:
+`timeout 600 tools/build_mod.sh --compile-gsc` and
+`timeout 600 tools/test_build_mod.sh` both exited 0.
+The rebuilt `build/mod/mod.iwd` SHA-256 is
+`84ca45068b49e9755ab64aa0c20e752a0ae08243ff5ffb0a43b39823252afd55`.
+
 ## Unverified
 
 PC runtime execution and Android acceptance remain open. In particular,
