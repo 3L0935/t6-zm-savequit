@@ -1,0 +1,17 @@
+# Global call identifiers the mod may use although they are not rows of the
+# conventional Android guest builtin table (guest-server-builtins.tsv). Every
+# row needs a reason, and the test fails when a row is no longer used
+# (tools/test_mod_builtins.py).
+#
+# Do not add a name here to silence a failure before checking, in the guest
+# image, that the name is a VM opcode/intrinsic rather than an unresolved script
+# function. Registered extension functions (guest-pluto-builtins.json) need no
+# row: the test reads that table too. Evidence:
+# research/panel-hud-static-audit.md, research/engine-notes.md,
+# research/android-port.md.
+#
+# Columns: name<TAB>kind<TAB>reason
+#   kind: language (GSC intrinsic), opcode (VM operation), plutonium (PC runtime
+#   extension, absent from the guest build).
+isdefined	language	GSC language intrinsic evaluated by the VM; no registered row in either builtin table (research/panel-hud-static-audit.md, "Builtins and lifetime").
+getdvar	opcode	GSC VM opcode OP_GetDvar (guest dispatch 0x57c8ac); the guest has no conventional resolver row for it (research/panel-hud-static-audit.md, "getdvar: present as VM opcode").

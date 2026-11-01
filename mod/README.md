@@ -55,9 +55,21 @@ standalone resume hook alongside the shipped gate.
 
 ```sh
 timeout 600 tools/test_roundtrip              # storage, lifecycle, restore and panel tests
-timeout 600 tools/build_mod.sh --compile-gsc  # 22 scripts, 0 warnings/errors
+timeout 600 tools/test_mod_builtins.py        # every global call resolves on the guest
+timeout 600 tools/build_mod.sh --compile-gsc  # 23 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
+
+`tools/test_mod_builtins.py` is the call-surface guard. It resolves every bare
+global call in `mod/*.gsc` against the file's `#include` closure and the Android
+guest tables (`research/evidence/guest-server-builtins.tsv`, plus the extension
+rows in `guest-pluto-builtins.json`), checks `path::function` references and
+method names, and fails on anything the guest cannot resolve. A name that is
+neither a builtin nor a script function is a VM intrinsic/opcode and must be
+declared with a reason in `tools/lib/mod_builtins_exceptions.tsv`; an unused row
+also fails the test. This is the guard that catches a PC-only stock helper such
+as `get_players()` before a phone run; the incident, limits and evidence are in
+[research/android-call-surface.md](../research/android-call-surface.md).
 
 Python 3 and Node (standard library only) run the tests. The GSC differential
 runner executes a restricted source translation, not an engine VM. gsc-tool
@@ -419,13 +431,12 @@ bindings; there is no mouse path. The footer still prints action names
 (`UP`, `DOWN`, `USE`, `FRAG`), not the localized button glyphs the stock HUD
 uses, because the mapping itself is provisional.
 
-**Storage read caveat.** `_savequit_store::raw` reads every key with
-`getdvar`. That call is not in the extracted guest builtin table
-(`research/evidence/guest-builtins.json`; `setdvar`/`setdvarint` are), while it
-is proven on Plutonium PC across a restart. Until the storage core shows the
-port registers it at runtime or replaces it, `open_list` cannot scan on Android
-and the phone run stops at the first read. That is a storage-layer dependency,
-not a panel bug.
+**Storage read.** `_savequit_store::raw` reads every key with `getdvar`. That
+name has no conventional guest table row, but it is not a missing function: the
+guest VM dispatches `getdvar` as opcode `OP_GetDvar` (guest `0x57c8ac`, helper
+`Scr_GetDvar 0x4cfb50`) and resolves a missing dvar to the empty string
+(`research/panel-hud-static-audit.md`, "getdvar: present as VM opcode"). The
+Android read-through is still an in-game check, not an offline guarantee.
 
 ## Pool and publication
 

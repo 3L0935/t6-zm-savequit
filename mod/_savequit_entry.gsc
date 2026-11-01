@@ -29,9 +29,20 @@ entry_radius() { return 96; }
 entry_height() { return 48; }
 entry_tag() { return "savequit_entry"; }
 
+// The players of this level, or undefined before the client exists.
+//
+// `get_players()` is a stock *script* helper (maps/mp/_utility.gsc:
+// `players = getplayers(); return players;`), not a builtin: the Android guest
+// has no `get_players` row and would not resolve it from a mod script. Call the
+// builtin it wraps instead; it is registered on both targets (guest table entry
+// 0x1ed8210, PC 0xd42d90, builtin 0x2ae). It yields one element per connected
+// client, so solo has exactly one and there is no duplicate to filter; the
+// isdefined/size guard covers a build that returns undefined instead of an
+// empty array when no client exists. `_savequit_resume::sq_first_player()` uses
+// the same primitive.
 first_player()
 {
-    players = get_players();
+    players = getplayers();
     if (!isdefined( players ) || !players.size) return undefined;
     return players[0];
 }

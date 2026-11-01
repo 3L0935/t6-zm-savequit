@@ -714,3 +714,30 @@ observer-only compiled build (0 warnings/errors); unzip -t (two scripts, OK);
 git diff --check clean. No dependencies installed, device deployment, game
 launch or game/profile writes. Next experiments remain PC lifecycle, PC
 save/restart control, then Android observer/full-runtime parity as gated above.
+
+## 2026-11-01 — Android call surface: `get_players` (forge)
+
+The entry module called `get_players()`, a stock *script* helper
+(`patch_zm/maps/mp/_utility.gsc:1574`), not a builtin: it has no row in either
+builtin table, so the guest cannot resolve it from a mod script and `arm()`
+never completes on the phone (PC ships the helper, which hid it). Replaced with
+`getplayers()` (builtin 0x2ae, guest 0x1ed8210 / PC 0xd42d90), the call the stock
+helper itself makes; the mod already used it in `_savequit_resume` and
+`_savequit_transit`.
+
+Added the generic guard `tools/test_mod_builtins.py`: every bare global call
+resolves through the file's include closure, the guest conventional table or the
+guest Plutonium extension table, otherwise it must be an explicitly reasoned
+exception; qualified references and method names are checked too. 1,565 call
+sites over 23 scripts resolve; 10 stock references verified against the
+extracted tree; exceptions are only `isdefined` and `getdvar`, both VM
+operations. The guard also showed that `cmdexec` is a guest extension row, not a
+PC-only name, so it was not allowlisted.
+
+Evidence and limits: `research/android-call-surface.md`. Verification:
+`tools/test_mod_builtins.py` 13 tests OK (with and without the stock tree);
+`timeout 600 tools/test_roundtrip` 165 tests OK;
+`tools/build_mod.sh --compile-gsc` -> "Finished with 0 warnings, 0 errors",
+23 scripts, and the shipped `_savequit_entry.gsc` disassembles to
+`OP_ScriptFunctionCall "" getplayers 0 2`. No game, prefix or device touched.
+Android runtime arming and the panel remain unverified.
