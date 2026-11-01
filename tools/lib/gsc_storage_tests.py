@@ -13,6 +13,26 @@ from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tok
 
 
 class GSCStorageTests(GSCRunner):
+    def test_boundary_confirmation_replacement_and_expiry(self):
+        result = self.run_gsc(op='confirmation', events=[
+            {'ok': 1, 'now': 100}, {'now': 2599},
+            {'ok': 0, 'now': 2600}, {'now': 5099}, {'now': 5100}])['result']
+        self.assertIn('FLUSH REQUESTED', result[0]['text'])
+        self.assertEqual(result[1], result[0])
+        self.assertIn('SAVE FAILED', result[2]['text'])
+        self.assertEqual(result[2]['count'], 1)
+        self.assertEqual(result[3], result[2])
+        self.assertEqual(result[4], {'count': 1, 'destroyed': 1, 'text': ''})
+
+    def test_boundary_confirmation_requires_capture_write_and_flush(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        for adapters, flush, ok in [([], 1, 0), ([{'capture': 'ok'}], 0, 0),
+                                     ([{'capture': 'ok'}], 1, 1)]:
+            result = self.seams(keys, ['round_boundary'], adapters=adapters, flush_result=flush)
+            self.assertEqual(result['confirmation']['ok'], ok)
+            if not ok:
+                self.assertTrue(result['error'])
+
     def test_v1_two_weapons_compatibility(self):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])

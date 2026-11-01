@@ -259,3 +259,20 @@ status(m)
     if (text != "") return text;
     return empty_text(m);
 }
+
+// Boundary notice is separate from panel selection and never takes controls.
+confirmation(ok, round, now)
+{
+    m = spawnstruct();
+    m.ok = ok;
+    m.expires = now + 2500;
+    m.text = "SAVE FAILED - SEE SAVED GAMES";
+    if (ok) m.text = "ROUND " + round + " SAVE PUBLISHED - FLUSH REQUESTED";
+    return m;
+}
+
+confirmation_live(m, now)
+{
+    if (!isdefined(m)) return 0;
+    return now < m.expires;
+}

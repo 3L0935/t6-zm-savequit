@@ -360,3 +360,28 @@ discard_elem(e)
 {
     if (isdefined(e)) e destroy();
 }
+
+// Called by the existing 50 ms engine poll. Reuse one element for rapid notices.
+confirmation_tick(player, now)
+{
+    if (!isdefined(player)) return;
+    m = level.sq_confirmation;
+    if (!isalive(player) || !scripts\zm\_savequit_panel::confirmation_live(m, now))
+    {
+        confirmation_clear(player);
+        return;
+    }
+    if (!isdefined(player.sq_confirmation_hud))
+        player.sq_confirmation_hud = make(player, "center", 0, 90, 1.2, 1, layer_front());
+    e = player.sq_confirmation_hud;
+    e settext(m.text);
+    e.color = (1, 0.82, 0.35);
+    if (!m.ok) e.color = (1, 0.3, 0.3);
+}
+
+confirmation_clear(player)
+{
+    if (!isdefined(player)) return;
+    discard_elem(player.sq_confirmation_hud);
+    player.sq_confirmation_hud = undefined;
+}

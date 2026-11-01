@@ -245,19 +245,27 @@ round_boundary()
     state = scripts\zm\_savequit_adapters::capture( "round_boundary" );
     if (!isdefined( state ))
     {
-        note( "boundary: no capture" );
+        fail( "round_boundary: capture failed: " + level.sq_error );
+        boundary_notice(0);
         return 0;
     }
     ok = scripts\zm\_savequit_store::write( state, 0 );
     if (!isdefined( ok ))
     {
         fail( "round_boundary: " + level.sq_error );
+        boundary_notice(0);
         return 0;
     }
     rt.pending = 0;
     rt.writes++;
     rt.saved_round = round_number();
-    scripts\zm\_savequit_adapters::flush();
+    flushed = scripts\zm\_savequit_adapters::flush();
+    if (flushed != 1)
+    {
+        fail( "round_boundary: flush request unavailable or refused" );
+        boundary_notice(0);
+    }
+    else boundary_notice(1);
     scripts\zm\_savequit_entry::arm( rt.map );
     note( "boundary: saved round " + rt.saved_round );
     return 1;
@@ -457,4 +465,11 @@ panel( open )
     }
     fn = rt.panels[rt.panels.size - 1];
     return [[fn]]( open );
+}
+
+// Publication and a flush request are the only acknowledged source events.
+// This notice deliberately does not promise durability or immediate quit safety.
+boundary_notice(ok)
+{
+    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round_number(), gettime());
 }

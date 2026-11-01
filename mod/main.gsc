@@ -32,6 +32,7 @@ sq_watch_round_boundary()
 sq_watch_end_game()
 {
     level waittill( "end_game" );
+    scripts\zm\_savequit_hud::confirmation_clear(scripts\zm\_savequit_entry::first_player());
     scripts\zm\_savequit_main::sq_on_end_game();
 }
 
@@ -43,6 +44,7 @@ sq_watch_entry()
     for (;;)
     {
         wait 0.05;
+        scripts\zm\_savequit_hud::confirmation_tick(scripts\zm\_savequit_entry::first_player(), gettime());
         scripts\zm\_savequit_entry::poll();
     }
 }
