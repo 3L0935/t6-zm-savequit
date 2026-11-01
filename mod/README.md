@@ -440,3 +440,15 @@ All writers must be serialized; `plan`/`apply` contain no waits or threads.
 These guarantees cover interruptions **between key assignments**. They do not
 make whole-config rewrites atomic or acknowledge durable disk flush. See
 [storage evidence and remaining experiments](../research/storage-core-gsc.md).
+
+## TranZit power replay
+
+The map adapter reconstructs the powerswitch through stock piece pickup,
+placement and build functions before replaying dependent world effects. A
+`built_off` save stays off on a fresh map; `built_on` then triggers the stock
+power event (about 30 seconds). Missing prerequisites refuse before mutation;
+a failed attempted craft/switch exits with the round gate held. Other craftables
+keep their existing unsupported warnings. The opaque power schema is unchanged.
+Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
+above only for a planned test. Offline proof and the pending PC/Android runtime
+recipe: [transit-power-replay.md](../research/transit-power-replay.md).

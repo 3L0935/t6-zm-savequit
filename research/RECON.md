@@ -865,3 +865,12 @@ limitations and remaining acceptance experiments:
 Evidence: `evidence/guest-panel-engine.asm`, `evidence/guest-panel-memory.txt`;
 TSV addressing/scope: `evidence/guest-server-builtins.scope.md`. These findings
 are guest-specific; no PC parity or in-game execution is asserted.
+
+## TranZit power adapter replay (2026-11-01, offline only)
+
+`transit-power-replay.md` supersedes the adapter's old power fallback in
+`restore-replay.md`: stock PC x86 `player_take_piece` → placement callback →
+`player_build`, then the stock switch trigger, are wired in the map adapter.
+Raw bytecode digests, symbols and before/after refusal trace are recorded there.
+No core power semantics or schema change. PC runtime and Android acceptance
+remain **Unverified**; see its three runtime experiments.

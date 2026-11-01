@@ -77,7 +77,7 @@ function translate(name) {
     if (t.startsWith('"')) return t;
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -131,7 +131,7 @@ const ctx = {
     if (!a || !b) return Infinity;
     return (a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2;
   },
-  wait: () => {},
+  wait: seconds => world?.advance?.(seconds),
   int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
   tolower: x => String(x).toLowerCase(),
   exitlevel: () => { exits.push('exitlevel'); },
@@ -215,6 +215,51 @@ function makeWorld(input) {
   });
   out.doors = entities(w.doors, 'door');
   out.debris = entities(w.debris, 'debris');
+  out.powerEntities = {};
+  if (w.power_lab) {
+    const pieces = ['hand', 'body', 'lever'].map(part => ({
+      buildablename: 'powerswitch', modelname: 'p6_zm_buildable_pswitch_' + part,
+      buildable_slot: 0, built: 0,
+    }));
+    const zone = {pieces, buildable_slot: 0};
+    const stub = {equipname: 'powerswitch', buildablezone: zone};
+    out.level.buildable_stubs = [stub];
+    out.level.buildables_built ||= {};
+    out.level.flag ||= {power_on: 0};
+    for (const piece of pieces) out.powerEntities['powerswitch_' + piece.modelname] = {};
+    let held, elapsed = 0, switchReady = 0, completes;
+    out.advance = seconds => {
+      elapsed += seconds;
+      if (completes !== undefined && elapsed >= completes && !w.fail_power_switch) {
+        out.level.flag.power_on = out.level.flag.power_on ? 0 : 1;
+        out.level.power_event_in_progress = 0;
+        completes = undefined;
+      }
+    };
+    player.maps_mp_zombies__zm_buildables__player_get_buildable_piece = () => held;
+    player.maps_mp_zombies__zm_buildables__player_take_piece = piece => {
+      log.push(['stock_take_piece', piece.modelname]); held = piece;
+    };
+    stub.maps_mp_zombies__zm_buildables__onuseplantobjectuts = () => {
+      log.push(['stock_place_callback', held.modelname]);
+    };
+    player.maps_mp_zombies__zm_buildables__player_build = () => {
+      log.push(['stock_player_build', held.modelname]);
+      if (!w.fail_power_craft) held.built = 1;
+      held = undefined;
+      if (pieces.every(p => p.built)) {
+        out.level.buildables_built.powerswitch = 1;
+        switchReady = elapsed + 0.05;
+      }
+    };
+    out.powerEntities.powerswitch_buildable_trigger_power = {notify: event => {
+      log.push(['stock_power_trigger', event]);
+      if (elapsed < switchReady) return; // notification before listener is lost
+      out.level.power_event_in_progress = 1;
+      completes = elapsed + 30.3;
+    }};
+    if (w.missing_power_entity) delete out.powerEntities[w.missing_power_entity];
+  }
   return out;
 }
 function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
@@ -249,6 +294,7 @@ function execute(input) {
   ctx.level = world ? world.level : {};
   ctx.level.sq_error = '';
   ctx.gettime = () => (world ? world.time : 0);
+  ctx.getent = name => world?.powerEntities[name];
   ctx.getentarray = (name) => {
     if (!world) return [];
     if (name === 'zombie_door') return world.doors;
@@ -417,13 +463,14 @@ function execute(input) {
       if (error !== gateHeld) throw error;
       suspended = true;
     }
+    const failure_error = ctx.level.sq_error;
     const after = plain(call('capture','capture_state',world.player));
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
     return {initial, after, steps, suspended, exits, retry, calls, keys,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
-            trace, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
+            trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
     ctx.level = {sq_error: ''};

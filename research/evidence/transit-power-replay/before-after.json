@@ -1,0 +1,83 @@
+{
+  "before": {
+    "map_start": [
+      "map_start",
+      0
+    ],
+    "error": "restore: transit: save with power on: not replayable",
+    "trace": [
+      "install: pc zm_transit resume",
+      "main: armed pc",
+      "transit: save with power on: not replayable",
+      "restore: transit: save with power on: not replayable",
+      "map_start: restore declined: restore: transit: save with power on: not replayable"
+    ],
+    "power_calls": [],
+    "live_power_on": 0
+  },
+  "after": {
+    "map_start": [
+      "map_start",
+      1
+    ],
+    "error": "",
+    "trace": [
+      "install: pc zm_transit resume",
+      "main: armed pc",
+      "transit: validated",
+      "transit: pre_restore captured",
+      "transit: reversible apply",
+      "transit: reversible verified",
+      "transit: irreversible entered",
+      "transit: power crafted, off",
+      "transit: power replayed built_on",
+      "transit: world verified",
+      "map_start: restored",
+      "entry: no player",
+      "boundary: saved round 10"
+    ],
+    "power_calls": [
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_power_trigger",
+        "trigger"
+      ]
+    ],
+    "live_power_on": 1
+  }
+}
