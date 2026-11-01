@@ -5,6 +5,24 @@ explicit GO.
 
 ## Deferred by the user (2026-11-01)
 
+- **Buried: giant obstacles, the witch cycle and the time bomb** (user,
+  2026-11-01).
+  - The giant breaks obstacles: they behave like doors/debris, so they belong to
+    the same replay family rather than a new mechanism.
+  - Every 5 rounds counted from the moment the player reaches the mansion, the
+    witch hands out a bonus perk. That is a **round-indexed cycle with a start
+    anchor**, so the anchor (the round the player arrived) is the saved fact, not
+    a counter that can be recomputed.
+  - The **time bomb** sends the game back several rounds. The user's observation
+    is the important part: it already does most of what a save-and-quit needs,
+    except for duplicated bonuses/points and doors that stay open after the
+    rewind — and some of that sloppiness is deliberate.
+  - **Lead worth following at resume:** the time bomb is a stock, shipped
+    "restore the world to an earlier round" implementation. Its script is the
+    best available reference for which fields the game itself considers
+    restorable, and for which ones it knowingly leaves drifted. Read it before
+    inventing field lists for Buried.
+
 - **In-flight state policy (decided by the user, 2026-11-01).** The stock-maps
   research says a save between rounds does not settle threads that are in flight.
   The user's arbitration, per family:
