@@ -60,6 +60,15 @@ class EdgeMachineTests(unittest.TestCase):
             with self.subTest(series=name):
                 self.assertEqual(self.gsc(series), input_edges.run(series))
 
+    def test_unknown_operation_fails_explicitly(self):
+        result = subprocess.run(
+            ['node', str(ROOT / 'tools/lib/gsc_offline.js')],
+            input=json.dumps({'op': 'unknown_operation'}) + '\n',
+            capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, '')
+        self.assertIn('Unsupported offline operation: unknown_operation', result.stderr)
+
     def test_first_sample_is_state_not_press(self):
         # A button already held when the panel opens is an initial state: it
         # must not count as a press, only its release is an edge.
