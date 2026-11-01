@@ -9,9 +9,17 @@ explicit GO.
   (`integration::detect_target`, `sq_flush` on the PC `cmdexec` path, installer
   `--target pc`), and the strongest persistence and input evidence in this repo
   came from PC runs. But the user's priority is explicit: **Android first**,
-  until the phone build works cleanly on every map and the classic cases. PC is
-  revisited after that, not before. Do not spend cycles on a PC run while a
-  phone defect is open.
+  including the **DLC5 maps**, until the phone build works cleanly on every map
+  and the classic cases. PC is revisited after that, not before. Do not spend
+  cycles on a PC run while a phone defect is open.
+
+- **Map coverage on Android: all maps, DLC5 included.** Only TranZit registers
+  an adapter today (`mod/_savequit_transit.gsc` via
+  `_savequit_adapters::register_adapter`); every other map, stock or DLC5,
+  refuses cleanly because `adapter()` finds no generic and no matching entry.
+  DLC5 is not a loading problem: the mod ships as loose compiled scripts in
+  `scripts/zm/` precisely because the port runs one mod at a time and DLC5 is a
+  mod (SPEC §1.2). The gap is adapter coverage, not packaging.
 
 ## Deferred by the user (2026-10-29)
 
