@@ -3,6 +3,127 @@
 Out-of-scope findings and deferred decisions. Nothing here is coded without an
 explicit GO.
 
+## Deferred by the user (2026-11-01)
+
+- **Buried: giant obstacles, the witch cycle and the time bomb** (user,
+  2026-11-01).
+  - The giant breaks obstacles: they behave like doors/debris, so they belong to
+    the same replay family rather than a new mechanism.
+  - Every 5 rounds counted from the moment the player reaches the mansion, the
+    witch hands out a bonus perk. That is a **round-indexed cycle with a start
+    anchor**, so the anchor (the round the player arrived) is the saved fact, not
+    a counter that can be recomputed.
+  - The **time bomb** sends the game back several rounds. The user's observation
+    is the important part: it already does most of what a save-and-quit needs,
+    except for duplicated bonuses/points and doors that stay open after the
+    rewind — and some of that sloppiness is deliberate.
+  - **Lead worth following at resume:** the time bomb is a stock, shipped
+    "restore the world to an earlier round" implementation. Its script is the
+    best available reference for which fields the game itself considers
+    restorable, and for which ones it knowingly leaves drifted. Read it before
+    inventing field lists for Buried.
+
+- **In-flight state policy (decided by the user, 2026-11-01).** The stock-maps
+  research says a save between rounds does not settle threads that are in flight.
+  The user's arbitration, per family:
+  - **Vehicle (TranZit bus): approximable.** If the bus was moving, resume it at
+    its **last stop**. A restored bus in the wrong place is acceptable; a
+    restored world state that contradicts the bus is not.
+  - **Craft: depends on the build.** A finished buildable stays built; one that
+    was not finished may fall back to the **player's inventory** (parts handed
+    back) rather than trying to resume a half-finished assembly. Never leave a
+    buildable in a state that neither exists nor can be completed.
+  - **Quests: niche, deprioritised.** The user does not expect players to run
+    easter eggs across sessions. Do not build checkpoint reconstruction for
+    quest stages before the classic cases work; refuse loudly instead of
+    pretending a partial quest restored.
+  - Consequence: the boundary refuses only what it cannot approximate **and**
+    cannot hand back safely. Everything else degrades with an explicit report,
+    never silently.
+
+- **Plutonium (PC) acceptance.** The code is already bi-target
+  (`integration::detect_target`, `sq_flush` on the PC `cmdexec` path, installer
+  `--target pc`), and the strongest persistence and input evidence in this repo
+  came from PC runs. But the user's priority is explicit: **Android first**,
+  including the **DLC5 maps**, until the phone build works cleanly on every map
+  and the classic cases. PC is revisited after that, not before. Do not spend
+  cycles on a PC run while a phone defect is open.
+
+- **Map coverage on Android: all maps, DLC5 included.** Only TranZit registers
+  an adapter today (`mod/_savequit_transit.gsc` via
+  `_savequit_adapters::register_adapter`); every other map, stock or DLC5,
+  refuses cleanly because `adapter()` finds no generic and no matching entry.
+  DLC5 is not a loading problem: the mod ships as loose compiled scripts in
+  `scripts/zm/` precisely because the port runs one mod at a time and DLC5 is a
+  mod (SPEC §1.2). The gap is adapter coverage, not packaging.
+
+  Correction from the user (2026-11-01): the **base survival maps are not
+  separate maps**. Town, Farm, Bus Depot and Diner load `zm_transit` with a mode
+  zone (`so_zsurvival_zm_transit.ff`, see `research/stock-maps.md`), so the
+  TranZit adapter registers there too — the layout differs (closed areas, perks
+  and doors elsewhere), the map key does not. What is unproven is whether the
+  TranZit-specific `validate` parts (power model, craftables, bus) accept a
+  survival state; a refusal there is clean but still a refusal. Verify on device
+  through `sq_diag_map` / `sq_diag_warn` before claiming the survival zones work.
+
+- **Maps whose world is placed by the map, not by the player** (user, 2026-11-01
+  — recorded because it decides the adapter design):
+  - **NukeTown** (`zm_nuked`): power is on for the whole match, and the perk
+    machines and the Pack-a-Punch appear at locations chosen pseudo-randomly,
+    switching at pseudo-random rounds.
+  - **Die Rise** (`zm_highrise`): the perk machines are placed in the
+    **elevators**, so the location is not only chosen but moves with the lift.
+    Capture must record which elevator, which floor, and the machine's live
+    origin; the restore has to put it back there rather than re-roll the lift.
+  - **Shangri-La and Shi No Numa** (DLC5): the perk machines have several
+    possible spawn slots per machine, chosen at map start.
+  - Consequence: the capture must record **where each machine and the
+    Pack-a-Punch actually are** (entity, origin, which slot) and which round they
+    were placed for, and the restore must put them back there. Recomputing a
+    placement — replaying a random roll, or assuming the stock default — is
+    forbidden: the roll happened before the save and is not recoverable. This is
+    the generic rule: capture observed state, never re-derive it.
+  - Also a power-model consequence: a map whose power is always on must be
+    captured as `built_on` and restored as conforming, never as "nothing to
+    replay"; the 2026-11-01 Town run proved that a power mismatch is currently
+    detected too late (after the irreversible entry, see the pitfall in memory).
+
+- **Moon (DLC5): alternating perk and time-scaled zombies** (user, 2026-11-01).
+  - No Man's Land alternates the perk machine between **Speed Cola and
+    Juggernog**. The capture must record which one is standing there; a restore
+    that assumes either is wrong half the time.
+  - The zombies get **stronger with elapsed game time**. That makes a
+    restart-stable clock load-bearing for the first time: `gettime()` is uptime
+    and resets with the process, which is exactly why the schema carries
+    `timestamp  "gettime();TODO:owl:restart-stable wall clock"`
+    (`mod/_savequit_schema.gsc`), and `research/restart-stable-clock.md` solved
+    the *write ordering* with a logical clock, not a wall clock. Restoring the
+    strength needs the elapsed time to be recovered or a proven lever to set it.
+    If neither exists, record the limit and refuse to claim a faithful resume
+    rather than guessing.
+
+- **DLC5 (BO1 ports): machine and PaP dependencies** (user, 2026-11-01).
+  - **Der Riese**: the Pack-a-Punch is unlocked by linking the three
+    teleporters; the link state, not just "PaP exists", is the saved fact.
+  - **Kino der Toten**: the PaP requires linking the teleporter before use, so
+    the teleporter link is part of the saved world state again.
+  - The pattern is the same on every port: a machine is behind a chain of
+    switches/links, and the restore has to reproduce the chain's **current**
+    position, not merely the machine's presence.
+  - **Nothing is inventoried here.** These mechanics live in the port's own
+    script packages (`mods/DLC5/*.sabs|sabl` on the phone), which have never been
+    extracted: the 209 recovered scripts in `research/gsc-sources.md` are the
+    stock BO2 map patches, not the DLC5 ports. A DLC5 mechanics inventory is its
+    own research task, not something to infer from BO1 habits.
+
+- **Craftables: partial builds are not captured today** (user, 2026-11-01).
+  `_savequit_capture::craftable_flags()` reads `level.buildables_built` only: a
+  table of finished builds, as booleans. On every BO2 map except the survival
+  ones, a buildable can be **in progress** — parts carried or inserted — and the
+  whole point is to resume with the same parts already in place. The capture must
+  read the per-buildable part state (and which parts are held by the player), and
+  the restore must put them back, again without replaying the build animation.
+
 ## Deferred by the user (2026-10-29)
 
 - **Pause-menu surface.** The native pause menu's Quit cannot be scripted: no
