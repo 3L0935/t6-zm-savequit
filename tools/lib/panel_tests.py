@@ -108,7 +108,21 @@ class PanelTests(unittest.TestCase):
         status = next(e for e in elems if e.get('text') == '1-7 / 8')
         self.assertEqual(status['y'], 128)
         self.assertLess(max(e['y'] for e in rows), status['y'])
-        self.assertTrue(all(e['alpha'] == 0 for e in elems if e.get('text') == ''))
+
+    def test_real_hud_empty_text_and_prompt_opacity_transitions(self):
+        store = Store()
+        store.write(sample())
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              prompt_transitions=['PROMPT', '', 'PROMPT AGAIN'])['result']
+        empty = [e for e in result['initial']['elements'] if e.get('text') == '']
+        self.assertTrue(empty, 'the real adapter must produce at least one empty text element')
+        for element in empty:
+            self.assertEqual(element['alpha'], 0)
+        self.assertEqual(result['promptTransitions'], [
+            {'text': 'PROMPT', 'alpha': 0.7},
+            {'text': '', 'alpha': 0},
+            {'text': 'PROMPT AGAIN', 'alpha': 0.7},
+        ])
 
     def test_choice_geometry_and_close_cleanup(self):
         labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(3)]
