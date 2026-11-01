@@ -1,5 +1,7 @@
 // TranZit lifecycle bridge. Map-owned power payload; snapshots own their trees.
 // World effects are never rolled back: the seam exits with its gate held.
+#include scripts\zm\_savequit_players;
+
 register()
 {
     if (getdvar("mapname") != "zm_transit") return 0;
@@ -18,7 +20,7 @@ register()
 
 player()
 {
-    players = getplayers();
+    players = sq_players();
     if (!isdefined(players) || players.size != 1) return undefined;
     return players[0];
 }

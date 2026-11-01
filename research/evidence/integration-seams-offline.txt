@@ -1,52 +1,71 @@
-Integration seams — offline evidence, 2026-10-30T09:15:58Z
+Integration seams — offline evidence, 2026-11-01T13:01:07Z
 Host: Linux 7.3.0-2-cachyos-bore x86_64; no game launched, no install/profile written.
 GSC source runs through tools/lib/gsc_offline.js (source translation, not a
 T6 VM).
 Bytecode is produced and disassembled by gsc-tool (GSC Tool 1.6.2.364 created by xensik).
 
 == Source digests ==
-a471d7c94334e42bceef64ae64ccbf27997506711610ea286f52afee350e2287  mod/_savequit_adapters.gsc
-651f877351c1c86ba8b5c53d6f2d157df73d574bae90b3be8b9f83acd748a332  mod/_savequit_bytes.gsc
-96ea1b90870559c5b75b5bb08782dd04589b29be0674308072bb800765a36852  mod/_savequit_capture.gsc
-685eb9250f028ce81314bf52c9fb5f10fc91b8042045b062ecdc1dead7827fd6  mod/_savequit_codec.gsc
-1e53c0c470955c4e87c0ece5e15ece9b3392d155e16fce1c35fba630d6eddb9f  mod/_savequit_diag.gsc
-b48e982e7c5beb9a1ce5cf3e12b9942ddd8af94d8e03bb0017d1fe0914341a09  mod/_savequit_entry.gsc
-a6915c1031cbd965c18215a4671c2a7beeee36cdb4ba0f6571ad81eb1c3c732e  mod/_savequit_hud.gsc
-02e6bf3dbe315ac3ab30303c6a209a59c842e20fe2ca9822900bd12adb3c85d2  mod/_savequit_index.gsc
-4830b6838df859c61b8ad0fe78a1546529d09e45dd49cdb6bd6de8e84b8ddf9d  mod/_savequit_input.gsc
-d1e7ec3bacb2f16409e483e2879f78edc1899720ac5f8bfb855fa8e68db38a8b  mod/_savequit_integration.gsc
-f9859d2f918894c7808f55967c558817e35ee90f73c96c58c7ee01dc600d582b  mod/_savequit_json.gsc
-2c3c115084950d6a3147a9e7c610c570f703a1e66b0ae5410a10ae873a3c8f03  mod/_savequit_listing.gsc
-6018de79148f6a368da7c383fba61a00a7c3b900c2fac353e2feae150c010fb4  mod/_savequit_main.gsc
-c0d9ff8a46e904d7a39e5827d857450b47ae1743114626cf68982669257b66b5  mod/_savequit_panel.gsc
-a1d95ccecfa161c254379c7a2b29dfca7ec9c05ead19c86478ca96931f3e7419  mod/_savequit_schema.gsc
-3688e2a15d74c96abfd4b488384ff73124c968b82d38dc7abb01c6a479a5de30  mod/_savequit_store.gsc
 362155faf3e373f32f7cc8e8f70b6cc019110c48270eac786585b7d69889bdd4  mod/main.gsc
+4e53ff2f91bd71f81c62d6cd479776f9f71fc9807e8d1919b99617270f9795bb  mod/_savequit_adapters.gsc
+f3d75aa0bc03aff20c070294ac786e67b7ebcd879f7fb89ef63762a062ca7f2a  mod/_savequit_boundary.gsc
+651f877351c1c86ba8b5c53d6f2d157df73d574bae90b3be8b9f83acd748a332  mod/_savequit_bytes.gsc
+f5bc8bc9046b1d4cea2e0d96c7676a2274de504886fbca583a7cc2b9e7d46975  mod/_savequit_capture.gsc
+21170dc45f65fe905fc51f137cb2a97a0e7ed9e2c8e8905efd2b4433d0464c02  mod/_savequit_codec.gsc
+1e53c0c470955c4e87c0ece5e15ece9b3392d155e16fce1c35fba630d6eddb9f  mod/_savequit_diag.gsc
+f5865482faf5d09be6b6010c9c8ae8e7ae928af5331e53cb6299b8c6e5c96902  mod/_savequit_entry.gsc
+dad0494a5ae5dfa65b6b36b3d0abb4a6c8ef2bc238fcccda54e0b1e03a484c08  mod/_savequit_hud.gsc
+bceae845ec94068a63ea1d0e759561109e163e3e7fdfe0e3c6d59e0e50fafb88  mod/_savequit_ids.gsc
+79e04f75bce7a6f47a9fb662efcbf3d4ef3c83784a76c84af6d80add1ab7a8f0  mod/_savequit_index.gsc
+305b5b9dcc1c8088ff0ff707ba4dd1b4664110441a81102f14cf8f7e367c5f67  mod/_savequit_input.gsc
+0c7165ce157e9857bac90b87814fab35c808b35256e3aa606b2f9489a32661d3  mod/_savequit_integration.gsc
+f9859d2f918894c7808f55967c558817e35ee90f73c96c58c7ee01dc600d582b  mod/_savequit_json.gsc
+b726da90c36f65cae65f2d50ce4ecabc11bbba72e555770e44a4996de8ca061e  mod/_savequit_listing.gsc
+0a8ad12edf4e680acacd92375c09cf7ba89949d0d0c100c22ee17db5e1a00fdb  mod/_savequit_main.gsc
+bc8dc3537238ed8c95f081d9a85f470b4bee463d99e86e2524eb1e6b331f483c  mod/_savequit_panel.gsc
+1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
+a7d678e43efda0ad8d874cc00f5a7d897929436d90c1e0ddfb972b33b528fd78  mod/_savequit_restore.gsc
+55358617801227e7f6d503e26ca74e865bb3c06c8a4de6c532820de1027674cf  mod/_savequit_resume.gsc
+861ac6029835d9ebffe2b29d7d5c09532a64843255fc02f19721bd20bc93218c  mod/_savequit_schema.gsc
+63fcca6d199a59a65a982b1b13e6f4c78e3a3e546d1182004c2ee243268e2ab9  mod/_savequit_store.gsc
+b9825ebe4a306e35aea27d63d309b9c61720a79354794e45736bc4c7c05efd96  mod/_savequit_transit.gsc
+77f810ed22ac7687e17284f22487003aee2b46e7b79e1c22e551c819bae6d492  mod/_savequit_transit_power.gsc
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  mod/mod.json
-a07c284901ea2d805a5090fcbbca7ee23e5197d6a094d1fb0e75709c5b243c46  mod/README.md
-edbbe2fab016992f921be9a65e4137fa7c39ad2d39e78e58dfbb222687024315  tools/lib/gsc_offline.js
-9ed8e56d51bcc44654527c443de80a42309eb9c89adc292478ba8310cb595d0d  tools/lib/gsc_storage_tests.py
-129be6ca321f966cf564996b4a1a4fd8632503dc26c531c85b2546a2892b3d8a  tools/lib/savequit_contract.py
+84b1ee14b53bc4c5d093b73eb870d163bd754218b86648293f7f397f97057b7a  mod/README.md
+a5f5b9cb713d28ca6814e57c0c19f8bb7ec4331706ce0a20a5554d0c3be9c951  tools/lib/gsc_offline.js
+e5e2adfbffbfa4f7790aecdd111f4a524a893c3fa1590ba7bdae1fa395ff1a03  tools/lib/gsc_storage_tests.py
+4571cffbf31346d0cbd25e7a32c475f207a51c0d92f202c66cf3a93fab76c879  tools/lib/gsc_restore_tests.py
+115e31f625fc93237c2a22d3caa136dabee6048b5abc3e970911d61d940f1640  tools/lib/gsc_testkit.py
+a1dce86947a0e5222b6ab2525bfaed2e46e4d0f36e3c2224c6962507ffa033a6  tools/lib/savequit_contract.py
+d52a2a3945995665ed7749a56d069f216a2c3d3f3fab0e1ef3bf0b0e311f0942  tools/test_mod_builtins.py
+9296c4a405caa4df65c22e33268d8a40e79849acde9f193132c2498c89b6fa82  tools/lib/mod_builtins.py
+3ead262add032f698aecf0992fa92f17e2dede0b55a03397c194e914d6dfc8f4  tools/lib/mod_builtins_exceptions.tsv
+4a80200580bffb26ab68eb0cc5603e45741afc2ebe97336346b336459bc02d7e  tools/lib/mod_stock_refs.tsv
+d824737c11e1be832617a70ed3fb92839b9c30384ffb1938c3a683603bf74fb6  tools/collect_integration_evidence.sh
 46805901f59ee580a11e4dd3ba0804fd54e4d7ee977cb9424fd3315de0ec3c7c  tools/install_save_keys.py
 0c8e5338979671fe0c4689ba334e7abf62b5f748061190561d09f3237156d5ea  tools/install_savequit.py
 8091e0d00ee87fe64edbb09ff9024786528beb482e9db8bbde86d9e1180de0f7  research/integration-seams.md
-72ccab95dda2e7885d855ea9de3fd8d7f3859b0c3adbced4e76ea6ed885c0a36  research/RECON.md
+eb165a3c9eebe3acbc84fb7ac907b0aa6751fab39eb5364d64160d425bd55394  research/RECON.md
 
 == tools/test_roundtrip ==
-Ran 115 tests in 10.871s
+Ran 170 tests in 108.721s
 OK
+
+== tools/test_mod_builtins.py (call-surface guard) ==
+Ran 27 tests in 0.280s
+OK
+note: stock source tree absent (/home/elo/.timon/worktrees/3a6969f9-6b0d-4e00-9fb4-716ff5591d47/artifacts/pc-round-source-recovered/source); these declared stock references are not re-verified against the game data: common_scripts\utility::flag_set, maps\mp\zombies\_zm::round_one_up, maps\mp\zombies\_zm_audio::change_zombie_music, maps\mp\zombies\_zm_blockers::door_opened, maps\mp\zombies\_zm_buildables::onuseplantobjectuts, maps\mp\zombies\_zm_buildables::player_build, maps\mp\zombies\_zm_buildables::player_get_buildable_piece, maps\mp\zombies\_zm_buildables::player_take_piece, maps\mp\zombies\_zm_perks::give_perk, maps\mp\zombies\_zm_perks::solo_revive_buy_trigger_move
 
 == tools/build_mod.sh --compile-gsc (tail) ==
 Finished with 0 warnings, 0 errors
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/36ccef6d-bd39-4f47-9145-9f6b77497fb6/build/mod/mod.ff
-fe44ab9d39508e0ced413ce31c56130af75e39f9c679df8196fe3a3c6975d92e  /home/elo/.timon/worktrees/36ccef6d-bd39-4f47-9145-9f6b77497fb6/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/36ccef6d-bd39-4f47-9145-9f6b77497fb6/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/3a6969f9-6b0d-4e00-9fb4-716ff5591d47/build/mod/mod.ff
+c6571b03404c0945dfd298b9da848cbb92adc43580901cee169c0940cc9c82dc  /home/elo/.timon/worktrees/3a6969f9-6b0d-4e00-9fb4-716ff5591d47/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/3a6969f9-6b0d-4e00-9fb4-716ff5591d47/build/mod/mod.json
 
 == tools/test_build_mod.sh ==
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
 
 == python3 tools/test_install_savequit.py ==
-Ran 22 tests in 0.580s
+Ran 22 tests in 0.736s
 OK
 
 == Nothing installed: every seam through the actual GSC ==
@@ -56,38 +75,45 @@ dvar writes       : []
 adapter captures  : []
 adapter restores  : []
 flushes           : []
-exit calls        : ['exitlevel']
+exit calls        : []
 panel calls       : [1]
 available         : 0
-trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'keep: inert', 'quit: leave the match at round 2']
+trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'keep: inert']
 
 == Installer readiness marker ==
-added 305 declarations to /tmp/sq-evidence.CaMSzd/players/config_zm.cfg (36 -> 6653 bytes)
+added 305 declarations to /tmp/sq-evidence.xrejoS/players/config_zm.cfg (36 -> 6653 bytes)
 config grew from 36 to 6653 bytes
 308:seta sq_ready "1"
 all declarations present; nothing to do
 
 == Compiled package ==
-fe44ab9d39508e0ced413ce31c56130af75e39f9c679df8196fe3a3c6975d92e  build/mod/mod.iwd
+c6571b03404c0945dfd298b9da848cbb92adc43580901cee169c0940cc9c82dc  build/mod/mod.iwd
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  build/mod/mod.ff
-scripts/zm/_savequit_adapters.gsc                2219 B  804753430d0a0006
+scripts/zm/_savequit_adapters.gsc                2521 B  804753430d0a0006
+scripts/zm/_savequit_boundary.gsc                1134 B  804753430d0a0006
 scripts/zm/_savequit_bytes.gsc                   4225 B  804753430d0a0006
-scripts/zm/_savequit_capture.gsc                 7074 B  804753430d0a0006
-scripts/zm/_savequit_codec.gsc                   5417 B  804753430d0a0006
+scripts/zm/_savequit_capture.gsc                 7721 B  804753430d0a0006
+scripts/zm/_savequit_codec.gsc                   6482 B  804753430d0a0006
 scripts/zm/_savequit_diag.gsc                     661 B  804753430d0a0006
-scripts/zm/_savequit_entry.gsc                   2064 B  804753430d0a0006
-scripts/zm/_savequit_hud.gsc                     8630 B  804753430d0a0006
-scripts/zm/_savequit_index.gsc                   2281 B  804753430d0a0006
-scripts/zm/_savequit_input.gsc                   1346 B  804753430d0a0006
-scripts/zm/_savequit_integration.gsc             6440 B  804753430d0a0006
+scripts/zm/_savequit_entry.gsc                   2012 B  804753430d0a0006
+scripts/zm/_savequit_hud.gsc                     7298 B  804753430d0a0006
+scripts/zm/_savequit_ids.gsc                     1054 B  804753430d0a0006
+scripts/zm/_savequit_index.gsc                   2365 B  804753430d0a0006
+scripts/zm/_savequit_input.gsc                   1402 B  804753430d0a0006
+scripts/zm/_savequit_integration.gsc             6556 B  804753430d0a0006
 scripts/zm/_savequit_json.gsc                    5505 B  804753430d0a0006
-scripts/zm/_savequit_listing.gsc                 2122 B  804753430d0a0006
-scripts/zm/_savequit_main.gsc                    1080 B  804753430d0a0006
-scripts/zm/_savequit_panel.gsc                   4392 B  804753430d0a0006
-scripts/zm/_savequit_schema.gsc                  2817 B  804753430d0a0006
-scripts/zm/_savequit_store.gsc                   8835 B  804753430d0a0006
+scripts/zm/_savequit_listing.gsc                 2102 B  804753430d0a0006
+scripts/zm/_savequit_main.gsc                    1144 B  804753430d0a0006
+scripts/zm/_savequit_panel.gsc                   4945 B  804753430d0a0006
+scripts/zm/_savequit_players.gsc                  269 B  804753430d0a0006
+scripts/zm/_savequit_restore.gsc                10997 B  804753430d0a0006
+scripts/zm/_savequit_resume.gsc                   992 B  804753430d0a0006
+scripts/zm/_savequit_schema.gsc                  3735 B  804753430d0a0006
+scripts/zm/_savequit_store.gsc                   9799 B  804753430d0a0006
+scripts/zm/_savequit_transit.gsc                 8347 B  804753430d0a0006
+scripts/zm/_savequit_transit_power.gsc           3225 B  804753430d0a0006
 scripts/zm/main.gsc                               593 B  804753430d0a0006
-files: 17
+files: 24
 
 == Function pointers and waits in the compiled entry scripts ==
 -- main.gsc --

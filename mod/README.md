@@ -14,6 +14,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_integration.gsc` | the seams and the intent contract |
 | `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
+| `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
@@ -55,9 +56,39 @@ standalone resume hook alongside the shipped gate.
 
 ```sh
 timeout 600 tools/test_roundtrip              # storage, lifecycle, restore and panel tests
-timeout 600 tools/build_mod.sh --compile-gsc  # 22 scripts, 0 warnings/errors
+timeout 600 tools/test_mod_builtins.py        # every global call resolves on the guest
+timeout 600 tools/build_mod.sh --compile-gsc  # 24 scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
+
+`tools/test_mod_builtins.py` is the call-surface guard. It resolves every bare
+global call in `mod/*.gsc` against the file's `#include` closure and the Android
+guest tables (`research/evidence/guest-server-builtins.tsv`, plus the extension
+rows in `guest-pluto-builtins.json`), and fails on a name neither table holds. A
+name that is neither a builtin nor a script function is a VM intrinsic/opcode and
+must be declared with a reason in `tools/lib/mod_builtins_exceptions.tsv`; an
+unused row also fails the test.
+
+Qualified `path::function` references are fail-closed too. A reference into
+another `mod/` module must be defined there. A reference into the stock script
+set must be declared in the versioned `tools/lib/mod_stock_refs.tsv`, and the
+guard fails on an undeclared stock reference as well as on a declared row no
+call uses. When the extracted PC source tree is present (`--stock-source DIR`,
+default `artifacts/pc-round-source-recovered/source`, which is gitignored) every
+declared pair is re-verified against that tree and a pair the tree does not
+define fails; without the tree the guard prints the unverified pairs as a note
+and passes on the declaration alone. A relative function pointer `::name` (the
+form registered in `level.zombie_round_change_custom` and
+`level.initial_round_wait_func`) must be defined in the file or its `#include`
+closure: the compiler accepts an unknown pointer target, so only this check
+catches a renamed seam function. Method names are checked against the guest
+**server** method tables.
+
+This is the guard that catches a PC-only stock helper such as `get_players()`
+before a phone run; the incident, limits and evidence are in
+[research/android-call-surface.md](../research/android-call-surface.md). It
+checks name existence in the **server** resolver only: a client-only name is out
+of scope (§5 of that document), and argument counts are not checked.
 
 Python 3 and Node (standard library only) run the tests. The GSC differential
 runner executes a restricted source translation, not an engine VM. gsc-tool
@@ -419,13 +450,12 @@ bindings; there is no mouse path. The footer still prints action names
 (`UP`, `DOWN`, `USE`, `FRAG`), not the localized button glyphs the stock HUD
 uses, because the mapping itself is provisional.
 
-**Storage read caveat.** `_savequit_store::raw` reads every key with
-`getdvar`. That call is not in the extracted guest builtin table
-(`research/evidence/guest-builtins.json`; `setdvar`/`setdvarint` are), while it
-is proven on Plutonium PC across a restart. Until the storage core shows the
-port registers it at runtime or replaces it, `open_list` cannot scan on Android
-and the phone run stops at the first read. That is a storage-layer dependency,
-not a panel bug.
+**Storage read.** `_savequit_store::raw` reads every key with `getdvar`. That
+name has no conventional guest table row, but it is not a missing function: the
+guest VM dispatches `getdvar` as opcode `OP_GetDvar` (guest `0x57c8ac`, helper
+`Scr_GetDvar 0x4cfb50`) and resolves a missing dvar to the empty string
+(`research/panel-hud-static-audit.md`, "getdvar: present as VM opcode"). The
+Android read-through is still an in-game check, not an offline guarantee.
 
 ## Pool and publication
 

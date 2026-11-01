@@ -24,17 +24,17 @@
 // entry does nothing and the level plays exactly as stock.
 
 #include scripts\zm\_savequit_diag;
+#include scripts\zm\_savequit_players;
 
 entry_radius() { return 96; }
 entry_height() { return 48; }
 entry_tag() { return "savequit_entry"; }
 
-first_player()
-{
-    players = get_players();
-    if (!isdefined( players ) || !players.size) return undefined;
-    return players[0];
-}
+// The player lookups of this level live in `_savequit_players.gsc`: one
+// definition shared with the resume hook and the transit adapter. Calling the
+// stock helper `get_players()` here was the incident (`getplayers` is the
+// builtin it wraps, registered on both targets); see
+// research/android-call-surface.md.
 
 // Place (or refresh) the volume where the player stands when the boundary save
 // was written. Idempotent: the previous volume is removed first.
@@ -43,7 +43,7 @@ arm( map )
     rt = scripts\zm\_savequit_integration::install();
     if (!scripts\zm\_savequit_integration::available() || rt.restore_failed) return 0;
     if (!isdefined( map ) || !map.size) return 0;
-    player = first_player();
+    player = sq_first_player();
     if (!isdefined( player ))
     {
         note( "entry: no player" );
@@ -89,7 +89,7 @@ poll()
     if (!rt.available || !rt.entry_armed) return 0;
     if (!rt.entry_map.size) return 0;
     if (scripts\zm\_savequit_integration::map_key() != rt.entry_map) return 0;
-    player = first_player();
+    player = sq_first_player();
     if (!isdefined( player )) return 0;
     if (rt.entry_open) return 0;
     if (distance( player.origin, rt.entry_origin ) > entry_radius())

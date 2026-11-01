@@ -11,6 +11,7 @@
 #include scripts\zm\_savequit_store;
 #include scripts\zm\_savequit_restore;
 #include scripts\zm\_savequit_adapters;
+#include scripts\zm\_savequit_players;
 
 // Idempotent. A later "resume" request upgrades a "fresh" install, so the order
 // in which the mod entry and a probe run does not matter.
@@ -57,11 +58,4 @@ sq_initial_wait()
 
     level.sq_restore_report = report;
     level.sq_restored = 1;
-}
-
-sq_first_player()
-{
-    players = getplayers();
-    if (!isdefined(players) || !players.size) return undefined;
-    return players[0];
 }
