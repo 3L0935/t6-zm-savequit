@@ -1035,3 +1035,44 @@ early selection, death and subsequent consultation. See
 protocol. `freezecontrols` has no demonstrated protection against zombie damage,
 so the player remains exposed until the panel closes. Runtime validation on both
 targets remains open.
+
+## 2026-11-01: restart probe safety dependency
+
+The requested dvar-only counter cannot establish its own one-restart safety if
+`setdvar` survival is the measurement under test: a lost counter write restores
+the initial state and can repeat the restart. No probe was deployed or restart
+called. The Android AArch64 builtin table does list `map_restart`; no runtime
+trace exists for this task. See `research/gsc-input-and-pause.md` for evidence,
+the missing before/after trace, and three experiments including an independent
+one-shot guard. Production remains deferred to the next launch.
+
+## 2026-11-01: Android non-restarting flush probe
+
+Added a standalone compiled-loose-script probe, lab-only declarations, an
+actual-reference declaration test and a bounded ADB sampling protocol in
+`tools/probe/android-flush/`. See `research/gsc-input-and-pause.md` for the
+Android AArch64 evidence and remaining experiments. No device run or before/after
+trace was collected. Live disk visibility alone cannot prove that an immediate
+restart waits for the flush, so production remains deferred to the next launch.
+
+## 2026-11-01 — standalone map-entry marker observer
+
+Prepared `tools/probe/map-restart-observer/`: one reviewed GSC script reads and
+logs a dedicated marker, writes it once per entry, and cannot restart the map.
+Its fail-closed source guard passed and the isolated script compiled offline;
+`research/gsc-input-and-pause.md` records hashes, the runbook and three remaining
+experiments. No deployment, device input, process action or restart occurred.
+Production deferred choice remains unchanged; marker survival is unverified.
+
+### Review correction (2026-11-01)
+
+Removed all three lab dvars from the production installer contract. The observer
+source guard now checks its explicit lab-only runbook declaration; the flush
+probe retains its own declaration test. The runbook sets separate 60-second
+observation deadlines from map entry and from the single external command.
+Offline verification: observer guard PASS; flush declaration test 1/1; isolated
+GSC Tool 1.6.2.364 compile PASS (bytecode SHA-256
+`b6344835e3894fef6fac68afb69cacc33fbfd116b4c9789b12db77074e324676`);
+installer tests 22/22 and runtime declaration contract test 1/1 PASS. No device,
+process, deployment or restart action occurred. Runtime persistence remains
+unverified; next experiments are listed in `research/gsc-input-and-pause.md`.
