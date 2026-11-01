@@ -79,6 +79,13 @@ Next three experiments:
    payload digest. Record which complete bank, if any, remains readable and
    whether the restarted game resumes it. Report truncation or loss of both
    banks explicitly; do not infer integrity from the HUD or flush return.
+   Preserve separate baseline, interrupted pre-restart and post-restart config
+   copies with lengths and SHA-256. Compare unrelated settings and bindings
+   against the baseline too, reporting resets, missing keys and changed values.
+   After restart, recheck both banks independently (marker, chunks, generation,
+   digest and readability); keep this integrity result separate from whichever
+   save the game selected. A restart may rewrite the config, so its output must
+   never replace the preserved interrupted file.
 
 Additional failure-injection coverage (also required):
 
