@@ -1,5 +1,43 @@
 # Restore by replay: implementation and Android proof
 
+## Legacy shifted door identities (2026-11-01)
+
+The supplied Android TranZit v5 diagnostic reports the saved skip
+`door:OnPriDoorYar2@-685100_505800_-1001400`; its first live inventory entries
+were `OnGasDoorGar` and `OnGasDoorDin`. This is a user-supplied device report,
+not a log collected in this worktree. The z cell corresponds to -10014 units;
+the stock PC x86 source and digest in the next identity section establish the
+-10000 trigger displacement. The saved label and both other coordinates must
+still match: a z correction cannot resolve a different label.
+
+`_savequit_ids::legacy_id_variants` keeps the saved id and adds exactly 1000000
+centimetre cells to its signed z component, with integer bounds validation.
+`resolve_doors` prefers an exact live id and otherwise matches the corrected id,
+recording the original saved id as matched. It does not move entities during
+resolution. The actual GSC offline transaction tests legacy replay and clean
+recapture, clean replay, and named unmatched skip with no door operations.
+The v6 diagnostic logs every trigger as `SQDIAG door[index]=...`; the existing
+`sq_diag_doors` dvar remains a three-entry preview. Individual model lists
+remain limited to three entries and include their full count.
+
+### Unverified
+
+Physical clearance and Android logging remain unverified. Device protocol:
+
+1. Back up the device profile and legacy save and record the currently deployed
+   scripts. Build the mod plus probe using `tools/build_mod.sh --compile-gsc`
+   with a staging copy of `mod/*.gsc` and `tools/probe/android-diag/zzz_sq_diag.gsc`;
+   install the compiled scripts using the existing device lab procedure and
+   preserve a restoration manifest. Do not overwrite the only legacy save.
+2. Resume that exact TranZit save, collect the restore report and game log with
+   all `SQDIAG door[` lines. Verify the live full id matches the saved label,
+   x/y and corrected z; check no `door:<legacy id>` skip and physically walk
+   through the formerly closed door. A missing label remains a named skip.
+3. Save at the next boundary, inspect the published door id for clean z, then
+   restart and physically cross again. Restore the prior scripts and profile
+   from the manifest after collecting the evidence. Record device/build details,
+   report, complete inventory, save before/after and video of both crossings.
+
 ## Door module extraction (2026-11-01)
 
 Implemented: door resolution, support checks and ordered replay now live in
