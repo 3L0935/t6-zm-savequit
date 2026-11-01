@@ -66,6 +66,20 @@ explicit GO.
     If neither exists, record the limit and refuse to claim a faithful resume
     rather than guessing.
 
+- **DLC5 (BO1 ports): machine and PaP dependencies** (user, 2026-11-01).
+  - **Der Riese**: the Pack-a-Punch is unlocked by linking the three
+    teleporters; the link state, not just "PaP exists", is the saved fact.
+  - **Kino der Toten**: the PaP requires linking the teleporter before use, so
+    the teleporter link is part of the saved world state again.
+  - The pattern is the same on every port: a machine is behind a chain of
+    switches/links, and the restore has to reproduce the chain's **current**
+    position, not merely the machine's presence.
+  - **Nothing is inventoried here.** These mechanics live in the port's own
+    script packages (`mods/DLC5/*.sabs|sabl` on the phone), which have never been
+    extracted: the 209 recovered scripts in `research/gsc-sources.md` are the
+    stock BO2 map patches, not the DLC5 ports. A DLC5 mechanics inventory is its
+    own research task, not something to infer from BO1 habits.
+
 - **Craftables: partial builds are not captured today** (user, 2026-11-01).
   `_savequit_capture::craftable_flags()` reads `level.buildables_built` only: a
   table of finished builds, as booleans. On every BO2 map except the survival
