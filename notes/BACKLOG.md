@@ -35,6 +35,10 @@ explicit GO.
   - **NukeTown** (`zm_nuked`): power is on for the whole match, and the perk
     machines and the Pack-a-Punch appear at locations chosen pseudo-randomly,
     switching at pseudo-random rounds.
+  - **Die Rise** (`zm_highrise`): the perk machines are placed in the
+    **elevators**, so the location is not only chosen but moves with the lift.
+    Capture must record which elevator, which floor, and the machine's live
+    origin; the restore has to put it back there rather than re-roll the lift.
   - **Shangri-La and Shi No Numa** (DLC5): the perk machines have several
     possible spawn slots per machine, chosen at map start.
   - Consequence: the capture must record **where each machine and the
