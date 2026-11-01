@@ -56,10 +56,12 @@ sq_map_start_hold()
 {
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
-    // The question, when a committed save exists for this map and no launch
-    // intent answered it. It waits here (inside the provider) so the gate below
-    // is still open when the player selects; a timeout closes it with no intent.
-    scripts\zm\_savequit_provider::map_start_choice();
+    // This callback runs synchronously inside the round driver: it must return.
+    // Asking the player here and waiting for the answer made the engine abort
+    // the load and dump the player back to the lobby, whatever the timeout. So
+    // nobody is asked here: a committed save for this map resumes, and the panel
+    // opened during the round is the consultation list.
+    scripts\zm\_savequit_provider::resume_if_saved();
     return scripts\zm\_savequit_integration::map_start();
 }
 

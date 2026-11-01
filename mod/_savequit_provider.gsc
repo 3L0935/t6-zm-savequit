@@ -115,6 +115,22 @@ provider_panel( open )
 // map and no launch intent already answered it, then waits for the HUD thread to
 // close the panel (selection, back, death or timeout). Returns 1 when the
 // question was shown, 0 when there was nothing to ask.
+// Called from the round driver's synchronous start callback: answers without
+// waiting. A committed save for this map resumes; with nothing to resume the
+// intent stays "none" and the run writes its first boundary save.
+resume_if_saved()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!rt.available || rt.disabled || rt.restore_failed) return 0;
+    if (rt.intent != "none") return 0;
+    if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
+    row = save_row( rt.map );
+    if (!isdefined( row )) return 0;
+    scripts\zm\_savequit_integration::set_intent( "resume" );
+    note( "provider: auto resume for " + rt.map );
+    return 1;
+}
+
 map_start_choice()
 {
     rt = scripts\zm\_savequit_integration::install();

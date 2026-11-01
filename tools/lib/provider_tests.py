@@ -255,27 +255,23 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('choice settled resume', ' '.join(out['trace']))
         self.assertIn('intent resume', ' '.join(out['trace']))
 
-    def test_chained_hold_runs_previous_then_the_question_then_map_start(self):
-        # main::sq_map_start_hold is the function the engine really calls: the
-        # map's own wait callback first, the question second, integration::map_start
-        # third. The order is what makes the selection legal (set_intent refuses
-        # after the gate), so it is asserted through the trace, not assumed.
-        out = self.provider(self.seeded(), ['arm', 'hold'],
-                            timeout=5, select_on_wait='resume')
-        hold = out['steps'][-1]
+    def test_chained_hold_resumes_without_asking(self):
+        # The engine calls main::sq_map_start_hold synchronously, inside the round
+        # driver. Asking there and waiting made the port abort the load and drop
+        # the player to the lobby, so the hold must answer without waiting: the
+        # map's own callback first, then a silent resume when a save exists, then
+        # integration::map_start().
+        out = self.provider(self.seeded(), ['arm', 'hold'], timeout=5)
         self.assertEqual(out['previous_calls'], 1)     # the map callback ran once
-        self.assertEqual(out['intent'], 'resume')      # the question was answered
+        self.assertEqual(out['intent'], 'resume')      # answered without a question
         self.assertEqual(out['entered'], 1)            # map_start() then closed the gate
         trace = out['trace']
-        settled = next(i for i, tag in enumerate(trace) if tag == 'provider: choice settled resume')
+        resumed = next(i for i, tag in enumerate(trace) if tag.startswith('provider: auto resume'))
         entered = next(i for i, tag in enumerate(trace) if tag.startswith('map_start'))
-        self.assertLess(settled, entered,
-                        'the question must settle before map_start passes the gate')
-        # The question was really opened and answered, then the HUD released.
-        self.assertIn('provider: choice open', trace)
-        self.assertIn('provider: intent resume', trace)
-        self.assertEqual(hold['count'], 0)
-        self.assertEqual(hold['open'], 0)
+        self.assertLess(resumed, entered,
+                        'the intent must exist before map_start passes the gate')
+        self.assertNotIn('provider: choice open', trace,
+                         'the hold must never draw or wait for an answer')
 
     def test_map_start_choice_is_skipped_when_an_intent_already_exists(self):
         keys = dict(self.seeded(), sq_intent='resume')
