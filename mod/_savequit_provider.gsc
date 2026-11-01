@@ -46,7 +46,7 @@ provider_state()
 provider_timeout_ticks()
 {
     if (isdefined( level.sq_provider_timeout )) return int( level.sq_provider_timeout );
-    return 1800;
+    return 240;
 }
 
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
@@ -137,9 +137,15 @@ map_start_choice()
     }
     if (p.open)
     {
-        // No decision arrived: close cleanly, keep intent "none", write nothing.
-        note( "provider: choice timed out" );
+        // No decision arrived. This call holds the map start, so returning
+        // without an intent used to leave the round driver waiting until the
+        // engine gave up and dumped the player back to the lobby. Default to the
+        // safe answer instead: resume the save that is on screen. A player who
+        // wants something else presses it before the timeout; a port whose
+        // button reads do not reach GSC still ends up in the game.
         provider_panel( 0 );
+        scripts\zm\_savequit_integration::set_intent( "resume" );
+        note( "provider: choice timed out, defaulted to resume" );
     }
     note( "provider: choice settled " + rt.intent );
     return 1;

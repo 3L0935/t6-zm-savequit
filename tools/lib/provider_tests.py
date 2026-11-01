@@ -214,15 +214,17 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('provider: dismissed', ' '.join(out['trace']))
         self.assertNotIn('choice settled', ' '.join(out['trace']))
 
-    def test_timeout_closes_without_intent(self):
+    def test_timeout_defaults_to_resume_instead_of_stranding_the_player(self):
+        # The call holds the map start: returning without an intent left the
+        # round driver waiting until the engine dumped the player to the lobby.
+        # The safe answer is the save that is on screen.
         out = self.provider(self.seeded(), ['arm', 'map_start_choice'], timeout=2)
         settled = out['steps'][-1]
         self.assertEqual(settled['value'], 1)                # the question was shown
         self.assertEqual(settled['open'], 0)                 # then closed
         self.assertEqual(settled['count'], 0)
-        self.assertEqual(out['intent'], 'none')
-        self.assertEqual(out['writes'], [['sq_intent', '']])
-        self.assertIn('choice timed out', ' '.join(out['trace']))
+        self.assertEqual(out['intent'], 'resume')
+        self.assertIn('defaulted to resume', ' '.join(out['trace']))
 
     def test_mid_round_panel_opens_the_read_only_list(self):
         # After the gate the same provider serves the consultation list the
