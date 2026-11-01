@@ -632,3 +632,20 @@ Open: real switch/buildable replay and PC/Android transactional runtime acceptan
   (`tools/lib/gsc_offline.js`); no GSC source, contract or fixture changed.
 - Verification: `timeout 600 tools/test_roundtrip` -> Ran 138 tests, OK;
   `git diff --check` clean. No game launch, game/profile write or push.
+
+## 2026-11-01 — Restart-stable publication clock
+
+Route: existing data/GSC pool only, with an optional `order` counter in `_gen`.
+The writer scans committed and pending markers and publishes max+1. Purge and
+listing use this order before the legacy uptime timestamp. No payload/schema
+change, new dvar declaration, install change or native modification.
+
+Evidence: `research/restart-stable-clock.md`; actual-GSC regressions in
+`tools/lib/clock_tests.py` cover process uptime reset, 32 post-restart writes
+against 16 slots, legacy v1 migration, rebuild, pending order and overflow.
+The restart regression fails against baseline store/index in a disposable copy.
+Verification: `timeout 600 tools/test_roundtrip` -> 153 tests OK;
+`timeout 600 tools/build_mod.sh --compile-gsc` -> exit 0;
+`timeout 600 tools/test_build_mod.sh` -> PASS; `git diff --check` clean.
+Open: PC/Android in-game acceptance and engine flush durability. No game launch,
+game/profile write, dependency installation or push.

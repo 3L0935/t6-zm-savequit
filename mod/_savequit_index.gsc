@@ -63,12 +63,15 @@ entry(slot, id)
     row.map = id;
     row.round = round;
     row.timestamp = stamp;
+    row.order = scripts\zm\_savequit_store::order(h);
+    if (row.order < 0) return undefined;
     row.character = scripts\zm\_savequit_store::string(m, "character");
     row.generation = generation;
     return row;
 }
 
-// Newest first; unknown dates last; slot number breaks every tie. No string
+// Publication order first; legacy timestamps next, unknown dates last.
+// Slot number breaks every tie. No string
 // comparison so the order is identical on both builds.
 sort(rows)
 {
@@ -88,6 +91,7 @@ sort(rows)
 
 after(a, b)
 {
+    if (a.order != b.order) return a.order < b.order;
     if (a.timestamp != b.timestamp)
     {
         if (a.timestamp == 0) return 1;
