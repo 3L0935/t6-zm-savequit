@@ -349,6 +349,14 @@ encode these independent switches. Shockbox/door state and per-machine power
 must be reconstructed together; local interaction counters have no generic
 level-table getter established here.
 
+**User statement (2026-11-01), not yet source-verified:** once the plane has
+been taken **once**, the whole map must be powered. Whatever flag drives that
+transition (a level flag, a per-machine set, or the afterlife switches all
+forced on) has to be captured as a single "map powered" fact and replayed as
+such — a restore that leaves the map dark after a plane ride is a wrong game,
+even if every other field matches. Confirm against the port scripts before
+implementing; this note exists so the rule is not rediscovered by accident.
+
 **Registered IDs:** `P/zm_alcatraz_craftables.gsc:14–29`:
 `alcatraz_shield_zm`, `packasplat`, `quest_key1`, `plane`, `refuelable_plane`.
 `open_table` is framework infrastructure, not an extra map quest reward.

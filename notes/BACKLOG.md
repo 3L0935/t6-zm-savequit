@@ -5,6 +5,24 @@ explicit GO.
 
 ## Deferred by the user (2026-11-01)
 
+- **In-flight state policy (decided by the user, 2026-11-01).** The stock-maps
+  research says a save between rounds does not settle threads that are in flight.
+  The user's arbitration, per family:
+  - **Vehicle (TranZit bus): approximable.** If the bus was moving, resume it at
+    its **last stop**. A restored bus in the wrong place is acceptable; a
+    restored world state that contradicts the bus is not.
+  - **Craft: depends on the build.** A finished buildable stays built; one that
+    was not finished may fall back to the **player's inventory** (parts handed
+    back) rather than trying to resume a half-finished assembly. Never leave a
+    buildable in a state that neither exists nor can be completed.
+  - **Quests: niche, deprioritised.** The user does not expect players to run
+    easter eggs across sessions. Do not build checkpoint reconstruction for
+    quest stages before the classic cases work; refuse loudly instead of
+    pretending a partial quest restored.
+  - Consequence: the boundary refuses only what it cannot approximate **and**
+    cannot hand back safely. Everything else degrades with an explicit report,
+    never silently.
+
 - **Plutonium (PC) acceptance.** The code is already bi-target
   (`integration::detect_target`, `sq_flush` on the PC `cmdexec` path, installer
   `--target pc`), and the strongest persistence and input evidence in this repo
