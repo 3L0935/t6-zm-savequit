@@ -195,10 +195,11 @@ class HudLintTests(unittest.TestCase):
 
     def test_spare_text_lines_drop_their_alpha(self):
         draw = re.search(r'\ndraw\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
-        for element in ('p.message.alpha',):
-            with self.subTest(element=element):
-                self.assertIn(element, draw)
-        self.assertIn('::opacity(text)', draw)
+        for element in ('p.title', 'e, scripts\\zm\\_savequit_panel::line', 'p.message', 'p.prompt[i]'):
+            self.assertIn('text_elem(' + element, draw)
+        helper = re.search(r'\ntext_elem\(e, text, alpha\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        self.assertIn('::opacity(text)', helper)
+
 
 
 if __name__ == '__main__':

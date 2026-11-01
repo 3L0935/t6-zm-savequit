@@ -358,7 +358,8 @@ function panel_summary(player, allocated, value) {
           // against x/y/scale, not against a screenshot (no frame exists).
           elements: live.map(e => ({text: e.text, material: e.material,
                                     x: e.x, y: e.y, sort: e.sort,
-                                    fontscale: e.fontscale,
+                                    fontscale: e.fontscale, alpha: e.alpha, alignx: e.alignx,
+                                    horzalign: e.horzalign, vertalign: e.vertalign,
                                     width: e.width, height: e.height})),
           intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
           entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
@@ -437,7 +438,20 @@ function execute(input) {
     call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
     const token = player.sq_panel_session;
     const initial = {count: allocated.length, rows: player.sq_panel_hud.cells.length,
-      texts: allocated.map(e => e.text).filter(x => x !== undefined)};
+      texts: allocated.map(e => e.text).filter(x => x !== undefined),
+      elements: allocated.map(e => ({text:e.text, x:e.x, y:e.y, alpha:e.alpha, fontscale:e.fontscale, horzalign:e.horzalign, vertalign:e.vertalign}))};
+    // Exercise the actual helper on the very same prompt allocated and drawn
+    // by the adapter, preserving its requested opacity across updates.
+    let promptTransitions;
+    if (input.prompt_transitions) {
+      const prompt = player.sq_panel_hud.prompt[0];
+      if (!prompt) throw new Error('prompt transition requires a list prompt');
+      promptTransitions = [];
+      for (const text of input.prompt_transitions) {
+        call('hud', 'text_elem', prompt, text, 0.7);
+        promptTransitions.push({text: prompt.text, alpha: prompt.alpha});
+      }
+    }
     for (const action of input.actions || []) {
       if (action && action.frame) {
         if (!call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session)) continue;
@@ -453,7 +467,7 @@ function execute(input) {
       else if (call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session))
         call('hud', 'handle', player, action);
     }
-    result = {initial, texts: allocated.filter(e => !e.destroyed).map(e => e.text).filter(x => x !== undefined),
+    result = {initial, promptTransitions, texts: allocated.filter(e => !e.destroyed).map(e => e.text).filter(x => x !== undefined),
       rows: player.sq_panel_hud ? player.sq_panel_hud.cells.length : 0,
       backs, selects, open: call('hud', 'is_open', player),
       token, current: player.sq_panel_session, destroyed: allocated.filter(e => e.destroyed).length,

@@ -95,6 +95,45 @@ class PanelTests(unittest.TestCase):
             self.assertEqual(result['initial']['rows'], count)
             self.assertEqual(result['remaining'], 0)
 
+    def test_list_geometry_and_empty_text_alpha(self):
+        store = Store()
+        for i in range(8):
+            store.write(sample(f'zm_{i}', timestamp=1000 + i))
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list')['result']
+        elems = result['initial']['elements']
+        rows = [e for e in elems if (e.get('text') or '').startswith(('>  ', '   '))]
+        self.assertEqual([e['y'] for e in rows], [-80, -50, -20, 10, 40, 70, 100])
+        self.assertTrue(all(e['horzalign'] == 'left' and e['x'] == 40 for e in rows))
+        self.assertTrue(all(e['vertalign'] == 'middle' for e in rows))
+        status = next(e for e in elems if e.get('text') == '1-7 / 8')
+        self.assertEqual(status['y'], 128)
+        self.assertLess(max(e['y'] for e in rows), status['y'])
+
+    def test_real_hud_empty_text_and_prompt_opacity_transitions(self):
+        store = Store()
+        store.write(sample())
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              prompt_transitions=['PROMPT', '', 'PROMPT AGAIN'])['result']
+        empty = [e for e in result['initial']['elements'] if e.get('text') == '']
+        self.assertTrue(empty, 'the real adapter must produce at least one empty text element')
+        for element in empty:
+            self.assertEqual(element['alpha'], 0)
+        self.assertEqual(result['promptTransitions'], [
+            {'text': 'PROMPT', 'alpha': 0.7},
+            {'text': '', 'alpha': 0},
+            {'text': 'PROMPT AGAIN', 'alpha': 0.7},
+        ])
+
+    def test_choice_geometry_and_close_cleanup(self):
+        labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(3)]
+        result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
+        elems = result['initial']['elements']
+        rows = [e for e in elems if 'CHOICE ' in (e.get('text') or '')]
+        self.assertEqual([e['y'] for e in rows], [-70, -16, 38])
+        self.assertTrue(all(e['horzalign'] == 'center' and e['vertalign'] == 'middle' for e in rows))
+        self.assertEqual(result['remaining'], 0)
+        self.assertEqual(result['destroyed'], result['initial']['count'])
+
     def test_boundary_invalidates_list_once_and_choice_survives(self):
         store = Store()
         store.write(sample())
