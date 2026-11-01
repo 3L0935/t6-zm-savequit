@@ -985,3 +985,16 @@ general restore calls its entry points through qualified references. Existing
 offline tests exercise ordering, each model and named unsupported skips. See
 `research/restore-replay.md` for the stock PC evidence, approximations and
 remaining PC/Android physical acceptance. No game, device or profile was touched.
+
+## 2026-11-01: legacy shifted door ids
+
+Added read-only matching for the stock trigger_off z offset, exact-id priority,
+clean recapture and named missing-id coverage. Copied the local untracked v5
+Android diagnostic into the worktree and changed it to log every door; the dvar
+remains a bounded preview. Evidence, device protocol and the distinction between
+reported OnPriDoorYar2 and observed OnGas labels: research/restore-replay.md.
+No device or game/profile writes. Physical passage and complete live identity
+matching remain open on Android.
+Verification: `tools/test_roundtrip` 223 tests OK (plus the separately run
+exact-match priority test); `tools/test_mod_builtins.py` 27 tests OK with the
+stock-tree caveat; `tools/test_build_mod.sh` PASS; mod and v6 probe compiled.

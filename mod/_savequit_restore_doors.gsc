@@ -86,8 +86,23 @@ resolve_doors(saved, plan)
             ent = ents[i];
             id = scripts\zm\_savequit_ids::entity_id(ent);
             if (!isdefined(id) || !id.size) continue;
-            if (!scripts\zm\_savequit_ids::string_in(saved, id)) continue;
-            matched[matched.size] = id;
+            found = 0;
+            for (j = 0; j < saved.size; j++)
+            {
+                variants = scripts\zm\_savequit_ids::legacy_id_variants(saved[j]);
+                if (!scripts\zm\_savequit_ids::string_in(variants, id)) continue;
+                // An exact live identity wins over a shifted candidate.
+                if (id != saved[j])
+                {
+                    exact = 0;
+                    for (n = 0; n < ents.size; n++)
+                        if (scripts\zm\_savequit_ids::entity_id(ents[n]) == saved[j]) exact = 1;
+                    if (exact) continue;
+                }
+                matched[matched.size] = saved[j];
+                found = 1;
+            }
+            if (!found) continue;
             target = "";
             if (isdefined(ent.target) && ent.target.size) target = ent.target;
             if (scripts\zm\_savequit_ids::string_in(handled, target)) continue;
