@@ -30,6 +30,24 @@ explicit GO.
   survival state; a refusal there is clean but still a refusal. Verify on device
   through `sq_diag_map` / `sq_diag_warn` before claiming the survival zones work.
 
+- **Maps whose world is placed by the map, not by the player** (user, 2026-11-01
+  — recorded because it decides the adapter design):
+  - **NukeTown** (`zm_nuked`): power is on for the whole match, and the perk
+    machines and the Pack-a-Punch appear at locations chosen pseudo-randomly,
+    switching at pseudo-random rounds.
+  - **Shangri-La and Shi No Numa** (DLC5): the perk machines have several
+    possible spawn slots per machine, chosen at map start.
+  - Consequence: the capture must record **where each machine and the
+    Pack-a-Punch actually are** (entity, origin, which slot) and which round they
+    were placed for, and the restore must put them back there. Recomputing a
+    placement — replaying a random roll, or assuming the stock default — is
+    forbidden: the roll happened before the save and is not recoverable. This is
+    the generic rule: capture observed state, never re-derive it.
+  - Also a power-model consequence: a map whose power is always on must be
+    captured as `built_on` and restored as conforming, never as "nothing to
+    replay"; the 2026-11-01 Town run proved that a power mismatch is currently
+    detected too late (after the irreversible entry, see the pitfall in memory).
+
 ## Deferred by the user (2026-10-29)
 
 - **Pause-menu surface.** The native pause menu's Quit cannot be scripted: no
