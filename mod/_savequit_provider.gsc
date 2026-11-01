@@ -374,8 +374,8 @@ choice_rows( row )
 }
 
 // Short inventory: weapons with clip/reserve first, then equipment only while it
-// fits, and the perk icons. The HUD caps the text block at three lines and the
-// icon row at eight perks; nothing is truncated in the middle of a word.
+// fits, followed by perks. The HUD caps the text block at four lines and the
+// perk grid at eight entries. Long multi-word labels are cut at a word boundary.
 inventory( state, map )
 {
     inv = spawnstruct();

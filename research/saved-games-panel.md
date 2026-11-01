@@ -25,8 +25,8 @@ the death loop invokes it for the owning session.
 
 The list uses a centred title at y=-160, left-anchored rows at x=40 and
  y=-80..100 in steps of 30, a combined status at y=128 and prompts at y=188
-and 212. Choice uses a centred title at -150, rows at -70/-16/38 and combined
-status/prompts at 188. Coordinates and separations are measured from the real
+and 212. Choice uses a centred title at -150, rows at -70/-5/60 and combined
+status/prompts at 188 (see the composition revision below). Coordinates and separations are measured from the real
 GSC constants by the offline tests, not from rendered glyphs. The backdrop uses
 fullscreen anchoring. Stock PC scripts and both builtin tables supporting these
 fields and methods are cited in `panel-hud-static-audit.md` sections 1 and 2;
@@ -401,8 +401,9 @@ in-world entry.
 ## Composition revision, 2026-11-01
 
 The three-intent surface uses a 640 x 480 logical canvas. The existing default
-font, white text, gold selection and black backdrop are retained; their use and
-stock sources are documented in `research/hud-provider.md` and the HUD source.
+font, white text, gold selection and black backdrop are retained from the existing
+panel. The stock PC backdrop and HUD field sources are cited in the HUD source;
+the exact selection colour is an existing panel choice, not a verified stock colour.
 The geometry is a layout hypothesis, not a measured phone rendering.
 
 ```text
@@ -422,7 +423,10 @@ The geometry is a layout hypothesis, not a measured phone rendering.
 Actions occupy the left half and loadout the right half, with headings and
 consistent rows. Each perk appears once, as a proven map material or as text.
 Weapon and equipment names retain the existing identifier fallback: no verified
-id-to-display-name table was located in the available project artifacts. The
+id-to-display-name table was located in the available project artifacts. The PC
+and Android AArch64 builtin tables list `getweapondisplayname` (respectively
+`research/evidence/pc-builtins.tsv` and `research/evidence/guest-server-builtins.tsv`),
+but registration alone does not establish its output or safety for unknown IDs. The
 layout budget uses the existing unmeasured 8-unit glyph advance and 15-unit line
 height from `research/hud-provider.md`. The old fallback layout in that document
 is superseded for this surface by this revision.
