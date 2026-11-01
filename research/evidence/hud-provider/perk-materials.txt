@@ -1,0 +1,175 @@
+# Perk icon materials and labels, from the extracted stock scripts and the game fastfiles
+
+Generated 2026-11-01T14:38:26Z on the host.
+
+## Digests of the files this evidence describes
+
+031034049434329ef114570efffaa6d0f1d352bac952fe809fc1acf5d4200a75  /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_perks.gsc
+4ab8a2770a2b25a5cd667546a79dae4b5b082c2e5a7c335b1a7e4425671190fb  /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_perk_electric_cherry.gsc
+aa44aeb12c3920adc3dcece32339d8047f11bec92695c7d1c2c28ae3564a5766  mod/_savequit_provider.gsc
+8b4d002a619d54950bec1c344a31119d3f01180b906b33f1695939393a27e12a  mod/_savequit_hud.gsc
+
+The localized strings are read from the game fastfiles, which are only
+listed/unlinked into a temporary directory and never modified.
+
+## Labels: perk id -> localized hint string
+
+File: /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_perks.gsc (decompiled with gsc-tool 1.6.2.364, -s pc)
+
+1602:        case "specialty_armorvest":
+1603:        case "specialty_armorvest_upgrade":
+1604:            self sethintstring( &"ZOMBIE_PERK_JUGGERNAUT", self.cost );
+1606:        case "specialty_quickrevive":
+1607:        case "specialty_quickrevive_upgrade":
+1609:                self sethintstring( &"ZOMBIE_PERK_QUICKREVIVE_SOLO", self.cost );
+1611:                self sethintstring( &"ZOMBIE_PERK_QUICKREVIVE", self.cost );
+1614:        case "specialty_fastreload":
+1615:        case "specialty_fastreload_upgrade":
+1616:            self sethintstring( &"ZOMBIE_PERK_FASTRELOAD", self.cost );
+1618:        case "specialty_rof":
+1619:        case "specialty_rof_upgrade":
+1620:            self sethintstring( &"ZOMBIE_PERK_DOUBLETAP", self.cost );
+1622:        case "specialty_longersprint":
+1623:        case "specialty_longersprint_upgrade":
+1624:            self sethintstring( &"ZOMBIE_PERK_MARATHON", self.cost );
+1626:        case "specialty_deadshot":
+1627:        case "specialty_deadshot_upgrade":
+1628:            self sethintstring( &"ZOMBIE_PERK_DEADSHOT", self.cost );
+1630:        case "specialty_additionalprimaryweapon":
+1631:        case "specialty_additionalprimaryweapon_upgrade":
+1632:            self sethintstring( &"ZOMBIE_PERK_ADDITIONALPRIMARYWEAPON", self.cost );
+1634:        case "specialty_scavenger":
+1635:        case "specialty_scavenger_upgrade":
+1636:            self sethintstring( &"ZOMBIE_PERK_TOMBSTONE", self.cost );
+1638:        case "specialty_finalstand":
+1639:        case "specialty_finalstand_upgrade":
+1640:            self sethintstring( &"ZOMBIE_PERK_CHUGABUD", self.cost );
+1643:            self sethintstring( perk + " Cost: " + level.zombie_vars["zombie_perk_cost"] );
+1649:            self sethintstring( level._custom_perks[perk].hint_string, level._custom_perks[perk].cost );
+
+File: /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_perk_electric_cherry.gsc
+
+14:    maps\mp\zombies\_zm_perks::register_perk_basic_info( "specialty_grenadepulldeath", "electric_cherry", 2000, &"ZM_PRISON_PERK_CHERRY", "zombie_perk_bottle_cherry" );
+
+### en_patch_zm/english/localizedstrings/en_patch_zm.str
+
+211:REFERENCE           ZOMBIE_PERK_CHUGABUD
+212-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Who's Who [Cost: &&1]"
+3154:REFERENCE           ZOMBIE_PERK_TOMBSTONE
+3155-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Tombstone [Cost: &&1]"
+3184:REFERENCE           ZOMBIE_PERK_JUGGERNAUT
+3185-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Jugger-Nog [Cost: &&1]"
+3361:REFERENCE           ZOMBIE_PERK_DOUBLETAP
+3362-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Double Tap Root Beer [Cost: &&1]"
+4018:REFERENCE           ZOMBIE_PERK_QUICKREVIVE
+4019-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Revive [Cost: &&1]"
+5056:REFERENCE           ZOMBIE_PERK_DEADSHOT
+5057-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Deadshot Daiquiri [Cost: &&1]"
+5059:REFERENCE           ZOMBIE_PERK_MARATHON
+5060-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Stamin-Up [Cost: &&1]"
+5791:REFERENCE           ZOMBIE_PERK_ADDITIONALPRIMARYWEAPON
+5792-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Mule Kick [Cost: &&1]"
+6850:REFERENCE           ZOMBIE_PERK_FASTRELOAD
+6851-LANG_ENGLISH        "Hold ^3[{+activate}]^7 for Speed Cola [Cost: &&1]"
+
+### en_zm_prison/english/localizedstrings/en_zm_prison.str
+
+88:REFERENCE           ZM_PRISON_PERK_CHERRY
+89-LANG_ENGLISH        "Hold ^3[{+activate}]^7 to buy Electric Cherry [Cost: &&1]"
+
+## Map shaders precached by the stock perk machines
+
+File: /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_perks.gsc
+
+142:        precacheshader( "specialty_additionalprimaryweapon_zombies" );
+156:        precacheshader( "specialty_ads_zombies" );
+170:        precacheshader( "specialty_doubletap_zombies" );
+184:        precacheshader( "specialty_juggernaut_zombies" );
+198:        precacheshader( "specialty_marathon_zombies" );
+212:        precacheshader( "specialty_quickrevive_zombies" );
+227:        precacheshader( "specialty_fastreload_zombies" );
+241:        precacheshader( "specialty_tombstone_zombies" );
+256:        precacheshader( "specialty_quickrevive_zombies" );
+
+## specialty materials present in each map zone
+Command: Unlinker --no-color --list <zone>/<ff>, grep ^material, specialty
+
+### zm_transit.ff
+a77b22580d701c7206134003fc89468028e8f7f3ae520d5aa53b437aa2a7c38d  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit.ff
+material, specialty_doubletap_zombies
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+material, specialty_marathon_zombies
+material, specialty_quickrevive_zombies
+material, specialty_quickrevive_zombies_pro
+material, specialty_tombstone_zombies
+
+### zm_prison.ff
+ebfd53156542bc61e842087879475c7515851ddcc6d4f0ae743099590177dcb1  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_prison.ff
+material, specialty_ads_zombies
+material, specialty_doubletap_zombies
+material, specialty_electric_cherry_zombie
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_firesale_zombies
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+
+### zm_tomb.ff
+663c2f6e275fb6a8a2844bcc0e31808abe681ce7c2a2ddc6f616ef98fc7cd0b5  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_tomb.ff
+material, specialty_additionalprimaryweapon_zombies
+material, specialty_ads_zombies
+material, specialty_divetonuke_zombies
+material, specialty_doubletap_zombies
+material, specialty_electric_cherry_zombie
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_firesale_zombies
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+material, specialty_marathon_zombies
+material, specialty_quickrevive_zombies
+material, specialty_quickrevive_zombies_pro
+material, specialty_zomblood_zombies
+
+### zm_buried.ff
+3dab5fec484415b9d72098a581fa9cf59a5407612dc21b8bd89cc32bfd634e81  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_buried.ff
+material, specialty_additionalprimaryweapon_zombies
+material, specialty_divetonuke_zombies
+material, specialty_doubletap_zombies
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_firesale_zombies
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+material, specialty_marathon_zombies
+material, specialty_quickrevive_zombies
+material, specialty_quickrevive_zombies_pro
+material, specialty_vulture_zombies
+
+### zm_highrise.ff
+f054324d76d164cd73070f6fbe628de41dd018a81bcf874b78726409577fc01d  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_highrise.ff
+material, specialty_additionalprimaryweapon_zombies
+material, specialty_chugabud_zombies
+material, specialty_doubletap_zombies
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+material, specialty_quickrevive_zombies
+material, specialty_quickrevive_zombies_pro
+
+### zm_nuked.ff
+c23854d5e39d2905f5df5d87ac4a9a16dabb379fb0ef337dabd2d5f556545cbf  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_nuked.ff
+material, specialty_doubletap_zombies
+material, specialty_fastreload_zombies
+material, specialty_fastreload_zombies_pro
+material, specialty_firesale_zombies
+material, specialty_juggernaut_zombies
+material, specialty_juggernaut_zombies_pro
+material, specialty_quickrevive_zombies
+material, specialty_quickrevive_zombies_pro
+
+Unlinker: OpenAssetTools Unlinker v0.34.0

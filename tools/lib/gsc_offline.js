@@ -24,9 +24,11 @@ for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequi
   const name = file.slice(0, -4).replace(/^_savequit_/, '');
   let source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
   // Execute the real renderer with HUD mocks; only VM scheduling is omitted.
+  // `panel_loop` is kept: its tail is the death path the provider must survive,
+  // and an op can run it with `isalive` mocked false. `watch_boundary` waits on
+  // a level notification, which has no offline equivalent.
   if (name === 'hud') {
     source = source.replace(/^watch_boundary\(token\)[\s\S]*?^}\n/gm, '')
-      .replace(/^panel_loop\(token\)[\s\S]*?^}\n/gm, '')
       .replace(/^.*player thread .*;$/gm, '');
   }
   const names = [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1]);
@@ -85,6 +87,9 @@ function translate(name) {
       return !own && (expressionEnd(i) || tokens[prev[i]] === 'thread') && tokens[next[i]] === '(' ? '.' + fn : fn;
     }
     if (t === 'thread') return ''; // Scheduling is not an offline oracle.
+    // `self endon("event")` is a notification guard, not a call in the GSC
+    // grammar; the offline mocks expose it as a no-op method.
+    if (t === 'endon' && tokens[next[i]] === '(' && tokens[prev[i]] !== '.') return '.endon';
     if (t === 'size' && tokens[prev[i]] === '.') return 'length';
     if (entityBuiltins.has(t) && tokens[next[i]] === '(' && expressionEnd(i))
       return '.' + t;
@@ -135,9 +140,13 @@ const ctx = {
   wait: seconds => world?.advance?.(seconds),
   int: x => Number(x) | 0, float: x => Math.fround(Number(x)),
   tolower: x => String(x).toLowerCase(),
+  toupper: x => String(x).toUpperCase(),
   exitlevel: () => { exits.push('exitlevel'); },
   cmdexec: cmd => { flushes.push(cmd); },
-  get_players: () => players,
+  // The mock exposes only the builtin the mod actually calls: the Android guest
+  // has no `get_players` row (research/android-call-surface.md), so a stray
+  // stock-helper call must fail here instead of passing offline.
+  getplayers: () => players,
   distance: (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]),
   spawn: (name, origin) => {
     const ent = {classname: name, origin, delete: () => { deleted++; }};
@@ -307,6 +316,52 @@ function panel_state(m, action, event) {
                     empty: call('panel','opacity',call('panel','empty_text',m))},
           selected: struct(call('panel','selected',m)), cells: cells(m)};
 }
+function hud_mocks() {
+  const allocated = [];
+  ctx.newclienthudelem = () => {
+    const e = {destroyed: 0, settext(text) { this.text = text; },
+      setshader(material, width, height) {
+        this.material = material; this.width = width; this.height = height;
+      },
+      destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
+    allocated.push(e);
+    return e;
+  };
+  return allocated;
+}
+function hud_player() {
+  // `origin` and a settable Use button: the provider ops drive the real
+  // _savequit_entry::poll(), which measures the distance to the armed volume and
+  // reads the press edge.
+  const player = {origin: [0, 0, 0], use_down: 0, endon: () => 1};
+  for (const b of ['use', 'frag', 'actionslotone', 'actionslotthree'])
+    player[b + 'buttonpressed'] = () => (b === 'use' ? player.use_down : 0);
+  return player;
+}
+function panel_summary(player, allocated, value) {
+  const m = player.sq_panel_model;
+  const live = allocated.filter(e => !e.destroyed);
+  return {value: value === undefined ? null : value,
+          open: call('hud', 'is_open', player),
+          header: m ? m.header : null,
+          mode: m ? m.mode : null,
+          rows: m ? struct(m.rows) : null,
+          title: m ? call('panel', 'title', m) : null,
+          status: m ? call('panel', 'status', m) : null,
+          texts: live.map(e => e.text).filter(x => x !== undefined),
+          materials: live.map(e => e.material).filter(x => x !== undefined),
+          // Placement of every live element: the text-fallback budget is checked
+          // against x/y/scale, not against a screenshot (no frame exists).
+          elements: live.map(e => ({text: e.text, material: e.material,
+                                    x: e.x, y: e.y, sort: e.sort,
+                                    fontscale: e.fontscale,
+                                    width: e.width, height: e.height})),
+          intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
+          entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
+          cells: m ? m.cells : 0,
+          count: live.length,
+          destroyed: allocated.filter(e => e.destroyed).length};
+}
 function execute(input) {
   keys = {...(input.keys || {})}; writes = []; reads = []; exits = []; flushes = [];
   spawned = []; deleted = 0; previousCalls = 0;
@@ -317,6 +372,7 @@ function execute(input) {
     usebuttonpressed: () => buttons.length ? buttons.shift() : false,
   }));
   calls.length = 0;
+  ctx.__wait = () => { throw gateHeld; };
   worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map} : {};
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
@@ -368,16 +424,9 @@ function execute(input) {
     }
   }
   if (input.op === 'hud') {
-    const allocated = [];
-    ctx.newclienthudelem = () => {
-      const e = {destroyed: 0, settext(text) { this.text = text; },
-        setshader() {}, destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
-      allocated.push(e);
-      return e;
-    };
+    const allocated = hud_mocks();
     let backs = 0, selects = 0;
-    const player = Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
-      .map(b => [b + 'buttonpressed', () => 0]));
+    const player = hud_player();
     const rows = input.mode === 'choice' ? choice_rows(input.labels) : call('index', 'scan');
     call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
     const token = player.sq_panel_session;
@@ -396,10 +445,117 @@ function execute(input) {
       token, current: player.sq_panel_session, destroyed: allocated.filter(e => e.destroyed).length,
       remaining: allocated.filter(e => !e.destroyed).length};
   }
+  if (input.op === 'provider') {
+    // The real provider, the real HUD renderer, the real integration seam and
+    // the real store reader; only the VM (threads, frame clock) is absent, so a
+    // selection is delivered by calling the callback the HUD would call.
+    const allocated = hud_mocks();
+    const player = hud_player();
+    // The hold only yields; there is no frame clock offline. A no-op wait lets
+    // map_start_choice run its bounded loop to the timeout on its own; when the
+    // scenario names a key, the first yield plays the HUD thread's selection.
+    let chosen = null;
+    ctx.__wait = () => {
+      if (chosen || !input.select_on_wait) return;
+      chosen = input.select_on_wait;
+      call('hud', 'close', player);
+      call('provider', 'choice_selected', player, chosen);
+    };
+    players = [player];
+    ctx.getplayers = () => players;
+    ctx.level = {sq_error: ''};
+    if (input.round !== undefined) ctx.level.round_number = input.round;
+    if (input.timeout !== undefined) ctx.level.sq_provider_timeout = input.timeout;
+    if (input.map) worldDvars.mapname = input.map;
+    // panel_loop polls isalive; the death op flips this to 0 for the run.
+    ctx.isalive = () => 1;
+    const steps = [];
+    for (const action of input.actions || []) {
+      const name = typeof action === 'string' ? action : action.op;
+      let value;
+      if (name === 'arm') value = call('main', 'arm') ? 1 : 0;
+      if (name === 'open') value = call('integration', 'panel', 1);
+      if (name === 'close') value = call('integration', 'panel', 0);
+      if (name === 'select') {
+        call('hud', 'close', player); // the HUD closes before the callback
+        value = call('provider', 'choice_selected', player, action.key || 'resume');
+      }
+      if (name === 'dismiss') {
+        call('hud', 'close', player);
+        value = call('provider', 'choice_dismissed', player);
+      }
+      if (name === 'die') {
+        // The real HUD think loop, not a shortcut: isalive is 0, so the while
+        // body never runs and panel_loop's tail executes restore_back + close +
+        // the provider's on_close. `self` is the loop's receiver.
+        ctx.isalive = () => 0;
+        ctx.self = player;
+        call('hud', 'panel_loop', player.sq_panel_session);
+        ctx.isalive = () => 1;
+        // A provider that still believed the panel was open would report 1 here.
+        value = call('integration', 'panel', 0);
+      }
+      if (name === 'hold') {
+        // The chained callback as main.gsc installs it: previous wait, then the
+        // question, then integration::map_start passes the gate.
+        ctx.level.sq_previous_round_wait = () => { previousCalls++; };
+        value = call('main', 'sq_map_start_hold');
+      }
+      if (name === 'map_start_choice') value = call('provider', 'map_start_choice');
+      if (name === 'gate') value = call('integration', 'map_start');
+      if (name === 'shutdown') value = call('provider', 'provider_shutdown');
+      if (name === 'status') value = plain(call('listing', 'status'));
+      if (name === 'hudclose') {
+        // The HUD is closed behind the provider's back (the boundary watcher and
+        // the death tail both do this): panel(0) must report what the HUD did.
+        value = call('hud', 'close', player);
+      }
+      if (name === 'confirm') {
+        // The real HUD key handler: the selection stays where the model put it
+        // (RESUME by default) and handle('confirm') is what the poll loop calls.
+        call('hud', 'handle', player, 'confirm');
+        value = call('hud', 'is_open', player);
+      }
+      if (name === 'down') {
+        // Gamepad/keyboard navigation is the model's own move(), driven by the
+        // same handle() the poll loop calls on an actionslotone/three edge.
+        call('hud', 'handle', player, 'down');
+        value = call('hud', 'is_open', player);
+      }
+      if (name === 'entry_arm') {
+        // The real in-world entry: it spawns its volume at the player and sets
+        // rt.entry_open from its own poll, not from a test shortcut.
+        player.use_down = 0;
+        value = call('entry', 'arm', input.map);
+      }
+      if (name === 'entry') {
+        player.use_down = 1;
+        value = call('entry', 'poll');
+      }
+      if (name === 'entry_release') {
+        // One release edge (poll clears the consumed press), then a fresh press:
+        // this is exactly the sequence entry::poll() requires to reopen.
+        player.use_down = 0;
+        call('entry', 'poll');
+        player.use_down = 1;
+        value = call('entry', 'poll');
+      }
+      steps.push(panel_summary(player, allocated, value));
+    }
+    result = {steps,
+              intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
+              entered: ctx.level.sq_runtime ? ctx.level.sq_runtime.entered : null,
+              entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
+              previous_calls: previousCalls,
+              keys,
+              writes,
+              error: ctx.level.sq_error,
+              trace: ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : []};
+  }
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
-  if (input.op === 'fingerprint') result = call('codec','fingerprint');
+  if (input.op === 'fingerprint') result = call('codec','fingerprint', input.revision);
   if (input.op === 'capture' || input.op === 'capture_write') {
     if (!world) throw new Error('capture requires a world');
     if (input.snapshot) call('capture','snapshot_debris');

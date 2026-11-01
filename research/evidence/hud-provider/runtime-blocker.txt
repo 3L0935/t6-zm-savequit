@@ -1,0 +1,32 @@
+# Why no runtime frame was taken (2026-11-01)
+
+Device: SM-F971B over adb (R3GL800KSKV), T6Requiem installed, game not running.
+
+$ adb shell dumpsys sensorservice | grep -A16 "hinge_angle  Wakeup: last"
+hinge_angle  Wakeup: last 16 events
+  16 (ts=1414543.492955489, wall=11-01 02:42:36.556) 0.00,
+=> the device is folded (hinge angle 0.00).
+
+$ adb shell dumpsys display | grep -E "mState="
+  mState=OFF        (cover 1248x1972)
+  mState=ON         (internal 2448x1848)
+
+$ adb shell screencap -p -d 4630947004648141459 /sdcard/sq-int.png
+$ python3 -c "from PIL import Image; im=Image.open(...).convert('RGB'); print(im.size, im.getbbox(), ...)"
+(2448, 1848) None (0, 0, 0)
+=> the internal panel is physically off while folded; the internal capture is
+   100% black and proves nothing. The live capture is the 1248x1972 cover display,
+   where the game does not render.
+
+$ adb shell am start -n com.t6requiem.bo2arm/org.wiiucoop.bo2android.MenuActivity
+$ adb shell screencap -p /sdcard/sq-menu.png   (cover display)
+(1248, 1972) mean (19, 11, 16)  -> system overlay, no game.
+
+The app was force-stopped afterwards; no script or config was written on the
+device. The installed save predates this build: its v1 schema fingerprint is
+988bcf9c3813d94a57f7441f68f9e62a486e6b028474c5c5a8118c7f00b00ca4, while the
+frozen v1 fingerprint is e1646bbfccbe3fc28228b105f0bc1e3ce9b3eb0b617ce89495d47b0280d5314e,
+so the listing correctly does not offer it.
+
+PC: a KDE Wayland session is live (wayland-1, Xwayland :1), but this mission is
+unattended; driving the game would take over the user's mouse and keyboard.

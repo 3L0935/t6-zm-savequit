@@ -1,0 +1,82 @@
+# Offline evidence for the HUD provider (task f1034dff)
+
+Generated 2026-11-01T14:39:00Z on the host.
+git: 04613bb-dirty
+The digests below identify the exact files these results come from; verify
+with 'sha256sum -c' after the commit that adds them.
+
+## Digests of the files touched
+aa44aeb12c3920adc3dcece32339d8047f11bec92695c7d1c2c28ae3564a5766  mod/_savequit_provider.gsc
+8b4d002a619d54950bec1c344a31119d3f01180b906b33f1695939393a27e12a  mod/_savequit_hud.gsc
+4896477c34a9d5c79c3cfe025ca9ccad69b7805dfcad0f7ce26b97e474cbe746  mod/_savequit_panel.gsc
+1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
+e7cb1bdb9bb5b311e4f6a4f10ea724e1d56d284f64fb606ea399c3f7ba4f45de  mod/_savequit_main.gsc
+89ec79114984602dd08510f1b5294682110e6c3fac9d1bec9ffd60e28eb4955b  tools/lib/provider_tests.py
+3225677077462aeeb83ff059732614f6f542d1c37684bbb39b7087aebd99a406  tools/lib/hud_lint.py
+3cb7a9a9b0a3d1f46e806383406dbd3679a025e6448e5e6640f360179a838df5  tools/lib/gsc_offline.js
+41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
+a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
+
+## Round-trip suite (provider and HUD lint included)
+Ran 211 tests in 114.759s
+OK
+
+## Compiled GSC build
+Finished with 0 warnings, 0 errors
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
+4024528833da49a43e901a206d1183f43b90bc0c27af6d0260d110d484fa1a08    mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
+
+## Build guard and installer
+PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
+Ran 22 tests in 0.825s
+OK
+
+## Provider cases
+test_an_unknown_map_never_draws_a_material (provider_tests.ProviderTests.test_an_unknown_map_never_draws_a_material) ... ok
+test_chained_hold_runs_previous_then_the_question_then_map_start (provider_tests.ProviderTests.test_chained_hold_runs_previous_then_the_question_then_map_start) ... ok
+The choice rows are the widest strings in the panel; budget them too. ... ok
+test_choice_opens_for_a_committed_save_and_reports_one (provider_tests.ProviderTests.test_choice_opens_for_a_committed_save_and_reports_one) ... ok
+test_close_reports_what_the_hud_did (provider_tests.ProviderTests.test_close_reports_what_the_hud_did) ... ok
+test_confirm_after_navigation_selects_the_next_choice (provider_tests.ProviderTests.test_confirm_after_navigation_selects_the_next_choice) ... ok
+test_confirm_from_the_hud_key_handler_sets_the_default_intent (provider_tests.ProviderTests.test_confirm_from_the_hud_key_handler_sets_the_default_intent) ... ok
+test_death_runs_the_hud_loop_tail_and_the_provider_forgets_the_panel (provider_tests.ProviderTests.test_death_runs_the_hud_loop_tail_and_the_provider_forgets_the_panel) ... ok
+test_default_selection_is_resume (provider_tests.ProviderTests.test_default_selection_is_resume) ... ok
+test_dismiss_closes_without_intent_and_writes_nothing (provider_tests.ProviderTests.test_dismiss_closes_without_intent_and_writes_nothing) ... ok
+test_each_choice_sets_its_intent_and_closes (provider_tests.ProviderTests.test_each_choice_sets_its_intent_and_closes) ... ok
+test_eight_text_perks_stay_inside_the_declared_budget (provider_tests.ProviderTests.test_eight_text_perks_stay_inside_the_declared_budget) ... ok
+test_equipment_is_dropped_when_three_weapons_are_saved (provider_tests.ProviderTests.test_equipment_is_dropped_when_three_weapons_are_saved) ... ok
+test_installed_marker_is_required (provider_tests.ProviderTests.test_installed_marker_is_required) ... ok
+test_inventory_shows_weapons_ammo_equipment_and_perk_icons (provider_tests.ProviderTests.test_inventory_shows_weapons_ammo_equipment_and_perk_icons) ... ok
+test_long_multi_word_key_is_cut_on_a_word_boundary (provider_tests.ProviderTests.test_long_multi_word_key_is_cut_on_a_word_boundary) ... ok
+test_map_start_choice_is_skipped_when_an_intent_already_exists (provider_tests.ProviderTests.test_map_start_choice_is_skipped_when_an_intent_already_exists) ... ok
+test_map_start_hold_applies_the_selection_before_the_gate (provider_tests.ProviderTests.test_map_start_hold_applies_the_selection_before_the_gate) ... ok
+test_mid_round_panel_opens_the_read_only_list (provider_tests.ProviderTests.test_mid_round_panel_opens_the_read_only_list) ... ok
+test_no_save_or_another_map_does_not_open (provider_tests.ProviderTests.test_no_save_or_another_map_does_not_open) ... ok
+test_perk_material_follows_the_map_zone (provider_tests.ProviderTests.test_perk_material_follows_the_map_zone) ... ok
+test_perk_text_fallback_leaves_the_icon_step (provider_tests.ProviderTests.test_perk_text_fallback_leaves_the_icon_step) ... ok
+test_provider_close_releases_the_entry_latch (provider_tests.ProviderTests.test_provider_close_releases_the_entry_latch) ... ok
+test_selection_after_the_gate_is_refused (provider_tests.ProviderTests.test_selection_after_the_gate_is_refused) ... ok
+test_shutdown_releases_an_open_panel (provider_tests.ProviderTests.test_shutdown_releases_an_open_panel) ... ok
+test_single_long_token_has_no_boundary_and_is_cut_at_the_limit (provider_tests.ProviderTests.test_single_long_token_has_no_boundary_and_is_cut_at_the_limit) ... ok
+test_text_fallback_owns_the_third_weapon_line (provider_tests.ProviderTests.test_text_fallback_owns_the_third_weapon_line) ... ok
+test_timeout_closes_without_intent (provider_tests.ProviderTests.test_timeout_closes_without_intent) ... ok
+test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
+test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
+Ran 30 tests in 3.365s
+OK
+
+## HUD and provider lint
+test_boundary_notice_yields_to_the_open_panel (hud_lint.HudLintTests.test_boundary_notice_yields_to_the_open_panel) ... ok
+test_boundary_watcher_is_wired_only_for_lists (hud_lint.HudLintTests.test_boundary_watcher_is_wired_only_for_lists) ... ok
+test_event_dispatch_is_guarded_before_every_handle (hud_lint.HudLintTests.test_event_dispatch_is_guarded_before_every_handle) ... ok
+test_every_bound_button_has_a_polling_branch (hud_lint.HudLintTests.test_every_bound_button_has_a_polling_branch) ... ok
+test_every_engine_call_is_registered_on_both_builds (hud_lint.HudLintTests.test_every_engine_call_is_registered_on_both_builds) ... ok
+test_layers_clear_every_observed_stock_sort (hud_lint.HudLintTests.test_layers_clear_every_observed_stock_sort) ... ok
+test_no_mod_script_calls_the_stock_player_helper (hud_lint.HudLintTests.test_no_mod_script_calls_the_stock_player_helper) ... ok
+test_spare_text_lines_drop_their_alpha (hud_lint.HudLintTests.test_spare_text_lines_drop_their_alpha) ... ok
+test_the_provider_engine_surface_is_exactly_what_is_documented (hud_lint.HudLintTests.test_the_provider_engine_surface_is_exactly_what_is_documented) ... ok
+test_the_shared_player_lookup_calls_the_guest_builtin (hud_lint.HudLintTests.test_the_shared_player_lookup_calls_the_guest_builtin) ... ok
+test_undecided_exit_hands_control_back (hud_lint.HudLintTests.test_undecided_exit_hands_control_back) ... ok
+Ran 11 tests in 0.034s
+OK

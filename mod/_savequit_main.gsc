@@ -34,8 +34,10 @@ arm()
     }
 
     scripts\zm\_savequit_transit::register();
+    scripts\zm\_savequit_provider::register();
 
     // Chain, never replace: a map-provided wait callback keeps running first,
+    // then the map-start choice (when a save exists and no intent was given),
     // then the restore seam runs just before the round driver resumes.
     level.sq_previous_round_wait = level.initial_round_wait_func;
     level.initial_round_wait_func = scripts\zm\_savequit_main::sq_map_start_hold;
@@ -54,6 +56,10 @@ sq_map_start_hold()
 {
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
+    // The question, when a committed save exists for this map and no launch
+    // intent answered it. It waits here (inside the provider) so the gate below
+    // is still open when the player selects; a timeout closes it with no intent.
+    scripts\zm\_savequit_provider::map_start_choice();
     return scripts\zm\_savequit_integration::map_start();
 }
 
@@ -64,6 +70,9 @@ sq_on_round_boundary()
 
 sq_on_end_game()
 {
+    // Close anything still drawn before the lifecycle destroys the save, so an
+    // open panel can never survive into the next level's HUD.
+    scripts\zm\_savequit_provider::provider_shutdown();
     return scripts\zm\_savequit_integration::final_death();
 }
 

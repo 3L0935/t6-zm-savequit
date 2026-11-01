@@ -58,7 +58,38 @@ choice_head_y() { return -110; }
 choice_row0_y() { return -70; }
 choice_step() { return 54; }
 choice_scroll_y() { return 110; }
-choice_message_y() { return 140; }
+choice_message_y() { return 188; }
+
+// Inventory summary, between the last choice row (the third two-line label is
+// centred at 38 and reaches 60.5) and the footer (three centred lines at 188,
+// i.e. 163..213 at the declared line height; see "Text fallback block" in
+// research/hud-provider.md).
+//
+// Without a text fallback: three weapon/equipment lines at 70/90/110 and one
+// centred icon row at 140 (32-unit icons reach 124..156).
+//
+// Any perk with no proven material switches the block to its fallback layout:
+// two weapon lines (the text block owns the third), the icon row moves up to 114
+// with 28-unit icons (100..128), and the text labels go in a 2x4 grid at 138 and
+// 154 at fontscale 0.9 (131..161). Text never sits on the 40-unit icon step: a
+// label is up to 14 characters (~101 units at the declared advance) and would
+// overlap its neighbours there. Everything ends before the footer band at 163.
+inv_y() { return 70; }
+inv_step() { return 20; }
+inv_max() { return 3; }
+inv_max_fallback() { return 2; }
+perk_y() { return 140; }
+perk_y_fallback() { return 114; }
+perk_size() { return 32; }
+perk_size_fallback() { return 28; }
+perk_step() { return 40; }
+perk_max() { return 8; }
+perk_text_y() { return 138; }
+perk_text_step() { return 16; }
+perk_text_cols() { return 4; }
+perk_text_col() { return 150; }
+perk_text_scale() { return 0.9; }
+perk_text_max() { return 8; }
 
 // Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
 // the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
@@ -120,6 +151,125 @@ close(player)
     player.sq_panel_session = session(player) + 1;
     release(player);
     return 1;
+}
+
+// Replace the choice banner ("TRANZIT - ROUND 7") after open() drew the generic
+// caption. The provider builds the text; the label itself stays in the model.
+set_header(player, text)
+{
+    if (!isdefined(player) || !isdefined(player.sq_panel_hud)) return 0;
+    m = player.sq_panel_model;
+    if (!isdefined(m)) return 0;
+    m.header = text;
+    player.sq_panel_hud.title settext(scripts\zm\_savequit_panel::title(m));
+    return 1;
+}
+
+// Inventory TLDR: weapons with clip/reserve first, equipment only while it fits,
+// then the perk block. A perk with a proven material is an icon in a centred
+// row; every perk without one is text in a dedicated grid, never a label on the
+// icon step. The fallback block owns the third weapon line so the whole thing
+// stays above the footer (research/hud-provider.md). Called once per open;
+// elements are released with the rest of the panel.
+show_inventory(player, inv)
+{
+    if (!isdefined(player) || !isdefined(inv) || !isdefined(player.sq_panel_hud)) return 0;
+    p = player.sq_panel_hud;
+    if (p.inv.size) return 0;
+    labels = text_perks( inv );
+    limit = inv_max();
+    icon_y = perk_y();
+    icon_size = perk_size();
+    if (labels.size)
+    {
+        limit = inv_max_fallback();
+        icon_y = perk_y_fallback();
+        icon_size = perk_size_fallback();
+    }
+    count = inv.rows.size;
+    if (count > limit) count = limit;
+    for (i = 0; i < count; i++)
+    {
+        e = make(player, "center", 0, inv_y() + i * inv_step(), 1.1, 1, layer_front());
+        e settext(inv.rows[i]);
+        p.inv[p.inv.size] = e;
+    }
+    icons = icon_perks( inv );
+    n = icons.size;
+    if (n > perk_max()) n = perk_max();
+    if (n)
+    {
+        start = 0;
+        if (n > 1) start = -int((n - 1) * perk_step() / 2);
+        for (i = 0; i < n; i++)
+            p.inv[p.inv.size] = make_icon(player, start + i * perk_step(), icon_y, icon_size, icons[i].material);
+    }
+    draw_text_perks( player, labels );
+    return 1;
+}
+
+// The perk list is split once here, so the icon row and the text grid are laid
+// out independently without a second pass over the save.
+icon_perks( inv )
+{
+    out = [];
+    for (i = 0; i < inv.perks.size; i++)
+    {
+        perk = inv.perks[i];
+        if (isdefined(perk.material) && perk.material.size) out[out.size] = perk;
+    }
+    return out;
+}
+
+text_perks( inv )
+{
+    out = [];
+    for (i = 0; i < inv.perks.size; i++)
+    {
+        perk = inv.perks[i];
+        if (!isdefined(perk.material) || !perk.material.size) out[out.size] = perk;
+    }
+    return out;
+}
+
+// Two rows of at most four, each row centred on its own length: one text perk
+// sits in the middle of the screen, four fill the row. The y band ends where the
+// footer begins and the label budget is provider::perk_text_max().
+draw_text_perks(player, perks)
+{
+    p = player.sq_panel_hud;
+    n = perks.size;
+    if (n > perk_text_max()) n = perk_text_max();
+    for (i = 0; i < n; i++)
+    {
+        row = int(i / perk_text_cols());
+        first = row * perk_text_cols();
+        in_row = n - first;
+        if (in_row > perk_text_cols()) in_row = perk_text_cols();
+        col = i - first;
+        x = -int((in_row - 1) * perk_text_col() / 2) + col * perk_text_col();
+        y = perk_text_y() + row * perk_text_step();
+        e = make(player, "center", x, y, perk_text_scale(), 1, layer_front());
+        e settext(perks[i].label);
+        p.inv[p.inv.size] = e;
+    }
+    return 1;
+}
+
+make_icon(player, x, y, size, material)
+{
+    e = layer_elem(player, layer_front());
+    e.horzalign = "center";
+    e.vertalign = "middle";
+    e.x = x;
+    e.y = y;
+    e.alpha = 1;
+    // A perk icon is part of the map-start question, which can be on screen
+    // while the stock pause menu opens: an element hidden in the menu would
+    // leave a hole in the row. Same field the text elements set in make().
+    e.hidewheninmenu = 0;
+    e setshader(material, size, size);
+    return e;
 }
 
 // A list is consultation during play. The map-start choice must survive the
@@ -248,9 +398,10 @@ build(player, mode)
     p.bg = backdrop(player);
     p.cells = [];
     p.prompt = [];
+    p.inv = [];
     if (mode == "choice")
     {
-        p.title = make(player, "center", 0, choice_title_y(), 2.2, 1, layer_body());
+        p.title = make(player, "center", 0, choice_title_y(), 1.8, 1, layer_body());
         p.message = make(player, "center", 0, choice_message_y(), 1.1, 1, layer_front());
         return p;
     }
@@ -274,7 +425,7 @@ sync_rows(player)
     for (i = 0; i < count; i++)
     {
         if (m.mode == "choice")
-            p.cells[i] = make(player, "center", 0, choice_row0_y() + i * choice_step(), 1.7, 1, layer_body());
+            p.cells[i] = make(player, "center", 0, choice_row0_y() + i * choice_step(), 1.5, 1, layer_body());
         else
         {
             p.cells[i] = make(player, "left", edge(), row0_y() + i * row_step(), 1.1, 1, layer_body());
@@ -359,6 +510,8 @@ release(player)
         discard_elem(p.message);
         for (i = 0; i < p.cells.size; i++) discard_elem(p.cells[i]);
         for (i = 0; i < p.prompt.size; i++) discard_elem(p.prompt[i]);
+        if (isdefined(p.inv))
+            for (i = 0; i < p.inv.size; i++) discard_elem(p.inv[i]);
     }
     player.sq_panel_hud = undefined;
     player.sq_panel_model = undefined;

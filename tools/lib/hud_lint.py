@@ -54,6 +54,15 @@ def table_names(path):
     return {row['name']: row for row in rows}
 
 
+def stock_player_calls(source):
+    """True when the source calls the stock `get_players()` script helper.
+
+    Comments are stripped first: the entry's own note quotes the incident, and
+    the guard is about code. `getplayers(` must not match.
+    """
+    return bool(re.search(r'\bget_players\s*\(', re.sub(r'//[^\n]*', '', source)))
+
+
 class HudLintTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -61,11 +70,7 @@ class HudLintTests(unittest.TestCase):
         cls.guest = table_names(ROOT / 'research/evidence/guest-builtins.json')
         cls.pc = table_names(ROOT / 'research/evidence/pc-builtins.json')
 
-    def test_every_engine_call_is_registered_on_both_builds(self):
-        calls = engine_calls(self.source)
-        # A guard against the lint silently matching nothing.
-        self.assertIn('newclienthudelem', calls)
-        self.assertIn('settext', calls)
+    def assert_registered(self, calls):
         for name in sorted(calls):
             with self.subTest(call=name):
                 self.assertTrue(name in self.guest,
@@ -75,6 +80,38 @@ class HudLintTests(unittest.TestCase):
                 for label, table in (('guest', self.guest), ('pc', self.pc)):
                     self.assertRegex(table[name]['entry'], r'^0x[0-9a-f]+$',
                                      f'{name} has no entry address in the {label} table')
+
+    def test_every_engine_call_is_registered_on_both_builds(self):
+        calls = engine_calls(self.source)
+        # A guard against the lint silently matching nothing.
+        self.assertIn('newclienthudelem', calls)
+        self.assertIn('settext', calls)
+        self.assert_registered(calls)
+
+    def test_the_provider_engine_surface_is_exactly_what_is_documented(self):
+        # The provider draws through the HUD and reads through the store, so its
+        # own engine surface is three formatting helpers. Anything else is either
+        # a mod function or a call that would not resolve on the phone; the exact
+        # set keeps that surface from growing unnoticed.
+        calls = engine_calls((MOD / '_savequit_provider.gsc').read_text())
+        self.assertEqual(calls, {'getsubstr', 'spawnstruct', 'toupper'})
+        self.assert_registered(calls)
+
+    def test_the_shared_player_lookup_calls_the_guest_builtin(self):
+        # `getplayers()` is a builtin on both builds; the stock script helper
+        # `get_players()` is not registered on the Android guest, which was the
+        # incident (research/android-call-surface.md). One definition, one place.
+        calls = engine_calls((MOD / '_savequit_players.gsc').read_text())
+        self.assertEqual(calls, {'getplayers'})
+        self.assert_registered(calls)
+
+    def test_no_mod_script_calls_the_stock_player_helper(self):
+        self.assertTrue(stock_player_calls('players = get_players();'),
+                        'the guard must detect the stock helper at all')
+        offenders = {path.name for path in MOD.glob('*.gsc')
+                     if stock_player_calls(path.read_text())}
+        self.assertEqual(offenders, set(),
+                         'use getplayers() or _savequit_players::sq_first_player()')
 
     def test_every_bound_button_has_a_polling_branch(self):
         bound = set(re.findall(r'add\(out, "(\w+)",', (MOD / '_savequit_input.gsc').read_text()))
