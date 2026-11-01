@@ -5,6 +5,52 @@ then `docs/SPEC-v1.md`, then `research/RECON.md`. Everything else is detail.
 
 Repo: `/home/elo/github/t6-zm-savequit` (branch `main`, no remote, nothing pushed).
 
+## État au 2026-11-01 (fin de session, tout est en pause)
+
+`main` = `6c8cf2e`. Tout ce qui est mergé est testé offline (236 tests) et compilé.
+Le téléphone tourne ce build + `SQPROF` armé (`sq_diag_keys = "-1"` dans la config).
+
+**Acquis sur appareil, à ne pas re-prouver :**
+- Reprise complète vérifiée (round, scoreboard, armes, munitions, perks, équipement,
+  position, scalaires de spawn) ; la boucle capture → reprise → save survit à la
+  fermeture complète de l'app.
+- La porte du bus se rouvre physiquement (rejeu de la séquence stock, plus d'appel à
+  `_zm_blockers::door_opened`) ; l'ID hérité empoisonné (`…_-1001400`) est résolu
+  via `realorigin` (31 portes inventoriées dans `mods/DLC5/games_mp.log`).
+- `setdvar` sur une dvar archivée déclarée atteint le fichier **pendant** la partie
+  (nonce vu en adb avec PID vivant) : un `map_restart` ne perd pas l'intention,
+  à condition de laisser passer une frame. Voir mémoire projet #151.
+- `logprint` écrit dans `mods/DLC5/games_mp.log` du match actif, pas dans
+  `t6requiem_log.txt`.
+
+**Trois chantiers ouverts, dans l'ordre :**
+1. **Re-TP / lenteur à la frontière.** Ce n'est pas notre code : les 68 marqueurs
+   `SQPROF` tiennent dans la même seconde du log, `gettime()` est inutilisable.
+   Le geste suivant est un interrupteur `sq_skip_write` (capturer et afficher la
+   notice, ne rien écrire) : pas de TP → c'est le flush de config du moteur ;
+   TP identique → c'est la transition de manche. Une partie de 2 minutes tranche.
+   `research/save-format-v1.md` porte le protocole.
+2. **Panneau illisible.** Deux captures rejetées, archivées dans
+   `research/evidence/panel-layout/`. **`fontscale` n'est pas le levier sur ce
+   port** : 1.1 et 0.35 rendent la même taille énorme, alors que le titre à 1.8
+   rend normal. Prochaine étape = sonde d'échelle (0.2/0.5/1.0/2.0 sur une même
+   chaîne) et une capture, pas un troisième réglage à l'aveugle.
+3. **`map_restart`** : implémenté (`19d9bfe`, intention + compteur + attente 0.1 s
+   + repli), jamais essayé sur appareil. Deux essais suffisent (choix « nouvelle
+   partie », vérifier que la map repart seule et que le rechargement ne rouvre pas
+   le panneau).
+
+**Décisions d'elo prises cette session** (déjà en mémoire projet) : priorité Android
+toutes maps DLC5 incluses ; PC différé ; solo zombies **local** uniquement (garde
+pas encore codée, SPEC §1.0) ; capturer l'observé et jamais recalculer ; approximer
+explicitement (bus au dernier arrêt, pièces rendues à l'inventaire) et refuser
+bruyamment le reste ; générique + adapter par map.
+
+**Bloquées et à ne pas relancer sans GO** : `8ed2833e` (recette Android),
+`e7a3f5fd` (sonde tactile E3/E2), `fe096315` (blocage du spawn pendant le panneau),
+`df713aa2` (map_restart iter:3, terminale). Idées parquées : `#22` garde solo,
+`#23` collision de save TranZit/zones survie, `#24` inventaire des mécaniques DLC5.
+
 ## Goal
 
 Add a **Save & Quit** to Call of Duty: Black Ops II Zombies, **solo only**.
