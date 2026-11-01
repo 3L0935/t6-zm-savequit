@@ -21,6 +21,15 @@ explicit GO.
   `scripts/zm/` precisely because the port runs one mod at a time and DLC5 is a
   mod (SPEC §1.2). The gap is adapter coverage, not packaging.
 
+  Correction from the user (2026-11-01): the **base survival maps are not
+  separate maps**. Town, Farm, Bus Depot and Diner load `zm_transit` with a mode
+  zone (`so_zsurvival_zm_transit.ff`, see `research/stock-maps.md`), so the
+  TranZit adapter registers there too — the layout differs (closed areas, perks
+  and doors elsewhere), the map key does not. What is unproven is whether the
+  TranZit-specific `validate` parts (power model, craftables, bus) accept a
+  survival state; a refusal there is clean but still a refusal. Verify on device
+  through `sq_diag_map` / `sq_diag_warn` before claiming the survival zones work.
+
 ## Deferred by the user (2026-10-29)
 
 - **Pause-menu surface.** The native pause menu's Quit cannot be scripted: no
