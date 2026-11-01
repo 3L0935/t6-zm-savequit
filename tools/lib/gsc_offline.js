@@ -358,7 +358,8 @@ function panel_summary(player, allocated, value) {
           // against x/y/scale, not against a screenshot (no frame exists).
           elements: live.map(e => ({text: e.text, material: e.material,
                                     x: e.x, y: e.y, sort: e.sort,
-                                    fontscale: e.fontscale,
+                                    fontscale: e.fontscale, alpha: e.alpha, alignx: e.alignx,
+                                    horzalign: e.horzalign, vertalign: e.vertalign,
                                     width: e.width, height: e.height})),
           intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
           entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
@@ -437,7 +438,8 @@ function execute(input) {
     call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
     const token = player.sq_panel_session;
     const initial = {count: allocated.length, rows: player.sq_panel_hud.cells.length,
-      texts: allocated.map(e => e.text).filter(x => x !== undefined)};
+      texts: allocated.map(e => e.text).filter(x => x !== undefined),
+      elements: allocated.map(e => ({text:e.text, x:e.x, y:e.y, alpha:e.alpha, fontscale:e.fontscale, horzalign:e.horzalign, vertalign:e.vertalign}))};
     for (const action of input.actions || []) {
       if (action === 'boundary') call('hud', 'boundary', player, token);
       else if (action === 'destroy_selected') call('store', 'destroy', call('panel', 'selected', player.sq_panel_model).map);

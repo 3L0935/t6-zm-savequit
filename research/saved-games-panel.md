@@ -8,6 +8,44 @@
 > zones (SPEC §3.1), so the panel is drawn in game by GSC. `frontend-menu.md`
 > stays as the record of why the frontend route is closed, not as a design.
 
+## Rendering audit, 2026-11-01
+
+This section supersedes the older column and fixed-pool descriptions below.
+The renderer allocates a backdrop, title, status and two prompts, plus up to
+seven composed rows for the list: 5 to 12 elements. The choice allocates a
+backdrop, title and combined status/prompts, plus up to three rows: 3 to 6.
+Inventory adds up to three text elements and eight perk elements (or two text
+lines and eight icons plus eight fallback labels). These counts exclude stock
+HUD occupancy; the shared per-category limit is discussed in
+[panel-hud-static-audit.md](panel-hud-static-audit.md). Rows are reallocated
+only when the visible count changes, not on a polling tick. All text written
+by the adapter goes through `text_elem`, which sets alpha to zero for empty
+text and restores the requested alpha otherwise. `release` destroys the pool;
+the death loop invokes it for the owning session.
+
+The list uses a centred title at y=-160, left-anchored rows at x=40 and
+ y=-80..100 in steps of 30, a combined status at y=128 and prompts at y=188
+and 212. Choice uses a centred title at -150, rows at -70/-16/38 and combined
+status/prompts at 188. Coordinates and separations are measured from the real
+GSC constants by the offline tests, not from rendered glyphs. The backdrop uses
+fullscreen anchoring. Stock PC scripts and both builtin tables supporting these
+fields and methods are cited in `panel-hud-static-audit.md` sections 1 and 2;
+`make` assigns `font = "default"`, `fontscale`, `alignx`, `aligny`, `horzalign`
+and `vertalign`, and calls `newclienthudelem` and `settext`. Field assignment
+and registration do not establish actual Android font metrics or available font
+assets. The geometry budget in `hud-provider.md` is explicitly hypothetical.
+
+### Unverified
+
+No frame or device was used in this task. Glyph dimensions, clipping, resolution
+scaling, flicker and shared HUD occupancy are not established by these coordinate
+checks; no clean Android rendering or absence of an engine crash is claimed.
+Next experiments: (1) capture the probe's list, scroll and choice on PC at two
+resolutions, including empty and long text; (2) repeat on Android and record font
+metrics, clipping and pool occupancy; (3) close and die with each surface open,
+then inspect residual elements and server responsiveness. The probe builds without
+integration but writes synthetic saves, so its disposable-profile protocol applies.
+
 ## Where the panel exists
 
 Only in a **hosted match**: a live player, the gameplay HUD and script time are

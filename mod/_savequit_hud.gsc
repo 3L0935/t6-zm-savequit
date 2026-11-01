@@ -161,7 +161,7 @@ set_header(player, text)
     m = player.sq_panel_model;
     if (!isdefined(m)) return 0;
     m.header = text;
-    player.sq_panel_hud.title settext(scripts\zm\_savequit_panel::title(m));
+    text_elem(player.sq_panel_hud.title, scripts\zm\_savequit_panel::title(m), 1);
     return 1;
 }
 
@@ -191,7 +191,7 @@ show_inventory(player, inv)
     for (i = 0; i < count; i++)
     {
         e = make(player, "center", 0, inv_y() + i * inv_step(), 1.1, 1, layer_front());
-        e settext(inv.rows[i]);
+        text_elem(e, inv.rows[i], 1);
         p.inv[p.inv.size] = e;
     }
     icons = icon_perks( inv );
@@ -250,7 +250,7 @@ draw_text_perks(player, perks)
         x = -int((in_row - 1) * perk_text_col() / 2) + col * perk_text_col();
         y = perk_text_y() + row * perk_text_step();
         e = make(player, "center", x, y, perk_text_scale(), 1, layer_front());
-        e settext(perks[i].label);
+        text_elem(e, perks[i].label, 1);
         p.inv[p.inv.size] = e;
     }
     return 1;
@@ -480,12 +480,12 @@ draw(player)
     p = player.sq_panel_hud;
     if (!isdefined(m) || !isdefined(p)) return;
 
-    p.title settext(scripts\zm\_savequit_panel::title(m));
+    text_elem(p.title, scripts\zm\_savequit_panel::title(m), 1);
     sync_rows(player);
     for (pos = 0; pos < p.cells.size; pos++)
     {
         e = p.cells[pos];
-        e settext(scripts\zm\_savequit_panel::line(player.sq_panel_model, pos));
+        text_elem(e, scripts\zm\_savequit_panel::line(m, pos), 1);
         if (m.top + pos == m.cursor) e.color = (1, 0.82, 0.35);
         else e.color = (0.82, 0.82, 0.82);
     }
@@ -495,9 +495,15 @@ draw(player)
     text = scripts\zm\_savequit_panel::status(m);
     prompts = scripts\zm\_savequit_panel::prompts();
     if (m.mode == "choice") text = text + "\n" + prompts[0] + "\n" + prompts[1];
-    p.message settext(text);
-    p.message.alpha = scripts\zm\_savequit_panel::opacity(text);
-    for (i = 0; i < p.prompt.size; i++) p.prompt[i] settext(prompts[i]);
+    text_elem(p.message, text, 1);
+    for (i = 0; i < p.prompt.size; i++) text_elem(p.prompt[i], prompts[i], 0.7);
+}
+
+// Empty text can retain its previous glyphs in the HUD pool.
+text_elem(e, text, alpha)
+{
+    e settext(text);
+    e.alpha = alpha * scripts\zm\_savequit_panel::opacity(text);
 }
 
 release(player)
@@ -547,7 +553,7 @@ confirmation_tick(player, now)
     if (!isdefined(player.sq_confirmation_hud))
         player.sq_confirmation_hud = make(player, "center", 0, notice_y(), 1.2, 1, layer_notice());
     e = player.sq_confirmation_hud;
-    e settext(m.text);
+    text_elem(e, m.text, 1);
     e.color = (1, 0.82, 0.35);
     if (!m.ok) e.color = (1, 0.3, 0.3);
 }
