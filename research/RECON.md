@@ -924,3 +924,10 @@ current offline mock, and remaining experiments are recorded in
 The reported Android symptom contradicts the historical claim that checking
 `_door_open` established physical opening. No replacement replay or runtime
 verification is claimed by this investigation.
+
+## Door trigger identity (2026-11-01)
+
+PC x86 game-data `common_scripts/utility.gsc:1019-1041` saves `realorigin`
+and displaces the trigger once when disabled. Door ids now prefer that original
+position to preserve matching after a restore and subsequent save. Source digest,
+offline coverage and runtime limits: [restore-replay.md](restore-replay.md#door-identity-after-trigger-disable-2026-11-01).

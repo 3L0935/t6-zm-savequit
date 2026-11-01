@@ -229,7 +229,14 @@ function makeWorld(input) {
                time: w.time};
   const entities = (list, kind) => (list || []).map(e => {
     const ent = e;
-    ent.common_scripts_utility__trigger_off = () => { log.push(['trigger_off', ent.target]); ent.trigger_disabled = true; };
+    ent.common_scripts_utility__trigger_off = () => {
+      log.push(['trigger_off', ent.target]);
+      if (!ent.trigger_off) {
+        ent.realorigin = ent.origin.slice();
+        ent.origin = [ent.origin[0], ent.origin[1], ent.origin[2] - 10000];
+        ent.trigger_off = 1;
+      }
+    };
     for (const model of (ent.doors || [])) {
       for (const op of ['notsolid', 'connectpaths', 'rotateto', 'moveto'])
         model[op] = (...args) => { log.push([op, model.id, ...args]); model[op + '_called'] = true; };
@@ -597,6 +604,15 @@ function execute(input) {
               player: {lives: world.player.lives, score: world.player.score, kills: world.player.kills,
                        downs: world.player.downs, headshots: world.player.headshots,
                        origin: world.player.origin, angles: world.player.angles}};
+  }
+  if (input.op === 'trigger_off_repeat') {
+    const ent = world.doors[0];
+    const states = [];
+    for (let i = 0; i < 2; i++) {
+      ent.common_scripts_utility__trigger_off();
+      states.push({origin: ent.origin.slice(), realorigin: ent.realorigin.slice(), trigger_off: ent.trigger_off});
+    }
+    result = states;
   }
   if (input.op === 'snapshot') {
     if (!world) throw new Error('snapshot requires a world');

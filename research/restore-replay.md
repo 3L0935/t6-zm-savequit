@@ -1,5 +1,19 @@
 # Restore by replay: implementation and Android proof
 
+## Door identity after trigger disable (2026-11-01)
+
+The recovered PC x86 game-data `common_scripts/utility.gsc:1019-1041`
+(`artifacts/pc-round-source-recovered/source/patch_zm/`; raw asset SHA-256
+`934d5dd5bb0b2df90630ef475540d643c68af04891cf4334a2669bbe40412778`)
+shows `trigger_off_proc` saving `origin` in `realorigin`, moving the trigger
+10,000 units down, and setting `trigger_off`; subsequent calls do nothing until
+re-enabled. `entity_id` now uses `realorigin` when defined, otherwise `origin`,
+so capture after replay retains the identity used by an untouched map. The
+mock models this displacement and idempotence; the offline transaction test
+restores, publishes a new save, and resolves it on a fresh synthetic world.
+This tests script behavior, not engine effects. The model exclusions and device
+acceptance limits below still apply.
+
 ## Door replay implementation (2026-11-01)
 
 Implemented in `mod/_savequit_restore.gsc`: preflight names and skips a whole

@@ -13,6 +13,7 @@ entity_id(ent)
     else if (isdefined(ent.target) && ent.target.size) label = ent.target;
     else if (isdefined(ent.script_noteworthy) && ent.script_noteworthy.size) label = ent.script_noteworthy;
     origin = ent.origin;
+    if (isdefined(ent.realorigin)) origin = ent.realorigin;
     if (!isdefined(origin) || !isdefined(origin[0]) || !isdefined(origin[1]) || !isdefined(origin[2])) return "";
     if (!label.size) label = "entity";
     name = label + "@" + cell(origin[0]) + "_" + cell(origin[1]) + "_" + cell(origin[2]);

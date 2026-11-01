@@ -968,3 +968,12 @@ The offline mock records model operations separately; unsupported model groups
 are named before mutation. See `research/restore-replay.md` for source evidence,
 the animation/physics exclusions and remaining PC and Android physical tests.
 No game, prefix, device or save was touched.
+
+## 2026-11-01: stable door identity after replay
+
+Recovered PC stock `trigger_off_proc` preserves `realorigin` and displaces the
+trigger once; the offline mock now models both and repeated calls. Door identity
+uses that original position when available. A transaction restores a door,
+publishes again and resolves the new save against a fresh synthetic map. Evidence
+and digest: `research/restore-replay.md` and `research/RECON.md`. Physical door
+clearance and listener behavior remain unverified on PC and Android.

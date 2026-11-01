@@ -389,6 +389,25 @@ class GSCRestoreTests(GSCRunner):
         self.assertEqual(scores[-1], 5400)
         self.assertLess(scores.index(6150), len(scores) - 1)
 
+    def test_trigger_off_preserves_original_position_once(self):
+        out = self.run_gsc(op='trigger_off_repeat', world=restore_world())
+        first, second = out['result']
+        self.assertEqual(first, second)
+        self.assertEqual(first['realorigin'], [-4835, -7493, -15])
+        self.assertEqual(first['origin'], [-4835, -7493, -10015])
+        self.assertEqual(first['trigger_off'], 1)
+
+    def test_open_publish_and_resolve_on_fresh_world(self):
+        out = self.transaction()
+        self.assertFalse(out['suspended'])
+        published = next(value for name, value in out['steps'] if name == 'readback')
+        self.assertEqual(published['doors'], [
+            'OnGasDoorGar@-483500_-749300_-1500',
+            'OnGasDoorGar@-483600_-749300_-1500'])
+        again = self.restore(state=published)
+        self.assertFalse(any(item.startswith('door:') for item in again['result']['report']['skipped']))
+        self.assertEqual([c[1] for c in again['calls'] if c[0] == 'moveto'], ['leaf'])
+
     def test_door_multiple_models_and_unsupported_are_reported(self):
         value = restore_world()
         models = value['doors'][0]['doors']
