@@ -138,7 +138,11 @@ verify(plan, who)
         return refused("scoreboard");
     if (level.round_number != plan.round || level.zombie_move_speed != plan.spawn_speed || level.zombie_vars["zombie_spawn_delay"] != plan.spawn_delay)
         return refused("round scalars");
-    if (distancesquared(who.origin, plan.origin) > 0.01 || distancesquared(who.angles, plan.angles) > 0.01)
+    // The engine settles the player on the ground and clips them into the map,
+    // so a perfect match is impossible: restore_position() already accepts up to
+    // 2 units, and this readback must use the same allowance or every resume
+    // rolls back on a healthy restore.
+    if (distancesquared(who.origin, plan.origin) > 4 || distancesquared(who.angles, plan.angles) > 0.01)
         return refused("position");
     if (scripts\zm\_savequit_ids::string_in(plan.report.skipped, "position")) return refused("clamped position");
     if (who.lives != plan.solo_lives || level.solo_lives_given != plan.solo_lives_given)
