@@ -1016,3 +1016,11 @@ matching remain open on Android.
 Verification: `tools/test_roundtrip` 223 tests OK (plus the separately run
 exact-match priority test); `tools/test_mod_builtins.py` 27 tests OK with the
 stock-tree caveat; `tools/test_build_mod.sh` PASS; mod and v6 probe compiled.
+
+## 2026-11-01: pending startup choice during restore
+
+The provider now retains the deferred question while `entered` is set but
+`restored` is not, and still discards it on a definitive restore failure or
+disabled runtime. An offline regression exercises a tick before and after the
+restore fixture and verifies one opening. See `research/gsc-input-and-pause.md`.
+Device scheduling, panel visibility and durable intent remain unverified.

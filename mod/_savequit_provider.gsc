@@ -158,12 +158,13 @@ startup_tick()
     p = provider_state();
     if (!isdefined( p.startup_pending ) || !p.startup_pending) return 0;
     if (!rt.entered) return 0;
-    if (!rt.restored || rt.restore_failed || rt.disabled)
+    if (rt.restore_failed || rt.disabled)
     {
         p.startup_pending = 0;
         note( "provider: startup skipped restore" );
         return 0;
     }
+    if (!rt.restored) return 0;
     player = sq_first_player();
     if (!isdefined( player ) || !isalive( player )) return 0;
     p.startup_pending = 0;

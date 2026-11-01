@@ -542,7 +542,9 @@ The chosen implementation retains the existing synchronous restore seam.
 `mod/_savequit_main.gsc::sq_map_start_hold` calls `resume_if_saved` then
 `integration::map_start`; `mod/main.gsc::sq_watch_entry` later calls
 `provider::startup_tick` and `startup_timeout_tick`. The provider requires
-`rt.restored` and a live player, preserves an existing panel, and writes a new
+`rt.restored` and a live player, keeps the request pending while restoration is
+in progress, discards it on `restore_failed` or `disabled`, preserves an existing
+panel, and writes a new
 intent to the archived `sq_intent` for the next launch. `resume` leaves the
 current run unchanged. The offline provider harness uses a synthetic successful
 restore fixture and exercises all choices and cancellation paths; it does not

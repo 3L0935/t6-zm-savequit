@@ -298,6 +298,24 @@ class ProviderTests(unittest.TestCase):
                                 ['arm', 'hold', 'restored_fixture', 'startup'])
             self.assertEqual(out['steps'][-1]['value'], 0)
 
+    def test_startup_waits_for_restore_and_opens_once(self):
+        out = self.provider(self.seeded(), ['arm', 'hold', 'startup',
+                            'restored_fixture', 'startup', 'startup'])
+        self.assertEqual(out['steps'][2]['value'], 0)
+        self.assertEqual(out['steps'][4]['value'], 1)
+        self.assertEqual(out['steps'][4]['mode'], 'choice')
+        self.assertEqual(out['steps'][5]['value'], 0)
+        self.assertEqual(out['trace'].count('provider: choice open'), 1)
+
+    def test_startup_discards_request_on_definitive_failure(self):
+        for failure in ('restore_failed_fixture', 'disabled_fixture'):
+            with self.subTest(failure=failure):
+                out = self.provider(self.seeded(), ['arm', 'hold', failure, 'startup',
+                                    'clear_failure_fixture', 'restored_fixture', 'startup'])
+                self.assertEqual(out['steps'][3]['value'], 0)
+                self.assertEqual(out['steps'][6]['value'], 0)
+                self.assertNotIn('provider: choice open', out['trace'])
+
     def test_startup_dismiss_death_timeout_and_existing_panel(self):
         for end in ('dismiss', 'die', 'startup_timeout'):
             out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup', end], timeout=1)
