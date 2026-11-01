@@ -17,13 +17,16 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
+V2_ROWS = [r for r in ROWS if not r[0].startswith("solo_")]
+V2_SCHEMA = hashlib.sha256(json.dumps(V2_ROWS, separators=(',', ':')).encode()).hexdigest()
 LEGACY_ROWS = [(k, s, "weapons2", "[null,null]") if k == "weapons" else (k, s, t, d)
-               for k, s, t, d in ROWS]
+               for k, s, t, d in V2_ROWS]
 LEGACY_SCHEMA = hashlib.sha256(json.dumps(LEGACY_ROWS, separators=(',', ':')).encode()).hexdigest()
 
 
 def compatible(version, schema):
     return type(version) is int and ((version == VERSION and schema == SCHEMA)
+                                       or (version == 2 and schema == V2_SCHEMA)
                                        or (version == 1 and schema == LEGACY_SCHEMA))
 
 
@@ -39,6 +42,8 @@ def dump(value):
 def valid(kind, value):
     natural = lambda x: type(x) is int and 0 <= x <= 2147483647
     text = lambda x: type(x) is str and len(x) <= 128 and all(32 <= ord(c) <= 126 for c in x)
+    if kind == 'optional_natural':
+        return value is None or natural(value)
     if kind == 'natural':
         return natural(value)
     if kind == 'positive':
@@ -94,14 +99,17 @@ def deserialize(payload):
         envelope = json.loads(payload, object_pairs_hook=unique)
         if set(envelope) != {'version', 'schema', 'fields'} or not compatible(envelope['version'], envelope['schema']):
             raise ValueError('incompatible version/schema')
+        rows = ROWS if envelope['version'] == VERSION else V2_ROWS
         fields = envelope['fields']
-        if type(fields) is not list or [x[0] for x in fields] != [r[0] for r in ROWS] or any(len(x) != 2 for x in fields):
+        if type(fields) is not list or [x[0] for x in fields] != [r[0] for r in rows] or any(len(x) != 2 for x in fields):
             raise ValueError('missing, duplicate or reordered field')
         state = dict(fields)
         if envelope["version"] == 1:
             if not valid("weapons2", state["weapons"]):
                 raise ValueError("invalid v1 weapons")
             state["weapons"] = state["weapons"] + [None]
+        if envelope['version'] < 3:
+            state.update({r[0]: None for r in ROWS if r not in V2_ROWS})
         return validate(state)
     except (TypeError, KeyError, IndexError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError('malformed save') from exc

@@ -455,3 +455,15 @@ keep their existing unsupported warnings. The opaque power schema is unchanged.
 Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
 above only for a planned test. Offline proof and the pending PC/Android runtime
 recipe: [transit-power-replay.md](../research/transit-power-replay.md).
+
+## Quick Revive (schema v3)
+
+The save records current solo lives, granted quota and the optional free-grant
+value independently. Restore uses stock perk/trigger exhaustion paths and then
+reasserts the saved counters, including after world/power replay. Saves v1/v2
+still decode and list, but resume is refused with an explicit missing-history
+message: those saves cannot supply a trustworthy Quick Revive allowance.
+No allowance is inferred from downs, perks or revive statistics. Undefined
+values remain null, including the distinction between absent and defined-zero
+free grants. See [v3 evidence and runtime checks](../research/quick-revive-restore-v3.md).
+Offline checks and compilation do not prove machine FX or Android acceptance.

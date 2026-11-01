@@ -31,6 +31,9 @@ capture_state(player)
     put(state, "downs", natural_node(player.downs));
     put(state, "headshots", natural_node(player.headshots));
     put(state, "perks", perk_ids(player));
+    put(state, "solo_lives", optional_natural(player.lives));
+    put(state, "solo_lives_given", optional_natural(level.solo_lives_given));
+    put(state, "solo_free_quickrevive", optional_natural(level.solo_game_free_player_quickrevive));
     slots = weapon_slots(player);
     if (!isdefined(slots)) return undefined;
     put(state, "weapons", slots);
@@ -330,4 +333,10 @@ in_list(list, name)
 {
     for (i = 0; i < list.items.size; i++) if (list.items[i].value == name) return 1;
     return 0;
+}
+
+optional_natural(value)
+{
+    if (!isdefined(value)) return null_node();
+    return natural_node(value);
 }
