@@ -242,22 +242,33 @@ round_boundary()
         note( "boundary: inert" );
         return 0;
     }
+    // capture() returns undefined without touching level.sq_error when no
+    // adapter is registered (or when an adapter declines silently), and a message
+    // left by an earlier seam would then be reported as this seam's cause.
+    level.sq_error = "";
     state = scripts\zm\_savequit_adapters::capture( "round_boundary" );
     if (!isdefined( state ))
     {
-        note( "boundary: no capture" );
+        reason = "unspecified";
+        if (isdefined( level.sq_error ) && level.sq_error.size) reason = level.sq_error;
+        fail( "round_boundary: capture failed: " + reason );
+        boundary_notice(0);
         return 0;
     }
     ok = scripts\zm\_savequit_store::write( state, 0 );
     if (!isdefined( ok ))
     {
         fail( "round_boundary: " + level.sq_error );
+        boundary_notice(0);
         return 0;
     }
     rt.pending = 0;
     rt.writes++;
     rt.saved_round = round_number();
+    // A request is not a disk acknowledgement; Android flushes dirty config
+    // itself. The view model delays visibility without holding the round.
     scripts\zm\_savequit_adapters::flush();
+    boundary_notice(1);
     scripts\zm\_savequit_entry::arm( rt.map );
     note( "boundary: saved round " + rt.saved_round );
     return 1;
@@ -457,4 +468,11 @@ panel( open )
     }
     fn = rt.panels[rt.panels.size - 1];
     return [[fn]]( open );
+}
+
+// Publication starts a bounded one-second game-time flush window.
+// This notice deliberately does not promise durability or immediate quit safety.
+boundary_notice(ok)
+{
+    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round_number(), gettime());
 }
