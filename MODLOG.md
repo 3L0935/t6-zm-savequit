@@ -1085,3 +1085,14 @@ GSC Tool 1.6.2.364 compile PASS (bytecode SHA-256
 installer tests 22/22 and runtime declaration contract test 1/1 PASS. No device,
 process, deployment or restart action occurred. Runtime persistence remains
 unverified; next experiments are listed in `research/gsc-input-and-pause.md`.
+
+## 2026-11-01: opt-in boundary log profiling
+
+Added one-boundary SQPROF markers around capture, serialization, planning,
+encoding, each key assignment including the publication marker, flush,
+diagnostic writes, notice and arm. The predeclared `sq_diag_keys=-1` sentinel
+enables the trace and is replaced by the successful profile's key count. No save
+ordering or persistence guarantees changed. `research/save-format-v1.md`
+records the device's earlier zero timings and volume, corrects the log location,
+and gives the extraction protocol. A timestamped device trace and the hotspot
+remain open; no performance improvement is claimed.

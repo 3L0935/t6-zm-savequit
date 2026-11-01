@@ -262,9 +262,12 @@ round_boundary()
     level.sq_error = "";
     level.sq_profile = spawnstruct();
     level.sq_profile.encode_ms = 0;
+    level.sq_profile.logging = getdvar("sq_diag_keys") == "-1";
+    scripts\zm\_savequit_store::profile("capture_before");
     start = gettime();
     state = scripts\zm\_savequit_adapters::capture( "round_boundary" );
     level.sq_profile.capture_ms = gettime() - start;
+    scripts\zm\_savequit_store::profile("capture_after");
     if (!isdefined( state ))
     {
         reason = "unspecified";
@@ -288,12 +291,20 @@ round_boundary()
     // A request is not a disk acknowledgement; Android flushes dirty config
     // itself. The view model delays visibility without holding the round.
     start = gettime();
+    scripts\zm\_savequit_store::profile("flush_before");
     scripts\zm\_savequit_adapters::flush();
+    scripts\zm\_savequit_store::profile("flush_after");
     level.sq_profile.flush_ms = gettime() - start;
+    scripts\zm\_savequit_store::profile("diag_before");
     scripts\zm\_savequit_store::publish_profile();
-    level.sq_profile = undefined;
+    scripts\zm\_savequit_store::profile("diag_after");
+    scripts\zm\_savequit_store::profile("notice_before");
     boundary_notice(1, rt.saved_round);
+    scripts\zm\_savequit_store::profile("notice_after");
+    scripts\zm\_savequit_store::profile("arm_before");
     scripts\zm\_savequit_entry::arm( rt.map );
+    scripts\zm\_savequit_store::profile("arm_after");
+    level.sq_profile = undefined;
     note( "boundary: saved round " + rt.saved_round );
     return 1;
 }

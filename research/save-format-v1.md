@@ -222,3 +222,48 @@ be interpreted as zero wall-clock cost without a separate validation.
 3. Only after identifying the hotspot, implement and test a targeted change;
    repeat the same trace and interruption/relaunch tests. No reduction below
    one second, kill recovery, or measured flush floor is established here.
+
+## 2026-11-01: boundary log profiling build
+
+Owner: forge, task a4d1ec70. The Android device report for build `42df05c`
+recorded capture, JSON, plan, encode, write and flush as 0 ms, with 4 payload
+chunks, 11 keys, 806 payload bytes, 2731 stored bytes and 0 matching slices.
+Those zeros do not establish wall time. The reported Buried comparison had no
+save adapter and no observed movement correction; TranZit with publication did.
+The maps differ, so this observation alone does not isolate a particular call.
+
+Correction: `logprint` is observable in the active match's
+`mods/DLC5/games_mp.log`, not `t6requiem_log.txt`; the earlier claim that it did
+not reach a usable log was wrong. The reported run contained 8,486 SQDIAG lines;
+the original device log is not included here. The log timestamp's wall-clock
+behavior during a server stall still needs validation.
+
+For a planned, backed-up device test, set the already declared `sq_diag_keys`
+to `-1` in the lab profile before starting the match. This enables SQPROF for
+one successful boundary; `publish_profile` replaces it with the key count.
+An unsuccessful capture leaves the sentinel in place. Restore the original
+profile after the test. Extract `SQPROF` lines with their leading timestamps from
+`mods/DLC5/games_mp.log`, preserving all intervening lines and the full original
+log. Each line is `SQPROF <phase> <gettime()>`; use the bracketed log timestamp,
+not the trailing game clock, for differences. Pair each `_before` with its
+corresponding `_after` in order. `plan` includes JSON, encoding and allocation;
+hex and base64 pairs occur repeatedly within it. `write` encloses individual
+`write_<key>` pairs; the `_gen` key is the final publication marker for a normal
+plan. `diag` measures diagnostic dvar publication, `notice` and `arm` follow it.
+A long interval within a pair identifies where elapsed log time accrued, including
+logging overhead. A long interval from one pair's end to the next pair's start
+identifies the intervening code, not by itself a config flush: confirm the engine
+cause with an independent trace. Logging and timestamp precision can perturb or
+hide short calls; compare a baseline and a profiling run on the same map/profile.
+No PrintLine is used. The trace is enabled only by the sentinel; no new dvar or
+save format is introduced. The key assignments and their order are unchanged.
+
+### Unverified
+
+1. Capture a complete Android SQPROF trace and an external recording of the
+   same boundary; validate log-clock progression during the observed correction.
+2. Rank paired and intervening intervals, including diagnostic writes, and compare
+   against an equivalent uninstrumented run to quantify observer overhead.
+3. Only then choose an optimization, remeasure, and test interruption/relaunch
+   across pending and committed publication on PC and Android. No sub-second
+   result, durable flush, or kill recovery is established by this build.

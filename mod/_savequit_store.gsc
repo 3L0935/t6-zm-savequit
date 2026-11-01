@@ -131,7 +131,9 @@ new_plan()
 append(plan, slot, suffix, value)
 {
     if (isdefined(level.sq_profile)) start = gettime();
+    profile("encode_b64_before");
     token = scripts\zm\_savequit_bytes::b64(value);
+    profile("encode_b64_after");
     if (isdefined(level.sq_profile)) level.sq_profile.encode_ms += gettime() - start;
     if (!isdefined(token) || token.size > 1024) return fail("value exceeds declared capacity");
     row = spawnstruct(); row.key = key(slot, suffix); row.value = token;
@@ -139,9 +141,20 @@ append(plan, slot, suffix, value)
     return 1;
 }
 
+profile(phase)
+{
+    if (isdefined(level.sq_profile) && level.sq_profile.logging)
+        logprint("SQPROF " + phase + " " + gettime() + "\n");
+}
+
 apply(rows)
 {
-    for (i = 0; i < rows.size; i++) setdvar(rows[i].key, rows[i].value);
+    for (i = 0; i < rows.size; i++)
+    {
+        profile("write_" + rows[i].key + "_before");
+        setdvar(rows[i].key, rows[i].value);
+        profile("write_" + rows[i].key + "_after");
+    }
     return 1;
 }
 
@@ -259,7 +272,9 @@ allocate(map)
 plan(state, pending)
 {
     if (isdefined(level.sq_profile)) start = gettime();
+    profile("json_before");
     payload = scripts\zm\_savequit_codec::serialize(state);
+    profile("json_after");
     if (isdefined(level.sq_profile)) level.sq_profile.json_ms = gettime() - start;
     if (!isdefined(payload)) return undefined;
     if (payload.size > 256 * chunks()) return fail("payload exceeds fixed bank capacity");
@@ -331,7 +346,9 @@ plan(state, pending)
             end = (i + 1) * 256;
             if (end > payload.size) end = payload.size;
             if (isdefined(level.sq_profile)) start_hex = gettime();
+            profile("encode_hex_before");
             encoded_hex = scripts\zm\_savequit_bytes::hex(getsubstr(payload, i * 256, end));
+            profile("encode_hex_after");
             if (isdefined(level.sq_profile)) level.sq_profile.encode_ms += gettime() - start_hex;
             push(chunk, str(encoded_hex));
             chunk_value = encode(chunk);
@@ -354,11 +371,15 @@ write(state, pending)
 {
     level.sq_error = "";
     if (isdefined(level.sq_profile)) start_plan = gettime();
+    profile("plan_before");
     writes = plan(state, pending);
+    profile("plan_after");
     if (isdefined(level.sq_profile)) level.sq_profile.plan_ms = gettime() - start_plan;
     if (!isdefined(writes)) return undefined;
     if (isdefined(level.sq_profile)) start = gettime();
+    profile("write_before");
     result = apply(writes);
+    profile("write_after");
     if (isdefined(level.sq_profile))
     {
         level.sq_profile.write_ms = gettime() - start;

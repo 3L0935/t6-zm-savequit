@@ -76,6 +76,26 @@ class GSCStorageTests(GSCRunner):
                                actions=[{'op': 'read', 'map': 'zm_test'}])
         self.assertEqual(resumed['result'][0]['value'], state())
 
+    def test_boundary_log_profile_is_opt_in_and_preserves_publication(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        normal = self.seams(keys, ['round_boundary'], adapters=[{'capture': 'ok'}], value=state())
+        profiled = self.seams(dict(keys, sq_diag_keys='-1'), ['round_boundary', 'round_boundary'],
+                              adapters=[{'capture': 'ok'}], value=state())
+        self.assertEqual(normal['logs'], [])
+        logs = profiled['logs']
+        self.assertEqual(sum('SQPROF capture_before ' in line for line in logs), 1)
+        for phase in ('capture', 'json', 'plan', 'encode_hex', 'encode_b64',
+                      'write', 'flush', 'diag', 'notice', 'arm'):
+            self.assertTrue(any('SQPROF ' + phase + '_before ' in line for line in logs), phase)
+            self.assertTrue(any('SQPROF ' + phase + '_after ' in line for line in logs), phase)
+        writes = [key for key, _ in normal['writes'] if key.startswith('sq_slot')]
+        marked = [line.split()[1][6:-7] for line in logs if line.startswith('SQPROF write_sq_slot') and '_before ' in line]
+        self.assertEqual(marked, writes)
+        self.assertTrue(writes[-1].endswith('_gen'))
+        self.assertEqual(profiled['result'], [1, 1])
+        self.assertEqual(self.run_gsc(op='sequence', keys=profiled['keys'],
+                         actions=[{'op': 'read', 'map': 'zm_test'}])['result'][0]['value'], state())
+
     def test_boundary_confirmation_uses_the_serialized_resume_round(self):
         keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
         saved = state()
