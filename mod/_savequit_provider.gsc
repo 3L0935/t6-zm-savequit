@@ -349,15 +349,15 @@ choice_rows( row )
     rows = [];
     r = spawnstruct();
     r.key = "resume";
-    r.label = "RESUME\n   CONTINUE AT ROUND " + row.round;
+    r.label = "RESUME\nCONTINUE AT ROUND " + row.round;
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_replace";
-    r.label = "NEW GAME\n   START AT ROUND 1 AND REPLACE THE SAVE";
+    r.label = "NEW GAME\nREPLACE THE SAVE";
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_nosave";
-    r.label = "NEW GAME WITHOUT SAVING\n   PLAY WITHOUT WRITING ANY SAVE";
+    r.label = "NEW GAME WITHOUT SAVING\nNO SAVE WILL BE WRITTEN";
     rows[rows.size] = r;
     return rows;
 }
@@ -383,7 +383,7 @@ inventory( state, map )
         }
     }
     equipment = scripts\zm\_savequit_json::at( state, "equipment" );
-    if (isdefined( equipment ) && equipment.kind == "array" && inv.rows.size < 3)
+    if (isdefined( equipment ) && equipment.kind == "array" && inv.rows.size < 4)
     {
         line = equipment_line( equipment );
         if (line.size) inv.rows[inv.rows.size] = line;
@@ -426,7 +426,7 @@ equipment_line( equipment )
         line = line + display_id( node.value );
         count = count + 1;
     }
-    return line;
+    return shorten( line, 32 );
 }
 
 // --- perk table -----------------------------------------------------------

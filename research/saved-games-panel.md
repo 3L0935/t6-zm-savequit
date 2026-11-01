@@ -397,3 +397,41 @@ in-world entry.
    with a keyboard; attach the two screenshots and the trace.
 3. With a proven input mapping (nothing today), replace `bindings()` and repeat
    experiment 1 with 9+ saves to force a second scroll window.
+
+## Composition revision, 2026-11-01
+
+The three-intent surface uses a 640 x 480 logical canvas. The existing default
+font, white text, gold selection and black backdrop are retained; their use and
+stock sources are documented in `research/hud-provider.md` and the HUD source.
+The geometry is a layout hypothesis, not a measured phone rendering.
+
+```text
+ y=-150                 MAP - ROUND
+ y=-110       ACTIONS                 LOADOUT
+ y= -70       RESUME                  WEAPON / AMMO
+ y= -50                               WEAPON / AMMO
+ y= -30                               WEAPON / AMMO
+ y= -10       NEW GAME                EQUIPMENT
+ y=  30                               PERK       PERK
+ y=  56       NEW WITHOUT SAVING      PERK       PERK
+ y=  82                               PERK       PERK
+ y= 108                               PERK       PERK
+ y= 188                  STATUS / CONTROLS
+```
+
+Actions occupy the left half and loadout the right half, with headings and
+consistent rows. Each perk appears once, as a proven map material or as text.
+Weapon and equipment names retain the existing identifier fallback: no verified
+id-to-display-name table was located in the available project artifacts. The
+layout budget uses the existing unmeasured 8-unit glyph advance and 15-unit line
+height from `research/hud-provider.md`. The old fallback layout in that document
+is superseded for this surface by this revision.
+
+### Unverified
+
+Offline geometry is not visual acceptance. On PC and Android, open both the
+saved-games list and the three-intent panel against a bright scene; capture the
+Android surfaces with `adb exec-out screencap -p`, inspect readability, clipping,
+spacing, selection, empty equipment, three weapons and mixed icon/text perks.
+Do not claim device acceptance until the new build is actually running in those
+captures.
