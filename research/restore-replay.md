@@ -26,7 +26,7 @@ Physical clearance and Android logging remain unverified. Device protocol:
 
 1. Back up the device profile and legacy save and record the currently deployed
    scripts. Build the mod plus probe using `tools/build_mod.sh --compile-gsc`
-   with a staging copy of `mod/*.gsc` and `tools/probe/android-diag/zzz_sq_diag.gsc`;
+   with a staging copy of `mod/*.gsc` and `tools/probe/android-diag/zzz_sq_diag_v6.gsc`;
    install the compiled scripts using the existing device lab procedure and
    preserve a restoration manifest. Do not overwrite the only legacy save.
 2. Resume that exact TranZit save, collect the restore report and game log with
