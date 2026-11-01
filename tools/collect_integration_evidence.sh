@@ -30,12 +30,19 @@ sha256sum mod/*.gsc mod/mod.json mod/README.md \
           tools/lib/gsc_offline.js tools/lib/gsc_storage_tests.py \
           tools/lib/gsc_restore_tests.py tools/lib/gsc_testkit.py \
           tools/lib/savequit_contract.py \
+          tools/test_mod_builtins.py tools/lib/mod_builtins_exceptions.tsv \
+          tools/lib/mod_stock_refs.tsv \
           tools/install_save_keys.py tools/install_savequit.py \
           research/integration-seams.md research/RECON.md
 echo
 
 echo "== tools/test_roundtrip =="
 timeout 600 tools/test_roundtrip 2>&1 | grep -E '^(Ran |OK|FAILED|ERROR)'
+echo
+
+echo "== tools/test_mod_builtins.py (call-surface guard) =="
+timeout 600 python3 tools/test_mod_builtins.py 2>&1 \
+  | grep -E '^(note:|Ran |OK|FAILED|ERROR)'
 echo
 
 echo "== tools/build_mod.sh --compile-gsc (tail) =="

@@ -1,0 +1,28 @@
+# Qualified references to *stock script functions* (not builtins) that
+# mod/*.gsc is allowed to call. The Android guest resolves a qualified
+# `path::function` through the stock script set it loads, so the name must exist
+# in the game data, not in a builtin table. Declaring the pair here is what makes
+# the check fail-closed: an unlisted qualified stock reference fails the test,
+# and a listed row that no call uses fails it too (tools/test_mod_builtins.py).
+#
+# The extracted PC tree is gitignored, so it is absent from a fresh worktree.
+# When it is present (--stock-source DIR, default artifacts/pc-round-source-recovered/source),
+# every row below is re-checked against it; a row the tree does not define fails.
+# Without the tree the test passes on the declaration alone and prints the
+# unverified references as a note.
+#
+# Only add a row after reading the stock body: the port loads the same PC game
+# data, so a helper that exists in patch_zm exists on both targets. A helper that
+# only the Plutonium client ships does not belong here.
+#
+# Columns: path<TAB>function<TAB>reason
+maps\mp\zombies\_zm_audio	change_zombie_music	Stock round-start music switch replayed by the boundary hook (_savequit_boundary.gsc:77).
+maps\mp\zombies\_zm	round_one_up	Stock round-one banner, replayed after the boundary hook replays the stock branch (_savequit_boundary.gsc:78).
+maps\mp\zombies\_zm_perks	give_perk	Stock perk grant used by restore for every saved perk (_savequit_restore.gsc:224).
+maps\mp\zombies\_zm_perks	solo_revive_buy_trigger_move	Stock Quick Revive machine placement, reused by the solo revive restore path (_savequit_restore.gsc:232).
+maps\mp\zombies\_zm_blockers	door_opened	Stock door open entry point; restore opens each saved door through it (_savequit_restore.gsc:263).
+maps\mp\zombies\_zm_buildables	player_get_buildable_piece	Stock buildable piece lookup used by TranZit power preflight (_savequit_transit_power.gsc:37).
+maps\mp\zombies\_zm_buildables	player_take_piece	Stock piece pickup used by the TranZit power replay (_savequit_transit_power.gsc:85).
+maps\mp\zombies\_zm_buildables	onuseplantobjectuts	Stock place-piece handler used by the TranZit power replay (_savequit_transit_power.gsc:86).
+maps\mp\zombies\_zm_buildables	player_build	Stock build action used by the TranZit power replay (_savequit_transit_power.gsc:87).
+common_scripts\utility	flag_set	Stock persistent flag write used by the Quick Revive restore path (_savequit_restore.gsc:231).
