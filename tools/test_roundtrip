@@ -386,7 +386,7 @@ class ContractTests(unittest.TestCase):
             self.assertIn(key, declared)
 
     def test_install_declarations_adds_the_runtime_keys_outside_the_pool(self):
-        """Two keys live outside the slot pool and are declared by the installer.
+        """Runtime and probe keys outside the pool are declared by the installer.
 
         READY_KEY gates the runtime and needs a non-empty value; INTENT_KEY
         carries the launch intent and the deferred in-world answer, and the port
@@ -394,7 +394,7 @@ class ContractTests(unittest.TestCase):
         exactly the slot keys.
         """
         block = install_declarations()
-        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY})
+        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY, 'sq_diag_probe_nonce', 'sq_diag_probe_write'})
         self.assertEqual(block[READY_KEY], READY_VALUE)
         self.assertEqual(block[INTENT_KEY], '')
         self.assertTrue(READY_VALUE)

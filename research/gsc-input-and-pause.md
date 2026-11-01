@@ -591,3 +591,30 @@ proof of persistence.
 3. Only if the marker survives, implement and exercise the production intent
    and counter cleanup path. Otherwise retain the next-launch message and test
    a launcher relaunch or independently durable state as an alternative.
+
+## 2026-11-01: non-restarting Android disk-flush probe
+
+The earlier proposed restart probe is superseded by
+`tools/probe/android-flush/zzz_sq_flush.gsc` and its ADB protocol in the adjacent
+README. The standalone script logs before and after one `setdvar` to the archived
+`sq_diag_probe_write`, using a fresh `sq_diag_probe_nonce`; both keys are explicitly declared in the isolated lab config by the runbook.
+It never restarts the map. `tools/probe/android-flush/test_declarations.py`
+checks the actual dvar references against those runbook declarations. Android AArch64's config-write call path is
+cited in `research/android-port.md` §4; that static path does not establish
+when a particular write reaches disk.
+
+No device run was made: before/after device config and log traces are absent.
+In particular, a later observed disk flush would not establish that a restart
+immediately following `setdvar` cannot preempt the flush. The earlier note's
+reference to `t6requiem_log.txt` for `logprint` is corrected: the Android gate
+runbook identifies the active match `games_mp.log` as the logprint destination;
+the port log is a separate artifact.
+
+## Unverified
+
+1. Capture prepared config, live PID-stamped ADB samples, match log and port log
+   on Android; determine whether the nonce reaches disk during the same process.
+2. Establish an external single-command transport and use the isolated observer
+   described below for one externally initiated map reload.
+3. Separately measure production intent consumption and evaluate launcher relaunch
+   or independently durable state if persistence is not established.

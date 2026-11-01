@@ -1045,3 +1045,12 @@ called. The Android AArch64 builtin table does list `map_restart`; no runtime
 trace exists for this task. See `research/gsc-input-and-pause.md` for evidence,
 the missing before/after trace, and three experiments including an independent
 one-shot guard. Production remains deferred to the next launch.
+
+## 2026-11-01: Android non-restarting flush probe
+
+Added a standalone compiled-loose-script probe, lab-only declarations, an
+actual-reference declaration test and a bounded ADB sampling protocol in
+`tools/probe/android-flush/`. See `research/gsc-input-and-pause.md` for the
+Android AArch64 evidence and remaining experiments. No device run or before/after
+trace was collected. Live disk visibility alone cannot prove that an immediate
+restart waits for the flush, so production remains deferred to the next launch.
