@@ -1,0 +1,205 @@
+{
+  "package_root": "/home/elo/Downloads/Requiem_DLC5",
+  "maps": [
+    "zm_asylum",
+    "zm_cosmodrome",
+    "zm_factory",
+    "zm_moon",
+    "zm_pentagon",
+    "zm_prototype",
+    "zm_sumpf",
+    "zm_temple",
+    "zm_theater"
+  ],
+  "stock_base_zones": [
+    "zm_transit",
+    "zm_transit_dr",
+    "zm_nuked",
+    "zm_highrise",
+    "zm_prison",
+    "zm_buried",
+    "zm_tomb"
+  ],
+  "intersection": [],
+  "artifacts": [
+    {
+      "path": "mods/dlc5/mod_load.ff",
+      "size": 560448,
+      "sha256": "3698174895d36f937c9e129c4045a027cab6d804a8467000ce72768fe4b6f589"
+    },
+    {
+      "path": "mods/dlc5/mod_patch.ff",
+      "size": 4027008,
+      "sha256": "948859bd54b9cf8431bb4b8b4c7f701023855a5be1e74e7251c94abf2ab28aae"
+    },
+    {
+      "path": "mods/dlc5/mods.iwd",
+      "size": 11700,
+      "sha256": "5e6f2fc9f1d3b7217a2c232cb619bfb6818292345a983124a9380311903bd26b"
+    },
+    {
+      "path": "scripts/zm/zm_asylum/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_cosmodrome/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_factory/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_moon/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_pentagon/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_prototype/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_sumpf/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_temple/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "scripts/zm/zm_theater/zzz_protoround.gsc",
+      "size": 689,
+      "sha256": "517a5703a6b58d9cc81bc2a128775f10ce58e373cc113472e8fe90dfd0b2e1a6"
+    },
+    {
+      "path": "usermaps/zm_asylum/en_zm_asylum.ff",
+      "size": 38848,
+      "sha256": "0ddc682624315f36f640e0e21a7244cf308d36531592b1946e1c40ad1865194c"
+    },
+    {
+      "path": "usermaps/zm_asylum/zm_asylum.ff",
+      "size": 58641664,
+      "sha256": "a602d1bd091111180d1b2da616fefc5c74413695d138eedef712c67826ec2cee"
+    },
+    {
+      "path": "usermaps/zm_cosmodrome/en_zm_cosmodrome.ff",
+      "size": 46976,
+      "sha256": "a5d47d19274c460ee26136ff7cf21e2a9140a086b48ff02b661c6a7a8abb51c0"
+    },
+    {
+      "path": "usermaps/zm_cosmodrome/zm_cosmodrome.ff",
+      "size": 74176192,
+      "sha256": "0a91fcc083714bf6d10ec38f2e1543b8c556af8da8d25b35f179416b8518d483"
+    },
+    {
+      "path": "usermaps/zm_factory/en_zm_factory.ff",
+      "size": 42624,
+      "sha256": "ccbc616c377887c9f3db40e4079c9ac0cdc841f471fb51bb50f31cea8d54f40e"
+    },
+    {
+      "path": "usermaps/zm_factory/zm_factory.ff",
+      "size": 58817792,
+      "sha256": "dd08c3371e05fbbd10d8e39475474f0323933504c52af739c6f867a792fc6061"
+    },
+    {
+      "path": "usermaps/zm_moon/en_zm_moon.ff",
+      "size": 140352,
+      "sha256": "8bc6c6a47b64b6042d85c6e4c0f293d78241d639620ca203d0457dbc24996428"
+    },
+    {
+      "path": "usermaps/zm_moon/zm_moon.ff",
+      "size": 86200704,
+      "sha256": "5c53e41ce3889ef78ee28d99d54935bed483750fcb7bbdac95c0bc24c2260020"
+    },
+    {
+      "path": "usermaps/zm_pentagon/en_zm_pentagon.ff",
+      "size": 55360,
+      "sha256": "83578f7b9b19e7e56816833b9b749d4d124f05576a61916937a4886089bbfe00"
+    },
+    {
+      "path": "usermaps/zm_pentagon/zm_pentagon.ff",
+      "size": 63539904,
+      "sha256": "120e1bed52e72fbdf66e02878cc0043310a9d876d3a6be39a78c7dc8d205ed53"
+    },
+    {
+      "path": "usermaps/zm_prototype/en_zm_prototype.ff",
+      "size": 36160,
+      "sha256": "398670c3c60a04d5496a8b26f6051ae0a2cf810de3b42e29f0b212ceb4961c66"
+    },
+    {
+      "path": "usermaps/zm_prototype/zm_prototype.ff",
+      "size": 41814144,
+      "sha256": "361c3c69034467d153806d58a8d01d7c5704a2588d66f9ebec7b5e9415846136"
+    },
+    {
+      "path": "usermaps/zm_sumpf/en_zm_sumpf.ff",
+      "size": 37056,
+      "sha256": "1e5222758691c8eea4642ab2bde3fe108faa64ca17f67edba565b2d471b4f6f8"
+    },
+    {
+      "path": "usermaps/zm_sumpf/zm_sumpf.ff",
+      "size": 72243136,
+      "sha256": "cabca7c706ffafd1ab76366ece69049759a1a0ae365715ae61c25278352a7b8a"
+    },
+    {
+      "path": "usermaps/zm_temple/en_zm_temple.ff",
+      "size": 66048,
+      "sha256": "236e891130d02f3f77ce0cc2fb58b8d3e834f857e20b7ab52b9e86631edc38ca"
+    },
+    {
+      "path": "usermaps/zm_temple/zm_temple.ff",
+      "size": 81438144,
+      "sha256": "f4b49777df6084260134d49bf90b91394f7ab1eb2bb3aad662342b3400e47c63"
+    },
+    {
+      "path": "usermaps/zm_theater/en_zm_theater.ff",
+      "size": 57408,
+      "sha256": "51951b4bd53c9171be2686ea454e06e5d9e7c1168ed136947edc2546cf4a4963"
+    },
+    {
+      "path": "usermaps/zm_theater/zm_theater.ff",
+      "size": 72659840,
+      "sha256": "95ae9bacc7e8d32fb3f57228d4cd527a7ed0b796146b0d5cd90bd15e47a02612"
+    }
+  ],
+  "source_members": [
+    {
+      "archive": "mods/dlc5/mods.iwd",
+      "member": "scripts/zm/zzz_protoround.gsc",
+      "size": 712,
+      "sha256": "e668ba53216c17f490bf4d2838f6935edd1fd11dac81ac7ecc30803fcb502632",
+      "map_literals": [
+        "zm_asylum",
+        "zm_cosmodrome",
+        "zm_factory",
+        "zm_moon",
+        "zm_pentagon",
+        "zm_prototype",
+        "zm_sumpf",
+        "zm_temple",
+        "zm_theater"
+      ]
+    },
+    {
+      "archive": "mods/dlc5/mods.iwd",
+      "member": "scripts/zm/zzz_protonames.gsc",
+      "size": 566,
+      "sha256": "0475a46e67f936671fcf0f2e6a644dfe59a4ad8c6a325128f62df53773f7d654",
+      "map_literals": [
+        "zm_factory",
+        "zm_prototype"
+      ]
+    }
+  ]
+}

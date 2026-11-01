@@ -157,6 +157,14 @@ ctx.gettime = () => 0;
 ctx.getplayers = () => world ? world.players : players;
 ctx.isarray = value => Array.isArray(value);
 vm.createContext(ctx);
+const probes = {};
+for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
+  const name = file.slice(0, -4);
+  const source = fs.readFileSync(path.join(root, 'tools/probe/input', file), 'utf8');
+  probes[name] = {source, names: [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
+}
+Object.assign(modules, probes);
+
 for (const name of Object.keys(modules)) {
   const code = translate(name);
   try { vm.runInContext(code,ctx,{filename:name+'.gsc.js'}); }
@@ -321,7 +329,10 @@ function execute(input) {
     if (name === 'zombie_debris') return world.debris;
     return [];
   };
-  let result;
+  // A handled operation may legitimately return undefined; an untouched result
+  // means its handler is missing (including a block lost during a merge).
+  const unhandled = Symbol('unhandled operation');
+  let result = unhandled;
   let state;
   if (input.op === 'probe_seed') {
     const engaged = call('probe', 'sq_engaged');
@@ -447,6 +458,19 @@ function execute(input) {
     for(let i=0;i<call('store','slots');i++)
       for(const suffix of ['id','gen','meta',...Array.from({length:2*call('store','chunks')},(_,j)=>'c'+j)])
         result.push(call('store','key',i,suffix));
+  }
+  if (input.op === 'edges') {
+    // input.series: {slot: [0/1 per sample]}; executes mod-independent probe code.
+    result = {};
+    for (const slot of Object.keys(input.series)) {
+      let st = probe('sq_edges_init');
+      const events = [];
+      input.series[slot].forEach((value, index) => {
+        st = probe('sq_edges_step', st, value);
+        if (st[7]) events.push({index, event: st[7]});
+      });
+      result[slot] = {events, stats: st.slice(0, 7)};
+    }
   }
   if (input.op === 'sequence') {
     result = [];
@@ -582,6 +606,7 @@ function execute(input) {
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }
+  if (result === unhandled) throw new Error('Unsupported offline operation: ' + input.op);
   return {result:result === undefined ? null : result, keys, writes, reads,
           error:ctx.level.sq_error, calls,
           skipped:ctx.level.sq_capture_skipped === undefined ? null : ctx.level.sq_capture_skipped};

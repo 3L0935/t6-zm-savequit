@@ -24,6 +24,7 @@ capture_state(player)
     state = obj();
     put(state, "map", str(map_key));
     put(state, "round", natural_node(level.round_number));
+    // Legacy v1 informational uptime. Store publication order drives recency.
     put(state, "timestamp", natural_node(gettime()));
     put(state, "character", str("" + int(player.characterindex)));
     put(state, "points", natural_node(player.score));

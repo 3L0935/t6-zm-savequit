@@ -126,7 +126,7 @@ class PanelTests(unittest.TestCase):
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['down'] * 7)['result']
         self.assertEqual(result['remaining'], 12)
         self.assertIn('2-8 / 8', result['texts'])
-        self.assertTrue(any(text.startswith('>  zm_7 | ROUND 23') for text in result['texts']))
+        self.assertTrue(any(text.startswith('>  zm_0 | ROUND 23') for text in result['texts']))
         store = Store()
         store.write(sample())
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
@@ -182,7 +182,7 @@ class PanelTests(unittest.TestCase):
         slot_b = store.locate('zm_b')
         keys[slot_key(slot_b, 'meta')] = '{'
         result = self.index(keys)
-        self.assertEqual([row['map'] for row in result['rows']], ['zm_a', 'zm_c'])
+        self.assertEqual([row['map'] for row in result['rows']], ['zm_c', 'zm_a'])
         self.assertEqual(result['corrupt'], 1)
         self.assertTrue(result['diag'])
 
@@ -309,7 +309,7 @@ class PanelTests(unittest.TestCase):
                               events=['confirm', 'back'])['result']
         self.assertEqual([state['action'] for state in result['states']],
                          ['confirm', 'back'])
-        self.assertEqual(result['states'][0]['selected']['map'], 'zm_a')
+        self.assertEqual(result['states'][0]['selected']['map'], 'zm_b')
 
         empty_result = self.run_gsc(op='panel', keys={}, mode='list',
                                     events=['confirm', 'back'])['result']

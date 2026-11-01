@@ -449,7 +449,13 @@ Generation/chunk checks and SHA-256 reject mixed, incomplete, incompatible or
 corrupt saves. Inactive chunks, identity and bank-indexed metadata precede the
 publication marker. Pending saves reserve a slot and preserve an existing
 committed marker. Allocation repairs a full pool, then replaces the oldest
-committed timestamp (slot number breaks ties). Pending-only slots stay reserved.
+committed publication order (slot number breaks ties). Each write publishes a
+logical counter greater than all retained committed/pending markers, so process
+uptime resets do not affect listing or eviction. Old v1 markers without this
+counter remain readable and rank before new writes, ordered by their old
+timestamps. The payload timestamp remains informational uptime. Counter overflow
+refuses the write. See [clock evidence](../research/restart-stable-clock.md).
+Pending-only slots stay reserved.
 All writers must be serialized; `plan`/`apply` contain no waits or threads.
 
 These guarantees cover interruptions **between key assignments**. They do not

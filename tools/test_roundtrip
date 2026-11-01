@@ -329,8 +329,8 @@ class ContractTests(unittest.TestCase):
         self.store.prune()
         self.assertEqual(len(self.store.index), SLOTS)
         self.assertEqual(self.store.head('custom_0')['state'], 'dead')
-        self.store.prune(installed={'zm_test'})
-        self.assertEqual(set(self.store.index), {'zm_test'})
+        self.store.prune(installed={'custom_2'})
+        self.assertEqual(set(self.store.index), {'custom_2'})
 
     def test_interrupted_burial_does_not_leak_the_pool(self):
         store = Store()
@@ -395,6 +395,7 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(all(value == '' for key, value in block.items() if key != READY_KEY))
 
 
+from clock_tests import ClockTests
 from gsc_storage_tests import GSCStorageTests
 from gsc_restore_tests import GSCRestoreTests, GSCCaptureTests
 
