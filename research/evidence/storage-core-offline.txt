@@ -1,4 +1,4 @@
-Offline storage verification, 2026-10-29. No game/profile writes.
+Offline storage verification, 2026-11-01; refreshed after the door restore merge. No game/profile writes.
 timeout 600 tools/test_roundtrip
 test_9000_identities_constant_total_keys (__main__.ContractTests.test_9000_identities_constant_total_keys) ... ok
 test_all_slot_names_bounded (__main__.ContractTests.test_all_slot_names_bounded) ... ok
@@ -65,18 +65,18 @@ GSC Tool 1.6.2.364 created by xensik
 parsed t6/_savequit_store.gsc
 GSC Tool 1.6.2.364 created by xensik
 parsed t6/main.gsc
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/331ef24a-9b09-4e64-96da-2be950720751/build/mod/mod.ff
-ce19df4b5bd1195687918aa67889c61360ea2a59d2173bfafdb07b38dc4838fa  /home/elo/.timon/worktrees/331ef24a-9b09-4e64-96da-2be950720751/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/331ef24a-9b09-4e64-96da-2be950720751/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/a78db133-520e-4ab2-a157-be81e8660843/build/mod/mod.ff
+13ad0669b591f7b6f92ae40072d418ca151e1e8eb9b35a77134838d8efe06585  /home/elo/.timon/worktrees/a78db133-520e-4ab2-a157-be81e8660843/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/a78db133-520e-4ab2-a157-be81e8660843/build/mod/mod.json
 
 timeout 600 tools/test_build_mod.sh
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
 
 SHA-256 source artifacts
 651f877351c1c86ba8b5c53d6f2d157df73d574bae90b3be8b9f83acd748a332  mod/_savequit_bytes.gsc
-ddeaca2bac230b8a60f654e440410179d1b7668ae1c9397a009cd8e82c0efb85  mod/_savequit_codec.gsc
-f623b96daa3be0a761b813b1c36bc8b530cca2147b15fa1af6a9e2d79888e40e  mod/_savequit_json.gsc
-6d1fc1979f70085452b30459f5473b49c5980904869b0eda3a9e6ab8683e423d  mod/_savequit_schema.gsc
-322e5e7dc82f26cc05aa25b9c7e7f8f200c09d866656682a1dace9ced7f3e96a  mod/_savequit_store.gsc
-c80f1217b763be91f4c43c013f54b898dc11fb3eb6fc1ee6fc6b80d8195493ea  tools/lib/gsc_offline.js
-6eba68e27f14bbe1972040225fa46bf2c5311ea616d6f1486726c2feb3d14308  tools/lib/gsc_storage_tests.py
+21170dc45f65fe905fc51f137cb2a97a0e7ed9e2c8e8905efd2b4433d0464c02  mod/_savequit_codec.gsc
+f9859d2f918894c7808f55967c558817e35ee90f73c96c58c7ee01dc600d582b  mod/_savequit_json.gsc
+861ac6029835d9ebffe2b29d7d5c09532a64843255fc02f19721bd20bc93218c  mod/_savequit_schema.gsc
+63fcca6d199a59a65a982b1b13e6f4c78e3a3e546d1182004c2ee243268e2ab9  mod/_savequit_store.gsc
+c1b545e43fd158ddf94d607c6acb03c67a8835b5d7617340903058bd3bd4b18c  tools/lib/gsc_offline.js
+b7741b2f65176c5c09aaca55790719bed35bb3eb2b3b2cee28fe0cfec95141b9  tools/lib/gsc_storage_tests.py

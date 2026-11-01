@@ -1,7 +1,7 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-01T17:09:27Z on the host.
-git: 8ed8303-dirty
+Generated 2026-11-01T17:17:15Z on the host.
+git: 281e48a-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
@@ -13,23 +13,23 @@ bb7312334d51288b9c58afda38efd4216e9a61dd69e0616834e08866174a6863  mod/_savequit_
 ab61842c8db9198bff27006cdb6f13a5587c4ec991c7fe220edc00b4c9b92690  mod/_savequit_main.gsc
 153b3b29a1ea595153692a9af66a1843dc0c17e8ae297d579f14555b1168a47a  tools/lib/provider_tests.py
 184f2047b051d431336cea3a613c5d46d0bee1f21cf53f1d4c1938668745ccae  tools/lib/hud_lint.py
-93d48d3a7c17946768c514689fb04612413f72e456dfd1bae96b5e51a4b0c64d  tools/lib/gsc_offline.js
+c1b545e43fd158ddf94d607c6acb03c67a8835b5d7617340903058bd3bd4b18c  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 218 tests in 93.110s
+Ran 221 tests in 94.704s
 OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-e6fb8872a2c7f92fa44b81abdd5a33912d77ce6553898615c0bc08b04a75548b    mod.iwd
+13ad0669b591f7b6f92ae40072d418ca151e1e8eb9b35a77134838d8efe06585    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.573s
+Ran 22 tests in 0.594s
 OK
 
 ## Provider cases
@@ -63,7 +63,7 @@ test_text_fallback_owns_the_third_weapon_line (provider_tests.ProviderTests.test
 test_timeout_defaults_to_resume_instead_of_stranding_the_player (provider_tests.ProviderTests.test_timeout_defaults_to_resume_instead_of_stranding_the_player) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 30 tests in 2.709s
+Ran 30 tests in 2.633s
 OK
 
 ## HUD and provider lint
