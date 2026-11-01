@@ -1063,3 +1063,16 @@ Its fail-closed source guard passed and the isolated script compiled offline;
 `research/gsc-input-and-pause.md` records hashes, the runbook and three remaining
 experiments. No deployment, device input, process action or restart occurred.
 Production deferred choice remains unchanged; marker survival is unverified.
+
+### Review correction (2026-11-01)
+
+Removed all three lab dvars from the production installer contract. The observer
+source guard now checks its explicit lab-only runbook declaration; the flush
+probe retains its own declaration test. The runbook sets separate 60-second
+observation deadlines from map entry and from the single external command.
+Offline verification: observer guard PASS; flush declaration test 1/1; isolated
+GSC Tool 1.6.2.364 compile PASS (bytecode SHA-256
+`b6344835e3894fef6fac68afb69cacc33fbfd116b4c9789b12db77074e324676`);
+installer tests 22/22 and runtime declaration contract test 1/1 PASS. No device,
+process, deployment or restart action occurred. Runtime persistence remains
+unverified; next experiments are listed in `research/gsc-input-and-pause.md`.

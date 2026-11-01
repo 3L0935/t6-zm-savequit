@@ -456,10 +456,6 @@ def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     block = {key: '' for key in declarations(slots, max_chunks)}
     block[READY_KEY] = READY_VALUE
     block[INTENT_KEY] = ''
-    # Lab-only disk-flush probe input and output.
-    block['sq_diag_probe_nonce'] = ''
-    block['sq_diag_probe_write'] = ''
-    block['t6sq_map_entry_marker'] = ''
     return block
 
 

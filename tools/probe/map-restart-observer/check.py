@@ -3,9 +3,6 @@
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from savequit_contract import install_declarations
-
 root = Path(__file__).resolve().parent
 expected = '''// Standalone lab probe. One read and one test-only write per map entry.
 main() {}
@@ -23,6 +20,7 @@ if len(files) != 1 or files[0].parent != root or files[0].name != 'zzz_sq_restar
     sys.exit('FAIL: unexpected or missing probe GSC files')
 if files[0].read_text() != expected:
     sys.exit('FAIL: probe source differs from the reviewed standalone script')
-if 't6sq_map_entry_marker' not in install_declarations():
-    sys.exit('FAIL: marker is not declared by installer')
-print('PASS: marker declared; exactly one reviewed standalone GSC; no restart or command execution path')
+runbook = (root / 'README.md').read_text()
+if runbook.count('seta t6sq_map_entry_marker "sq_probe_initial"') != 1:
+    sys.exit('FAIL: expected exactly one lab marker declaration in runbook')
+print('PASS: lab marker declared; exactly one reviewed standalone GSC; no restart or command execution path')

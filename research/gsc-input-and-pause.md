@@ -631,7 +631,11 @@ entire source and rejects missing or additional probe GSC files. The runbook
 requires an isolated package and confirmation that no other custom scripts load.
 The external operator must issue a single restart through an already-proven
 transport; if none is established for the target, the procedure stops before
-any deployment. A timeout only bounds observation, never prevents a loop.
+any deployment. The runbook declares the marker only in the lab config, not
+in the production installer. It limits each observation phase to 60 seconds,
+starting at map entry and at the single command respectively; timeout ends log
+collection without another process action. The external one-shot action and
+restart-free source, not the timers or marker survival, prevent a restart loop.
 
 Offline evidence: the source guard passed and the isolated source compiled with
 GSC Tool 1.6.2.364; the generated IWD contained one script. Source SHA-256

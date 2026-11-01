@@ -28,16 +28,22 @@ is assumed to survive a map restart.
    the target, stop at this runbook; do not invent or test a transport here.
 2. On a fresh map entry, capture the `SQMAPENTRY before=[...]` and
    `SQMAPENTRY wrote=sq_probe_written` lines. The isolated lab config must declare `seta t6sq_map_entry_marker "sq_probe_initial"`
-   before launch; confirm it appears exactly once. The key is also declared by
-   `install_declarations()`; set its lab value explicitly. Both lines must be
-   recorded before proceeding. If either line is absent, stop; there is no
+   before launch; confirm it appears exactly once. This lab declaration is not
+   installed by the production installer. Start a 60-second timer at the fresh
+   map entry and record both lines before it expires. If either line is missing
+   at the deadline, stop collecting and do not send a restart command. Both lines
+   must be recorded before proceeding. If either line is absent, stop; there is no
    automatic retry. The write line confirms script execution, not persistence.
 3. The operator sends **exactly one** `map_restart` command through that proven
    external transport. No loop, retry, GSC counter or marker triggers it. Capture
    the next entry's `before` line and compare to `sq_probe_written`, together
    with a continuous timestamped log and recording. Empty, reset, absent or
-   inconclusive observations are not survival evidence. A bounded observation
-   timeout stops collection only; it is not the anti-loop safeguard.
+   inconclusive observations are not survival evidence. Start a second 60-second
+   timer immediately when the command is sent. At that deadline the operator
+   stops the log collection and marks a missing entry inconclusive; do not retry
+   or send another command or process input. The timers bound observation only;
+   the single external action and restart-free script provide the anti-loop
+   safeguard independently of marker survival.
 4. Stop observation without hot-removing a loaded script. Restore the lab
    backup only under separately authorized procedures. Preserve raw logs,
    command transcript, timestamps, build identity and package hashes.
