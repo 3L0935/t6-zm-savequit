@@ -731,6 +731,33 @@ git diff --check clean. No dependencies installed, device deployment, game
 launch or game/profile writes. Next experiments remain PC lifecycle, PC
 save/restart control, then Android observer/full-runtime parity as gated above.
 
+## 2026-11-01 — Android call surface: `get_players` (forge)
+
+The entry module called `get_players()`, a stock *script* helper
+(`patch_zm/maps/mp/_utility.gsc:1574`), not a builtin: it has no row in either
+builtin table, so the guest cannot resolve it from a mod script and `arm()`
+never completes on the phone (PC ships the helper, which hid it). Replaced with
+`getplayers()` (builtin 0x2ae, guest 0x1ed8210 / PC 0xd42d90), the call the stock
+helper itself makes; the mod already used it in `_savequit_resume` and
+`_savequit_transit`.
+
+Added the generic guard `tools/test_mod_builtins.py`: every bare global call
+resolves through the file's include closure, the guest conventional table or the
+guest Plutonium extension table, otherwise it must be an explicitly reasoned
+exception; qualified references and method names are checked too. 1,565 call
+sites over 23 scripts resolve; 10 stock references verified against the
+extracted tree; exceptions are only `isdefined` and `getdvar`, both VM
+operations. The guard also showed that `cmdexec` is a guest extension row, not a
+PC-only name, so it was not allowlisted.
+
+Evidence and limits: `research/android-call-surface.md`. Verification:
+`tools/test_mod_builtins.py` 13 tests OK (with and without the stock tree);
+`timeout 600 tools/test_roundtrip` 165 tests OK;
+`tools/build_mod.sh --compile-gsc` -> "Finished with 0 warnings, 0 errors",
+23 scripts, and the shipped `_savequit_entry.gsc` disassembles to
+`OP_ScriptFunctionCall "" getplayers 0 2`. No game, prefix or device touched.
+Android runtime arming and the panel remain unverified.
+
 ## 2026-11-01 — Restart clock review iteration 2
 
 Resolved the main merge conflict by retaining both journals before code changes.
@@ -748,6 +775,50 @@ timeout 600 tools/test_build_mod.sh (PASS);
 timeout 600 python3 tools/test_install_savequit.py (22 tests OK);
 git diff --check clean. No dependency install, game/profile write or launch.
 Open: PC and Android runtime acceptance and physical flush durability.
+
+## 2026-11-01 — Android call surface, review iteration 2 (forge)
+
+The qualified-reference branch of the guard was only as strong as the extracted
+stock tree, and `artifacts/` is gitignored: in a fresh worktree the ten stock
+`path::function` references produced notes nobody asserted, so a typo in
+`_savequit_restore.gsc` would have stayed green. Fixed fail-closed: the ten pairs
+are now declared in the versioned `tools/lib/mod_stock_refs.tsv`; an undeclared
+stock reference fails, a declared row no call uses fails, and when the extracted
+tree is present (`--stock-source`, or the default path) every declared pair is
+re-checked against it. Iteration 1's claim of "verified against the extracted
+tree" was only true in the run that passed the tree explicitly.
+
+The guard is now part of `tools/collect_integration_evidence.sh`, so the standard
+offline gate runs it next to `tools/test_roundtrip`. Analysis moved to
+`tools/lib/mod_builtins.py`; the test file keeps the suite and the CLI.
+
+Player lookup deduplicated: `mod/_savequit_players.gsc` owns `sq_players()` /
+`sq_first_player()` over `getplayers()`; the entry, the resume hook and the
+transit adapter `#include` it. The entry's `first_player()` copy is gone (the
+first attempt, delegating to `_savequit_resume`, broke the offline harness,
+which never loads that engine-only module).
+
+Documentation corrected in `research/android-call-surface.md`: the
+`Scr_GetFunction` address comes from `research/engine-notes.md:333` and
+`research/evidence/guest-symbols.txt:22` (RECON §1.2 quotes the message only);
+the stock `getplayers()` call sites are `_zm.gsc:3364` and `_zm.gsc:3462`
+(`:176` is a `get_players().size` site); the exception rows cite the shipped
+bytecode (`OP_IsDefined` / `OP_GetDvar` in `_savequit_store.gsc.raw()`); §5 now
+records that the guard reads the **server** resolver only, so a client-only name
+(`client_functions`, 250 rows; `client_project_functions`, 91) would not be
+caught, and that a typo in both a call site and the declaration would pass
+without the tree.
+
+Verification: `tools/test_mod_builtins.py` 20 tests OK (default worktree, tree
+absent, ten unverified pairs printed; and with
+`--stock-source /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source`,
+all ten re-verified); `timeout 600 tools/test_roundtrip` 170 tests OK;
+`tools/build_mod.sh --compile-gsc` -> "Finished with 0 warnings, 0 errors",
+24 scripts; `tools/test_build_mod.sh` PASS; `git diff --check` clean. Shipped
+bytecode: `_savequit_entry.gsc` calls `sq_first_player` bare,
+`_savequit_players.gsc` calls `getplayers`, and no `get_players` remains. No
+game, prefix or device touched; Android runtime arming and the panel remain
+unverified.
 
 ## 2026-11-01 — HUD provider: the panel is wired to the intent gate
 

@@ -30,12 +30,25 @@ sha256sum mod/*.gsc mod/mod.json mod/README.md \
           tools/lib/gsc_offline.js tools/lib/gsc_storage_tests.py \
           tools/lib/gsc_restore_tests.py tools/lib/gsc_testkit.py \
           tools/lib/savequit_contract.py \
+          tools/test_mod_builtins.py tools/lib/mod_builtins.py \
+          tools/lib/mod_builtins_exceptions.tsv \
+          tools/lib/mod_stock_refs.tsv tools/collect_integration_evidence.sh \
           tools/install_save_keys.py tools/install_savequit.py \
           research/integration-seams.md research/RECON.md
 echo
 
 echo "== tools/test_roundtrip =="
 timeout 600 tools/test_roundtrip 2>&1 | grep -E '^(Ran |OK|FAILED|ERROR)'
+echo
+
+echo "== tools/test_mod_builtins.py (call-surface guard) =="
+guard_log="$work/guard.log"
+timeout 600 python3 tools/test_mod_builtins.py > "$guard_log" 2>&1
+guard_status=$?
+grep -E '^(note:|Ran |OK|FAILED|ERROR)' "$guard_log" || true
+if (( guard_status != 0 )); then
+  echo "CALL-SURFACE GUARD FAILED (exit $guard_status)"
+fi
 echo
 
 echo "== tools/build_mod.sh --compile-gsc (tail) =="
@@ -128,4 +141,11 @@ if [[ -n ${gsc_tool:-} ]]; then
   done
 else
   echo "gsc-tool not found; no disassembly"
+fi
+
+# The bundle is written to stdout, so the verdict must also live in the exit
+# status: a guard failure is printed above as CALL-SURFACE GUARD FAILED and
+# fails the regeneration even when the rest of the sections succeeded.
+if (( guard_status != 0 )); then
+  exit "$guard_status"
 fi
