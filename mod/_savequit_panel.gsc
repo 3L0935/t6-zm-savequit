@@ -265,14 +265,16 @@ confirmation(ok, round, now)
 {
     m = spawnstruct();
     m.ok = ok;
-    m.expires = now + 2500;
-    m.text = "SAVE FAILED - SEE SAVED GAMES";
-    if (ok) m.text = "ROUND " + round + " SAVE PUBLISHED - FLUSH REQUESTED";
+    m.starts = now;
+    if (ok) m.starts = now + 1000;
+    m.expires = m.starts + 2500;
+    m.text = "ROUND " + round + " NOT SAVED";
+    if (ok) m.text = "ROUND " + round + " SAVED";
     return m;
 }
 
 confirmation_live(m, now)
 {
     if (!isdefined(m)) return 0;
-    return now < m.expires;
+    return now >= m.starts && now < m.expires;
 }

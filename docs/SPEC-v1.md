@@ -393,10 +393,18 @@ normal usage, and the design has to survive it without special-casing.
   the write order instead: every chunk is written first, and a `committed`
   marker carrying the schema version, the chunk count and a **generation
   counter** is written last. The loader accepts a save only when the marker
-  matches its own generation, so a process kill mid-write leaves either the
-  previous save intact or nothing at all, never a half-applied state. Stale
-  chunks from the previous generation are ignored on read and overwritten by
-  the next write; nothing has to be cleaned up.
+  matches its own generation. Two banks per slot retain the previous committed
+  snapshot while writing the next bank: a lost current write can fall back to
+  the previous save instead of applying partial state. The first save has no
+  previous snapshot. This does not protect against loss of the entire config.
+  After publication, the HUD waits a bounded **one second of game time** before
+  showing `ROUND N SAVED` for 2.5 seconds. Capture/publication failure shows
+  `ROUND N NOT SAVED` immediately, with details in the existing diagnostic.
+  This is atomicity by ordering plus a flush window, **not a disk acknowledgement**:
+  PC queues `writeconfig`; Android uses its dirty-config flush. Quitting early
+  may lose the latest boundary, leaving the previous committed round to resume.
+  See [save-confirmation.md](../research/save-confirmation.md) for evidence and
+  the outstanding PC/Android close/restart recipe.
 - **The mobile flow is the normal flow.** Relaunching the app and being asked
   "resume or new game" is the common path, not the exception, which is why the
   prompt lives in the frontend before the map loads.

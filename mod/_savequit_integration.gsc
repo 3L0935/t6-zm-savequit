@@ -259,13 +259,10 @@ round_boundary()
     rt.pending = 0;
     rt.writes++;
     rt.saved_round = round_number();
-    flushed = scripts\zm\_savequit_adapters::flush();
-    if (flushed != 1)
-    {
-        fail( "round_boundary: flush request unavailable or refused" );
-        boundary_notice(0);
-    }
-    else boundary_notice(1);
+    // A request is not a disk acknowledgement; Android flushes dirty config
+    // itself. The view model delays visibility without holding the round.
+    scripts\zm\_savequit_adapters::flush();
+    boundary_notice(1);
     scripts\zm\_savequit_entry::arm( rt.map );
     note( "boundary: saved round " + rt.saved_round );
     return 1;
@@ -467,7 +464,7 @@ panel( open )
     return [[fn]]( open );
 }
 
-// Publication and a flush request are the only acknowledged source events.
+// Publication starts a bounded one-second game-time flush window.
 // This notice deliberately does not promise durability or immediate quit safety.
 boundary_notice(ok)
 {

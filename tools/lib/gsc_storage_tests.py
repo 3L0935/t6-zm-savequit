@@ -15,23 +15,50 @@ from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tok
 class GSCStorageTests(GSCRunner):
     def test_boundary_confirmation_replacement_and_expiry(self):
         result = self.run_gsc(op='confirmation', events=[
-            {'ok': 1, 'now': 100}, {'now': 2599},
-            {'ok': 0, 'now': 2600}, {'now': 5099}, {'now': 5100}])['result']
-        self.assertIn('FLUSH REQUESTED', result[0]['text'])
+            {'ok': 1, 'now': 100}, {'now': 1099}, {'now': 1100},
+            {'now': 3599}, {'now': 3600}, {'ok': 0, 'now': 3700},
+            {'now': 6199}, {'now': 6200}])['result']
+        self.assertEqual(result[0], {'count': 0, 'destroyed': 0, 'text': ''})
         self.assertEqual(result[1], result[0])
-        self.assertIn('SAVE FAILED', result[2]['text'])
+        self.assertEqual(result[2]['text'], 'ROUND 23 SAVED')
+        self.assertEqual(result[3], result[2])
+        self.assertEqual(result[4], {'count': 1, 'destroyed': 1, 'text': ''})
+        self.assertEqual(result[5]['text'], 'ROUND 23 NOT SAVED')
+        self.assertEqual(result[6], result[5])
+        self.assertEqual(result[7], {'count': 2, 'destroyed': 2, 'text': ''})
+
+    def test_boundary_confirmation_requires_capture_and_publication(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        for adapters, flush, ok in [([], 1, 0), ([{'capture': 'ok'}], 0, 1),
+                                     ([{'capture': 'ok'}], 1, 1)]:
+            result = self.seams(keys, ['round_boundary'], adapters=adapters, flush_result=flush)
+            notice = result['confirmation']
+            self.assertEqual(notice['ok'], ok)
+            self.assertEqual(notice['starts'], 1000 if ok else 0)
+            self.assertEqual(notice['expires'] - notice['starts'], 2500)
+            if not ok:
+                self.assertTrue(result['error'])
+
+    def test_boundary_publication_refusal_shows_failure(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        invalid = state()
+        del invalid['points']
+        result = self.seams(keys, ['round_boundary'], adapters=[{'capture': 'ok'}], value=invalid)
+        self.assertEqual(result['result'], [0])
+        self.assertEqual(result['confirmation']['text'], 'ROUND 2 NOT SAVED')
+        self.assertEqual(result['confirmation']['starts'], 0)
+        self.assertTrue(result['error'])
+        self.assertEqual(result['flushes'], [])
+
+    def test_boundary_confirmation_replaces_pending_success(self):
+        result = self.run_gsc(op='confirmation', events=[
+            {'ok': 1, 'now': 0}, {'now': 1000}, {'ok': 0, 'now': 1100},
+            {'now': 3599}, {'now': 3600}])['result']
+        self.assertEqual(result[1]['text'], 'ROUND 23 SAVED')
+        self.assertEqual(result[2]['text'], 'ROUND 23 NOT SAVED')
         self.assertEqual(result[2]['count'], 1)
         self.assertEqual(result[3], result[2])
         self.assertEqual(result[4], {'count': 1, 'destroyed': 1, 'text': ''})
-
-    def test_boundary_confirmation_requires_capture_write_and_flush(self):
-        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
-        for adapters, flush, ok in [([], 1, 0), ([{'capture': 'ok'}], 0, 0),
-                                     ([{'capture': 'ok'}], 1, 1)]:
-            result = self.seams(keys, ['round_boundary'], adapters=adapters, flush_result=flush)
-            self.assertEqual(result['confirmation']['ok'], ok)
-            if not ok:
-                self.assertTrue(result['error'])
 
     def test_v1_two_weapons_compatibility(self):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())

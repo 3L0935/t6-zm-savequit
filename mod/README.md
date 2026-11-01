@@ -458,10 +458,11 @@ recipe: [transit-power-replay.md](../research/transit-power-replay.md).
 
 ## Boundary notice
 
-An active inter-round save attempt shows one line for 2.5 seconds. Publication
-plus a successful flush request reads `SAVE PUBLISHED - FLUSH REQUESTED`; this
-is not a disk durability acknowledgement. Capture/write/flush refusal displays
-`SAVE FAILED` and retains details in `level.sq_error`. The current Android
-flusher has no explicit request route and therefore reports failure here.
-PC and Android screenshot, close/restart and restore acceptance is still open;
-see [save-confirmation.md](../research/save-confirmation.md).
+An active inter-round save publishes its committed marker, requests a platform
+flush where available, then waits one second of game time before showing
+`ROUND N SAVED` for 2.5 seconds. This bounded window is not a disk acknowledgement.
+Capture/publication refusal shows `ROUND N NOT SAVED` immediately and retains
+failure details in `level.sq_error` and the existing trace. No controls are taken.
+The previous bank remains available if the current write is lost; the first save
+has no previous snapshot. PC and Android screenshot, close/restart and restore
+acceptance remains open; see [save-confirmation.md](../research/save-confirmation.md).

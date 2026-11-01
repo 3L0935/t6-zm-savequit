@@ -1,139 +1,76 @@
-# Save confirmation: publication is not a persistence acknowledgement
+# Save confirmation: bounded publication notice
 
 Owner: forge, task `f52fe4f3-910c-47b0-a788-5274f2eabf23`.
-Status: implementation prepared under the pilot’s approved publication + flush-request
-contract. Runtime acceptance is pending lab reservation. This document does not supersede the storage
-or engine investigations.
+This revision supersedes the earlier flush-return success predicate in this file.
+The pilot approved publication plus a one-second game-time window on 2026-11-01;
+there is no script-visible disk acknowledgement. Runtime acceptance stays open.
 
-## Verified source contract
+## Evidence and implemented behavior
 
-- `mod/_savequit_store.gsc::plan` appends chunks, identity and metadata before
-  the final `gen` marker. A non-pending plan uses `state = "committed"`.
-- `mod/_savequit_store.gsc::apply` calls `setdvar` for each row and returns 1.
-  It has no error acknowledgement or persistence acknowledgement.
-- `mod/_savequit_integration.gsc::round_boundary` captures state, calls
-  `store::write(state, 0)`, then calls `adapters::flush`. It ignores the flush
-  return value in the baseline. The current change checks it and renders a failure
-  when capture, publication or the flush request is refused.
-- `mod/_savequit_main.gsc::sq_flush` queues `cmdexec("writeconfig")` on PC
-  and returns 1. On Android it returns 0 without issuing a command.
-- `mod/_savequit_boundary.gsc::sq_round_change` is the standalone probe route,
-  not the shipped integration route (see `mod/README.md`). It must not be used
-  as evidence that the shipped pipeline rendered or persisted a confirmation.
+- `mod/_savequit_store.gsc::plan/apply` writes chunks and metadata before the
+  final `gen` marker with state `committed`. Two banks preserve the previous
+  committed snapshot while the other bank is written. The first save has no
+  previous snapshot; this cannot protect against loss of the whole config.
+- `mod/_savequit_integration.gsc::round_boundary` captures and publishes before
+  calling `adapters::flush` and `boundary_notice(1)`. Capture/publication refusal
+  records the existing `level.sq_error` / trace and calls `boundary_notice(0)`.
+  Flush return is deliberately not a success predicate.
+- `mod/_savequit_main.gsc::sq_flush` queues PC `writeconfig` and returns 1;
+  Android returns 0 without issuing a command. PC is 32-bit x86; the Android
+  guest is recompiled aarch64. Existing evidence:
+  `research/plutonium-gsc-api.md` (`scrpluto_cmdExec`, 0x90b82c, queue via
+  `Cbuf_AddText`, 0x8d6094) and `research/android-port.md` (dirty-config route
+  `CL_WriteUserConfigIfModified`, 0x10203d0). Neither is a disk acknowledgement.
+- `_savequit_panel.gsc::confirmation/confirmation_live` schedules success at
+  publication time + 1000 ms, then expires it 2500 ms later. Text is
+  `ROUND N SAVED`; failure is immediate `ROUND N NOT SAVED` for 2500 ms.
+  N is the captured upcoming round, matching the save and panel's round label.
+- Existing `main::sq_watch_entry` polls `hud::confirmation_tick` every 50 ms.
+  The callback does not wait or hold the round. The HUD reuses `make`, one
+  element at sort 1004, center x=0/y=90, scale 1.2, without backdrop or input.
+  Replacements reuse that element; expiry/death/end_game clears it.
 
-These are source observations, not new native engine findings.
+The one-second window allows the existing flush route time to run; it does not
+prove completion. If the current write is lost, the previous committed snapshot
+is the fallback. No new engine persistence claim is made by this source change.
 
-## Existing engine evidence relevant to the requirement
+## Offline verification
 
-PC means 32-bit x86; Android means the recompiled aarch64 guest.
+`tools/test_roundtrip` executes the actual model and HUD source with mocked HUD
+methods: delayed appearance, exact expiry, failure text, replacement, capture
+refusal and publication refusal. The no-request Android flush result still
+schedules success after publication. `tools/build_mod.sh --compile-gsc` checks
+the engine script compiler. These checks do not constitute runtime acceptance.
 
-- `research/plutonium-gsc-api.md`, "Commands as the candidate PC workaround":
-  guest `scrpluto_cmdExec` at `0x90b82c` queues through `Cbuf_AddText` at
-  `0x8d6094`. The investigation explicitly distinguishes queuing from command
-  completion and durability. PC restart experiments in that document establish
-  persistence for those runs, not a script-visible completion acknowledgement.
-- `research/android-port.md`, observations 3-4 of the multi-key persistence
-  probe: archived `setdvar` values were found in the configuration after exit.
-  The dirty-config route is `CL_WriteUserConfigIfModified` at `0x10203d0`.
-  The retained evidence does not establish an acknowledgement available to GSC
-  before the player closes the process.
-- `research/storage-core-gsc.md`, "Unverified": there is no flush
-  acknowledgement in the implementation. It explicitly forbids promising
-  immediate quit safety based only on `setdvar`.
+Final verification on 2026-11-01:
 
-Consequently `write == 1`, a reread of the marker through `getdvar`, a queued
-`writeconfig`, or a fixed sleep cannot establish the requested durable state.
-An unconditional "safe to quit" success line at any of those points would
-exceed the current evidence. A screenshot and successful restart are necessary
-acceptance evidence, but a single successful run does not add a completion
-signal to the implementation.
-
-## Proposed display once the success predicate is resolved
-
-Extend the existing `_savequit_panel.gsc` view model with a confirmation state
-and an expiry timestamp, rendered through `_savequit_hud.gsc::make`. Use one
-short centered line at sort 1004 for 2500 ms, without allocating the panel
-backdrop, polling input, freezing controls or waiting in the round callback.
-Retain the existing `level.sq_error` and diagnostic trace for failure details;
-the line must explicitly state that saving failed. Placement needs a real
-screenshot against the start banner and timer before acceptance.
+- `timeout 600 tools/test_roundtrip`: exit 0, 162 tests, 21.923 s.
+- `timeout 600 tools/build_mod.sh --compile-gsc`: exit 0, all scripts parsed.
+- Built `mod.iwd` SHA-256:
+  `c95718182315fa6465e71c89563c45cafa9895dcc0a03b590fc094bef55d2f3e`.
+- `git diff --check`: exit 0.
+- Local command logs: `/tmp/sq-confirmation-tests-final.log` and
+  `/tmp/sq-confirmation-build.log` (disposable).
 
 ## Unverified
 
-No new game deployment, screenshot, close/restart trial, display timing test,
-or persistence experiment was performed in this task. No claim is made about
-safe HUD placement or immediate-termination durability on either target.
+No game/profile deployment, screenshot or close/restart run was performed.
+Placement against stock banners and timer, actual VM timing and persistence
+remain recipe work on PC then Android, as explicitly deferred by the pilot.
 
 Next three experiments:
 
-1. In an isolated, backed-up PC profile, finish a real round while externally
-   observing the configuration. Compare marker publication, config completion,
-   and any candidate engine acknowledgement. Do not substitute a timer for an
-   acknowledgement. Retain hashes and timestamps.
-2. Repeat on an available, unfolded Android device. Observe dirty-config
-   completion and determine whether a script-visible completion predicate
-   exists. Keep this distinct from values merely appearing after clean exit.
-3. With the approved success predicate wired, capture the confirmation on each
-   target, immediately terminate using a precisely recorded method, relaunch,
-   and verify the saved round and state. Also inject capture/write failure and
-   verify the failure line plus existing diagnostic. Repeat around publication
-   boundaries; record any lost or truncated save.
+1. In an isolated backed-up PC lab, finish a real round, capture the line with
+   the round banner and timer, verify the one-second delay and 2.5-second life,
+   then close immediately, restart and check map/round/state. Record exact
+   closure method and config/build hashes.
+2. Repeat on Android with the internal display ON. Preserve screenshots and
+   close/restart evidence. Exercise termination around publication/window to
+   check fallback to the previous committed bank rather than partial state.
+3. Inject capture and publication failures on both targets; capture
+   `ROUND N NOT SAVED`, the existing diagnostic and successful previous-save
+   recovery. Include a first-save failure where no fallback exists.
 
-## Implemented source behavior
-
-`integration::boundary_notice` records a `_savequit_panel::confirmation` model
-only after an active boundary attempt. Capture/write refusal sets `sq_error`;
-a flush result other than 1 also sets it and replaces any previous notice.
-Successful publication plus a flush request displays `ROUND N SAVE PUBLISHED -
-FLUSH REQUESTED`; this is expressly not an immediate-quit guarantee. Android's
-current flusher returns 0, so its boundary notice is failure until that route
-is established. The committed snapshot is retained even when flush is refused.
-
-`main::sq_watch_entry` renders through `hud::confirmation_tick` every 50 ms.
-The pure model expires after 2500 ms; a later model replaces the text in the
-same HUD element. `hud::make` uses sort 1004, center x=0/y=90, scale 1.2;
-no backdrop or input/control hook is allocated. Death/expiry/end_game removes
-the element; disconnect/level teardown owns client entity teardown. Placement,
-VM timing and disconnect cleanup remain runtime checks, not offline claims.
-
-## Bounded runtime runbook (not executed)
-
-Do not deploy until the pilot confirms an exclusive PC lab then Android lab.
-Do not write the real profile without a specifically authorized test window.
-
-1. Stop the target game normally and record exact process/device, build digest,
-   map and target architecture. Enumerate the deployment and config files the
-   platform owner will touch. Copy every existing file with metadata to a dated
-   directory outside the profile; record SHA-256, relative paths and a list of
-   absent paths. Include all config files affected by writeconfig, not just sq
-   keys. Refuse deployment if that inventory is incomplete.
-2. Deploy only the compiled mod and installer in that inventory, launch a solo
-   map, and finish a real round (do not call the seam from a console). Bound
-   the attempt to ten minutes. Capture the notice together with the banner and
-   timer, round, map, points/weapons and sq_error/trace using existing safe
-   tooling. Check replacement on a second boundary and expiry on video.
-3. Immediately after the notice, close the process by the agreed method;
-   record whether it was clean exit or exact-PID termination and timestamps.
-   Restart a new process, select resume, and capture the same map/round and
-   restored state with logs and config hashes. Preserve pre/post configs in
-   evidence. Repeat PC then Android; failure notices and injected capture/write
-   refusals must also be captured. A queued flush never substitutes for this.
-4. Stop the game; restore each inventoried existing file byte-for-byte and
-   remove only test-created paths recorded as absent before deployment. Verify
-   hashes against the manifest and report restoration. Keep evidence in the
-   repo's ignored build/evidence directory; commit only original logs/notes
-   that contain no game assets or private config content.
-
-Open runtime experiments remain the three listed under `Unverified`. No lab
-has been reserved by this mission and no game/profile file was touched.
-
-## Offline verification (2026-11-01)
-
-- `timeout 600 tools/test_roundtrip`: exit 0, 160 tests, 21.730 s.
-  Includes actual-source differential checks for capture/flush refusal,
-  publication notice, replacement in one HUD element, and exact expiry.
-- `timeout 600 tools/build_mod.sh --compile-gsc`: exit 0; every GSC parsed.
-  mod.ff SHA-256: `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`.
-- Full local logs: `build/evidence/save-confirmation/offline-tests.log` and
-  `build/evidence/save-confirmation/compile-gsc.log` (ignored build artifacts).
-- `git diff --check`: exit 0. No runtime acceptance follows from these checks.
+Back up all files a test will touch before deployment; retain the inventory,
+restore every existing file byte-for-byte afterward and verify hashes. No lab
+or game/profile changes are authorized or implied by these offline results.
