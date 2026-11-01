@@ -985,3 +985,13 @@ general restore calls its entry points through qualified references. Existing
 offline tests exercise ordering, each model and named unsupported skips. See
 `research/restore-replay.md` for the stock PC evidence, approximations and
 remaining PC/Android physical acceptance. No game, device or profile was touched.
+
+## 2026-11-01: map-start intent ordering investigation
+
+The current synchronous entry auto-resumes and closes the intent gate; the
+existing Android gate trace also documents a black screen while held. The
+asynchronous boundary listener has no device evidence proving it precedes the
+spawner. Added a bounded diagnostic snapshot probe and a three-step device
+procedure, but did not change restore ordering or claim a working choice. See
+`research/gsc-input-and-pause.md`, dated section and Unverified experiments.
+No game, device, profile or save was touched.
