@@ -242,10 +242,16 @@ round_boundary()
         note( "boundary: inert" );
         return 0;
     }
+    // capture() returns undefined without touching level.sq_error when no
+    // adapter is registered (or when an adapter declines silently), and a message
+    // left by an earlier seam would then be reported as this seam's cause.
+    level.sq_error = "";
     state = scripts\zm\_savequit_adapters::capture( "round_boundary" );
     if (!isdefined( state ))
     {
-        fail( "round_boundary: capture failed: " + level.sq_error );
+        reason = "unspecified";
+        if (isdefined( level.sq_error ) && level.sq_error.size) reason = level.sq_error;
+        fail( "round_boundary: capture failed: " + reason );
         boundary_notice(0);
         return 0;
     }

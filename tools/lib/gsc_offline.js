@@ -359,9 +359,12 @@ function execute(input) {
     for (const event of input.events) {
       if (event.ok !== undefined)
         ctx.level.sq_confirmation = call('panel', 'confirmation', event.ok, 23, event.now);
+      if (event.panel !== undefined) player.sq_panel_open = event.panel;
       call('hud', 'confirmation_tick', player, event.now);
       result.push({count: allocated.length, destroyed: allocated.filter(e => e.destroyed).length,
-        text: player.sq_confirmation_hud?.text || ''});
+        text: player.sq_confirmation_hud?.text || '',
+        sort: player.sq_confirmation_hud?.sort ?? null,
+        y: player.sq_confirmation_hud?.y ?? null});
     }
   }
   if (input.op === 'hud') {
@@ -541,7 +544,7 @@ function execute(input) {
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
-    ctx.level = {sq_error: ''};
+    ctx.level = {sq_error: input.stale_error || ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.script) ctx.level.script = input.script;
     if (input.host_ended !== undefined) ctx.level.host_ended_game = input.host_ended;

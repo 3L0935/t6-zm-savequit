@@ -167,8 +167,9 @@ The game asks which of three intents applies:
   game-over path sets it** (verified against the regenerated PC source). That
   flag, not the notification, is what tells the lifecycle code "the player left"
   and protects the save.
-- Saving therefore always resumes at the start of the round in progress. The cost
-  is capped at one round, which is the floor of this design.
+- Saving therefore always resumes at the start of the round in progress: that
+  boundary is the restore granularity this design commits to, not a bound on
+  what an interrupted config rewrite can lose (see §4.3).
 - No mid-round save in v1.
 - **Death still produces the real game over**, and that is what destroys the save
   (§4). The two paths must stay distinct: a voluntary quit preserves, a death
@@ -396,6 +397,10 @@ normal usage, and the design has to survive it without special-casing.
   After logical publication the HUD delays one second of game time, then shows
   `ROUND N SAVED` for 2.5 seconds. Capture/publication failure shows
   `ROUND N NOT SAVED` immediately, with details in the existing diagnostic.
+  The line has its own sort above the panel (1005, one above the panel's
+  1002-1004 range) and is not drawn while the Saved Games panel is open, so a
+  consultation inside the window never puts it over a save-list row; it comes
+  back on the next poll if the window is still live.
   The delay is presentation timing only; it proves no flush or durability.
   PC queues `writeconfig`; Android uses its dirty-config route. Neither
   immediate quit safety nor loss limited to one round is guaranteed.

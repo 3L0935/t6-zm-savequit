@@ -28,8 +28,25 @@ there is no script-visible disk acknowledgement. Runtime acceptance stays open.
   N is the captured upcoming round, matching the save and panel's round label.
 - Existing `main::sq_watch_entry` polls `hud::confirmation_tick` every 50 ms.
   The callback does not wait or hold the round. The HUD reuses `make`, one
-  element at sort 1004, center x=0/y=90, scale 1.2, without backdrop or input.
+  element at sort 1005 (`layer_notice()`, one above the max panel sort 1004),
+  centred at x=0 and `notice_y()` 90, scale 1.2, without backdrop or input.
   Replacements reuse that element; expiry/death/end_game clears it.
+- Notice against the panel. `round_boundary` schedules the notice and arms the
+  entry volume in the same call (`_savequit_integration.gsc`), so the Saved
+  Games panel can be opened inside the 2.5 s window while the line is live.
+  Two elements at one sort have no defined order, so the notice has its own
+  sort, and `confirmation_tick` also drops the element while `is_open(player)`
+  is true: the seventh list row sits at y=100 and the notice at y=90, so the
+  two would overlap, not merely stack. The tick reallocates on the next poll
+  after the panel closes if the window is still live, and never after it.
+  `tools/lib/hud_lint.py` guards the sort ordering, uniqueness and the
+  check-before-allocate order, and
+  `test_boundary_notice_yields_to_the_panel_and_returns_after_close` guards the
+  runtime model with a mocked HUD.
+- Notice placement. y=90 clears the stock match-start banner, recovered at
+  CENTER/CENTER y=-40 (title) and y=0 (body) in `_hostmigration.gsc:231/238`.
+  The zombies round banner and the round timer are **not** covered by that
+  evidence.
 
 The one-second delay is presentation timing only: it proves neither flush
 completion nor durability. `ROUND N SAVED` acknowledges logical publication.
@@ -42,25 +59,36 @@ claim is made by this source change.
 
 `tools/test_roundtrip` executes the actual model and HUD source with mocked HUD
 methods: delayed appearance, exact expiry, failure text, replacement, capture
-refusal and publication refusal. The no-request Android flush result still
-schedules success after publication. `tools/build_mod.sh --compile-gsc` checks
-the engine script compiler. These checks do not constitute runtime acceptance.
+refusal, publication refusal, panel-open suppression and reappearance after
+close, and no reappearance after expiry. The no-request Android flush result
+still schedules success after publication. `tools/build_mod.sh --compile-gsc`
+checks the engine script compiler. These checks do not constitute runtime
+acceptance.
 
 Final verification on 2026-11-01:
 
-- `timeout 600 tools/test_roundtrip`: exit 0, 162 tests, 21.923 s.
+- `timeout 600 tools/test_roundtrip`: exit 0, 173 tests, 41.118 s.
+- Guard liveness checked by mutation (each mutation reverted before rebuilding):
+  notice sort set to the panel's 1004 breaks the layer lint and the notice
+  model; deleting the `is_open` branch in `confirmation_tick` breaks the panel
+  suppression test and its lint; restoring the unbranched capture diagnostic
+  breaks the three capture-refusal cases.
 - `timeout 600 tools/build_mod.sh --compile-gsc`: exit 0, all scripts parsed.
 - Built `mod.iwd` SHA-256:
-  `c95718182315fa6465e71c89563c45cafa9895dcc0a03b590fc094bef55d2f3e`.
+  `ff60d9d140a3a4bb44294da2c2d712f10ed97a8849b96f4b1d9e6c1392550d73`.
 - `git diff --check`: exit 0.
 - Local command logs: `/tmp/sq-confirmation-tests-final.log` and
-  `/tmp/sq-confirmation-build.log` (disposable).
+  `/tmp/sq-build4.log` (disposable).
 
 ## Unverified
 
 No game/profile deployment, screenshot or close/restart run was performed.
-Placement against stock banners and timer, actual VM timing and persistence
-remain recipe work on PC then Android, as explicitly deferred by the pilot.
+Placement against the stock zombies round banner and the round timer, actual VM
+timing and persistence remain recipe work on PC then Android, as explicitly
+deferred by the pilot. The notice/panel coexistence is fixed and offline-tested
+only: whether the engine really drops and re-creates the element across a panel
+session, and whether the 50 ms poll is fast enough that the line does not
+flicker when the panel closes inside the window, are runtime questions.
 
 Next three experiments:
 

@@ -124,7 +124,7 @@ class HudLintTests(unittest.TestCase):
     def test_layers_clear_every_observed_stock_sort(self):
         layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
                                       self.source).group(1))
-                  for name in ('back', 'body', 'front')}
+                  for name in ('back', 'body', 'front', 'notice')}
         # research/saved-games-panel.md: persistent stock range -3..21, game-over
         # background at 100 (_zm.gsc:4784), transient match-start banner at 1001
         # (_hostmigration.gsc:232/239). The map-start choice can coincide with
@@ -133,9 +133,28 @@ class HudLintTests(unittest.TestCase):
                            'the backdrop must cover the stock HUD and the 1001 banner')
         self.assertLess(layers['back'], layers['body'])
         self.assertLessEqual(layers['body'], layers['front'])
+        # Two elements at the same sort have no defined order (Layers comment).
+        self.assertEqual(len(set(layers.values())), len(layers),
+                         'no two layers may share a sort value')
+        # The boundary notice can be live while the panel opens, so it must sit
+        # above the panel's status line, not beside it.
+        self.assertLess(layers['front'], layers['notice'])
         backdrop = re.search(r'\nbackdrop\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
         self.assertIn('layer_elem(player, layer_back())', backdrop)
         self.assertIn('setshader("black", 640, 480)', backdrop)
+
+    def test_boundary_notice_yields_to_the_open_panel(self):
+        tick = re.search(r'\nconfirmation_tick\(player, now\)\s*\{(.*?)\n\}',
+                         self.source, re.S)
+        self.assertIsNotNone(tick, 'confirmation_tick() not found in _savequit_hud.gsc')
+        body = tick.group(1)
+        self.assertIn('layer_notice()', body, 'the notice must use its own layer')
+        self.assertIn('notice_y()', body, 'the notice must use the named placement')
+        self.assertIn('is_open(player)', body,
+                      'the notice must not be drawn over an open panel')
+        # Fail loudly if the suppression sits after the allocation.
+        self.assertLess(body.index('is_open(player)'), body.index('make(player'),
+                        'the panel check must run before the element is allocated')
 
     def test_spare_text_lines_drop_their_alpha(self):
         draw = re.search(r'\ndraw\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
