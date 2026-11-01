@@ -25,7 +25,7 @@ printf 'Generated %s on the host.\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 printf '## Digests of the files this evidence describes\n\n'
 sha256sum "$perks_gsc" "$cherry_gsc" mod/_savequit_provider.gsc mod/_savequit_hud.gsc
 printf '\nThe localized strings are read from the game fastfiles, which are only\n'
-printf 'listed/unlinked into a temporary directory and never modified.\n\n' 
+printf 'listed/unlinked into a temporary directory and never modified.\n\n'
 
 printf '## Labels: perk id -> localized hint string\n\n'
 printf 'File: %s (decompiled with gsc-tool 1.6.2.364, -s pc)\n\n' "$perks_gsc"

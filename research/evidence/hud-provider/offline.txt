@@ -1,7 +1,7 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-01T13:58:29Z on the host.
-git: 983cbad-dirty
+Generated 2026-11-01T14:00:53Z on the host.
+git: d4e0b32-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
@@ -15,10 +15,10 @@ e7cb1bdb9bb5b311e4f6a4f10ea724e1d56d284f64fb606ea399c3f7ba4f45de  mod/_savequit_
 8b3bcbe0484e089fad9fdb37249242ce71713790f1e9ad4766ca98c3b4e9204d  tools/lib/hud_lint.py
 6cfc3a504213b5f6c946260b88a639ddf36352e19ebeb6872cea55e48322371c  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
-cf19517fc547388b49664d382066b514061dd983d571a21478c96eb2af6befb6  tools/collect_perk_evidence.sh
+a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 195 tests in 116.676s
+Ran 195 tests in 117.271s
 OK
 
 ## Compiled GSC build
@@ -29,7 +29,7 @@ c6ec14b07d650bccdc76764d9e8d49316d33584f810eaa082fd65deb71dc57e7    mod.iwd
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.830s
+Ran 22 tests in 0.770s
 OK
 
 ## Provider cases
@@ -55,7 +55,7 @@ test_single_long_token_has_no_boundary_and_is_cut_at_the_limit (provider_tests.P
 test_timeout_closes_without_intent (provider_tests.ProviderTests.test_timeout_closes_without_intent) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 22 tests in 2.669s
+Ran 22 tests in 2.907s
 OK
 
 ## HUD and provider lint
@@ -69,5 +69,5 @@ test_spare_text_lines_drop_their_alpha (hud_lint.HudLintTests.test_spare_text_li
 test_the_provider_engine_surface_is_exactly_what_is_documented (hud_lint.HudLintTests.test_the_provider_engine_surface_is_exactly_what_is_documented) ... ok
 test_the_shared_player_lookup_calls_the_guest_builtin (hud_lint.HudLintTests.test_the_shared_player_lookup_calls_the_guest_builtin) ... ok
 test_undecided_exit_hands_control_back (hud_lint.HudLintTests.test_undecided_exit_hands_control_back) ... ok
-Ran 10 tests in 0.029s
+Ran 10 tests in 0.026s
 OK
