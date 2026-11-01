@@ -227,7 +227,12 @@ function makeWorld(input) {
     out.level.buildables_built ||= {};
     out.level.flag ||= {power_on: 0};
     for (const piece of pieces) out.powerEntities['powerswitch_' + piece.modelname] = {};
-    let held, elapsed = 0, switchReady = 0, completes;
+    let held, elapsed = 0, switchReady = Infinity, completes;
+    const listenerAt = w.power_listener_at ?? 0;
+    const hand = out.powerEntities.powerswitch_p6_zm_buildable_pswitch_hand;
+    const lever = out.powerEntities.powerswitch_p6_zm_buildable_pswitch_lever;
+    hand.islinkedto = target => elapsed >= listenerAt && target === lever;
+    if (out.level.buildables_built.powerswitch) switchReady = 0;
     out.advance = seconds => {
       elapsed += seconds;
       if (completes !== undefined && elapsed >= completes && !w.fail_power_switch) {
@@ -249,7 +254,8 @@ function makeWorld(input) {
       held = undefined;
       if (pieces.every(p => p.built)) {
         out.level.buildables_built.powerswitch = 1;
-        switchReady = elapsed + 0.05;
+        log.push(['stock_built_notify', elapsed, elapsed >= listenerAt]);
+        if (elapsed >= listenerAt) switchReady = elapsed + 0.05;
       }
     };
     out.powerEntities.powerswitch_buildable_trigger_power = {notify: event => {
@@ -465,9 +471,15 @@ function execute(input) {
     }
     const failure_error = ctx.level.sq_error;
     const after = plain(call('capture','capture_state',world.player));
+    let manual_power_on;
+    if (input.world.manual_power_after_restore && steps[0]?.[1]) {
+      world.powerEntities.powerswitch_buildable_trigger_power.notify('trigger');
+      world.advance(31);
+      manual_power_on = ctx.level.flag?.power_on;
+    }
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
-    return {initial, after, steps, suspended, exits, retry, calls, keys,
+    return {initial, after, steps, suspended, exits, retry, calls, keys, manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};

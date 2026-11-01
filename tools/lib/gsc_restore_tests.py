@@ -90,6 +90,31 @@ class GSCRestoreTests(GSCRunner):
                     self.assertFalse(again['live_power_on'])
                     self.assertFalse([c for c in again['calls'] if c[0] == 'stock_power_trigger'])
 
+    def test_transit_late_listener_precedes_craft_and_off_stays_usable(self):
+        for desired in ('built_off', 'built_on'):
+            out = self.transaction(saved={'power': {
+                'model': 'transit.switch', 'version': 1,
+                'data': {'state': desired}}}, power_listener_at=1.5,
+                manual_power_after_restore=(desired == 'built_off'))
+            self.assertEqual(out['steps'][0], ['map_start', 1], out)
+            notifications = [c for c in out['calls'] if c[0] == 'stock_built_notify']
+            self.assertEqual(len(notifications), 1)
+            self.assertGreaterEqual(notifications[0][1], 1.5)
+            self.assertTrue(notifications[0][2])
+            self.assertEqual(out['after']['power']['data']['state'], desired)
+            if desired == 'built_off':
+                self.assertEqual(out['manual_power_on'], 1)
+
+    def test_transit_listener_timeout_refuses_without_mutation(self):
+        for desired in ('built_off', 'built_on'):
+            out = self.transaction(saved={'power': {
+                'model': 'transit.switch', 'version': 1,
+                'data': {'state': desired}}}, power_listener_at=10)
+            self.assertEqual(out['steps'][0], ['map_start', 0], out)
+            self.assertEqual(out['initial'], out['after'])
+            self.assertEqual(out['calls'], [])
+            self.assertIn('power build listener not ready', out['error'])
+
     def test_transit_built_off_switches_live_on_world_off(self):
         live = restore_world()['level']
         live.update(zombie_equipment_list={'riotshield_zm': 1, 'equip_turbine_zm': 1},

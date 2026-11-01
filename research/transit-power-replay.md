@@ -42,7 +42,29 @@ SHA-256 of raw bytecode (same relative map paths below `raw/`):
 Only the TranZit adapter interprets `transit.switch/1`. The opaque envelope and
 schema are unchanged. Preflight waits at most five seconds for stock buildable
 registration, checks the three generated pieces, model entities, free carried
-slot and switch trigger. Missing prerequisites refuse before restore mutation.
+slot and switch trigger. For a fresh world it also waits for the stock
+hand-to-lever link, using `islinkedto`. Missing prerequisites refuse before
+restore mutation.
+
+### Listener ordering correction (iteration 2)
+
+The stub alone did not prove listener readiness. In the PC x86 body
+`zm_transit_power.gsc:30-38`, `elecswitchbuildable` performs `hand linkto(lever)`,
+three synchronous hide calls, then `wait_for_buildable`; that helper immediately
+executes `level waittill` (`_zm_utility.gsc:2840-2844`). There is no script wait
+or thread dispatch between link and waittill. Thus observing this stock link
+from the restore thread establishes that the switch thread reached its build
+wait, rather than inferring readiness from independently registered buildables.
+The adapter does not create this link. The stock map source above contains its
+creation site. `islinkedto` is exported in `evidence/pc-builtins.tsv:1101`
+(PC method 0x848df0) and `evidence/guest-server-builtins.tsv:1101`
+(guest `ScrCmd_IsLinkedTo`, 0x4e4a5c). Guest stock ordering still needs runtime
+acceptance; method availability alone does not establish map-script parity.
+
+The bounded preflight now waits for this milestone before any restore mutation.
+A missing/late-beyond-budget listener refuses without pickups, player replay,
+or construction. The post-craft yield remains only for entry into the trigger
+wait; it is not used to recover a lost build notification.
 An unbuilt save against an already built world refuses instead of pretending to
 unbuild it. Unknown models/versions keep their existing opaque skip behavior.
 
@@ -64,10 +86,15 @@ power-owned. No direct assignments to stock power or construction flags exist.
 source translator. Engine calls are explicit synthetic shims in
 `tools/lib/gsc_offline.js`, not a VM or reproduction of the full stock scripts.
 The shim records take/callback/build separately, consumes all three pieces,
-models listener delay and a 30.3-second transition, and supports craft/switch
+models independent listener registration, lost build notifications,
+and a 30.3-second transition, and supports craft/switch
 failure injection. Tests check virgin-world built_off and built_on, off
 publication and second virgin-world resume, live-on to off, conforming states,
-missing primitives and terminal failures. Ordering is checked before world replay.
+missing primitives and terminal failures. Ordering is checked before world replay. Iteration 2 adds a listener arriving
+at 1.5 seconds, both off/on replays, a listener beyond the five-second budget
+with zero mutation, and manual trigger use after the restored off snapshot is
+published. The manual-use check asserts that the switch can actually turn on,
+not merely that construction flags read back correctly.
 
 `evidence/transit-power-replay/before-after.json` records the same built_on
 transaction with the original adapter from baseline HEAD (6152dc9) and the new
@@ -75,6 +102,12 @@ adapter. Baseline: map_start=0, `save with power on: not replayable`, no craft
 calls. Revised: map_start=1, three take/callback/build sequences, one switch
 trigger, live power on, successful publication. This is a source-level regression
 trace, not an in-game log.
+
+Iteration 2 trace: `evidence/transit-power-replay/listener-order.json` records
+late-ready off/on success, manual-on after off publication, and an absent
+listener refusing before mutation. Red/green verification: removing only the
+new preflight milestone makes the two new tests fail; restored fix passes all
+155 tests. GSC compilation and packaging checks also pass.
 
 Reproduce: `timeout 600 tools/test_roundtrip`,
 `timeout 600 tools/build_mod.sh --compile-gsc`,

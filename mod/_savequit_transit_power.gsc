@@ -46,6 +46,20 @@ preflight(desired, current, who)
     }
     if (!isdefined(getent("powerswitch_buildable_trigger_power", "targetname")))
         return fail("missing power trigger");
+    if (current == "unbuilt")
+    {
+        // Stock elecswitchbuildable links hand to lever, then executes only
+        // hide calls before wait_for_buildable. No intervening script wait.
+        // Observe that stock milestone BEFORE emitting powerswitch_built.
+        hand = getent("powerswitch_p6_zm_buildable_pswitch_hand", "targetname");
+        lever = getent("powerswitch_p6_zm_buildable_pswitch_lever", "targetname");
+        for (attempt = 0; attempt < 100; attempt++)
+        {
+            if (hand islinkedto(lever)) return 1;
+            wait 0.05;
+        }
+        return fail("power build listener not ready");
+    }
     return 1;
 }
 

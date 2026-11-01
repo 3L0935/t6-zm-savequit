@@ -874,3 +874,14 @@ are guest-specific; no PC parity or in-game execution is asserted.
 Raw bytecode digests, symbols and before/after refusal trace are recorded there.
 No core power semantics or schema change. PC runtime and Android acceptance
 remain **Unverified**; see its three runtime experiments.
+
+## 2026-11-01 — TranZit listener ordering correction
+
+The independent buildable stub is not a switch listener readiness marker.
+Preflight now observes the stock hand-to-lever link before crafting; the stock
+straight-line path from that link to wait_for_buildable is documented in
+research/transit-power-replay.md (PC x86 symbols and dual-target builtin
+addresses). The offline shim now loses notifications sent before listener
+registration. Added delayed-listener, no-mutation timeout and manual-on after
+built_off cases. No game/profile writes. PC runtime and Android acceptance
+remain open under the three experiments in that evidence document.

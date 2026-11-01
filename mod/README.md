@@ -39,10 +39,9 @@ with individual panel warnings. The powerswitch craftable belongs to power;
 it does not trigger a separate generic refusal or warning. Power is an opaque,
 versioned `{model,version,data}` envelope. TranZit's `transit.switch` v1 data is
 `{state:"unbuilt"|"built_off"|"built_on"}`; the core never interprets it.
-A saved built_off loads with a craft-not-replayable warning, leaving the live
-switch untouched, whether off or on. A saved built_on requires live power
-already on; otherwise validation refuses before mutation with an explicit
-panel error. No code turns power on/off or fakes construction.
+A saved built_off reconstructs the switch without activating it; built_on
+reconstructs then activates through stock interactions. Listener readiness is
+checked before construction. Missing prerequisites refuse before mutation.
 A foreign model/version loads with a persistent “Skipped: power” warning and
 retains its opaque payload in later saves. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
