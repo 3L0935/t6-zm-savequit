@@ -274,8 +274,9 @@ matching Python's ordered JSON objects.
 they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. The only compatibility conversion
 accepts the exact v1 fingerprint and a valid two-slot weapon array, then appends
-one null slot in memory. New writes always use v2; existing v1 storage is not
-rewritten on read. The metadata-only list accepts both recognized versions.
+one null slot in memory. New writes use v3; existing v1 and v2 storage is not
+rewritten on read. The metadata-only list accepts all three recognized versions.
+Legacy saves remain visible but cannot be restored without Quick Revive history.
 
 `_savequit_store` exports:
 
