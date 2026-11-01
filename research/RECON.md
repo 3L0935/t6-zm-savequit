@@ -885,3 +885,17 @@ addresses). The offline shim now loses notifications sent before listener
 registration. Added delayed-listener, no-mutation timeout and manual-on after
 built_off cases. No game/profile writes. PC runtime and Android acceptance
 remain open under the three experiments in that evidence document.
+
+## 19. DLC5 map-key inspection (2026-11-01)
+
+[map-key-dlcs.md](map-key-dlcs.md) and
+[evidence/map-key-dlcs.json](evidence/map-key-dlcs.json) record nine mobile
+DLC5 usermap basenames, matching zone filenames and compiled loose-script
+`init()` guards reading `mapname`. Their intersection with the seven stock BO2
+base zones is empty. Runtime relaunch stability remains **Unverified**; the note
+specifies three ordered Android experiments and conditional correction costs.
+Correction to §2.7: the inspected `mods/dlc5/mods.iwd` members
+`zzz_protoround.gsc` and `zzz_protonames.gsc` are source text, not bytecode;
+the nine loose per-map `zzz_protoround.gsc` files are compiled and byte-identical.
+OAT 0.34.0 could not list `zm_theater.ff` (delay-physical block offset 17422,
+block size zero), so no internal zone-name or native-loader claim is made.
