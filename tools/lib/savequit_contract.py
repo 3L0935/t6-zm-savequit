@@ -447,6 +447,7 @@ def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     """Name -> declared value for the installer's managed block."""
     block = {key: '' for key in declarations(slots, max_chunks)}
     block[READY_KEY] = READY_VALUE
+    block["sq_intent"] = ""
     return block
 
 

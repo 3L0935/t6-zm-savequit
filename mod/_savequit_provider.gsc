@@ -1,23 +1,7 @@
-// T6 Save & Quit — HUD provider for the map-start intent question.
-//
-// The panel library (_savequit_panel/_savequit_hud/_savequit_input) draws and
-// polls; this module is the piece that was missing between it and the
-// integration seams: it registers a provider with the registry, decides which
-// surface is shown, builds the rows from the committed save for the current
-// map, and holds the round gate until the player decides or the timeout closes
-// the question.
-//
-// Contract (research/integration-seams.md §2.6):
-//   provider_panel( open ) -> 1 when the HUD really opened or closed, 0 otherwise
-//   map_start_choice()     -> 1 when the question was shown (decided or timed out)
-//
-// The map-start hold is the only place this module waits. `_savequit_main.gsc`
-// chains it from `level.initial_round_wait_func`, before `map_start()` marks the
-// gate as passed, so `set_intent()` from the selection is still accepted and a
-// restore can never half-apply into a running round.
-//
-// No PrintLine / println / iprintln: diagnostics stay in level.sq_error and in
-// the trace ring. All displayed text is English, layers come from the HUD.
+// T6 Save & Quit — HUD provider and deferred map-start choice.
+// The round callback auto-resumes without waiting. After a successful restore,
+// the entry loop offers a choice for the next launch; no seam is moved.
+// Diagnostics go to the trace ring, never to a developer print.
 
 #include scripts\zm\_savequit_diag;
 #include scripts\zm\_savequit_players;
@@ -46,7 +30,7 @@ provider_state()
 provider_timeout_ticks()
 {
     if (isdefined( level.sq_provider_timeout )) return int( level.sq_provider_timeout );
-    return 60;
+    return 1800;
 }
 
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
@@ -79,6 +63,7 @@ provider_panel( open )
         player = p.player;
         p.open = 0;
         p.player = undefined;
+        p.next_launch_choice = 0;
         release_entry();
         note( "provider: closed" );
         if (!isdefined( player )) return 0;
@@ -110,11 +95,6 @@ provider_panel( open )
     return provider_open_list( player );
 }
 
-// Map start, after the map's own wait callback and before integration::map_start
-// passes the gate. Opens the question only when a committed save exists for this
-// map and no launch intent already answered it, then waits for the HUD thread to
-// close the panel (selection, back, death or timeout). Returns 1 when the
-// question was shown, 0 when there was nothing to ask.
 // Called from the round driver's synchronous start callback: answers without
 // waiting. A committed save for this map resumes; with nothing to resume the
 // intent stays "none" and the run writes its first boundary save.
@@ -127,10 +107,13 @@ resume_if_saved()
     row = save_row( rt.map );
     if (!isdefined( row )) return 0;
     scripts\zm\_savequit_integration::set_intent( "resume" );
+    p = provider_state();
+    p.startup_pending = 1;
     note( "provider: auto resume for " + rt.map );
     return 1;
 }
 
+// Legacy offline entry, never called from the synchronous round callback.
 map_start_choice()
 {
     rt = scripts\zm\_savequit_integration::install();
@@ -167,6 +150,52 @@ map_start_choice()
     return 1;
 }
 
+// Called by the asynchronous entry loop after the synchronous restore returns.
+// A pending question is consumed only once, including when another panel owns HUD.
+startup_tick()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    p = provider_state();
+    if (!isdefined( p.startup_pending ) || !p.startup_pending) return 0;
+    if (!rt.entered) return 0;
+    if (!rt.restored || rt.restore_failed || rt.disabled)
+    {
+        p.startup_pending = 0;
+        note( "provider: startup skipped restore" );
+        return 0;
+    }
+    player = sq_first_player();
+    if (!isdefined( player ) || !isalive( player )) return 0;
+    p.startup_pending = 0;
+    if (p.open || scripts\zm\_savequit_hud::is_open( player ))
+    {
+        note( "provider: startup skipped open panel" );
+        return 0;
+    }
+    row = save_row( rt.map );
+    if (!isdefined( row )) return 0;
+    p.next_launch_choice = 1;
+    if (!provider_open_choice( player, row ))
+    {
+        p.next_launch_choice = 0;
+        return 0;
+    }
+    p.startup_ticks = 0;
+    return 1;
+}
+
+startup_timeout_tick()
+{
+    p = provider_state();
+    if (!isdefined( p.next_launch_choice ) || !p.next_launch_choice || !p.open) return 0;
+    p.startup_ticks = p.startup_ticks + 1;
+    if (p.startup_ticks < provider_timeout_ticks()) return 0;
+    p.next_launch_choice = 0;
+    provider_panel( 0 );
+    note( "provider: startup timeout resume" );
+    return 1;
+}
+
 // End of map. The HUD thread dies with the level, so release what can still be
 // released and forget the session; the intent is untouched.
 provider_shutdown()
@@ -186,6 +215,11 @@ provider_open_choice( player, row )
     p = provider_state();
     state = save_state( rt.map );
     rows = choice_rows( row );
+    if (isdefined( p.next_launch_choice ) && p.next_launch_choice)
+    {
+        rows[1].label = "NEW GAME\n   REPLACE SAVE NEXT LAUNCH";
+        rows[2].label = "NEW GAME WITHOUT SAVING\n   APPLY NEXT LAUNCH";
+    }
     inv = inventory( state, rt.map );
     if (scripts\zm\_savequit_hud::open( player, "choice", rows,
             scripts\zm\_savequit_provider::choice_selected,
@@ -231,6 +265,16 @@ choice_selected( player, key )
     p.player = undefined;
     release_entry();
     note( "provider: intent " + key );
+    if (isdefined( p.next_launch_choice ) && p.next_launch_choice)
+    {
+        p.next_launch_choice = 0;
+        if (key == "resume") return 1;
+        if (key != "new_replace" && key != "new_nosave") return fail( "provider: unknown intent" );
+        setdvar( "sq_intent", key );
+        scripts\zm\_savequit_adapters::flush();
+        note( "provider: next launch " + key );
+        return 1;
+    }
     return scripts\zm\_savequit_integration::set_intent( key );
 }
 
@@ -241,6 +285,7 @@ choice_dismissed( player )
     p.open = 0;
     p.player = undefined;
     release_entry();
+    p.next_launch_choice = 0;
     note( "provider: dismissed" );
     return 1;
 }

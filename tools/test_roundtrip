@@ -389,7 +389,8 @@ class ContractTests(unittest.TestCase):
         """The runtime gate needs a non-empty key; getdvar cannot tell an
         undeclared dvar from a declared empty one."""
         block = install_declarations()
-        self.assertEqual(set(block) - set(declarations()), {READY_KEY})
+        self.assertEqual(set(block) - set(declarations()), {READY_KEY, 'sq_intent'})
+        self.assertEqual(block['sq_intent'], '')
         self.assertEqual(block[READY_KEY], READY_VALUE)
         self.assertTrue(READY_VALUE)
         self.assertTrue(all(value == '' for key, value in block.items() if key != READY_KEY))

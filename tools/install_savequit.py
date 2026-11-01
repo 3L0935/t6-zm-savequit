@@ -39,6 +39,7 @@ def declarations():
     except ImportError:
         block = {name: '' for name in keys()}
         block[READY_KEY] = READY_VALUE
+        block["sq_intent"] = ""
         return block
 
 

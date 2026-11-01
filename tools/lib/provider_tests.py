@@ -280,6 +280,38 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['steps'][-1]['count'], 0)
         self.assertEqual(out['intent'], 'resume')
 
+    def test_startup_choices_are_deferred_after_auto_resume(self):
+        for key in ('resume', 'new_replace', 'new_nosave'):
+            with self.subTest(key=key):
+                out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
+                                    {'op': 'select', 'key': key}])
+                self.assertEqual(out['steps'][3]['mode'], 'choice')
+                self.assertEqual(out['intent'], 'resume')
+                self.assertEqual(out['keys'].get('sq_intent'), '' if key == 'resume' else key)
+                self.assertEqual(out['steps'][-1]['open'], 0)
+
+    def test_startup_only_after_success_and_not_with_launch_intent(self):
+        out = self.provider(self.seeded(), ['arm', 'hold', 'startup'])
+        self.assertEqual(out['steps'][-1]['value'], 0)
+        for key in ('resume', 'new_replace', 'new_nosave'):
+            out = self.provider(dict(self.seeded(), sq_intent=key),
+                                ['arm', 'hold', 'restored_fixture', 'startup'])
+            self.assertEqual(out['steps'][-1]['value'], 0)
+
+    def test_startup_dismiss_death_timeout_and_existing_panel(self):
+        for end in ('dismiss', 'die', 'startup_timeout'):
+            out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup', end], timeout=1)
+            self.assertEqual(out['steps'][-1]['open'], 0)
+            self.assertEqual(out['intent'], 'resume')
+            self.assertEqual(out['keys'].get('sq_intent'), '')
+        out = self.provider(self.seeded(), ['arm', 'hold', 'open', 'restored_fixture', 'startup'])
+        self.assertEqual(out['steps'][-1]['value'], 0)
+        self.assertEqual(out['steps'][-1]['mode'], 'list')
+
+    def test_startup_without_save_is_inert(self):
+        out = self.provider({'sq_ready': '1'}, ['arm', 'hold', 'restored_fixture', 'startup'])
+        self.assertEqual(out['steps'][-1]['value'], 0)
+
     def test_shutdown_releases_an_open_panel(self):
         out = self.provider(self.seeded(), ['arm', 'open', 'shutdown'])
         ended = out['steps'][-1]

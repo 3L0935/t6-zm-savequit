@@ -90,11 +90,12 @@ class HudLintTests(unittest.TestCase):
 
     def test_the_provider_engine_surface_is_exactly_what_is_documented(self):
         # The provider draws through the HUD and reads through the store, so its
-        # own engine surface is three formatting helpers. Anything else is either
+        # own engine surface includes formatting, the live-player check and the
+        # deferred intent write. Anything else is either
         # a mod function or a call that would not resolve on the phone; the exact
         # set keeps that surface from growing unnoticed.
         calls = engine_calls((MOD / '_savequit_provider.gsc').read_text())
-        self.assertEqual(calls, {'getsubstr', 'spawnstruct', 'toupper'})
+        self.assertEqual(calls, {'getsubstr', 'spawnstruct', 'toupper', 'isalive', 'setdvar'})
         self.assert_registered(calls)
 
     def test_the_shared_player_lookup_calls_the_guest_builtin(self):

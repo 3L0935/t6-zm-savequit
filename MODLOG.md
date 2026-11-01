@@ -995,3 +995,11 @@ spawner. Added a bounded diagnostic snapshot probe and a three-step device
 procedure, but did not change restore ordering or claim a working choice. See
 `research/gsc-input-and-pause.md`, dated section and Unverified experiments.
 No game, device, profile or save was touched.
+
+## 2026-11-01: deferred startup choice
+
+The nonblocking callback still resumes at the original seam. The entry loop
+offers a next-launch intent after successful restore; the installer declares
+the intent as archived. Offline harness and Android diagnostic procedure are
+described in `research/gsc-input-and-pause.md`. Device behavior and durable
+persistence remain unverified; no game files or device were touched.

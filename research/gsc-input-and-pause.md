@@ -506,6 +506,8 @@ Ranked options for the pilot:
 
 ## 2026-11-01: map-start choice and restore ordering
 
+This investigation predates the deferred implementation below.
+
 The current `mod/_savequit_main.gsc::sq_map_start_hold` calls
 `_savequit_provider::resume_if_saved` and then `_savequit_integration::map_start`
 synchronously. The latter sets `rt.entered` before restoring; `set_intent`
@@ -533,3 +535,26 @@ procedure are in `tools/probe/android-diag/`.
 3. Test a nonblocking question and the chosen proven seam with all three answers,
    timeout, dismissal, death, existing panel, no save and missing adapter. Capture
    the dvar trace and verify that no launch returns to the lobby.
+
+## 2026-11-01: deferred in-world choice
+
+The chosen implementation retains the existing synchronous restore seam.
+`mod/_savequit_main.gsc::sq_map_start_hold` calls `resume_if_saved` then
+`integration::map_start`; `mod/main.gsc::sq_watch_entry` later calls
+`provider::startup_tick` and `startup_timeout_tick`. The provider requires
+`rt.restored` and a live player, preserves an existing panel, and writes a new
+intent to the archived `sq_intent` for the next launch. `resume` leaves the
+current run unchanged. The offline provider harness uses a synthetic successful
+restore fixture and exercises all choices and cancellation paths; it does not
+model thread scheduling or actual spawn. The earlier Android aarch64 gate
+observation remains `research/evidence/android-gate/markers.log`; it does not
+prove this new panel.
+
+## Unverified
+
+1. Execute `tools/probe/android-diag/README.md` on Android with a supported save;
+   record panel visibility, trace, all three choices and absence of lobby exit.
+2. Verify archived `sq_intent` survives the intended relaunch and is consumed;
+   repeat with explicit launch dvars.
+3. Record timeout, dismissal, death, existing panel, no save and unsupported map
+   on device; separately establish the PC behavior.

@@ -1,27 +1,28 @@
 # Android integration snapshot probe
 
-This probe samples the existing runtime for 90 seconds and does not change its
-intent or hooks. `sq_diag_trace0` through `sq_diag_trace7` mirror the current
-8-entry ring, not a complete chronological log. `sq_diag_count` is authoritative;
-ignore slots at or beyond that count. `sq_diag_time` is the sample time, not the
-individual event time. A short-lived panel may be missed between samples.
+The probe samples for 120 seconds without changing intent or hooks. The trace is
+an eight-entry ring; `sq_diag_count` tells how many slots are valid. Save the
+screen recording and the dvar observations at each step, since samples and ring
+entries can be overwritten. This is a lab procedure, not an existing device run.
 
-1. Back up the phone config and existing loose scripts. In a disposable source
-   directory copy `mod/*.gsc` and this probe, build with
-   `tools/build_mod.sh --source <directory> --output build/android-diag --compile-gsc`,
-   and deploy only to an isolated offline lab profile. Save the build digest.
-2. With a committed save on the same map, launch solo. Record the screen and
-   read `sq_diag_probe`, `sq_diag_time`, `sq_diag_intent`, `sq_diag_entered`,
-   `sq_diag_restored`, `sq_diag_disabled`, `sq_diag_round`, `sq_diag_open`,
-   `sq_diag_error`, `sq_diag_count` and the indicated trace slots through the
-   device's dvar inspection method. Capture the initial screen, after choosing,
-   and after timeout in separate launches. Record whether the lobby reappears.
-3. Repeat separately for each of the three choices, timeout, dismissal/death,
-   an already-open panel, no save and a map without an adapter. Preserve the
-   full dvar observations, screen recording, device/build identifiers and config
-   backup. Remove only the probe and restore the lab config afterwards.
+1. Back up the phone config, saves and loose scripts. Copy `mod/*.gsc` and
+   `zzz_sq_diag.gsc` into a disposable source directory, compile with
+   `tools/build_mod.sh --source <directory> --output build/android-diag --compile-gsc`
+   and deploy to an isolated offline lab profile. Ensure the installed config
+   declares `seta sq_intent ""`. Record device/build identifiers and digests.
+2. With a committed save on a supported map and `sq_intent` empty, launch solo
+   while recording the screen. Capture `sq_diag_probe`, `sq_diag_time`,
+   `sq_diag_intent`, `sq_diag_next_intent`, `sq_diag_entered`, `sq_diag_restored`,
+   `sq_diag_open`, `sq_diag_pending`, `sq_diag_choice`, `sq_diag_error`,
+   `sq_diag_count`, and all valid `sq_diag_traceN` slots before and after the
+   choice. Verify the panel appears in-world and no lobby appears. Repeat in
+   separate launches for resume, new_replace and new_nosave; check the latter
+   two set `sq_diag_next_intent` and the first leaves it empty.
+3. Relaunch after each deferred new-game choice and check that `sq_diag_intent`
+   reports the selected value, `sq_diag_next_intent` is consumed and no choice
+   panel opens. Repeat for explicit launch dvars, timeout, dismissal, death,
+   existing panel, no save and a map without an adapter. Keep recordings and
+   dvar captures, then restore the lab backup and remove the probe.
 
-The current build auto-resumes without asking. This probe measures that baseline;
-its output does not establish ordering between the boundary listener and spawner.
-A future implementation needs additional event markers and an instrumented
-spawner before the probe can establish that ordering.
+A trace alone does not establish HUD visibility, no lobby transition, or durable
+archived-dvar persistence across process restarts. Record those separately.

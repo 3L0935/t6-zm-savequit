@@ -97,7 +97,7 @@ separately parses/compiles every script. Existing OAT/gsc-tool installations
 are discovered by the build; no dependency installation is necessary. The panel
 index, model, date formatting, empty-list rendering, session guard and input
 repeat run in that harness too (`tools/lib/panel_tests.py`); the provider, its
-map-start hold and the panel content run in `tools/lib/provider_tests.py`.
+deferred startup choice and the panel content run in `tools/lib/provider_tests.py`.
 `_savequit_hud.gsc`
 allocation/draw/close execute with mock HUD methods, while its VM loops remain
 excluded from the source runner. Its engine surface is
@@ -147,7 +147,7 @@ marker nothing is chained and no thread starts. Entry points:
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
 | `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
 | `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
-| `_savequit_provider::map_start_choice()` | chained map-start hold, before `map_start()` | auto-open the three intents, hold until selected/closed/timed out |
+| `_savequit_provider::startup_tick()` | asynchronous entry loop | open the deferred choice after successful auto-resume |
 | `_savequit_provider::provider_panel( open )` | registry and panel action | open/close the HUD, 1 only when it really did |
 | `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
 | `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
@@ -159,44 +159,28 @@ is untouched: the
 save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
 at the inter-round boundary (SPEC §3.3), never a menu asset.
 
-### Intent, decided in game (SPEC §3.2)
+### Intent at launch and after resume
 
-The three intents are asked at map start, in game. Two writers:
+A launcher can set `sq_intent` to `resume`, `new_replace`, or `new_nosave`
+before loading a map (for example, a supported launcher's `+set sq_intent
+new_replace`). `install()` reads it once and `arm()` clears it. An explicit
+launch intent suppresses the question. The installer declares `sq_intent` as
+an archived dvar; verify persistence on the target device.
 
-- `sq_intent` (`resume`, `new_replace`, `new_nosave`) written before a launch by
-  the Saved Games path; `install()` reads it once and `arm()` clears it;
-- `_savequit_integration::set_intent( value )` from the panel, accepted **until
-  the round gate has passed**. Afterwards it is refused (`rt.late`) instead of
-  restoring into a running round; `intent_decidable()` / `status()` say whether
-  the question is still open.
+With no launch intent and a committed save for the map, the synchronous round
+callback auto-resumes. After a successful restore and a live player exists, the
+entry loop opens the three-choice HUD in-world. Resume, back, death, and the
+90-second timeout leave the current resume unchanged. Either new-game choice
+writes `sq_intent` for the next launch, as its row states; no restart is issued.
+An already-open panel is preserved. A missing save or a refused restore opens no
+startup question. The restore gate and its late-intent refusal are unchanged.
+See `tools/probe/android-diag/README.md` for the required device validation.
 
 ### HUD provider (`_savequit_provider.gsc`)
 
-`arm()` registers the provider with `_savequit_adapters::register_panel()`. It
-implements the seam contract: `provider_panel(open)` returns 1 only when the HUD
-really opened or closed.
-
-The map-start question has no key press to open it. `sq_map_start_hold()` calls
-`provider::map_start_choice()` **before** `integration::map_start()` marks the
-gate as passed. When a committed save exists for the current map and no launch
-intent answered it, the provider:
-
-1. builds the three rows from that save (RESUME / NEW GAME / NEW GAME WITHOUT
-   SAVING), each with one short English sentence;
-2. prints the header `MAP - ROUND N` (map key without its `zm_`, ASCII only);
-3. reads the stored state and shows the loadout: one line per weapon with
-   clip/reserve and `UP`, the equipment line when it fits, one icon per perk
-   whose material the map holds, and a dedicated text grid (2 rows x 4 columns,
-   at most 14 characters per label) for perks without a proven icon;
-4. waits inside the callback until the HUD thread closes the panel (selection,
-   back, death) or `provider_timeout_ticks()` elapses. A timeout closes the
-   question, keeps the intent `none` and writes nothing; the round then starts
-   as stock and the old save is untouched.
-
-The selection calls `integration::set_intent()` while the gate is still open, so
-a RESUME restores and a NEW GAME writes its pending marker or disables the mod.
-A selection delivered after the gate is refused by the integration, not silently
-applied.
+The provider registers with the panel registry. Its choice includes the saved
+map, round and a loadout summary; the in-world entry also offers a read-only
+saved-games list.
 
 Perk icons come from ONE table (`_savequit_provider::perk_table()`): perk id,
 on-screen name, stock material, and the maps whose fastfile holds that material.
@@ -220,10 +204,9 @@ on `end_game` (`provider_shutdown()`) and on timeout; closing also clears the
 entry's own `rt.entry_open` latch, so the entry can reopen the list later in the
 same round. `panel(0)` returns what the HUD did, not what the provider assumed.
 
-**Unverified in game:** that a HUD element draws during the held initial-round
-callback (the port holds the intro blackscreen there), that gameplay buttons
-reach the script during that hold, and that the machine shaders resolve as perk
-icons on both builds. The offline tests prove the wiring, the intent, the
+**Unverified in game:** that the deferred HUD draws after spawn, that gameplay
+buttons reach it, that its next-launch intent survives relaunch, and that the
+machine shaders resolve as perk icons on both builds. The offline tests prove the wiring, the intent, the
 release and the content, not the rendering. **No runtime acceptance has been
 performed for this task**; `research/hud-provider.md` carries the exact PC
 procedure that produces the panel frame, the RESUME selection and the re-read
