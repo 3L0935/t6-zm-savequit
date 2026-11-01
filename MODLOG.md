@@ -771,6 +771,10 @@ Evidence: research/hud-provider.md, evidence/hud-provider/{perk-materials,offlin
 `timeout 600 tools/test_roundtrip` -> 186 tests OK; provider cases 16/16;
 `tools/build_mod.sh --compile-gsc` -> 24 scripts, 0 warnings/errors, mod.iwd
 0c8b8838…1859; `tools/test_build_mod.sh` PASS; installer 22 tests OK.
-Open: no PC/Android runtime frame yet (panel under the held intro callback, input
-during the hold, material rendering), and the entry's Save & Quit confirmation is
-still unbound. No game launch, game/profile write or push.
+Open: no runtime frame. The Android lab is folded (`hinge_angle 0.00`); its
+internal display reports ON but screencaps black, and the game renders there, so
+no phone frame is possible without unfolding it. PC has a live session but the
+mission is unattended and drive input would take over the user's keyboard/mouse.
+Still unproven: panel under the held intro callback, input during the hold,
+material rendering. The entry's Save & Quit confirmation is still unbound. No
+game launch, game/profile write or push.

@@ -130,6 +130,23 @@ Retained output: [evidence/hud-provider/offline.txt](evidence/hud-provider/offli
   closes and reports, and `entry::confirm()` is not bound to it. Save & Quit
   from the entry remains the integration task's open item.
 
+### Why this mission could not take the runtime frame (2026-11-01)
+
+- **Android lab SM-F971B**, connected over adb: `hinge_angle` last value `0.00`
+  (folded). Both display viewports are reported, the internal
+  `local:4630947004648141459` shows `mState=ON`, but
+  `screencap -d 4630947004648141459` returns a 2448×1848 image whose bounding box
+  is empty (fully black), while the live capture is the 1248×1972 cover display.
+  The game renders on the internal panel, which is physically off while the
+  device is folded; the panel cannot be unfolded from adb. This is exactly the
+  case the lab note forbids using as evidence, so no phone frame was taken. The
+  installed save on the phone was also written by an older v1 schema whose
+  fingerprint (`988bcf9c…`) is not the frozen v1 one (`e1646bbf…`) and is
+  correctly not listed, so it could not have opened the question anyway.
+- **PC**: a live KDE Wayland session exists (`wayland-1`, Xwayland `:1`), but
+  this mission is unattended. Driving the game would take over the user's mouse
+  and keyboard, which the lab rules forbid without asking. No PC run was made.
+
 ## Next experiments
 
 1. PC, disposable profile, a committed TranZit save: launch the map, screenshot
