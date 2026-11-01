@@ -459,6 +459,7 @@ def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     # Lab-only disk-flush probe input and output.
     block['sq_diag_probe_nonce'] = ''
     block['sq_diag_probe_write'] = ''
+    block['t6sq_map_entry_marker'] = ''
     return block
 
 

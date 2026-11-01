@@ -1054,3 +1054,12 @@ actual-reference declaration test and a bounded ADB sampling protocol in
 Android AArch64 evidence and remaining experiments. No device run or before/after
 trace was collected. Live disk visibility alone cannot prove that an immediate
 restart waits for the flush, so production remains deferred to the next launch.
+
+## 2026-11-01 — standalone map-entry marker observer
+
+Prepared `tools/probe/map-restart-observer/`: one reviewed GSC script reads and
+logs a dedicated marker, writes it once per entry, and cannot restart the map.
+Its fail-closed source guard passed and the isolated script compiled offline;
+`research/gsc-input-and-pause.md` records hashes, the runbook and three remaining
+experiments. No deployment, device input, process action or restart occurred.
+Production deferred choice remains unchanged; marker survival is unverified.

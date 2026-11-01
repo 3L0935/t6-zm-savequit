@@ -618,3 +618,35 @@ the port log is a separate artifact.
    described below for one externally initiated map reload.
 3. Separately measure production intent consumption and evaluate launcher relaunch
    or independently durable state if persistence is not established.
+
+## 2026-11-01: externally controlled map-restart observer
+
+Pilot arbitration retains the production deferred in-world choice unchanged.
+The standalone source `tools/probe/map-restart-observer/zzz_sq_restart_observer.gsc`
+reads and logs `t6sq_map_entry_marker` on every entry, then writes and logs the
+fixed test marker `sq_probe_written`. The marker is separate from `sq_intent`
+and save storage. The script has no branch, callback, thread, external command,
+include or restart call. `tools/probe/map-restart-observer/check.py` checks the
+entire source and rejects missing or additional probe GSC files. The runbook
+requires an isolated package and confirmation that no other custom scripts load.
+The external operator must issue a single restart through an already-proven
+transport; if none is established for the target, the procedure stops before
+any deployment. A timeout only bounds observation, never prevents a loop.
+
+Offline evidence: the source guard passed and the isolated source compiled with
+GSC Tool 1.6.2.364; the generated IWD contained one script. Source SHA-256
+`1d410362b3dc1bb96b58bd6129bf75ca1af06f65747b3cd2194a10ed0ece848c`;
+IWD SHA-256 `bde70e15dae40f4c25e883c5a9760c75cea757296b2bab97a7ced3123f42fb9f`.
+These are build and source observations, not PC x86 or Android aarch64 runtime
+results. No game, device, deployment or process interaction was performed.
+The detailed protocol and stop conditions are in
+`tools/probe/map-restart-observer/README.md`.
+
+## Unverified
+
+1. Establish from existing evidence an external single-command transport on PC;
+   under separately authorized conditions, capture before/after marker logs.
+2. Establish the same transport on Android and repeat with the isolated probe,
+   retaining continuous logs and package/device identities.
+3. Separately test actual `sq_intent` consumption and the deferred choice on both
+   targets; this test marker cannot establish production intent persistence.

@@ -394,7 +394,7 @@ class ContractTests(unittest.TestCase):
         exactly the slot keys.
         """
         block = install_declarations()
-        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY, 'sq_diag_probe_nonce', 'sq_diag_probe_write'})
+        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY, 'sq_diag_probe_nonce', 'sq_diag_probe_write', 't6sq_map_entry_marker'})
         self.assertEqual(block[READY_KEY], READY_VALUE)
         self.assertEqual(block[INTENT_KEY], '')
         self.assertTrue(READY_VALUE)
