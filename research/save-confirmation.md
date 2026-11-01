@@ -72,7 +72,17 @@ Next three experiments:
    close/restart evidence. Exercise termination around publication/window to
    check whether either complete committed bank survives; record loss or
    truncation rather than assuming previous-bank recovery.
-3. Inject capture and publication failures on both targets; capture
+3. In each authorized isolated lab, interrupt the process during the config
+   flush/rewrite at recorded offsets from publication. Preserve the raw config
+   before restarting, compare its length and SHA-256 with the baseline, check
+   config parseability and validate every retained marker/chunk generation and
+   payload digest. Record which complete bank, if any, remains readable and
+   whether the restarted game resumes it. Report truncation or loss of both
+   banks explicitly; do not infer integrity from the HUD or flush return.
+
+Additional failure-injection coverage (also required):
+
+- Inject capture and publication failures on both targets; capture
    `ROUND N NOT SAVED`, the existing diagnostic and the observed outcome of
    any previous-save recovery. Include a first-save failure where no fallback exists.
 
