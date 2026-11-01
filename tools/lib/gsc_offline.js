@@ -336,6 +336,10 @@ function hud_player() {
   const player = {origin: [0, 0, 0], use_down: 0, endon: () => 1};
   for (const b of ['use', 'frag', 'actionslotone', 'actionslotthree'])
     player[b + 'buttonpressed'] = () => (b === 'use' ? player.use_down : 0);
+  // The panel binds aim and fire on the port, where the d-pad reads only
+  // partially. They are idle here: the harness drives events, not raw buttons.
+  player.adsbuttonpressed = () => 0;
+  player.attackbuttonpressed = () => 0;
   return player;
 }
 function panel_summary(player, allocated, value) {
@@ -370,6 +374,8 @@ function execute(input) {
   players = (input.players || []).map(p => ({
     origin: p.origin,
     usebuttonpressed: () => buttons.length ? buttons.shift() : false,
+    adsbuttonpressed: () => 0,
+    attackbuttonpressed: () => 0,
   }));
   calls.length = 0;
   ctx.__wait = () => { throw gateHeld; };

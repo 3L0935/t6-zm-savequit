@@ -31,8 +31,14 @@ bindings()
 {
     out = spawnstruct();
     out.rows = [];
-    add(out, "actionslotone", "up", "UP");
-    add(out, "actionslotthree", "down", "DOWN");
+    // Measured on the port with a gamepad: the d-pad reads as actionslotone /
+    // actionslotthree but only partially (up and left), which makes a two-row
+    // list awkward to navigate. Aim and fire are the two shoulder/trigger reads
+    // that are reliably present, so they drive the list; Use confirms, Frag goes
+    // back. A held button is suppressed until released, so entering a map with
+    // the trigger down does not scroll by itself.
+    add(out, "aim", "up", "AIM");
+    add(out, "attack", "down", "FIRE");
     add(out, "use", "confirm", "USE");
     add(out, "frag", "back", "FRAG");
     return out.rows;

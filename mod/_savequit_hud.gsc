@@ -385,8 +385,8 @@ pressed(player, button)
 {
     if (button == "use") return player usebuttonpressed();
     if (button == "frag") return player fragbuttonpressed();
-    if (button == "actionslotone") return player actionslotonebuttonpressed();
-    if (button == "actionslotthree") return player actionslotthreebuttonpressed();
+    if (button == "aim") return player adsbuttonpressed();
+    if (button == "attack") return player attackbuttonpressed();
     return 0;
 }
 
