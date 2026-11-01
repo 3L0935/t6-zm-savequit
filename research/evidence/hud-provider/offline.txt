@@ -1,35 +1,35 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-01T17:02:08Z on the host.
-git: 07828bc-dirty
+Generated 2026-11-01T17:09:27Z on the host.
+git: 8ed8303-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
 ## Digests of the files touched
 f2c51c2226b0160f1f58af9e7618160b293bcd95509fc3192b39c6bcf53fecb3  mod/_savequit_provider.gsc
-655b9c6027aa68ed1bc56253a226f5243db8603fe44501e9e2be8800eec7e257  mod/_savequit_hud.gsc
+bb7312334d51288b9c58afda38efd4216e9a61dd69e0616834e08866174a6863  mod/_savequit_hud.gsc
 4896477c34a9d5c79c3cfe025ca9ccad69b7805dfcad0f7ce26b97e474cbe746  mod/_savequit_panel.gsc
 1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
 ab61842c8db9198bff27006cdb6f13a5587c4ec991c7fe220edc00b4c9b92690  mod/_savequit_main.gsc
 153b3b29a1ea595153692a9af66a1843dc0c17e8ae297d579f14555b1168a47a  tools/lib/provider_tests.py
-3225677077462aeeb83ff059732614f6f542d1c37684bbb39b7087aebd99a406  tools/lib/hud_lint.py
-439d805adecffe28df1ed030236d50cacc117082193f1e043e2d127596523af4  tools/lib/gsc_offline.js
+184f2047b051d431336cea3a613c5d46d0bee1f21cf53f1d4c1938668745ccae  tools/lib/hud_lint.py
+93d48d3a7c17946768c514689fb04612413f72e456dfd1bae96b5e51a4b0c64d  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 215 tests in 93.090s
+Ran 218 tests in 93.110s
 OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-daa66f157d92396c501bf1d46f570bf95b9938fd15602178936f280f462fd814    mod.iwd
+e6fb8872a2c7f92fa44b81abdd5a33912d77ce6553898615c0bc08b04a75548b    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.593s
+Ran 22 tests in 0.573s
 OK
 
 ## Provider cases
@@ -63,7 +63,7 @@ test_text_fallback_owns_the_third_weapon_line (provider_tests.ProviderTests.test
 test_timeout_defaults_to_resume_instead_of_stranding_the_player (provider_tests.ProviderTests.test_timeout_defaults_to_resume_instead_of_stranding_the_player) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 30 tests in 2.778s
+Ran 30 tests in 2.709s
 OK
 
 ## HUD and provider lint
