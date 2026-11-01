@@ -503,3 +503,60 @@ Ranked options for the pilot:
   (E3).
 - Any Plutonium runtime extension that might add an input builtin; the guest
   carries `PlutoGetFunction_NotRetail` but no extension inventory exists.
+
+## 2026-11-01: map-start choice and restore ordering
+
+This investigation predates the deferred implementation below.
+
+The current `mod/_savequit_main.gsc::sq_map_start_hold` calls
+`_savequit_provider::resume_if_saved` and then `_savequit_integration::map_start`
+synchronously. The latter sets `rt.entered` before restoring; `set_intent`
+refuses subsequent choices. Therefore a background question started after this
+call cannot affect the current restore. The Android Town experiment in
+`research/round-gate-android.md` observed the initial callback holding the intro
+black screen, and `research/evidence/android-gate/markers.log` contains its
+measurements. The task report also describes later phone runs where waiting in
+the callback returned to the lobby; their raw trace is not present here.
+
+The alternative `main.gsc::sq_watch_round_boundary` waits on
+`between_round_over` and runs asynchronously. The source ordering cited in
+`_savequit_integration.gsc::round_boundary` does not establish scheduling of
+that listener relative to the next spawner. Moving a restore there without such
+proof could apply world state after spawning. No restore seam or default intent
+has been changed on that basis. The diagnostic snapshot probe and its three-step
+procedure are in `tools/probe/android-diag/`.
+
+## Unverified
+
+1. On Android, capture the current auto-resume baseline with the diagnostic probe
+   and a screen recording, including callback and panel trace entries.
+2. Instrument the synchronous spawner and boundary listener with ordered events;
+   establish whether the listener completes before the next spawn on the phone.
+3. Test a nonblocking question and the chosen proven seam with all three answers,
+   timeout, dismissal, death, existing panel, no save and missing adapter. Capture
+   the dvar trace and verify that no launch returns to the lobby.
+
+## 2026-11-01: deferred in-world choice
+
+The chosen implementation retains the existing synchronous restore seam.
+`mod/_savequit_main.gsc::sq_map_start_hold` calls `resume_if_saved` then
+`integration::map_start`; `mod/main.gsc::sq_watch_entry` later calls
+`provider::startup_tick` and `startup_timeout_tick`. The provider requires
+`rt.restored` and a live player, keeps the request pending while restoration is
+in progress, discards it on `restore_failed` or `disabled`, preserves an existing
+panel, and writes a new
+intent to the archived `sq_intent` for the next launch. `resume` leaves the
+current run unchanged. The offline provider harness uses a synthetic successful
+restore fixture and exercises all choices and cancellation paths; it does not
+model thread scheduling or actual spawn. The earlier Android aarch64 gate
+observation remains `research/evidence/android-gate/markers.log`; it does not
+prove this new panel.
+
+## Unverified
+
+1. Execute `tools/probe/android-diag/README.md` on Android with a supported save;
+   record panel visibility, trace, all three choices and absence of lobby exit.
+2. Verify archived `sq_intent` survives the intended relaunch and is consumed;
+   repeat with explicit launch dvars.
+3. Record timeout, dismissal, death, existing panel, no save and unsupported map
+   on device; separately establish the PC behavior.

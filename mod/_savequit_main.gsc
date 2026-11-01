@@ -37,8 +37,7 @@ arm()
     scripts\zm\_savequit_provider::register();
 
     // Chain, never replace: a map-provided wait callback keeps running first,
-    // then the map-start choice (when a save exists and no intent was given),
-    // then the restore seam runs just before the round driver resumes.
+    // then auto-resume and the restore seam before the round driver resumes.
     level.sq_previous_round_wait = level.initial_round_wait_func;
     level.initial_round_wait_func = scripts\zm\_savequit_main::sq_map_start_hold;
 
@@ -59,8 +58,8 @@ sq_map_start_hold()
     // This callback runs synchronously inside the round driver: it must return.
     // Asking the player here and waiting for the answer made the engine abort
     // the load and dump the player back to the lobby, whatever the timeout. So
-    // nobody is asked here: a committed save for this map resumes, and the panel
-    // opened during the round is the consultation list.
+    // nobody is asked here: a committed save for this map resumes. The entry
+    // loop offers a deferred choice only after a successful restore.
     scripts\zm\_savequit_provider::resume_if_saved();
     return scripts\zm\_savequit_integration::map_start();
 }

@@ -986,6 +986,24 @@ offline tests exercise ordering, each model and named unsupported skips. See
 `research/restore-replay.md` for the stock PC evidence, approximations and
 remaining PC/Android physical acceptance. No game, device or profile was touched.
 
+## 2026-11-01: map-start intent ordering investigation
+
+The current synchronous entry auto-resumes and closes the intent gate; the
+existing Android gate trace also documents a black screen while held. The
+asynchronous boundary listener has no device evidence proving it precedes the
+spawner. Added a bounded diagnostic snapshot probe and a three-step device
+procedure, but did not change restore ordering or claim a working choice. See
+`research/gsc-input-and-pause.md`, dated section and Unverified experiments.
+No game, device, profile or save was touched.
+
+## 2026-11-01: deferred startup choice
+
+The nonblocking callback still resumes at the original seam. The entry loop
+offers a next-launch intent after successful restore; the installer declares
+the intent as archived. Offline harness and Android diagnostic procedure are
+described in `research/gsc-input-and-pause.md`. Device behavior and durable
+persistence remain unverified; no game files or device were touched.
+
 ## 2026-11-01: legacy shifted door ids
 
 Added read-only matching for the stock trigger_off z offset, exact-id priority,
@@ -998,3 +1016,11 @@ matching remain open on Android.
 Verification: `tools/test_roundtrip` 223 tests OK (plus the separately run
 exact-match priority test); `tools/test_mod_builtins.py` 27 tests OK with the
 stock-tree caveat; `tools/test_build_mod.sh` PASS; mod and v6 probe compiled.
+
+## 2026-11-01: pending startup choice during restore
+
+The provider now retains the deferred question while `entered` is set but
+`restored` is not, and still discards it on a definitive restore failure or
+disabled runtime. An offline regression exercises a tick before and after the
+restore fixture and verifies one opening. See `research/gsc-input-and-pause.md`.
+Device scheduling, panel visibility and durable intent remain unverified.

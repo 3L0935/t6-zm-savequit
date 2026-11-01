@@ -334,9 +334,10 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(len(result['keys']),3+2*MAX_CHUNKS)
         sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc'))
         self.assertNotIn('println(',sources.lower())
-        # One storage write site plus the cross-level intent clear, which is not
-        # a save key. One console command site, the PC flush.
-        self.assertEqual(sources.count('setdvar('),2)
+        # One storage write site plus the intent clear and deferred intent write.
+        # One console command site, the PC flush.
+        self.assertEqual(sources.count('setdvar('),3)
+        self.assertIn('setdvar( "sq_intent", key )', (ROOT/'mod/_savequit_provider.gsc').read_text())
         self.assertEqual(sources.count('cmdexec('),1)
         runtime = (ROOT/'mod/_savequit_main.gsc').read_text()
         self.assertIn('setdvar( "sq_intent", "" )',runtime)
@@ -404,7 +405,8 @@ class GSCStorageTests(GSCRunner):
         # module owns the one cross-level control dvar (the launch intent) and the
         # one console call (the PC flush). main.gsc only starts the three loops.
         storage = '\n'.join(p.read_text() for p in (ROOT / 'mod').glob('_savequit_*.gsc'))
-        self.assertEqual(storage.count('setdvar('), 2)
+        self.assertEqual(storage.count('setdvar('), 3)
+        self.assertIn('setdvar( "sq_intent", key )', (ROOT / 'mod/_savequit_provider.gsc').read_text())
         wiring = (ROOT / 'mod/_savequit_main.gsc').read_text()
         self.assertEqual(wiring.count('setdvar('), 1)
         self.assertEqual(storage.count('cmdexec('), 1)

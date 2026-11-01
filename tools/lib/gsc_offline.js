@@ -540,6 +540,12 @@ function execute(input) {
       }
       if (name === 'map_start_choice') value = call('provider', 'map_start_choice');
       if (name === 'gate') value = call('integration', 'map_start');
+      if (name === 'restored_fixture') { ctx.level.sq_runtime.restored = 1; value = 1; }
+      if (name === 'restore_failed_fixture') { ctx.level.sq_runtime.restore_failed = 1; value = 1; }
+      if (name === 'disabled_fixture') { ctx.level.sq_runtime.disabled = 1; value = 1; }
+      if (name === 'clear_failure_fixture') { ctx.level.sq_runtime.restore_failed = 0; ctx.level.sq_runtime.disabled = 0; value = 1; }
+      if (name === 'startup') value = call('provider', 'startup_tick');
+      if (name === 'startup_timeout') value = call('provider', 'startup_timeout_tick');
       if (name === 'shutdown') value = call('provider', 'provider_shutdown');
       if (name === 'status') value = plain(call('listing', 'status'));
       if (name === 'hudclose') {
