@@ -1,4 +1,4 @@
-Integration seams — offline evidence, 2026-11-01T21:55:22Z
+Integration seams — offline evidence, 2026-11-01T22:16:38Z
 Host: Linux 7.3.0-2-cachyos-bore x86_64; no game launched, no install/profile written.
 GSC source runs through tools/lib/gsc_offline.js (source translation, not a
 T6 VM).
@@ -16,7 +16,7 @@ bb7312334d51288b9c58afda38efd4216e9a61dd69e0616834e08866174a6863  mod/_savequit_
 ddd51a72c046aced4f03c064701b9722db029f08d22757034bb60f8b4142a955  mod/_savequit_ids.gsc
 79e04f75bce7a6f47a9fb662efcbf3d4ef3c83784a76c84af6d80add1ab7a8f0  mod/_savequit_index.gsc
 dca3b1f9074dc60c012b1a9728f672c7bda6289f963b4ae00af0f70a0772e81a  mod/_savequit_input.gsc
-a5578daed5479b517af4b0dae3bd29988fc380c9f3cff6a27743547edaf1361d  mod/_savequit_integration.gsc
+3068b3d49421eae18c2d1b547447ec8663853d864a210f11b9a25d7a14fa5912  mod/_savequit_integration.gsc
 f9859d2f918894c7808f55967c558817e35ee90f73c96c58c7ee01dc600d582b  mod/_savequit_json.gsc
 b726da90c36f65cae65f2d50ce4ecabc11bbba72e555770e44a4996de8ca061e  mod/_savequit_listing.gsc
 8e229255378d1f9661a361d926de93e3afb6c3212a151c100e6cb5ebbcbd9d7b  mod/_savequit_main.gsc
@@ -27,17 +27,17 @@ f9b73b12b186592795a4797971a2079ed1742534550c80714ecaed7b7a499304  mod/_savequit_
 0d27f9606e3512de70fc16a910b30961720733730b3b79b5993edc2aa3809ec1  mod/_savequit_restore_doors.gsc
 55358617801227e7f6d503e26ca74e865bb3c06c8a4de6c532820de1027674cf  mod/_savequit_resume.gsc
 861ac6029835d9ebffe2b29d7d5c09532a64843255fc02f19721bd20bc93218c  mod/_savequit_schema.gsc
-63fcca6d199a59a65a982b1b13e6f4c78e3a3e546d1182004c2ee243268e2ab9  mod/_savequit_store.gsc
+fcfd281098168ab2433cabd83cf65f0a02ee79042a0ff03f1b33e9dfe3a00592  mod/_savequit_store.gsc
 331d865662cf681d5c9049884caeff7d63c8000e38f3723e7aa68883202ac78f  mod/_savequit_transit.gsc
 77f810ed22ac7687e17284f22487003aee2b46e7b79e1c22e551c819bae6d492  mod/_savequit_transit_power.gsc
 5ce44c7237b916b0152ad04c19f8fd7a0bf43288f26076e2af54a5f320d4f991  mod/main.gsc
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  mod/mod.json
 bfa84d364d4d6bc95c557078e4e0b99f7c348c7815a70e5d3f84d4a55d944030  mod/README.md
-17755d3febcae0439a7e1b62b06ef60f30585e754f869c80177bc363aa7a717e  tools/lib/gsc_offline.js
-82072a100b3e8b55dc90602f3a19360ab0f3b0b3f0fa1c33fda375368651a667  tools/lib/gsc_storage_tests.py
+620862efab51cdedad019cc8ed93d7f6e8a3f512ae0fa483d54359b3b754a777  tools/lib/gsc_offline.js
+2cacec31ebc3913ac7387a8eafb93de1f93f6f1285d37164e0fe6ec8579f0f87  tools/lib/gsc_storage_tests.py
 deb901409f139d97c4c78b2fe1bb3925f41d408fc4717fe3a357be19ed936e14  tools/lib/gsc_restore_tests.py
 d63e663d9d51732d4a5ecdbe41196f57ba4251f8911c0d336a67bbe22fb0e796  tools/lib/gsc_testkit.py
-4036d43417321f1e76c7070d8b339e55afc65ef0d5c3b941df7bf9f61f991cf9  tools/lib/savequit_contract.py
+982b81320507872206b76ab8a39e22d6f397e2e74b385f4651c3a6be26fe8f06  tools/lib/savequit_contract.py
 d52a2a3945995665ed7749a56d069f216a2c3d3f3fab0e1ef3bf0b0e311f0942  tools/test_mod_builtins.py
 9296c4a405caa4df65c22e33268d8a40e79849acde9f193132c2498c89b6fa82  tools/lib/mod_builtins.py
 3ead262add032f698aecf0992fa92f17e2dede0b55a03397c194e914d6dfc8f4  tools/lib/mod_builtins_exceptions.tsv
@@ -46,28 +46,28 @@ d824737c11e1be832617a70ed3fb92839b9c30384ffb1938c3a683603bf74fb6  tools/collect_
 46805901f59ee580a11e4dd3ba0804fd54e4d7ee977cb9424fd3315de0ec3c7c  tools/install_save_keys.py
 dc6ea84876d775e594a887e302faccd2bf96bf3fc54c6fd8825d51adf686fbc2  tools/install_savequit.py
 8091e0d00ee87fe64edbb09ff9024786528beb482e9db8bbde86d9e1180de0f7  research/integration-seams.md
-995e36004f9594b5ec71c261d1692d86f6bb45d498bd2a48571d9f706607604d  research/RECON.md
+33b7fa1bc2db163260c6b760b66df5d58220132985f690e3d1854a42fdeeeaf8  research/RECON.md
 
 == tools/test_roundtrip ==
-Ran 234 tests in 99.378s
+Ran 236 tests in 98.447s
 OK
 
 == tools/test_mod_builtins.py (call-surface guard) ==
-Ran 27 tests in 0.402s
+Ran 27 tests in 0.359s
 OK
-note: stock source tree absent (/home/elo/.timon/worktrees/eecbd66e-2ddd-4ab4-a6ca-4bd358e6ea30/artifacts/pc-round-source-recovered/source); these declared stock references are not re-verified against the game data: common_scripts\utility::flag_set, common_scripts\utility::trigger_off, maps\mp\zombies\_zm::round_one_up, maps\mp\zombies\_zm_audio::change_zombie_music, maps\mp\zombies\_zm_buildables::onuseplantobjectuts, maps\mp\zombies\_zm_buildables::player_build, maps\mp\zombies\_zm_buildables::player_get_buildable_piece, maps\mp\zombies\_zm_buildables::player_take_piece, maps\mp\zombies\_zm_perks::give_perk, maps\mp\zombies\_zm_perks::solo_revive_buy_trigger_move
+note: stock source tree absent (/home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/artifacts/pc-round-source-recovered/source); these declared stock references are not re-verified against the game data: common_scripts\utility::flag_set, common_scripts\utility::trigger_off, maps\mp\zombies\_zm::round_one_up, maps\mp\zombies\_zm_audio::change_zombie_music, maps\mp\zombies\_zm_buildables::onuseplantobjectuts, maps\mp\zombies\_zm_buildables::player_build, maps\mp\zombies\_zm_buildables::player_get_buildable_piece, maps\mp\zombies\_zm_buildables::player_take_piece, maps\mp\zombies\_zm_perks::give_perk, maps\mp\zombies\_zm_perks::solo_revive_buy_trigger_move
 
 == tools/build_mod.sh --compile-gsc (tail) ==
 Finished with 0 warnings, 0 errors
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/eecbd66e-2ddd-4ab4-a6ca-4bd358e6ea30/build/mod/mod.ff
-8ace0edafc1f8f49efe8c4ef0ad20dad197b73000e219ec39923cabb70a16caf  /home/elo/.timon/worktrees/eecbd66e-2ddd-4ab4-a6ca-4bd358e6ea30/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/eecbd66e-2ddd-4ab4-a6ca-4bd358e6ea30/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/build/mod/mod.ff
+f66edc8356221e742878f07b8de0301e10599a93ad84cc6bfd1752c1730cd8ca  /home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/a4d1ec70-97fb-4d94-845a-568ec752d16b/build/mod/mod.json
 
 == tools/test_build_mod.sh ==
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
 
 == python3 tools/test_install_savequit.py ==
-Ran 22 tests in 0.582s
+Ran 22 tests in 0.590s
 OK
 
 == Nothing installed: every seam through the actual GSC ==
@@ -83,13 +83,13 @@ available         : 0
 trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'keep: inert']
 
 == Installer readiness marker ==
-added 306 declarations to /tmp/sq-evidence.rjwJhF/players/config_zm.cfg (36 -> 6671 bytes)
-config grew from 36 to 6671 bytes
+added 317 declarations to /tmp/sq-evidence.SKdgr4/players/config_zm.cfg (36 -> 6951 bytes)
+config grew from 36 to 6951 bytes
 308:seta sq_ready "1"
 all declarations present; nothing to do
 
 == Compiled package ==
-8ace0edafc1f8f49efe8c4ef0ad20dad197b73000e219ec39923cabb70a16caf  build/mod/mod.iwd
+f66edc8356221e742878f07b8de0301e10599a93ad84cc6bfd1752c1730cd8ca  build/mod/mod.iwd
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  build/mod/mod.ff
 scripts/zm/_savequit_adapters.gsc                2521 B  804753430d0a0006
 scripts/zm/_savequit_boundary.gsc                1134 B  804753430d0a0006
@@ -102,7 +102,7 @@ scripts/zm/_savequit_hud.gsc                    10845 B  804753430d0a0006
 scripts/zm/_savequit_ids.gsc                     1858 B  804753430d0a0006
 scripts/zm/_savequit_index.gsc                   2365 B  804753430d0a0006
 scripts/zm/_savequit_input.gsc                   1446 B  804753430d0a0006
-scripts/zm/_savequit_integration.gsc             7170 B  804753430d0a0006
+scripts/zm/_savequit_integration.gsc             7846 B  804753430d0a0006
 scripts/zm/_savequit_json.gsc                    5505 B  804753430d0a0006
 scripts/zm/_savequit_listing.gsc                 2102 B  804753430d0a0006
 scripts/zm/_savequit_main.gsc                    1272 B  804753430d0a0006
@@ -113,7 +113,7 @@ scripts/zm/_savequit_restore.gsc                10289 B  804753430d0a0006
 scripts/zm/_savequit_restore_doors.gsc           3667 B  804753430d0a0006
 scripts/zm/_savequit_resume.gsc                   992 B  804753430d0a0006
 scripts/zm/_savequit_schema.gsc                  3735 B  804753430d0a0006
-scripts/zm/_savequit_store.gsc                   9799 B  804753430d0a0006
+scripts/zm/_savequit_store.gsc                  12407 B  804753430d0a0006
 scripts/zm/_savequit_transit.gsc                 8343 B  804753430d0a0006
 scripts/zm/_savequit_transit_power.gsc           3225 B  804753430d0a0006
 scripts/zm/main.gsc                               893 B  804753430d0a0006
