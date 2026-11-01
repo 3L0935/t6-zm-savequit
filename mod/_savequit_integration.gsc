@@ -260,11 +260,16 @@ round_boundary()
     // adapter is registered (or when an adapter declines silently), and a message
     // left by an earlier seam would then be reported as this seam's cause.
     level.sq_error = "";
+    level.sq_profile = spawnstruct();
+    level.sq_profile.encode_ms = 0;
+    start = gettime();
     state = scripts\zm\_savequit_adapters::capture( "round_boundary" );
+    level.sq_profile.capture_ms = gettime() - start;
     if (!isdefined( state ))
     {
         reason = "unspecified";
         if (isdefined( level.sq_error ) && level.sq_error.size) reason = level.sq_error;
+        level.sq_profile = undefined;
         fail( "round_boundary: capture failed: " + reason );
         boundary_notice(0);
         return 0;
@@ -272,6 +277,7 @@ round_boundary()
     ok = scripts\zm\_savequit_store::write( state, 0 );
     if (!isdefined( ok ))
     {
+        level.sq_profile = undefined;
         fail( "round_boundary: " + level.sq_error );
         boundary_notice(0);
         return 0;
@@ -281,7 +287,11 @@ round_boundary()
     rt.saved_round = scripts\zm\_savequit_store::number( state, "round" );
     // A request is not a disk acknowledgement; Android flushes dirty config
     // itself. The view model delays visibility without holding the round.
+    start = gettime();
     scripts\zm\_savequit_adapters::flush();
+    level.sq_profile.flush_ms = gettime() - start;
+    scripts\zm\_savequit_store::publish_profile();
+    level.sq_profile = undefined;
     boundary_notice(1, rt.saved_round);
     scripts\zm\_savequit_entry::arm( rt.map );
     note( "boundary: saved round " + rt.saved_round );

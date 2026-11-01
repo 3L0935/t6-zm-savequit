@@ -130,7 +130,9 @@ new_plan()
 
 append(plan, slot, suffix, value)
 {
+    if (isdefined(level.sq_profile)) start = gettime();
     token = scripts\zm\_savequit_bytes::b64(value);
+    if (isdefined(level.sq_profile)) level.sq_profile.encode_ms += gettime() - start;
     if (!isdefined(token) || token.size > 1024) return fail("value exceeds declared capacity");
     row = spawnstruct(); row.key = key(slot, suffix); row.value = token;
     plan.rows[plan.rows.size] = row;
@@ -256,7 +258,9 @@ allocate(map)
 
 plan(state, pending)
 {
+    if (isdefined(level.sq_profile)) start = gettime();
     payload = scripts\zm\_savequit_codec::serialize(state);
+    if (isdefined(level.sq_profile)) level.sq_profile.json_ms = gettime() - start;
     if (!isdefined(payload)) return undefined;
     if (payload.size > 256 * chunks()) return fail("payload exceeds fixed bank capacity");
     map = string(state, "map");
@@ -281,6 +285,27 @@ plan(state, pending)
     if (same && number(old, "bank") >= 0) bank = 1 - number(old, "bank");
     if (bank < 0 || bank > 1) return fail("invalid old bank");
     count = int((payload.size + 255) / 256);
+    if (isdefined(level.sq_profile))
+    {
+        level.sq_profile.payload_bytes = payload.size;
+        level.sq_profile.chunks = count;
+        level.sq_profile.payload = payload;
+        level.sq_profile.map = map;
+        level.sq_profile.identical = -1;
+        if (isdefined(level.sq_profile_previous) && level.sq_profile_previous.map == map)
+        {
+            previous = level.sq_profile_previous.payload;
+            level.sq_profile.identical = 0;
+            for (j = 0; j < count; j++)
+            {
+                first = j * 256; last = first + 256;
+                if (last > payload.size) last = payload.size;
+                prior_last = first + 256;
+                if (prior_last > previous.size) prior_last = previous.size;
+                if (first < previous.size && getsubstr(payload, first, last) == getsubstr(previous, first, prior_last)) level.sq_profile.identical++;
+            }
+        }
+    }
     h = obj(); status = "committed";
     if (pending) status = "pending";
     put(h, "state", str(status)); put(h, "version", num(scripts\zm\_savequit_schema::version()));
@@ -305,7 +330,10 @@ plan(state, pending)
             chunk = arr(); push(chunk, num(generation));
             end = (i + 1) * 256;
             if (end > payload.size) end = payload.size;
-            push(chunk, str(scripts\zm\_savequit_bytes::hex(getsubstr(payload, i * 256, end))));
+            if (isdefined(level.sq_profile)) start_hex = gettime();
+            encoded_hex = scripts\zm\_savequit_bytes::hex(getsubstr(payload, i * 256, end));
+            if (isdefined(level.sq_profile)) level.sq_profile.encode_ms += gettime() - start_hex;
+            push(chunk, str(encoded_hex));
             chunk_value = encode(chunk);
         }
         if (!isdefined(append(writes, slot, "c" + (bank * chunks() + i), chunk_value))) return undefined;
@@ -325,9 +353,41 @@ plan(state, pending)
 write(state, pending)
 {
     level.sq_error = "";
+    if (isdefined(level.sq_profile)) start_plan = gettime();
     writes = plan(state, pending);
+    if (isdefined(level.sq_profile)) level.sq_profile.plan_ms = gettime() - start_plan;
     if (!isdefined(writes)) return undefined;
-    return apply(writes);
+    if (isdefined(level.sq_profile)) start = gettime();
+    result = apply(writes);
+    if (isdefined(level.sq_profile))
+    {
+        level.sq_profile.write_ms = gettime() - start;
+        level.sq_profile.keys = writes.size;
+        level.sq_profile.stored_bytes = 0;
+        for (i = 0; i < writes.size; i++) level.sq_profile.stored_bytes += writes[i].value.size;
+    }
+    return result;
+}
+
+// Timings use the engine clock; validate its resolution against wall time before
+// treating a zero as evidence that a synchronous phase was free.
+publish_profile()
+{
+    p = level.sq_profile;
+    setdvar("sq_diag_capture_ms", "" + p.capture_ms);
+    setdvar("sq_diag_json_ms", "" + p.json_ms);
+    setdvar("sq_diag_plan_ms", "" + p.plan_ms);
+    setdvar("sq_diag_encode_ms", "" + p.encode_ms);
+    setdvar("sq_diag_write_ms", "" + p.write_ms);
+    setdvar("sq_diag_flush_ms", "" + p.flush_ms);
+    setdvar("sq_diag_chunks", "" + p.chunks);
+    setdvar("sq_diag_identical", "" + p.identical);
+    level.sq_profile_previous = spawnstruct();
+    level.sq_profile_previous.map = p.map;
+    level.sq_profile_previous.payload = p.payload;
+    setdvar("sq_diag_keys", "" + p.keys);
+    setdvar("sq_diag_payload_bytes", "" + p.payload_bytes);
+    setdvar("sq_diag_stored_bytes", "" + p.stored_bytes);
 }
 
 // Promotion requires the fresh round-two state, never relabels round-one data.

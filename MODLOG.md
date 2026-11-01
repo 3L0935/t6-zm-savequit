@@ -1024,3 +1024,13 @@ The provider now retains the deferred question while `entered` is set but
 disabled runtime. An offline regression exercises a tick before and after the
 restore fixture and verifies one opening. See `research/gsc-input-and-pause.md`.
 Device scheduling, panel visibility and durable intent remain unverified.
+
+
+## 2026-11-01: boundary profiling preparation
+
+Added boundary phase and volume diagnostics and a consecutive payload-slice
+comparison. The save format and publication order are unchanged. Device
+measurements and hotspot optimization remain open: the detected Android device
+was at its launcher and no instrumented match was run. `gettime()` resolution
+within one synchronous frame also requires validation against wall time. See
+`research/save-format-v1.md` for metrics, limitations and the next experiments.

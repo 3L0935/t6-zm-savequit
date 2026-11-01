@@ -181,3 +181,44 @@ The pool size is still the `64 slots × (identity, generation, metadata, 2 ×
 chunks)` shape. Once the capacity probe fixes the real per-value size, `MAX_CHUNKS`
 can drop sharply, which shrinks both the install block and the per-flush file
 size.
+
+
+## 2026-11-01: boundary profiling instrumentation
+
+Owner: forge, task a4d1ec70. `_savequit_integration::round_boundary` and
+`_savequit_store::{plan,append,write,publish_profile}` now publish diagnostic
+dvars after successful boundary publication. `tools/lib/savequit_contract.py`
+adds their declarations to the installer. All durations use `gettime()` in
+milliseconds: `sq_diag_capture_ms`, `sq_diag_json_ms`, `sq_diag_encode_ms`
+(hex plus base64), `sq_diag_write_ms`, and `sq_diag_flush_ms`.
+`sq_diag_plan_ms` covers the whole plan including serialization, SHA-256,
+encoding, allocation and the comparison, so it overlaps other durations.
+`sq_diag_chunks` counts payload chunks; `sq_diag_keys` counts storage writes
+including the marker, metadata and any eviction clear; `sq_diag_payload_bytes`
+is serialized length and `sq_diag_stored_bytes` sums written value lengths.
+`sq_diag_identical` compares corresponding 256-byte payload slices with the
+previous successful boundary in this level; `-1` means no comparable in-memory
+previous boundary. It does not compare encoded stored values: each chunk also
+contains its new generation (`_savequit_store.gsc::plan`). The diagnostics
+are written after the measured flush and do not acknowledge disk durability.
+
+No before/after phone timing was collected. On 2026-11-01 ADB listed an
+SM_F971B with package `com.t6requiem.bo2arm`, but the foreground activity was
+the launcher and no instrumented match was run. Android's registered flush is
+a no-op (`_savequit_main.gsc::sq_flush`); `sq_diag_flush_ms` does not measure
+the engine's later automatic config persistence. Existing source evidence says
+`gettime()` is level-relative (`state-capture.md` §3), not that it advances
+inside a single synchronous VM invocation. A zero duration therefore cannot
+be interpreted as zero wall-clock cost without a separate validation.
+
+### Unverified
+
+1. With a backed-up disposable profile, install the compiled build and declared
+   diagnostic dvars, then record at least two consecutive boundaries on Android.
+   Pull the archived config and retain the diagnostic values and recording.
+2. Compare total visible frame stall with the phase dvars. Validate that
+   `gettime()` advances during a single synchronous phase; if not, use a
+   supported independently verified wall-clock probe before ranking hotspots.
+3. Only after identifying the hotspot, implement and test a targeted change;
+   repeat the same trace and interruption/relaunch tests. No reduction below
+   one second, kill recovery, or measured flush floor is established here.

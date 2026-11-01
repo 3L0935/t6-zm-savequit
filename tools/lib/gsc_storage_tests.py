@@ -64,6 +64,18 @@ class GSCStorageTests(GSCRunner):
             if not ok:
                 self.assertTrue(result['error'])
 
+    def test_boundary_profile_compares_consecutive_payloads(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['round_boundary', 'round_boundary'],
+                            adapters=[{'capture': 'ok'}], value=state())
+        self.assertEqual(result['result'], [1, 1])
+        self.assertEqual(result['keys']['sq_diag_identical'], result['keys']['sq_diag_chunks'])
+        self.assertEqual(result['keys']['sq_diag_json_ms'], '0')
+        self.assertGreater(int(result['keys']['sq_diag_keys']), 0)
+        resumed = self.run_gsc(op='sequence', keys=result['keys'],
+                               actions=[{'op': 'read', 'map': 'zm_test'}])
+        self.assertEqual(resumed['result'][0]['value'], state())
+
     def test_boundary_confirmation_uses_the_serialized_resume_round(self):
         keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
         saved = state()
@@ -325,6 +337,7 @@ class GSCStorageTests(GSCRunner):
             self.assertEqual(result['result'][0]['value'],state())
 
     def test_gsc_key_pool_matches_installer_and_only_setdvar(self):
+        from savequit_contract import PROFILE_KEYS
         self.assertEqual(set(self.run_gsc(op='keyset')['result']),set(declarations()))
         actions = []
         for i in range(SLOTS+3):
@@ -334,9 +347,12 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(len(result['keys']),3+2*MAX_CHUNKS)
         sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc'))
         self.assertNotIn('println(',sources.lower())
-        # One storage write site plus the intent clear and deferred intent write.
+        # Storage, two intent sites, and the explicitly declared diagnostics.
         # One console command site, the PC flush.
-        self.assertEqual(sources.count('setdvar('),3)
+        self.assertEqual(sources.count('setdvar('), 3 + len(PROFILE_KEYS))
+        profile = (ROOT / 'mod/_savequit_store.gsc').read_text()
+        for key in PROFILE_KEYS:
+            self.assertIn(f'setdvar("{key}",', profile)
         self.assertIn('setdvar( "sq_intent", key )', (ROOT/'mod/_savequit_provider.gsc').read_text())
         self.assertEqual(sources.count('cmdexec('),1)
         runtime = (ROOT/'mod/_savequit_main.gsc').read_text()
@@ -401,11 +417,11 @@ class GSCStorageTests(GSCRunner):
         lowered = code.lower()
         for banned in ('println(', 'printline', 'iprintln', 'printf(', 'bbprint('):
             self.assertNotIn(banned, lowered)
-        # Storage writes go through the single setdvar in the store; the wiring
-        # module owns the one cross-level control dvar (the launch intent) and the
-        # one console call (the PC flush). main.gsc only starts the three loops.
+        # Storage writes share one site; diagnostics have declared dvars.
+        # Wiring owns the intent and the PC flush.
         storage = '\n'.join(p.read_text() for p in (ROOT / 'mod').glob('_savequit_*.gsc'))
-        self.assertEqual(storage.count('setdvar('), 3)
+        from savequit_contract import PROFILE_KEYS
+        self.assertEqual(storage.count('setdvar('), 3 + len(PROFILE_KEYS))
         self.assertIn('setdvar( "sq_intent", key )', (ROOT / 'mod/_savequit_provider.gsc').read_text())
         wiring = (ROOT / 'mod/_savequit_main.gsc').read_text()
         self.assertEqual(wiring.count('setdvar('), 1)
