@@ -7,12 +7,53 @@ import copy
 import hashlib
 import json
 
-from savequit_contract import (MAX_CHUNKS, ROWS, SCHEMA, SLOTS, Store, decode_token,
+from savequit_contract import (MAX_CHUNKS, ROWS, SCHEMA, VERSION, SLOTS, Store, deserialize, decode_token,
                                declarations, dump, serialize, slot_key, write_call)
 from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tokens, world
 
 
 class GSCStorageTests(GSCRunner):
+    def test_v1_two_weapons_compatibility(self):
+        fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
+        expected = copy.deepcopy(fixture['state'])
+        expected['weapons'].append(None)
+        model = Store(); model.keys = fixture['keys']
+        self.assertEqual(model.read('zm_test'), expected)
+        self.assertIn('zm_test', model.list_saves())
+        result = self.sequence([{'op': 'index'}, {'op': 'read', 'map': 'zm_test'},
+                                {'op': 'write', 'state': expected},
+                                {'op': 'read', 'map': 'zm_test'}], tokens(fixture['keys']))
+        self.assertEqual(result['result'][0]['value'][0]['map'], 'zm_test')
+        self.assertEqual(result['result'][1]['value'], expected)
+        self.assertEqual(result['result'][3]['value'], expected)
+        # Frozen v1 payload must match both decoders; malformed v1 must fail.
+        marker = json.loads(fixture['keys']['sq_slot00_gen'])
+        payload = b''.join(bytes.fromhex(json.loads(fixture['keys'][f'sq_slot00_c{i}'])[1])
+                           for i in range(marker['count'])).decode()
+        self.assertEqual(deserialize(payload), expected)
+        self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], expected)
+        envelope = json.loads(payload)
+        for slots in ([None], [None, None, None], [{}, None]):
+            bad = copy.deepcopy(envelope)
+            next(pair for pair in bad['fields'] if pair[0] == 'weapons')[1] = slots
+            with self.assertRaises(ValueError): deserialize(dump(bad))
+            self.assertIsNone(self.run_gsc(op='deserialize', payload=dump(bad))['result'])
+        bad = dict(envelope, schema=SCHEMA)
+        with self.assertRaises(ValueError): deserialize(dump(bad))
+        self.assertIsNone(self.run_gsc(op='deserialize', payload=dump(bad))['result'])
+
+    def test_two_and_three_weapons_roundtrip(self):
+        weapon = state()['weapons'][0]
+        for slots in ([weapon, dict(weapon, id='second'), None],
+                      [weapon, dict(weapon, id='second'), dict(weapon, id='third', clip=2)]):
+            value = state(weapons=slots)
+            payload = serialize(value).decode()
+            self.assertEqual(deserialize(payload), value)
+            self.assertEqual(self.run_gsc(op='codec', state=value)['result'], payload)
+            self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], value)
+            result = self.sequence([{'op': 'write', 'state': value}, {'op': 'read', 'map': 'zm_test'}])
+            self.assertEqual(result['result'][-1]['value'], value)
+
     def seams(self, keys, actions, round_number=2, adapters=None, panel=None,
               status=False, value=None, **extra):
         request = dict(op='seams', keys=keys, actions=actions, round=round_number,
@@ -28,7 +69,7 @@ class GSCStorageTests(GSCRunner):
                              hashlib.sha256(text.encode()).hexdigest())
 
     def test_gsc_all_fields_and_null_weapons(self):
-        for weapons in ([None, None], [None, state()['weapons'][0]], state()['weapons']):
+        for weapons in ([None, None, None], [None, None, state()['weapons'][0]], state()['weapons']):
             value = state(weapons=weapons, character='quote" slash\\ ;',
                           wonder_quest={'z': False, 'a': True})
             self.assertEqual(self.run_gsc(op='codec', state=value)['result'], serialize(value).decode())
@@ -45,7 +86,7 @@ class GSCStorageTests(GSCRunner):
     def test_gsc_strict_payload_rejection(self):
         envelope = json.loads(serialize(state()))
         bads = ['{', 'null', '[]', '{"version":1,"version":1}', serialize(state()).decode()[:-1]]
-        for key, value in [('version', 2), ('schema', 'wrong')]:
+        for key, value in [('version', VERSION + 1), ('schema', 'wrong')]:
             bad = dict(envelope, **{key: value}); bads.append(dump(bad))
         bad = copy.deepcopy(envelope); bad['fields'].reverse(); bads.append(dump(bad))
         bad = copy.deepcopy(envelope); bad['fields'][0] = ['map']; bads.append(dump(bad))
@@ -107,7 +148,7 @@ class GSCStorageTests(GSCRunner):
 
     def test_gsc_marker_chunk_digest_and_transport_corruption(self):
         model = Store(); model.write(state())
-        for field, value in [('version', 2), ('schema','bad'), ('generation',0),
+        for field, value in [('version', VERSION + 1), ('schema','bad'), ('generation',0),
                              ('generation',True), ('bank',2), ('count',9), ('digest','bad')]:
             keys = dict(model.keys); h = json.loads(keys[slot_key(0,'gen')]); h[field] = value
             keys[slot_key(0,'gen')] = dump(h)

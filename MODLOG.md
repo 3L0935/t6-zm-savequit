@@ -671,3 +671,12 @@ Iteration 2 verification: 155 tests OK; removing the preflight fix produced
 two failing regression tests. GSC compile and packaging checks exit 0;
 `git diff --check` clean. Synthetic trace:
 research/evidence/transit-power-replay/listener-order.json.
+## 2026-11-01 — Mule Kick format v2 (forge)
+
+Data/GSC route: extend the existing nullable weapon array to three slots;
+retain exact v1 fingerprint validation and append one null slot only after
+validating a legacy two-slot array. No native changes or map rules needed.
+Evidence: `research/mule-kick-v2.md`, frozen v1 fixture and full offline/build
+logs under `research/evidence/mule-kick-v2/`. All 153 offline tests and compiled
+GSC build passed. No game/prefix files touched. PC and Android live acceptance
+remains open; the report lists the next three experiments.

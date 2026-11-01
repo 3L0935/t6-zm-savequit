@@ -190,8 +190,9 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
 - doors are stored as `label@x_cm_y_cm_z_cm` (open only); an entity whose id
   cannot be derived or duplicates another is skipped and counted in
   `level.sq_capture_skipped`, never fatal;
-- `weapons` is exactly two slots; a third primary refuses the save instead of
-  dropping it;
+- `weapons` is exactly three nullable slots (format v2), preserving primary
+  order, weapon ids, upgrade markers and clip/reserve ammo, including Mule Kick;
+  more than three primaries refuses the save instead of dropping one;
 - `melee` stores the held melee weapon (Bowie knife, taser knuckles, a map's
   registered melee); without one, restore grants the map's initial melee;
 - `debris` is `init snapshot - still present`, because an opened debris deletes
@@ -271,7 +272,10 @@ matching Python's ordered JSON objects.
 
 `_savequit_codec::serialize(state)` and `deserialize(payload)` drive the schema;
 they validate required keys/types, ordered field pairs, version and the runtime
-SHA-256 schema fingerprint. Defaults never fill a missing saved field.
+SHA-256 schema fingerprint. Defaults never fill a missing saved field. The only compatibility conversion
+accepts the exact v1 fingerprint and a valid two-slot weapon array, then appends
+one null slot in memory. New writes always use v2; existing v1 storage is not
+rewritten on read. The metadata-only list accepts both recognized versions.
 
 `_savequit_store` exports:
 

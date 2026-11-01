@@ -244,6 +244,26 @@ class GSCRestoreTests(GSCRunner):
                     'map_start: restored', 'boundary: saved round 10'):
             self.assertIn(tag, trace)
 
+    def test_capture_and_restore_three_primaries_in_order(self):
+        live = world()
+        live['player']['primaries'].append('third_zm')
+        live['player']['ammo']['third_zm'] = [7, 89]
+        captured = self.run_gsc(op='capture', world=live)
+        self.assertEqual(captured['error'], '')
+        saved = captured['result']
+        self.assertEqual([w['id'] for w in saved['weapons']], live['player']['primaries'])
+        out = self.restore(state=saved)
+        self.assertEqual(out['error'], '')
+        calls = out['calls']
+        previous = calls.index(['giveweapon', saved['melee']])
+        for w in saved['weapons']:
+            for call in (['giveweapon', w['id']], ['setweaponammoclip', w['id'], w['clip']],
+                         ['setweaponammostock', w['id'], w['reserve']]):
+                index = calls.index(call)
+                self.assertGreater(index, previous)
+                previous = index
+        self.assertGreater(calls.index(['switchtoweaponimmediate', saved['weapons'][0]['id']]), previous)
+
     def test_restore_replays_in_order_and_reasserts_score(self):
         result = self.restore()
         self.assertEqual(result['error'], '')
@@ -465,13 +485,13 @@ class GSCCaptureTests(GSCRunner):
                 self.assertTrue(captured['error'], captured)
                 self.assertEqual(captured['writes'], [])
 
-    def test_capture_rejects_three_primaries(self):
+    def test_capture_rejects_four_primaries(self):
         value = world()
-        value['player']['primaries'] = ['ak74u_zm', 'pnz_zm_up', 'third_zm']
+        value['player']['primaries'] = ['ak74u_zm', 'pnz_zm_up', 'third_zm', 'fourth_zm']
         value['player']['ammo']['third_zm'] = [1, 2]
         captured = self.run_gsc(op='capture_write', world=value)
         self.assertIsNone(captured['result']['state'])
-        self.assertIn('more than two primaries', captured['error'])
+        self.assertIn('more than three primaries', captured['error'])
         self.assertEqual(captured['writes'], [])
 
     def test_capture_minimal_world(self):
@@ -486,7 +506,7 @@ class GSCCaptureTests(GSCRunner):
         empty = expected_capture()
         empty.update(map='zm_test', round=1, timestamp=1, character='0',
                      points=0, kills=0, downs=0, headshots=0, perks=[], equipment=[],
-                     weapons=[None, None], melee='', origin=[0, 0, 0], angles=[0, 0, 0],
+                     weapons=[None, None, None], melee='', origin=[0, 0, 0], angles=[0, 0, 0],
                      doors=[], power={}, craftables={}, spawn_speed=1, spawn_delay=2)
         self.assertEqual(captured['result'], empty)
         self.assertEqual(captured['skipped'], 0)

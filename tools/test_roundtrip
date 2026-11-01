@@ -19,7 +19,7 @@ def synthetic(map_key='zm_test'):
                  points=12540, kills=313, downs=2, headshots=127,
                  perks=['specialty_test'], equipment=['test_equipment'],
                  weapons=[{'id': 'test_upgraded', 'clip': 17, 'reserve': 123, 'upgrade': 1},
-                          {'id': 'test_base', 'clip': 3, 'reserve': 27, 'upgrade': 0}],
+                          {'id': 'test_base', 'clip': 3, 'reserve': 27, 'upgrade': 0}, None],
                  origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
                  zone='fallback', doors=['door_a', 'door_b'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
                  craftables={'test_buildable': True}, wonder_quest={'milestone_a': False})
@@ -44,7 +44,7 @@ class ContractTests(unittest.TestCase):
 
     def test_empty_weapon_slots(self):
         weapon = self.state['weapons'][0]
-        for slots in ([weapon, None], [None, weapon], [None, None]):
+        for slots in ([weapon, None, None], [None, weapon, None], [None, None, None]):
             state = dict(self.state, weapons=slots)
             self.assertEqual(deserialize(serialize(state)), state)
             self.store.write(state)
@@ -52,7 +52,7 @@ class ContractTests(unittest.TestCase):
         for slot in ({}, '', {'id': '', 'clip': 0, 'reserve': 0, 'upgrade': 0},
                      dict(weapon, clip=-1), dict(weapon, extra=True)):
             with self.subTest(slot=slot), self.assertRaises(ValueError):
-                serialize(dict(self.state, weapons=[weapon, slot]))
+                serialize(dict(self.state, weapons=[weapon, slot, None]))
 
     def test_empty_profile(self):
         store = Store()

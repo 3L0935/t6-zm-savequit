@@ -17,7 +17,7 @@ def state(map='zm_test', **changes):
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
     result.update(map=map, round=23, timestamp=1793300000, character='test_character',
                   points=12540, perks=['p'], equipment=['e'],
-                  weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
+                  weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None, None],
                   origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
                   doors=['d'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}, craftables={'c': False})
     result.update(changes)
@@ -107,7 +107,7 @@ def expected_capture():
         perks=['specialty_armorvest', 'specialty_fastreload'],
         equipment=['riotshield_zm'],
         weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 0},
-                 {'id': 'pnz_zm_up', 'clip': 3, 'reserve': 0, 'upgrade': 1}],
+                 {'id': 'pnz_zm_up', 'clip': 3, 'reserve': 0, 'upgrade': 1}, None],
         melee='bowie_knife_zm',
         origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
         doors=['OnGasDoorGar@-483500_-749300_-1500',
@@ -126,7 +126,7 @@ def restore_state(**changes):
         map='zm_transit', round=10, timestamp=1234567, character='2',
         points=5400, kills=120, downs=1, headshots=30,
         perks=['specialty_armorvest'], equipment=['riotshield_zm'],
-        weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
+        weapons=[{'id': 'ak74u_zm', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None, None],
         melee='bowie_knife_zm',
         origin=[-4835.125, -7493.5, -15], angles=[0, 179.875, 0], zone='',
         doors=['OnGasDoorGar@-483500_-749300_-1500'],
