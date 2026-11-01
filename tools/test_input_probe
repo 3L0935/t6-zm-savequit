@@ -69,6 +69,20 @@ class EdgeMachineTests(unittest.TestCase):
         self.assertEqual(result.stdout, '')
         self.assertIn('Unsupported offline operation: unknown_operation', result.stderr)
 
+    def test_missing_edges_handler_fails_explicitly(self):
+        # Reproduce the merge failure without changing the on-disk runner.
+        source = (ROOT / 'tools/lib/gsc_offline.js').read_text()
+        start = source.index("  if (input.op === 'edges') {")
+        end = source.index("  if (input.op === 'sequence') {", start)
+        source = source[:start] + source[end:]
+        result = subprocess.run(
+            ['node', '-e', source], cwd=ROOT / 'tools/lib',
+            input=json.dumps({'op': 'edges', 'series': {'slot': [0, 1, 0]}}) + '\n',
+            capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, '')
+        self.assertIn('Unsupported offline operation: edges', result.stderr)
+
     def test_first_sample_is_state_not_press(self):
         # A button already held when the panel opens is an initial state: it
         # must not count as a press, only its release is an edge.

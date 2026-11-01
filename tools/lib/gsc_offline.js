@@ -294,11 +294,6 @@ function panel_state(m, action, event) {
           selected: struct(call('panel','selected',m)), cells: cells(m)};
 }
 function execute(input) {
-  const operations = new Set(['probe_seed', 'hud', 'hash', 'codec', 'deserialize',
-    'fingerprint', 'capture', 'capture_write', 'restore', 'snapshot', 'date',
-    'index', 'panel', 'input', 'guard', 'keyset', 'edges', 'sequence',
-    'transaction', 'seams']);
-  if (!operations.has(input.op)) throw new Error('Unsupported offline operation: ' + input.op);
   keys = {...(input.keys || {})}; writes = []; reads = []; exits = []; flushes = [];
   spawned = []; deleted = 0; previousCalls = 0;
   undefinedKeys = new Set(input.undefined_keys || []);
@@ -320,7 +315,10 @@ function execute(input) {
     if (name === 'zombie_debris') return world.debris;
     return [];
   };
-  let result;
+  // A handled operation may legitimately return undefined; an untouched result
+  // means its handler is missing (including a block lost during a merge).
+  const unhandled = Symbol('unhandled operation');
+  let result = unhandled;
   let state;
   if (input.op === 'probe_seed') {
     const engaged = call('probe', 'sq_engaged');
@@ -593,6 +591,7 @@ function execute(input) {
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }
+  if (result === unhandled) throw new Error('Unsupported offline operation: ' + input.op);
   return {result:result === undefined ? null : result, keys, writes, reads,
           error:ctx.level.sq_error, calls,
           skipped:ctx.level.sq_capture_skipped === undefined ? null : ctx.level.sq_capture_skipped};
