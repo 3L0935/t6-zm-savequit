@@ -64,6 +64,17 @@ class GSCStorageTests(GSCRunner):
             if not ok:
                 self.assertTrue(result['error'])
 
+    def test_boundary_confirmation_uses_the_serialized_resume_round(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        saved = state()
+        saved['round'] = 9
+        result = self.seams(keys, ['round_boundary'], adapters=[{'capture': 'ok'}],
+                            value=saved, round=8)
+        self.assertEqual(result['result'], [1])
+        self.assertEqual(result['confirmation']['text'], 'ROUND 9 SAVED')
+        self.assertEqual(self.run_gsc(op='sequence', keys=result['keys'],
+                                      actions=[{'op': 'read', 'map': 'zm_test'}])['result'][0]['value']['round'], 9)
+
     def test_boundary_capture_refusal_names_the_missing_reason(self):
         # capture() leaves level.sq_error unset when no adapter is registered, so
         # the message must name that case itself instead of echoing a stale error.

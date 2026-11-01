@@ -278,11 +278,11 @@ round_boundary()
     }
     rt.pending = 0;
     rt.writes++;
-    rt.saved_round = round_number();
+    rt.saved_round = scripts\zm\_savequit_store::number( state, "round" );
     // A request is not a disk acknowledgement; Android flushes dirty config
     // itself. The view model delays visibility without holding the round.
     scripts\zm\_savequit_adapters::flush();
-    boundary_notice(1);
+    boundary_notice(1, rt.saved_round);
     scripts\zm\_savequit_entry::arm( rt.map );
     note( "boundary: saved round " + rt.saved_round );
     return 1;
@@ -486,7 +486,9 @@ panel( open )
 
 // Publication starts a bounded one-second game-time flush window.
 // This notice deliberately does not promise durability or immediate quit safety.
-boundary_notice(ok)
+boundary_notice(ok, saved_round)
 {
-    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round_number(), gettime());
+    round = round_number();
+    if (ok) round = saved_round;
+    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round, gettime());
 }

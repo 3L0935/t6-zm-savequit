@@ -334,7 +334,7 @@ function hud_player() {
   // _savequit_entry::poll(), which measures the distance to the armed volume and
   // reads the press edge.
   const player = {origin: [0, 0, 0], use_down: 0, endon: () => 1};
-  for (const b of ['use', 'frag', 'actionslotone', 'actionslotthree'])
+  for (const b of ['use', 'frag', 'melee', 'actionslotone', 'actionslotthree'])
     player[b + 'buttonpressed'] = () => (b === 'use' ? player.use_down : 0);
   // The panel binds aim and fire on the port, where the d-pad reads only
   // partially. They are idle here: the harness drives events, not raw buttons.
@@ -439,7 +439,15 @@ function execute(input) {
     const initial = {count: allocated.length, rows: player.sq_panel_hud.cells.length,
       texts: allocated.map(e => e.text).filter(x => x !== undefined)};
     for (const action of input.actions || []) {
-      if (action === 'boundary') call('hud', 'boundary', player, token);
+      if (action && action.frame) {
+        if (!call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session)) continue;
+        const events = call('input', 'step', player.sq_panel_bindings, action.frame, player.sq_panel_input, ++player.sq_panel_tick);
+        for (const event of events)
+          if (call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session))
+            call('hud', 'handle', player, event);
+      }
+      else if (action === 'death_tail') { ctx.isalive = () => 0; ctx.self = player; call('hud', 'panel_loop', token); ctx.isalive = () => 1; }
+      else if (action === 'boundary') call('hud', 'boundary', player, token);
       else if (action === 'destroy_selected') call('store', 'destroy', call('panel', 'selected', player.sq_panel_model).map);
       else if (action === 'close') call('hud', 'close', player);
       else if (call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session))
