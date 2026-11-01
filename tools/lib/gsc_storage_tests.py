@@ -13,6 +13,93 @@ from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tok
 
 
 class GSCStorageTests(GSCRunner):
+    def notice(self, count, destroyed, text='', shown=False):
+        """State of the boundary-notice HUD after one poll, as the harness reports it."""
+        return {'count': count, 'destroyed': destroyed, 'text': text,
+                'sort': 1005 if shown else None, 'y': 90 if shown else None}
+
+    def test_boundary_confirmation_replacement_and_expiry(self):
+        result = self.run_gsc(op='confirmation', events=[
+            {'ok': 1, 'now': 100}, {'now': 1099}, {'now': 1100},
+            {'now': 3599}, {'now': 3600}, {'ok': 0, 'now': 3700},
+            {'now': 6199}, {'now': 6200}])['result']
+        self.assertEqual(result[0], self.notice(0, 0))
+        self.assertEqual(result[1], result[0])
+        self.assertEqual(result[2], self.notice(1, 0, 'ROUND 23 SAVED', shown=True))
+        self.assertEqual(result[3], result[2])
+        self.assertEqual(result[4], self.notice(1, 1))
+        self.assertEqual(result[5], self.notice(2, 1, 'ROUND 23 NOT SAVED', shown=True))
+        self.assertEqual(result[6], result[5])
+        self.assertEqual(result[7], self.notice(2, 2))
+
+    def test_boundary_notice_yields_to_the_panel_and_returns_after_close(self):
+        # The entry volume is armed in the same call as the notice, so a panel can
+        # be open for the whole window. The line must not be drawn over the list.
+        result = self.run_gsc(op='confirmation', events=[
+            {'ok': 1, 'now': 0}, {'now': 1000, 'panel': 1},
+            {'now': 1100, 'panel': 1}, {'now': 2000, 'panel': 0},
+            {'now': 3499, 'panel': 0}, {'now': 3500, 'panel': 0}])['result']
+        self.assertEqual(result[1], self.notice(0, 0))
+        self.assertEqual(result[2], result[1])
+        self.assertEqual(result[3], self.notice(1, 0, 'ROUND 23 SAVED', shown=True))
+        self.assertEqual(result[4], result[3])
+        self.assertEqual(result[5], self.notice(1, 1))
+
+    def test_boundary_notice_does_not_reappear_after_its_window(self):
+        result = self.run_gsc(op='confirmation', events=[
+            {'ok': 1, 'now': 0}, {'now': 1000, 'panel': 1},
+            {'now': 4000, 'panel': 0}])['result']
+        self.assertEqual(result[1], self.notice(0, 0))
+        self.assertEqual(result[2], self.notice(0, 0))
+
+    def test_boundary_confirmation_requires_capture_and_publication(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        for adapters, flush, ok in [([], 1, 0), ([{'capture': 'ok'}], 0, 1),
+                                     ([{'capture': 'ok'}], 1, 1)]:
+            result = self.seams(keys, ['round_boundary'], adapters=adapters, flush_result=flush)
+            notice = result['confirmation']
+            self.assertEqual(notice['ok'], ok)
+            self.assertEqual(notice['starts'], 1000 if ok else 0)
+            self.assertEqual(notice['expires'] - notice['starts'], 2500)
+            if not ok:
+                self.assertTrue(result['error'])
+
+    def test_boundary_capture_refusal_names_the_missing_reason(self):
+        # capture() leaves level.sq_error unset when no adapter is registered, so
+        # the message must name that case itself instead of echoing a stale error.
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        for adapters, extra in [([], {}),
+                                ([{'capture': 'fail'}], {}),
+                                ([], {'stale_error': 'left over from an earlier seam'})]:
+            with self.subTest(adapters=adapters, extra=extra):
+                result = self.seams(keys, ['round_boundary'], adapters=adapters, **extra)
+                self.assertEqual(result['result'], [0])
+                self.assertEqual(result['error'],
+                                 'round_boundary: capture failed: unspecified')
+                self.assertEqual(result['confirmation']['text'], 'ROUND 2 NOT SAVED')
+                self.assertEqual(result['writes'], [])
+
+    def test_boundary_publication_refusal_shows_failure(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        invalid = state()
+        del invalid['points']
+        result = self.seams(keys, ['round_boundary'], adapters=[{'capture': 'ok'}], value=invalid)
+        self.assertEqual(result['result'], [0])
+        self.assertEqual(result['confirmation']['text'], 'ROUND 2 NOT SAVED')
+        self.assertEqual(result['confirmation']['starts'], 0)
+        self.assertTrue(result['error'])
+        self.assertEqual(result['flushes'], [])
+
+    def test_boundary_confirmation_replaces_pending_success(self):
+        result = self.run_gsc(op='confirmation', events=[
+            {'ok': 1, 'now': 0}, {'now': 1000}, {'ok': 0, 'now': 1100},
+            {'now': 3599}, {'now': 3600}])['result']
+        self.assertEqual(result[1]['text'], 'ROUND 23 SAVED')
+        self.assertEqual(result[2]['text'], 'ROUND 23 NOT SAVED')
+        self.assertEqual(result[2]['count'], 1)
+        self.assertEqual(result[3], result[2])
+        self.assertEqual(result[4], self.notice(1, 1))
+
     def test_v2_reads_with_unknown_quickrevive_history_and_refuses_restore(self):
         from savequit_contract import V2_ROWS, V2_SCHEMA
         value = state()

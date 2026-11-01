@@ -347,6 +347,26 @@ function execute(input) {
       result = {engaged, rows, restored: Object.keys(keys).every(k => keys[k] === (before[k] || ''))};
     }
   }
+  if (input.op === 'confirmation') {
+    const allocated = [];
+    ctx.newclienthudelem = () => {
+      const e = {settext(t) { this.text = t; }, destroy() { this.destroyed = true; }};
+      allocated.push(e); return e;
+    };
+    const player = {};
+    ctx.isalive = () => true;
+    result = [];
+    for (const event of input.events) {
+      if (event.ok !== undefined)
+        ctx.level.sq_confirmation = call('panel', 'confirmation', event.ok, 23, event.now);
+      if (event.panel !== undefined) player.sq_panel_open = event.panel;
+      call('hud', 'confirmation_tick', player, event.now);
+      result.push({count: allocated.length, destroyed: allocated.filter(e => e.destroyed).length,
+        text: player.sq_confirmation_hud?.text || '',
+        sort: player.sq_confirmation_hud?.sort ?? null,
+        y: player.sq_confirmation_hud?.y ?? null});
+    }
+  }
   if (input.op === 'hud') {
     const allocated = [];
     ctx.newclienthudelem = () => {
@@ -524,7 +544,7 @@ function execute(input) {
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
-    ctx.level = {sq_error: ''};
+    ctx.level = {sq_error: input.stale_error || ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.script) ctx.level.script = input.script;
     if (input.host_ended !== undefined) ctx.level.host_ended_game = input.host_ended;
@@ -561,7 +581,7 @@ function execute(input) {
       if (spec.exit === 'ok') a.exit = () => { exits.push('adapter'); return 1; };
       return a;
     };
-    call('adapters','register_flusher', () => { flushes.push('flush'); return 1; });
+    call('adapters','register_flusher', () => { flushes.push('flush'); return input.flush_result ?? 1; });
     for (const spec of input.adapters || []) call('adapters','register_adapter',adapterOf(spec));
     if (input.panel === 'ok') call('adapters','register_panel', open => { panelCalls.push(open); return 1; });
     result = [];
@@ -601,7 +621,7 @@ function execute(input) {
       suspended = true;
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
-    return {result, suspended, keys, writes, error:ctx.level.sq_error, calls, world, captured, restored, exits,
+    return {result, suspended, confirmation:struct(ctx.level.sq_confirmation), keys, writes, error:ctx.level.sq_error, calls, world, captured, restored, exits,
             quitting:ctx.level.sq_runtime ? ctx.level.sq_runtime.quitting : null,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};

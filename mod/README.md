@@ -387,8 +387,9 @@ frame), `0` (`_zm_gametype.gsc:950` fade-to-black), `1` (`_zm_utility.gsc:329`
 banner (`_hostmigration.gsc:232/239`, `_hud_message.gsc:1229`) that can coincide
 with the map-start choice. The panel therefore uses `sort = 1002` for the
 full-screen `black` backdrop (shape from `_zm_gametype.gsc:946/950`), `1003` for
-body text and `1004` for the status lines; two elements at the same sort have no
-defined order, so layers never share one. Map keys are truncated to 16 characters
+body text and `1004` for the status lines, and `1005` for the boundary notice;
+two elements at the same sort have no defined order, so layers never share one.
+Map keys are truncated to 16 characters
 (`...` suffix) because modded map names are in scope and a 64-character key
 would exceed the composed row's width. The shared status drops its alpha when
 empty, so an empty caption does not retain the previous text.
@@ -492,6 +493,23 @@ keep their existing unsupported warnings. The opaque power schema is unchanged.
 Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
 above only for a planned test. Offline proof and the pending PC/Android runtime
 recipe: [transit-power-replay.md](../research/transit-power-replay.md).
+
+## Boundary notice
+
+An active inter-round save publishes its committed marker, requests a platform
+flush where available, then waits one second of game time before showing
+`ROUND N SAVED` for 2.5 seconds. This bounded window is not a disk acknowledgement.
+Capture/publication refusal shows `ROUND N NOT SAVED` immediately and retains
+failure details in `level.sq_error` and the existing trace; a capture that fails
+without a diagnostic reports `capture failed: unspecified` rather than echoing
+an earlier seam's message. No controls are taken. The line has its own sort
+(1005) and is dropped while the Saved Games panel is open, so it never covers
+the save list; it returns on the next poll if its window is still live.
+Previous-bank recovery requires a complete readable bank to survive the config
+rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
+limited to one round is guaranteed. The first save has no previous snapshot. The
+PC and Android screenshot, close/restart and restore acceptance remains open; see
+[save-confirmation.md](../research/save-confirmation.md).
 
 ## Quick Revive (schema v3)
 

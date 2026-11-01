@@ -28,12 +28,16 @@
 // (_hud.gsc:109 fade default), 100 (_zm.gsc:4784 game-over background) and 1001
 // for the transient match-start banner (_hostmigration.gsc:232/239,
 // _hud_message.gsc:1229). The map-start choice can coincide with that banner,
-// so the panel starts at 1002: backdrop 1002, body 1003, status 1004. Two
-// elements at the same sort have no defined order, so the three layers never
-// share a value.
+// so the panel starts at 1002: backdrop 1002, body 1003, status 1004, and the
+// boundary notice 1005. Two elements at the same sort have no defined order, so
+// the four layers never share a value. Notice over panel is a real overlap (the
+// entry volume is armed at the boundary, so the panel can open inside the
+// notice window); it is resolved by both this sort and by not drawing the
+// notice while the panel is open (see confirmation_tick).
 layer_back() { return 1002; }
 layer_body() { return 1003; }
 layer_front() { return 1004; }
+layer_notice() { return 1005; }
 
 // Layout inside the 640x480 HUD space (-320..320 horizontally, -240..240
 // vertically). Anchors follow the stock pattern rather than absolute x values:
@@ -55,6 +59,14 @@ choice_row0_y() { return -70; }
 choice_step() { return 54; }
 choice_scroll_y() { return 110; }
 choice_message_y() { return 140; }
+
+// Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
+// the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
+// y=0 (body) per the recovered _hostmigration.gsc:231/238. The zombies round
+// banner and the timer are not covered by that evidence and stay unverified;
+// the notice is suppressed while the panel is open so the save-list rows
+// (row0_y() -80 plus n * row_step() 30, seventh row at 100) are never under it.
+notice_y() { return 90; }
 
 is_open(player)
 {
@@ -359,4 +371,37 @@ release(player)
 discard_elem(e)
 {
     if (isdefined(e)) e destroy();
+}
+
+// Called by the existing 50 ms engine poll. Reuse one element for rapid notices.
+// The panel wins the frame: the notice element is dropped while the panel is
+// open (its rows sit at the notice's y) and comes back on the next tick if the
+// window is still live, so a consultation inside the window does not lose it.
+confirmation_tick(player, now)
+{
+    if (!isdefined(player)) return;
+    m = level.sq_confirmation;
+    if (!isalive(player) || !scripts\zm\_savequit_panel::confirmation_live(m, now))
+    {
+        confirmation_clear(player);
+        return;
+    }
+    if (is_open(player))
+    {
+        confirmation_clear(player);
+        return;
+    }
+    if (!isdefined(player.sq_confirmation_hud))
+        player.sq_confirmation_hud = make(player, "center", 0, notice_y(), 1.2, 1, layer_notice());
+    e = player.sq_confirmation_hud;
+    e settext(m.text);
+    e.color = (1, 0.82, 0.35);
+    if (!m.ok) e.color = (1, 0.3, 0.3);
+}
+
+confirmation_clear(player)
+{
+    if (!isdefined(player)) return;
+    discard_elem(player.sq_confirmation_hud);
+    player.sq_confirmation_hud = undefined;
 }

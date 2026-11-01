@@ -169,8 +169,9 @@ The game asks which of three intents applies:
   game-over path sets it** (verified against the regenerated PC source). That
   flag, not the notification, is what tells the lifecycle code "the player left"
   and protects the save.
-- Saving therefore always resumes at the start of the round in progress. The cost
-  is capped at one round, which is the floor of this design.
+- Saving therefore always resumes at the start of the round in progress: that
+  boundary is the restore granularity this design commits to, not a bound on
+  what an interrupted config rewrite can lose (see §4.3).
 - No mid-round save in v1.
 - **Death still produces the real game over**, and that is what destroys the save
   (§4). The two paths must stay distinct: a voluntary quit preserves, a death
@@ -386,19 +387,27 @@ saver, a phone call during a long round. This is not an edge case there, it is
 normal usage, and the design has to survive it without special-casing.
 
 - **App killed mid-round is not a game over.** It never tombstones the save. The
-  player resumes at the start of the round they were in. Only the in-progress
-  round is lost, which is the floor of this design and the reason mid-round
-  saves are a v2 candidate, not a v1 requirement.
-- **The save write is atomic by ordering, not by rename.** We do not own the
-  file: `writeconfig` rewrites the whole mod config from the in-memory dvar
-  table, so a temp-file + swap is not reachable from GSC. Atomicity comes from
-  the write order instead: every chunk is written first, and a `committed`
-  marker carrying the schema version, the chunk count and a **generation
-  counter** is written last. The loader accepts a save only when the marker
-  matches its own generation, so a process kill mid-write leaves either the
-  previous save intact or nothing at all, never a half-applied state. Stale
-  chunks from the previous generation are ignored on read and overwritten by
-  the next write; nothing has to be cleaned up.
+  player resumes at the start of the round they were in. With a complete readable boundary save, replay starts at that round.
+  This is the intended restore granularity, not a guarantee that a process
+  interruption loses at most one round. Mid-round saves remain a v2 candidate.
+- **Publication ordering is not disk atomicity.** GSC writes chunks before a
+  final committed marker carrying schema, count and generation. The loader
+  accepts only a complete matching generation. Two banks retain the previous
+  logical snapshot while publishing the next; fallback requires that complete
+  previous bank to survive in a readable config. `writeconfig` rewrites the
+  whole mod config, and interruption or truncation can lose both banks.
+  After logical publication the HUD delays one second of game time, then shows
+  `ROUND N SAVED` for 2.5 seconds. Capture/publication failure shows
+  `ROUND N NOT SAVED` immediately, with details in the existing diagnostic.
+  The line has its own sort above the panel (1005, one above the panel's
+  1002-1004 range) and is not drawn while the Saved Games panel is open, so a
+  consultation inside the window never puts it over a save-list row; it comes
+  back on the next poll if the window is still live.
+  The delay is presentation timing only; it proves no flush or durability.
+  PC queues `writeconfig`; Android uses its dirty-config route. Neither
+  immediate quit safety nor loss limited to one round is guaranteed.
+  See [save-confirmation.md](../research/save-confirmation.md) for evidence and
+  the outstanding PC/Android close/restart recipe.
 - **The mobile flow is the normal flow.** Relaunching the app and being asked
   "resume or new game" is the common path, not the exception, which is why the
   prompt lives in the frontend before the map loads.
