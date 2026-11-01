@@ -320,7 +320,9 @@ function hud_mocks() {
   const allocated = [];
   ctx.newclienthudelem = () => {
     const e = {destroyed: 0, settext(text) { this.text = text; },
-      setshader(material) { this.material = material; },
+      setshader(material, width, height) {
+        this.material = material; this.width = width; this.height = height;
+      },
       destroy() { if (this.destroyed) throw new Error('double destroy'); this.destroyed++; }};
     allocated.push(e);
     return e;
@@ -328,10 +330,12 @@ function hud_mocks() {
   return allocated;
 }
 function hud_player() {
-  const player = Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
-    .map(b => [b + 'buttonpressed', () => 0]));
-  // `self endon("disconnect")` at the top of panel_loop.
-  player.endon = () => 1;
+  // `origin` and a settable Use button: the provider ops drive the real
+  // _savequit_entry::poll(), which measures the distance to the armed volume and
+  // reads the press edge.
+  const player = {origin: [0, 0, 0], use_down: 0, endon: () => 1};
+  for (const b of ['use', 'frag', 'actionslotone', 'actionslotthree'])
+    player[b + 'buttonpressed'] = () => (b === 'use' ? player.use_down : 0);
   return player;
 }
 function panel_summary(player, allocated, value) {
@@ -346,6 +350,14 @@ function panel_summary(player, allocated, value) {
           status: m ? call('panel', 'status', m) : null,
           texts: live.map(e => e.text).filter(x => x !== undefined),
           materials: live.map(e => e.material).filter(x => x !== undefined),
+          // Placement of every live element: the text-fallback budget is checked
+          // against x/y/scale, not against a screenshot (no frame exists).
+          elements: live.map(e => ({text: e.text, material: e.material,
+                                    x: e.x, y: e.y, sort: e.sort,
+                                    fontscale: e.fontscale,
+                                    width: e.width, height: e.height})),
+          intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
+          entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
           cells: m ? m.cells : 0,
           count: live.length,
           destroyed: allocated.filter(e => e.destroyed).length};
@@ -493,11 +505,47 @@ function execute(input) {
       if (name === 'gate') value = call('integration', 'map_start');
       if (name === 'shutdown') value = call('provider', 'provider_shutdown');
       if (name === 'status') value = plain(call('listing', 'status'));
+      if (name === 'hudclose') {
+        // The HUD is closed behind the provider's back (the boundary watcher and
+        // the death tail both do this): panel(0) must report what the HUD did.
+        value = call('hud', 'close', player);
+      }
+      if (name === 'confirm') {
+        // The real HUD key handler: the selection stays where the model put it
+        // (RESUME by default) and handle('confirm') is what the poll loop calls.
+        call('hud', 'handle', player, 'confirm');
+        value = call('hud', 'is_open', player);
+      }
+      if (name === 'down') {
+        // Gamepad/keyboard navigation is the model's own move(), driven by the
+        // same handle() the poll loop calls on an actionslotone/three edge.
+        call('hud', 'handle', player, 'down');
+        value = call('hud', 'is_open', player);
+      }
+      if (name === 'entry_arm') {
+        // The real in-world entry: it spawns its volume at the player and sets
+        // rt.entry_open from its own poll, not from a test shortcut.
+        player.use_down = 0;
+        value = call('entry', 'arm', input.map);
+      }
+      if (name === 'entry') {
+        player.use_down = 1;
+        value = call('entry', 'poll');
+      }
+      if (name === 'entry_release') {
+        // One release edge (poll clears the consumed press), then a fresh press:
+        // this is exactly the sequence entry::poll() requires to reopen.
+        player.use_down = 0;
+        call('entry', 'poll');
+        player.use_down = 1;
+        value = call('entry', 'poll');
+      }
       steps.push(panel_summary(player, allocated, value));
     }
     result = {steps,
               intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
               entered: ctx.level.sq_runtime ? ctx.level.sq_runtime.entered : null,
+              entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
               previous_calls: previousCalls,
               keys,
               writes,

@@ -185,8 +185,9 @@ intent answered it, the provider:
    SAVING), each with one short English sentence;
 2. prints the header `MAP - ROUND N` (map key without its `zm_`, ASCII only);
 3. reads the stored state and shows the loadout: one line per weapon with
-   clip/reserve and `UP`, the equipment line when three weapons leave room, and
-   one icon per perk;
+   clip/reserve and `UP`, the equipment line when it fits, one icon per perk
+   whose material the map holds, and a dedicated text grid (2 rows x 4 columns,
+   at most 14 characters per label) for perks without a proven icon;
 4. waits inside the callback until the HUD thread closes the panel (selection,
    back, death) or `provider_timeout_ticks()` elapses. A timeout closes the
    question, keeps the intent `none` and writes nothing; the round then starts
@@ -215,7 +216,9 @@ The same provider serves the consultation list when the in-world entry calls
 That surface is read-only in this task: selecting a row closes the list and
 reports the identity, and the Save & Quit confirmation of the entry is not bound
 yet. Opening/closing is fully released, including on death (`panel_loop` tail),
-on `end_game` (`provider_shutdown()`) and on timeout.
+on `end_game` (`provider_shutdown()`) and on timeout; closing also clears the
+entry's own `rt.entry_open` latch, so the entry can reopen the list later in the
+same round. `panel(0)` returns what the HUD did, not what the provider assumed.
 
 **Unverified in game:** that a HUD element draws during the held initial-round
 callback (the port holds the intro blackscreen there), that gameplay buttons

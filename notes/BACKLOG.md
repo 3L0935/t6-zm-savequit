@@ -29,6 +29,13 @@ explicit GO.
 
 ## Open, not blocking
 
+- **Panel: third weapon under a text fallback.** When a saved perk has no proven
+  icon material, the panel reserves its third inventory line for the perk text
+  grid, so only two weapons and no equipment line are shown
+  (`research/hud-provider.md`, "Text fallback block"). On TranZit this is exactly
+  the Mule Kick case. A compact variant that keeps three weapons needs a measured
+  line height and glyph width first; the current numbers are a declared
+  hypothesis, not a screenshot.
 - `tools/gsc_sources.py:175` does not save the manifest immediately if an export
   is malformed and raises, so the failure path can lose the manifest while the
   doc claims it is preserved. Raised by the review of the GSC sources task, kept

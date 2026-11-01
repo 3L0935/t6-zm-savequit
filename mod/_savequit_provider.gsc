@@ -33,9 +33,7 @@ provider_state()
     {
         rt.provider = spawnstruct();
         rt.provider.open = 0;
-        rt.provider.surface = "";
         rt.provider.player = undefined;
-        rt.provider.waiting = 0;
     }
     return rt.provider;
 }
@@ -80,11 +78,13 @@ provider_panel( open )
         if (!p.open) return 0;
         player = p.player;
         p.open = 0;
-        p.surface = "";
         p.player = undefined;
-        if (isdefined( player )) scripts\zm\_savequit_hud::close( player );
+        release_entry();
         note( "provider: closed" );
-        return 1;
+        if (!isdefined( player )) return 0;
+        // Report what the HUD really did: a panel closed by death or by the
+        // round boundary is already gone, and saying "closed" would be a lie.
+        return scripts\zm\_savequit_hud::close( player );
     }
     if (p.open) return 1;
     if (!rt.available)
@@ -128,7 +128,6 @@ map_start_choice()
     if (!isdefined( row )) return 0;
     if (provider_panel( 1 ) != 1) return 0;
 
-    p.waiting = 1;
     ticks = 0;
     limit = provider_timeout_ticks();
     while (p.open && ticks < limit)
@@ -136,7 +135,6 @@ map_start_choice()
         wait 0.05;
         ticks = ticks + 1;
     }
-    p.waiting = 0;
     if (p.open)
     {
         // No decision arrived: close cleanly, keep intent "none", write nothing.
@@ -154,9 +152,7 @@ provider_shutdown()
     p = provider_state();
     if (p.open) provider_panel( 0 );
     p.open = 0;
-    p.surface = "";
     p.player = undefined;
-    p.waiting = 0;
     return 1;
 }
 
@@ -175,7 +171,6 @@ provider_open_choice( player, row )
     scripts\zm\_savequit_hud::set_header( player, choice_header( row ) );
     scripts\zm\_savequit_hud::show_inventory( player, inv );
     p.open = 1;
-    p.surface = "choice";
     p.player = player;
     note( "provider: choice open" );
     return 1;
@@ -197,7 +192,6 @@ provider_open_list( player )
             scripts\zm\_savequit_provider::list_selected,
             scripts\zm\_savequit_provider::choice_dismissed ) != 1) return 0;
     p.open = 1;
-    p.surface = "list";
     p.player = player;
     note( "provider: list open" );
     return 1;
@@ -212,8 +206,8 @@ choice_selected( player, key )
 {
     p = provider_state();
     p.open = 0;
-    p.surface = "";
     p.player = undefined;
+    release_entry();
     note( "provider: intent " + key );
     return scripts\zm\_savequit_integration::set_intent( key );
 }
@@ -223,8 +217,8 @@ choice_dismissed( player )
 {
     p = provider_state();
     p.open = 0;
-    p.surface = "";
     p.player = undefined;
+    release_entry();
     note( "provider: dismissed" );
     return 1;
 }
@@ -232,6 +226,20 @@ choice_dismissed( player )
 list_selected( player, map, generation )
 {
     note( "provider: listed " + map );
+    return 1;
+}
+
+// The in-world entry owns `rt.entry_open`: `entry::poll()` sets it after the
+// panel seam returned 1, and `entry::close()` clears it. But the provider closes
+// its own list on a selection, a back, a death and the round boundary, and the
+// entry never sees those: without this release, `entry::poll()` returns 0 for
+// the rest of the round because it believes its panel is still on screen. The
+// provider is the only component that knows the panel is gone, so it clears the
+// latch. Harmless for the map-start choice, where the entry never set it.
+release_entry()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    rt.entry_open = 0;
     return 1;
 }
 
@@ -398,6 +406,13 @@ equipment_line( equipment )
 // but no extracted script binds it to that perk id) and `specialty_flakjacket`
 // (absent from reset_vending_hint_string). Both decisions are in
 // research/hud-provider.md.
+// A perk label is drawn either nowhere (material icon) or in the text fallback
+// grid: four columns 150 units apart at fontscale 0.9. 14 characters is the
+// widest label that column budget allows; `shorten()` cuts on a word boundary
+// so the visible part is never half a word. Declared in research/hud-provider.md
+// ("Text fallback block").
+perk_text_max() { return 14; }
+
 perk_table()
 {
     table = [];
@@ -471,7 +486,7 @@ perk_row( id, map )
         row.material = "";
         return row;
     }
-    row.label = entry.label;
+    row.label = shorten( entry.label, perk_text_max() );
     row.material = "";
     if (entry.material.size && in_zones( entry.zones, map )) row.material = entry.material;
     return row;
@@ -515,7 +530,7 @@ perk_fallback( id )
     text = spaces( toupper( perk_id( id ) ) );
     if (text.size > 10 && getsubstr( text, 0, 10 ) == "SPECIALTY ")
         text = getsubstr( text, 10, text.size );
-    return shorten( text, 16 );
+    return shorten( text, perk_text_max() );
 }
 
 // Map keys are asset names; a leading "zm_" adds nothing on screen.

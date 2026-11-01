@@ -904,3 +904,48 @@ and the phone lab is folded (internal panel off, screencap black). The exact PC
 procedure and the artifacts it must produce are written in
 `research/hud-provider.md` §"Runtime acceptance: not claimed". No game launch,
 no game/profile write, no device, no push.
+
+## 2026-11-01 — HUD provider, review iteration 3
+
+Five points, all answered in code and tests.
+
+1. Perk text moved off the 40-unit icon step. `show_inventory()` now splits the
+   perk list once: icons keep a centred row, labels without a proven material go
+   to a dedicated 2 x 4 grid (y 138/154, fontscale 0.9, 150-unit columns). The
+   fallback layout moves the icon row to y 112 with 28-unit icons and caps the
+   weapon block at two lines, because the band between the choice rows and the
+   footer is 66..163 at the declared line height. The label budget is one
+   constant, `provider::perk_text_max()` (14 characters), applied through the
+   existing word-boundary `shorten()`. The cost is explicit and in
+   `notes/BACKLOG.md`: a fallback label owns the third weapon line, so the third
+   weapon is not shown in that layout.
+2. `p.surface` and `p.waiting` deleted; the provider state is `open` + `player`.
+3. `provider_panel(0)` returns `_savequit_hud::close()`'s own result, so a panel
+   already destroyed by death or the boundary watcher reports 0.
+4. `provider::release_entry()` clears `rt.entry_open` in every provider close
+   path. Before, the entry opened the list, the provider closed it (selection,
+   back, death, boundary) and `entry::poll()` refused to reopen for the rest of
+   the round because its latch survived. Driven through the real
+   `entry::arm()` / `entry::poll()` in the offline harness.
+5. New offline op `confirm`: it calls `_savequit_hud::handle(player, 'confirm')`,
+   the same call the poll loop makes, and asserts the default RESUME intent. A
+   `down` op covers one navigation step, and `hudclose` covers point 3.
+
+The harness now exposes `elements` (x, y, fontscale, shader size) in every
+provider step and models `getsubstr`-free placement checks against the declared
+glyph advance (8 units at fontscale 1) and line height (15 units), both written
+in `research/hud-provider.md` §"Text fallback block". Tests:
+`test_eight_text_perks_stay_inside_the_declared_budget`,
+`test_perk_text_fallback_leaves_the_icon_step`,
+`test_text_fallback_owns_the_third_weapon_line`,
+`test_close_reports_what_the_hud_did`, `test_confirm_*`,
+`test_provider_close_releases_the_entry_latch`.
+
+Evidence: `timeout 600 tools/test_roundtrip` -> 210 tests OK;
+`tools/build_mod.sh --compile-gsc` -> 24 scripts, 0 warnings, 0 errors;
+`tools/test_build_mod.sh` PASS; installer 22 tests OK. Provider evidence
+regenerated in `research/evidence/hud-provider/offline.txt`.
+
+Runtime acceptance stays deferred as the review allowed: no game launch, no
+device, no game/profile write, no push. The PC procedure and the artifacts it
+must produce remain in `research/hud-provider.md`.
