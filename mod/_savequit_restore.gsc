@@ -75,7 +75,7 @@ plan_restore(state, player, adapter)
 
     saved_doors = restore_strings(state, "doors");
     if (!isdefined(saved_doors)) return restore_fail("restore: bad doors");
-    plan.doors = resolve_doors(saved_doors, plan);
+    plan.doors = scripts\zm\_savequit_restore_doors::resolve_doors(saved_doors, plan);
     saved_debris = restore_strings(state, "debris");
     if (!isdefined(saved_debris)) return restore_fail("restore: bad debris");
     plan.debris = resolve_debris(saved_debris, plan);
@@ -146,7 +146,7 @@ apply_irreversible(plan, player, adapter)
     report = plan.report;
     // 4. Open what was open. Debris opening charges the player, hence the top-up.
     player.score = plan.points + debris_cost(plan);
-    restore_doors(plan, player);
+    scripts\zm\_savequit_restore_doors::restore_doors(plan, player);
     report_entry(report, "doors");
     restore_debris(plan, player);
     report_entry(report, "debris");
@@ -254,15 +254,6 @@ restore_equipment(plan, player)
     }
 }
 
-// The stock entry point for opening a door. It is called on the trigger entity,
-// toggles every trigger that shares its target, sets its script flags, moves the
-// leaves and connects the paths; writing _door_open alone would skip all of it.
-restore_doors(plan, player)
-{
-    for (i = 0; i < plan.doors.size; i++)
-        plan.doors[i] maps\mp\zombies\_zm_blockers::door_opened(0, 1);
-}
-
 // Opened debris deletes its trigger, so replay wakes the stock debris thread the
 // same way a forced purchase would; the trigger disappearing is the completion
 // signal. The score was topped up by the caller and is re-asserted afterwards.
@@ -318,42 +309,6 @@ restore_position(plan, player, report)
         return;
     }
     plan.report.restored[plan.report.restored.size] = "position";
-}
-
-// Doors are saved per trigger but opened per target group: calling door_opened
-// once per trigger of the same target would toggle the group back closed. The
-// group is handled once; a saved id that no live entity matches is reported.
-resolve_doors(saved, plan)
-{
-    out = [];
-    matched = [];
-    handled = [];
-    ents = getentarray("zombie_door", "targetname");
-    if (isdefined(ents))
-    {
-        for (i = 0; i < ents.size; i++)
-        {
-            ent = ents[i];
-            id = scripts\zm\_savequit_ids::entity_id(ent);
-            if (!isdefined(id) || !id.size) continue;
-            if (!scripts\zm\_savequit_ids::string_in(saved, id)) continue;
-            matched[matched.size] = id;
-            target = "";
-            if (isdefined(ent.target) && ent.target.size) target = ent.target;
-            if (scripts\zm\_savequit_ids::string_in(handled, target)) continue;
-            handled[handled.size] = target;
-            if (isdefined(ent._door_open) && ent._door_open == 1)
-            {
-                plan.report.restored[plan.report.restored.size] = "door-already-open:" + id;
-                continue;
-            }
-            out[out.size] = ent;
-        }
-    }
-    for (i = 0; i < saved.size; i++)
-        if (!scripts\zm\_savequit_ids::string_in(matched, saved[i]))
-            plan.report.skipped[plan.report.skipped.size] = "door:" + saved[i];
-    return out;
 }
 
 resolve_debris(saved, plan)

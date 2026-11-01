@@ -1,5 +1,105 @@
 # Restore by replay: implementation and Android proof
 
+## Door module extraction (2026-11-01)
+
+Implemented: door resolution, support checks and ordered replay now live in
+`mod/_savequit_restore_doors.gsc`, called through qualified references from
+`_savequit_restore.gsc`. The offline harness loads this module and exercises the
+same multi-model order and named unsupported-model skips; it tests the script,
+not the engine effect. The stock music sting and hint remain omitted.
+
+Approximated: `anim`, `physics` and unknown models remain explicitly skipped;
+the engine calls expose no demonstrated error return to this script. The PC x86
+stock source and exact references are recorded in the implementation section below.
+
+### Unverified
+
+Physical clearance, pathing and the hackable listener remain to be proved in a
+save/resume run on PC and on the Android device; this extraction adds no runtime
+evidence.
+
+## Door identity after trigger disable (2026-11-01)
+
+The recovered PC x86 game-data `common_scripts/utility.gsc:1019-1041`
+(`artifacts/pc-round-source-recovered/source/patch_zm/`; raw asset SHA-256
+`934d5dd5bb0b2df90630ef475540d643c68af04891cf4334a2669bbe40412778`)
+shows `trigger_off_proc` saving `origin` in `realorigin`, moving the trigger
+10,000 units down, and setting `trigger_off`; subsequent calls do nothing until
+re-enabled. `entity_id` now uses `realorigin` when defined, otherwise `origin`,
+so capture after replay retains the identity used by an untouched map. The
+mock models this displacement and idempotence; the offline transaction test
+restores, publishes a new save, and resolves it on a fresh synthetic world.
+This tests script behavior, not engine effects. The model exclusions and device
+acceptance limits below still apply.
+
+## Door replay implementation (2026-11-01)
+
+Implemented in `mod/_savequit_restore_doors.gsc`: preflight names and skips a whole
+unsupported group, then disables all matching triggers, sets their open fields,
+notifies them, sets comma-separated flags, and activates every model with
+`notsolid`, brush `connectpaths` and the stock rotate/move parameters. Clip
+models only receive collision/path operations. The stock music sting and hint
+are intentionally omitted. Readback checks the trigger fields only; engine calls
+have no demonstrated error return and their internal failures cannot be caught.
+
+Approximation: `anim` and `physics` models are explicitly skipped, as are unknown
+classes, missing models and missing movement fields; stock callbacks, solid
+threads, level notification and effects are not replayed. The stock default
+transition time of one second is used when the entity has no override. The PC
+game-data evidence is `_zm_blockers.gsc:270-383,699-780` and
+`common_scripts/utility.gsc:1019-1041` in the recovered tree named below.
+The offline mock records calls and distinguishes model operations from flags;
+this tests the script, not engine effects.
+
+### Unverified
+
+Physical clearance, animations, pathing and hackable listener behavior still
+require a reproducible save/resume run on PC and then Android; no device or game
+was run for this implementation.
+
+## Door replay investigation (2026-11-01)
+
+The reported Android run found that the saved bus-stop trigger reached
+`_door_open == 1` while its model and collision remained closed. This corrects
+the older door-open claim below: that claim did not establish physical clearance.
+No new game or device run was made in this investigation.
+
+The recovered **PC game-data** source, not Android runtime evidence, shows the
+sequence in `artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_blockers.gsc`:
+`door_opened:699-728` disables each trigger sharing `self.target`, sets
+`has_been_opened` and `_door_open`, sends the trigger notification, plays a
+music sting and sets each comma-separated flag. Lines 738-780 then handle the
+hint, send the level notification, classify pathing and start `door_activate`
+for each member of `self.doors`. `door_activate:270-315` calls `notsolid` and,
+for brush models, `connectpaths`; lines 326-383 dispatch rotate, move, anim or
+physics. Initialization and model classification are at lines 45-73 and
+128-175. `_zm_hackables_doors.gsc:62-83` shows a listener using the trigger
+notification to deregister hackables. The matching raw compiled artifacts have
+SHA-256 `f2f1d3f377f09949887382f36dbfc2dff383325157443cdceaed4c4a89c638a5`
+and `71b5b3e991bcd0d5f9a0b493e642d9217abd0058804f84c7a08045ba2662e3ef`.
+
+At the time of this investigation, the offline mock (`tools/lib/gsc_offline.js`, `makeWorld`) implemented
+`door_opened` by setting `_door_open` only. It therefore cannot distinguish the
+reported physical failure from success. No replacement was delivered in that investigation: the
+available evidence does not establish a readback for trigger state, delivered
+notifications or model collision, or the bus-stop model's movement parameters.
+The Android builtin inventory `research/evidence/guest-builtins.json` lists
+traces and `notsolid` but does not by itself establish their semantics for this
+door. Treating a call or a mock field as proof of its engine effect would repeat
+the original false positive. In particular, a script error occurring inside an
+engine call has no demonstrated route back to `sq_error` in these artifacts.
+
+### Unverified
+
+1. Inspect the bus-stop trigger and each `self.doors` member on Android, recording
+   class, origin, angles, movement fields and clip relationships before opening.
+2. Probe the proposed individual operations and their observable readbacks on a
+   disposable test run, including trigger disable, flag, notification listener,
+   collision/trace and resulting model transform. Record failures in the panel.
+3. Implement the supported sequence with explicit refusal for unsupported model
+   types, inject each detectable failure in the offline harness, compile it, then
+   run the Android save/resume recipe and verify both visual and physical passage.
+
 > Current status (2026-10-30): the historical Android evidence below proves
 > only the standalone synthetic-save replay. The entry now registers the TranZit
 > lifecycle adapter in `_savequit_transit.gsc`; its transaction is tested offline,

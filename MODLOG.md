@@ -949,3 +949,39 @@ regenerated in `research/evidence/hud-provider/offline.txt`.
 Runtime acceptance stays deferred as the review allowed: no game launch, no
 device, no game/profile write, no push. The PC procedure and the artifacts it
 must produce remain in `research/hud-provider.md`.
+
+## 2026-11-01: door replay investigation
+
+Read the recovered PC stock door and hackable-door source and corresponding raw
+artifacts. The stock code disables the trigger and changes flags before invoking
+the separate model/pathing activation; the current offline mock models only the
+door flag. The reported Android symptom shows that the flag is insufficient as
+physical evidence. See `research/restore-replay.md`, Door replay investigation,
+for source locations, digests, limits and three next experiments. No GSC change,
+game launch, device test or game/profile write was made. A fail-loud replacement
+still needs observable engine outcomes and bus-stop model data.
+
+## 2026-11-01: door replay implementation
+
+Replaced the stock door-open call with an ordered trigger, flag and model replay.
+The offline mock records model operations separately; unsupported model groups
+are named before mutation. See `research/restore-replay.md` for source evidence,
+the animation/physics exclusions and remaining PC and Android physical tests.
+No game, prefix, device or save was touched.
+
+## 2026-11-01: stable door identity after replay
+
+Recovered PC stock `trigger_off_proc` preserves `realorigin` and displaces the
+trigger once; the offline mock now models both and repeated calls. Door identity
+uses that original position when available. A transaction restores a door,
+publishes again and resolves the new save against a fresh synthetic map. Evidence
+and digest: `research/restore-replay.md` and `research/RECON.md`. Physical door
+clearance and listener behavior remain unverified on PC and Android.
+
+## 2026-11-01: door replay module extraction
+
+Moved door resolution and replay into `mod/_savequit_restore_doors.gsc`; the
+general restore calls its entry points through qualified references. Existing
+offline tests exercise ordering, each model and named unsupported skips. See
+`research/restore-replay.md` for the stock PC evidence, approximations and
+remaining PC/Android physical acceptance. No game, device or profile was touched.

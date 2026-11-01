@@ -20,9 +20,9 @@ maps\mp\zombies\_zm_audio	change_zombie_music	Stock round-start music switch rep
 maps\mp\zombies\_zm	round_one_up	Stock round-one banner, replayed after the boundary hook replays the stock branch (_savequit_boundary.gsc:78).
 maps\mp\zombies\_zm_perks	give_perk	Stock perk grant used by restore for every saved perk (_savequit_restore.gsc:224).
 maps\mp\zombies\_zm_perks	solo_revive_buy_trigger_move	Stock Quick Revive machine placement, reused by the solo revive restore path (_savequit_restore.gsc:232).
-maps\mp\zombies\_zm_blockers	door_opened	Stock door open entry point; restore opens each saved door through it (_savequit_restore.gsc:263).
 maps\mp\zombies\_zm_buildables	player_get_buildable_piece	Stock buildable piece lookup used by TranZit power preflight (_savequit_transit_power.gsc:37).
 maps\mp\zombies\_zm_buildables	player_take_piece	Stock piece pickup used by the TranZit power replay (_savequit_transit_power.gsc:85).
 maps\mp\zombies\_zm_buildables	onuseplantobjectuts	Stock place-piece handler used by the TranZit power replay (_savequit_transit_power.gsc:86).
 maps\mp\zombies\_zm_buildables	player_build	Stock build action used by the TranZit power replay (_savequit_transit_power.gsc:87).
 common_scripts\utility	flag_set	Stock persistent flag write used by the Quick Revive restore path (_savequit_restore.gsc:231).
+common_scripts\utility	trigger_off	Stock trigger disable used for door replay.

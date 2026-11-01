@@ -324,9 +324,7 @@ first write, so a bad save never half-applies. Apply order is round and
 scoreboard, weapons + ammo + melee, perks and equipment, doors/debris, adapter
 power/craftables, position, scoreboard re-assert, then the spawn speed/delay
 last. The result is `level.sq_restore_report` with `restored`, `skipped`,
-`unsupported`; use it to tell the player what stayed manual. Doors are opened
-through the stock `_zm_blockers::door_opened(0, 1)` entry, once per target group,
-and debris through the stock forced-purchase notification.
+`unsupported`; use it to tell the player what stayed manual. Doors replay trigger disable, open flags, notification and model activation once per target group; unsupported model types are named in the skip report. Debris uses the stock forced-purchase notification.
 
 What is not generic goes through `_savequit_adapters::adapter(map)`, which
 returns undefined in v1. The core never branches on a map name; a map without an
