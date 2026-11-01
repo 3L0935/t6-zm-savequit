@@ -76,6 +76,9 @@ restore(state)
         plan.spawn_delay = rt.transit_delay;
     }
     scripts\zm\_savequit_diag::note("transit: reversible apply");
+    // Exhaustion wakes stock machine FX and trigger callbacks: no rollback
+    // can undo those effects. Cross the transaction boundary before granting.
+    if (plan.solo_lives_given >= 3) rt.restore_irreversible = 1;
     sync_perks(plan, who);
     scripts\zm\_savequit_restore::apply_restore(plan, who, undefined);
     if (rollback) level.first_round = rt.transit_first_round;
@@ -136,6 +139,14 @@ verify(plan, who)
     if (distancesquared(who.origin, plan.origin) > 0.01 || distancesquared(who.angles, plan.angles) > 0.01)
         return refused("position");
     if (scripts\zm\_savequit_ids::string_in(plan.report.skipped, "position")) return refused("clamped position");
+    if (who.lives != plan.solo_lives || level.solo_lives_given != plan.solo_lives_given)
+        return refused("Quick Revive counters");
+    if (plan.solo_free.kind == "null")
+    {
+        if (isdefined(level.solo_game_free_player_quickrevive)) return refused("Quick Revive free grant");
+    }
+    else if (!isdefined(level.solo_game_free_player_quickrevive) || level.solo_game_free_player_quickrevive != int(plan.solo_free.value))
+        return refused("Quick Revive free grant");
     current = who getperks();
     if (current.size != plan.perks.size) return refused("perk count");
     for (i = 0; i < plan.perks.size; i++)

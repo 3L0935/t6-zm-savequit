@@ -274,8 +274,9 @@ matching Python's ordered JSON objects.
 they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. The only compatibility conversion
 accepts the exact v1 fingerprint and a valid two-slot weapon array, then appends
-one null slot in memory. New writes always use v2; existing v1 storage is not
-rewritten on read. The metadata-only list accepts both recognized versions.
+one null slot in memory. New writes use v3; existing v1 and v2 storage is not
+rewritten on read. The metadata-only list accepts all three recognized versions.
+Legacy saves remain visible but cannot be restored without Quick Revive history.
 
 `_savequit_store` exports:
 
@@ -467,3 +468,15 @@ Previous-bank recovery requires a complete readable bank to survive the config
 rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
 limited to one round is guaranteed. The first save has no previous snapshot. PC and Android screenshot, close/restart and restore
 acceptance remains open; see [save-confirmation.md](../research/save-confirmation.md).
+
+## Quick Revive (schema v3)
+
+The save records current solo lives, granted quota and the optional free-grant
+value independently. Restore uses stock perk/trigger exhaustion paths and then
+reasserts the saved counters, including after world/power replay. Saves v1/v2
+still decode and list, but resume is refused with an explicit missing-history
+message: those saves cannot supply a trustworthy Quick Revive allowance.
+No allowance is inferred from downs, perks or revive statistics. Undefined
+values remain null, including the distinction between absent and defined-zero
+free grants. See [v3 evidence and runtime checks](../research/quick-revive-restore-v3.md).
+Offline checks and compilation do not prove machine FX or Android acceptance.

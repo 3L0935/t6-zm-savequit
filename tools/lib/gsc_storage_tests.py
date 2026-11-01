@@ -60,10 +60,23 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result[3], result[2])
         self.assertEqual(result[4], {'count': 1, 'destroyed': 1, 'text': ''})
 
+    def test_v2_reads_with_unknown_quickrevive_history_and_refuses_restore(self):
+        from savequit_contract import V2_ROWS, V2_SCHEMA
+        value = state()
+        payload = dump({'version': 2, 'schema': V2_SCHEMA,
+                        'fields': [[r[0], value[r[0]]] for r in V2_ROWS]})
+        expected = dict(value, solo_lives=None, solo_lives_given=None, solo_free_quickrevive=None)
+        self.assertEqual(deserialize(payload), expected)
+        self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], expected)
+        out = self.run_gsc(op='restore', state=expected, world=restore_world())
+        self.assertIn('v1/v2', out['error'])
+        self.assertEqual(out['calls'], [])
+
     def test_v1_two_weapons_compatibility(self):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])
         expected['weapons'].append(None)
+        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_')})
         model = Store(); model.keys = fixture['keys']
         self.assertEqual(model.read('zm_test'), expected)
         self.assertIn('zm_test', model.list_saves())
@@ -835,7 +848,38 @@ class GSCStorageTests(GSCRunner):
         result = self.seams(dict(tokens(store.keys), sq_ready='1'), ['saves'])
         self.assertEqual(result['result'], [[]])
 
-    def test_gsc_integration_listing_rejects_old_schema(self):
+    def test_legacy_committed_saves_are_listed_selectable_and_refuse_without_mutation(self):
+        for name in ('save-v1-two-weapons.json', 'save-v2-three-weapons.json'):
+            with self.subTest(fixture=name):
+                fixture = json.loads((ROOT / 'tools/lib/fixtures' / name).read_text())
+                keys = dict(tokens(fixture['keys']), sq_ready='1', mapname='zm_test')
+                listed = self.seams(keys, ['saves'])
+                self.assertEqual([r['map'] for r in listed['result'][0]], ['zm_test'])
+                self.assertEqual(listed['writes'], [])
+                self.assertEqual(listed['keys'], keys)
+                panel = self.run_gsc(op='panel', keys=keys, events=['confirm'])
+                selected = panel['result']['states'][0]
+                self.assertEqual(selected['action'], 'confirm')
+                self.assertEqual(selected['selected']['map'], 'zm_test')
+                self.assertEqual(panel['writes'], [])
+                loaded = self.sequence([{'op': 'read', 'map': selected['selected']['map']}], keys)
+                saved = loaded['result'][0]['value']
+                self.assertIsNotNone(saved)
+                self.assertEqual(saved['solo_lives'], None)
+                self.assertEqual(loaded['writes'], [])
+                before = restore_world()
+                refused = self.run_gsc(op='restore', state=saved, world=before, keys=keys)
+                self.assertIn('Quick Revive history unavailable', refused['error'])
+                self.assertIn('v1/v2', refused['error'])
+                self.assertEqual(refused['calls'], [])
+                self.assertEqual(refused['writes'], [])
+                self.assertEqual(refused['keys'], keys)
+                self.assertEqual(refused['result']['player'],
+                                 {k: before['player'][k] for k in refused['result']['player']})
+                self.assertEqual({k: v for k, v in refused['result']['level'].items()
+                                  if k != 'sq_error'}, before['level'])
+
+    def test_gsc_integration_listing_rejects_invalid_version_fingerprint_pair(self):
         store = Store()
         store.write(state())
         head = json.loads(store.keys['sq_slot00_gen'])

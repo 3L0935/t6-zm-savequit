@@ -104,6 +104,7 @@ bounded_decimal(s)
 valid(kind, n)
 {
     if (!isdefined(n)) return 0;
+    if (kind == "optional_natural") return n.kind == "null" || natural(n);
     if (kind == "natural") return natural(n);
     if (kind == "positive") return natural(n) && n.value != "0";
     if (kind == "text") return text(n);
@@ -198,7 +199,7 @@ deserialize(payload)
     if (!isdefined(out) || out.kind != "object" || out.keys.size != 3) return fail("invalid envelope");
     version = at(out, "version"); schema = at(out, "schema"); fields = at(out, "fields");
     if (!natural(version) || !text(schema) || !compatible(int(version.value), schema.value)) return fail("incompatible version/schema");
-    rows = scripts\zm\_savequit_schema::fields();
+    rows = scripts\zm\_savequit_schema::fields(int(version.value));
     if (!isdefined(fields) || fields.kind != "array" || fields.items.size != rows.size) return fail("invalid fields");
     state = obj();
     for (i = 0; i < rows.size; i++)
@@ -213,11 +214,16 @@ deserialize(payload)
         if (!valid("weapons2", weapons)) return fail("invalid v1 weapons");
         push(weapons, null_node());
     }
+    if (int(version.value) < 3)
+    {
+        current = scripts\zm\_savequit_schema::fields();
+        for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
+    }
     return validate(state);
 }
 
 compatible(revision, schema)
 {
-    if (revision != 1 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    if (revision != 1 && revision != 2 && revision != scripts\zm\_savequit_schema::version()) return 0;
     return schema == fingerprint(revision);
 }
