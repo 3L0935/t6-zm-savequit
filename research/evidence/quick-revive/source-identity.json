@@ -1,0 +1,143 @@
+{
+  "target": "T6 PC x86 fastfiles (not Android/Wii U)",
+  "artifact_root": "artifacts/quick-revive-sources",
+  "tools": {
+    "unlinker": {
+      "path": "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+      "sha256": "fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23"
+    },
+    "gsc-tool": {
+      "path": "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+      "sha256": "0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2"
+    }
+  },
+  "fastfiles": [
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/common_zm.ff",
+      "sha256": "b0663e765b50a17e3e7a53e2675ca18a1eeca186e0356df74e9b2c615f09ce9e",
+      "zone": "common_zm",
+      "sha256_after": "b0663e765b50a17e3e7a53e2675ca18a1eeca186e0356df74e9b2c615f09ce9e"
+    },
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff",
+      "sha256": "f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47",
+      "zone": "patch_zm",
+      "sha256_after": "f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47"
+    },
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/code_post_gfx_zm.ff",
+      "sha256": "dc44f775074e010e37f3fbdf60fc21af1de2582634432cd6057d6eecd0099942",
+      "zone": "code_post_gfx_zm",
+      "sha256_after": "dc44f775074e010e37f3fbdf60fc21af1de2582634432cd6057d6eecd0099942"
+    }
+  ],
+  "errors": [],
+  "scripts": [
+    {
+      "zone": "patch_zm",
+      "asset": "maps/mp/zombies/_zm.gsc",
+      "raw": "raw/patch_zm/maps/mp/zombies/_zm.gsc",
+      "sha256": "ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf",
+      "exports": [
+        {
+          "name": "onallplayersready",
+          "table_offset": 75825,
+          "bytecode_offset": 35980,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "wait_and_revive",
+          "table_offset": 77301,
+          "bytecode_offset": 67624,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disassembled": "assembly/patch_zm/maps/mp/zombies/_zm.gscasm",
+      "disassembled_sha256": "ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f",
+      "decompiled": "source/patch_zm/maps/mp/zombies/_zm.gsc",
+      "decompiled_sha256": "eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce"
+    },
+    {
+      "zone": "patch_zm",
+      "asset": "maps/mp/zombies/_zm_laststand.gsc",
+      "raw": "raw/patch_zm/maps/mp/zombies/_zm_laststand.gsc",
+      "sha256": "7baaa3c9ba431c06cba0db8f6ea0cbc5c9284b560051338c21125287f37d3077",
+      "exports": [
+        {
+          "name": "auto_revive",
+          "table_offset": 16510,
+          "bytecode_offset": 13204,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "remote_revive",
+          "table_offset": 16522,
+          "bytecode_offset": 13520,
+          "params": 1,
+          "flags": 0
+        }
+      ],
+      "disassembled": "assembly/patch_zm/maps/mp/zombies/_zm_laststand.gscasm",
+      "disassembled_sha256": "d287ef4873318a90009597dcda044c68ec2a15003b6c6aa3b881861f535668af",
+      "decompiled": "source/patch_zm/maps/mp/zombies/_zm_laststand.gsc",
+      "decompiled_sha256": "9e6a1286808eb5ca58f865b42343de51e043fab121fe6fc5874108b8175d8487"
+    },
+    {
+      "zone": "patch_zm",
+      "asset": "maps/mp/zombies/_zm_perks.gsc",
+      "raw": "raw/patch_zm/maps/mp/zombies/_zm_perks.gsc",
+      "sha256": "1a0e5f410486d8a34ea297a8c9cef0eaa22ce5ca01ba5a7df828f2850777ebc0",
+      "exports": [
+        {
+          "name": "revive_solo_fx",
+          "table_offset": 48965,
+          "bytecode_offset": 27164,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "solo_revive_buy_trigger_move_trigger",
+          "table_offset": 49169,
+          "bytecode_offset": 34100,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "give_perk",
+          "table_offset": 49205,
+          "bytecode_offset": 34396,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "perk_think",
+          "table_offset": 49253,
+          "bytecode_offset": 35608,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "lose_random_perk",
+          "table_offset": 49397,
+          "bytecode_offset": 38528,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "reenable_quickrevive",
+          "table_offset": 49577,
+          "bytecode_offset": 43520,
+          "params": 2,
+          "flags": 0
+        }
+      ],
+      "disassembled": "assembly/patch_zm/maps/mp/zombies/_zm_perks.gscasm",
+      "disassembled_sha256": "8711753c4d40eb5692330623ccadd67c96314939bccda71597e07dd791b15f7b",
+      "decompiled": "source/patch_zm/maps/mp/zombies/_zm_perks.gsc",
+      "decompiled_sha256": "031034049434329ef114570efffaa6d0f1d352bac952fe809fc1acf5d4200a75"
+    }
+  ]
+}

@@ -671,3 +671,20 @@ Iteration 2 verification: 155 tests OK; removing the preflight fix produced
 two failing regression tests. GSC compile and packaging checks exit 0;
 `git diff --check` clean. Synthetic trace:
 research/evidence/transit-power-replay/listener-order.json.
+
+## 2026-11-01 — Quick Revive counter investigation
+
+Selected route: read stock GSC before changing the schema. Re-extracted 209
+PC scripts, zero errors. Found current player.lives plus level.solo_lives_given
+grant quota and stock machine expiry side effects. A player-only restoration
+would be incomplete. Delivered a bounded read-only logprint/diagnostic-ring
+probe, no flags or production save fields changed. Evidence and exact build
+commands: research/quick-revive-counter.md; export/digest inventory under
+research/evidence/quick-revive/. Hole remains open; next three experiments
+are PC counter lifecycle, PC save/restart control, then Android parity.
+No dependencies installed, game/profile written or game launched.
+
+Verification: `timeout 600 tools/test_roundtrip` -> 155 tests, OK;
+full mod + observer `tools/build_mod.sh --compile-gsc` -> exit 0;
+`unzip -t build/quick-revive-lab/mod.iwd` -> no errors. These checks do not
+prove runtime counters or close the replay hole.

@@ -885,3 +885,11 @@ addresses). The offline shim now loses notifications sent before listener
 registration. Added delayed-listener, no-mutation timeout and manual-on after
 built_off cases. No game/profile writes. PC runtime and Android acceptance
 remain open under the three experiments in that evidence document.
+
+## Quick Revive counter investigation (2026-11-01)
+
+PC x86 GSC re-extraction identifies `player.lives` (current life) and
+`level.solo_lives_given` (granted quota), not `player.revives`. Stock give
+changes both and triggers quota exhaustion. Evidence, offsets, digests and
+three pending PC/Android experiments: [quick-revive-counter.md](quick-revive-counter.md).
+**Save/reload quota hole remains open; this is not Android acceptance.**
