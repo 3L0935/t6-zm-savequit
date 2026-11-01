@@ -671,6 +671,23 @@ Iteration 2 verification: 155 tests OK; removing the preflight fix produced
 two failing regression tests. GSC compile and packaging checks exit 0;
 `git diff --check` clean. Synthetic trace:
 research/evidence/transit-power-replay/listener-order.json.
+
+## 2026-11-01 — Quick Revive counter investigation
+
+Selected route: read stock GSC before changing the schema. Re-extracted 209
+PC scripts, zero errors. Found current player.lives plus level.solo_lives_given
+grant quota and stock machine expiry side effects. A player-only restoration
+would be incomplete. Delivered a bounded read-only logprint/diagnostic-ring
+probe, no flags or production save fields changed. Evidence and exact build
+commands: research/quick-revive-counter.md; export/digest inventory under
+research/evidence/quick-revive/. Hole remains open; next three experiments
+are PC counter lifecycle, PC save/restart control, then Android parity.
+No dependencies installed, game/profile written or game launched.
+
+Verification: `timeout 600 tools/test_roundtrip` -> 155 tests, OK;
+full mod + observer `tools/build_mod.sh --compile-gsc` -> exit 0;
+`unzip -t build/quick-revive-lab/mod.iwd` -> no errors. These checks do not
+prove runtime counters or close the replay hole.
 ## 2026-11-01 — Mule Kick format v2 (forge)
 
 Data/GSC route: extend the existing nullable weapon array to three slots;
@@ -680,3 +697,20 @@ Evidence: `research/mule-kick-v2.md`, frozen v1 fixture and full offline/build
 logs under `research/evidence/mule-kick-v2/`. All 153 offline tests and compiled
 GSC build passed. No game/prefix files touched. PC and Android live acceptance
 remains open; the report lists the next three experiments.
+
+## 2026-11-01 — Quick Revive review iteration 2
+
+Corrected research/quick-revive-counter.md: the Android round-gate witness
+installs loose bytecode, not an IWD or the full runtime. Added an explicitly
+observer-only two-script build/deployment recipe, prior-file/absence backups,
+players backup, match/port log collection and exact script restoration/removal.
+The exact observer combination remains runtime-unverified. Android save/restart
+experiments are explicitly blocked on a separately verified full-runtime
+installation and cleanup manifest. Redeploying a package is no longer claimed
+to remove loose probes. The Quick Revive replay hole remains OPEN.
+
+Verification: timeout 600 tools/test_roundtrip (158 tests, OK); documented
+observer-only compiled build (0 warnings/errors); unzip -t (two scripts, OK);
+git diff --check clean. No dependencies installed, device deployment, game
+launch or game/profile writes. Next experiments remain PC lifecycle, PC
+save/restart control, then Android observer/full-runtime parity as gated above.
