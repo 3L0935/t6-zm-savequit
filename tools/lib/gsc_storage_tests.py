@@ -344,6 +344,21 @@ class GSCStorageTests(GSCRunner):
 
     # --- integration seams -------------------------------------------------
 
+    def test_gsc_installer_declares_the_launch_intent(self):
+        """The deferred in-world choice writes sq_intent for the next launch.
+
+        The port only flushes declared archived dvars, so an undeclared
+        sq_intent would silently drop the answer on Android while working on
+        PC. It belongs to the installer block, not to the slot pool.
+        """
+        from savequit_contract import install_declarations, declarations, INTENT_KEY
+        block = install_declarations()
+        self.assertIn(INTENT_KEY, block)
+        self.assertEqual(block[INTENT_KEY], '')
+        self.assertNotIn(INTENT_KEY, declarations())
+        source = (ROOT / 'mod/_savequit_integration.gsc').read_text()
+        self.assertIn('getdvar( "' + INTENT_KEY + '" )', source)
+
     def test_gsc_installer_marker_matches_runtime(self):
         from savequit_contract import install_declarations, READY_KEY, READY_VALUE
         block = install_declarations()

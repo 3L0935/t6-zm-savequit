@@ -442,11 +442,20 @@ def declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
 READY_KEY = 'sq_ready'
 READY_VALUE = '1'
 
+# Launch intent: the answer the player gave before the level loaded ("resume",
+# "new", "without_saving"), and the deferred choice the in-world panel writes
+# for the next launch. The port drops a setdvar whose dvar was never declared
+# with the archive bit, so it must be installed like the readiness marker.
+# Outside declarations() for the same reason as READY_KEY: the store never
+# writes it, and the storage key set stays exactly the slot pool.
+INTENT_KEY = 'sq_intent'
+
 
 def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     """Name -> declared value for the installer's managed block."""
     block = {key: '' for key in declarations(slots, max_chunks)}
     block[READY_KEY] = READY_VALUE
+    block[INTENT_KEY] = ''
     return block
 
 

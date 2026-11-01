@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
                                serialize, deserialize, dump, replay_ids, console_command,
                                decode_token, declarations, write_call, install_declarations,
-                               READY_KEY, READY_VALUE)
+                               READY_KEY, READY_VALUE, INTENT_KEY)
 
 
 def synthetic(map_key='zm_test'):
@@ -385,12 +385,18 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(write_call(key, value)[0], 'setdvar')
             self.assertIn(key, declared)
 
-    def test_install_declarations_add_ready_marker_outside_the_pool(self):
-        """The runtime gate needs a non-empty key; getdvar cannot tell an
-        undeclared dvar from a declared empty one."""
+    def test_install_declarations_adds_the_runtime_keys_outside_the_pool(self):
+        """Two keys live outside the slot pool and are declared by the installer.
+
+        READY_KEY gates the runtime and needs a non-empty value; INTENT_KEY
+        carries the launch intent and the deferred in-world answer, and the port
+        drops a setdvar on an undeclared dvar. The storage pool itself must stay
+        exactly the slot keys.
+        """
         block = install_declarations()
-        self.assertEqual(set(block) - set(declarations()), {READY_KEY})
+        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY})
         self.assertEqual(block[READY_KEY], READY_VALUE)
+        self.assertEqual(block[INTENT_KEY], '')
         self.assertTrue(READY_VALUE)
         self.assertTrue(all(value == '' for key, value in block.items() if key != READY_KEY))
 
