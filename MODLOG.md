@@ -1024,3 +1024,14 @@ The provider now retains the deferred question while `entered` is set but
 disabled runtime. An offline regression exercises a tick before and after the
 restore fixture and verifies one opening. See `research/gsc-input-and-pause.md`.
 Device scheduling, panel visibility and durable intent remain unverified.
+
+## 2026-11-01 — post-restore startup choice timeout
+
+The existing asynchronous startup panel now closes after 10 seconds of game
+time, using its HUD session identity and the ordinary cleanup path; the legacy
+synchronous gate timeout remains separate. Offline scenarios exercise expiry,
+early selection, death and subsequent consultation. See
+`research/saved-games-panel.md` §2026-11-01 for evidence and the PC/Android
+protocol. `freezecontrols` has no demonstrated protection against zombie damage,
+so the player remains exposed until the panel closes. Runtime validation on both
+targets remains open.
