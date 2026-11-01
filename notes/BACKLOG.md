@@ -52,6 +52,28 @@ explicit GO.
     replay"; the 2026-11-01 Town run proved that a power mismatch is currently
     detected too late (after the irreversible entry, see the pitfall in memory).
 
+- **Moon (DLC5): alternating perk and time-scaled zombies** (user, 2026-11-01).
+  - No Man's Land alternates the perk machine between **Speed Cola and
+    Juggernog**. The capture must record which one is standing there; a restore
+    that assumes either is wrong half the time.
+  - The zombies get **stronger with elapsed game time**. That makes a
+    restart-stable clock load-bearing for the first time: `gettime()` is uptime
+    and resets with the process, which is exactly why the schema carries
+    `timestamp  "gettime();TODO:owl:restart-stable wall clock"`
+    (`mod/_savequit_schema.gsc`), and `research/restart-stable-clock.md` solved
+    the *write ordering* with a logical clock, not a wall clock. Restoring the
+    strength needs the elapsed time to be recovered or a proven lever to set it.
+    If neither exists, record the limit and refuse to claim a faithful resume
+    rather than guessing.
+
+- **Craftables: partial builds are not captured today** (user, 2026-11-01).
+  `_savequit_capture::craftable_flags()` reads `level.buildables_built` only: a
+  table of finished builds, as booleans. On every BO2 map except the survival
+  ones, a buildable can be **in progress** — parts carried or inserted — and the
+  whole point is to resume with the same parts already in place. The capture must
+  read the per-buildable part state (and which parts are held by the player), and
+  the restore must put them back, again without replaying the build animation.
+
 ## Deferred by the user (2026-10-29)
 
 - **Pause-menu surface.** The native pause menu's Quit cannot be scripted: no
