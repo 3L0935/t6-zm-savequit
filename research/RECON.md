@@ -931,3 +931,11 @@ PC x86 game-data `common_scripts/utility.gsc:1019-1041` saves `realorigin`
 and displaces the trigger once when disabled. Door ids now prefer that original
 position to preserve matching after a restore and subsequent save. Source digest,
 offline coverage and runtime limits: [restore-replay.md](restore-replay.md#door-identity-after-trigger-disable-2026-11-01).
+
+## Android boundary profiling readiness — 2026-11-01 (ghost)
+
+Read-only ADB evidence at 21:55 UTC: SM_F971B reachable, internal display OFF,
+cover ON, Samsung Launcher foreground; players config/profile paths listed.
+See `research/evidence/boundary-profile-android/availability-2026-11-01.txt`
+and its README for the unexecuted procedure and remaining authorization/clock gates.
+No deployment or input was performed.
