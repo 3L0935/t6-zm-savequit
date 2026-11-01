@@ -384,6 +384,7 @@ read_buttons(player)
 pressed(player, button)
 {
     if (button == "use") return player usebuttonpressed();
+    if (button == "melee") return player meleebuttonpressed();
     if (button == "frag") return player fragbuttonpressed();
     if (button == "aim") return player adsbuttonpressed();
     if (button == "attack") return player attackbuttonpressed();

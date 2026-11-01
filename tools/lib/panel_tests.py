@@ -111,6 +111,25 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(result['destroyed'], 0)
         self.assertEqual(result['token'], result['current'])
 
+    def test_confirmation_taps_are_consumed_once_and_old_loop_cannot_restore(self):
+        labels = [{'key': 'resume', 'label': 'RESUME'}]
+        for button in (2, 4):
+            down = [0] * 5
+            down[button] = 1
+            actions = [{'frame': down}] * 3 + [{'frame': [0] * 5}, {'frame': down}, 'death_tail']
+            result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=actions)['result']
+            self.assertEqual(result['selects'], 1)
+            self.assertEqual(result['backs'], 0)
+            self.assertFalse(result['open'])
+            self.assertEqual(result['remaining'], 0)
+
+    def test_undecided_death_restores_once(self):
+        labels = [{'key': 'resume', 'label': 'RESUME'}]
+        result = self.run_gsc(op='hud', mode='choice', labels=labels,
+                              actions=['death_tail', 'death_tail'])['result']
+        self.assertEqual((result['backs'], result['selects']), (1, 0))
+        self.assertEqual(result['remaining'], 0)
+
     def test_composed_row_keeps_save_details_and_error(self):
         store = Store()
         store.write(sample())

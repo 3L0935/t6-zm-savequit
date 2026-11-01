@@ -41,6 +41,7 @@ bindings()
     add(out, "attack", "down", "FIRE");
     add(out, "use", "confirm", "USE");
     add(out, "frag", "back", "FRAG");
+    add(out, "melee", "confirm", "MELEE");
     return out.rows;
 }
 
