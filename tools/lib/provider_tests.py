@@ -9,12 +9,23 @@ observed.
 """
 import json
 from pathlib import Path
+import re
 import subprocess
 import unittest
 
 from savequit_contract import Store, ROWS, write_call
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def perk_table():
+    """The label column of the GSC perk table.
+
+    Read from the provider so the test never restates a label: one table, one
+    place (the id -> material -> zone rows are asserted through behaviour).
+    """
+    source = (ROOT / 'mod/_savequit_provider.gsc').read_text()
+    return dict(re.findall(r'push_perk\(\s*table,\s*"([^"]+)",\s*"([^"]*)"', source))
 
 
 def state(map_key='zm_test', **changes):
@@ -136,17 +147,30 @@ class ProviderTests(unittest.TestCase):
 
     # --- clean close ------------------------------------------------------
 
-    def test_dismiss_and_death_close_without_intent_and_write_nothing(self):
-        for ending in ('dismiss', 'death'):
-            with self.subTest(ending=ending):
-                out = self.provider(self.seeded(), ['arm', 'open', ending])
-                closed = out['steps'][-1]
-                self.assertEqual(closed['value'], 1)
-                self.assertEqual(closed['open'], 0)
-                self.assertEqual(closed['count'], 0)
-                self.assertEqual(out['intent'], 'none')
-                # arm only clears the launch dvar; no save key was touched.
-                self.assertEqual(out['writes'], [['sq_intent', '']])
+    def test_dismiss_closes_without_intent_and_writes_nothing(self):
+        out = self.provider(self.seeded(), ['arm', 'open', 'dismiss'])
+        closed = out['steps'][-1]
+        self.assertEqual(closed['value'], 1)
+        self.assertEqual(closed['open'], 0)
+        self.assertEqual(closed['count'], 0)
+        self.assertEqual(out['intent'], 'none')
+        # arm only clears the launch dvar; no save key was touched.
+        self.assertEqual(out['writes'], [['sq_intent', '']])
+
+    def test_death_runs_the_hud_loop_tail_and_the_provider_forgets_the_panel(self):
+        # The real panel_loop executes with isalive false: its tail calls
+        # restore_back, close and the provider's on_close. The HUD is released,
+        # the intent stays "none", nothing is written, and the provider no longer
+        # believes a panel is open (the follow-up panel(0) returns 0).
+        out = self.provider(self.seeded(), ['arm', 'open', 'die'])
+        died = out['steps'][-1]
+        self.assertEqual(died['value'], 0)          # provider had nothing left to close
+        self.assertEqual(died['open'], 0)
+        self.assertEqual(died['count'], 0)          # every element destroyed
+        self.assertEqual(out['intent'], 'none')
+        self.assertEqual(out['writes'], [['sq_intent', '']])
+        self.assertIn('provider: dismissed', ' '.join(out['trace']))
+        self.assertNotIn('choice settled', ' '.join(out['trace']))
 
     def test_timeout_closes_without_intent(self):
         out = self.provider(self.seeded(), ['arm', 'map_start_choice'], timeout=2)
@@ -183,8 +207,31 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(settled['value'], 1)          # the question was shown
         self.assertEqual(settled['open'], 0)           # and the HUD released
         self.assertEqual(out['intent'], 'resume')
+        self.assertEqual(out['entered'], 0)            # nothing passed the gate yet
         self.assertIn('choice settled resume', ' '.join(out['trace']))
         self.assertIn('intent resume', ' '.join(out['trace']))
+
+    def test_chained_hold_runs_previous_then_the_question_then_map_start(self):
+        # main::sq_map_start_hold is the function the engine really calls: the
+        # map's own wait callback first, the question second, integration::map_start
+        # third. The order is what makes the selection legal (set_intent refuses
+        # after the gate), so it is asserted through the trace, not assumed.
+        out = self.provider(self.seeded(), ['arm', 'hold'],
+                            timeout=5, select_on_wait='resume')
+        hold = out['steps'][-1]
+        self.assertEqual(out['previous_calls'], 1)     # the map callback ran once
+        self.assertEqual(out['intent'], 'resume')      # the question was answered
+        self.assertEqual(out['entered'], 1)            # map_start() then closed the gate
+        trace = out['trace']
+        settled = next(i for i, tag in enumerate(trace) if tag == 'provider: choice settled resume')
+        entered = next(i for i, tag in enumerate(trace) if tag.startswith('map_start'))
+        self.assertLess(settled, entered,
+                        'the question must settle before map_start passes the gate')
+        # The question was really opened and answered, then the HUD released.
+        self.assertIn('provider: choice open', trace)
+        self.assertIn('provider: intent resume', trace)
+        self.assertEqual(hold['count'], 0)
+        self.assertEqual(hold['open'], 0)
 
     def test_map_start_choice_is_skipped_when_an_intent_already_exists(self):
         keys = dict(self.seeded(), sq_intent='resume')
@@ -204,14 +251,53 @@ class ProviderTests(unittest.TestCase):
     # --- content ----------------------------------------------------------
 
     def test_inventory_shows_weapons_ammo_equipment_and_perk_icons(self):
-        opened = self.provider(self.seeded(), ['arm', 'open'])['steps'][-1]
+        # zm_transit holds the Juggernog and Revive materials, so this is the
+        # zone where both perks are drawn as icons.
+        opened = self.provider(self.seeded('zm_transit'), ['arm', 'open'],
+                               map_key='zm_transit')['steps'][-1]
         texts = ' | '.join(opened['texts'])
         self.assertIn('AK74U  20/120', texts)
         self.assertIn('FRAG GRENADE', texts)
         self.assertIn('specialty_juggernaut_zombies', opened['materials'])
         self.assertIn('specialty_quickrevive_zombies', opened['materials'])
         # the header and the choice rows are still text, never a bare icon square
-        self.assertIn('TEST - ROUND 23', opened['texts'])
+        self.assertIn('TRANSIT - ROUND 23', opened['texts'])
+
+    def test_perk_material_follows_the_map_zone(self):
+        # Mule Kick's material exists in zm_tomb/buried/highrise only and
+        # Deadshot's in zm_prison/tomb only; drawing either on TranZit would be a
+        # white square, so the perk keeps its text label there.
+        for map_key, perk, material in (('zm_transit', 'specialty_additionalprimaryweapon', ''),
+                                        ('zm_tomb', 'specialty_additionalprimaryweapon',
+                                         'specialty_additionalprimaryweapon_zombies'),
+                                        ('zm_transit', 'specialty_deadshot', ''),
+                                        ('zm_prison', 'specialty_deadshot', 'specialty_ads_zombies')):
+            with self.subTest(map_key=map_key, perk=perk):
+                opened = self.provider(self.seeded(map_key, perks=[perk]), ['arm', 'open'],
+                                       map_key=map_key)['steps'][-1]
+                icons = [m for m in opened['materials'] if m != 'black']
+                if material:
+                    self.assertIn(material, icons)
+                else:
+                    self.assertEqual(icons, [])
+                    self.assertIn(perk_table()[perk], ' | '.join(opened['texts']))
+
+    def test_an_unknown_map_never_draws_a_material(self):
+        # A modded map's zone content is unknown: every perk falls back to text
+        # rather than resolving a shader that may not be there.
+        opened = self.provider(self.seeded('zm_modded_map',
+                                           perks=['specialty_armorvest', 'specialty_quickrevive']),
+                               ['arm', 'open'], map_key='zm_modded_map')['steps'][-1]
+        self.assertEqual([m for m in opened['materials'] if m != 'black'], [])
+        texts = ' | '.join(opened['texts'])
+        self.assertIn('JUGGER-NOG', texts)
+        self.assertIn('REVIVE', texts)
+
+    def test_upgraded_perk_shares_its_base_row(self):
+        opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest_upgrade']),
+                               ['arm', 'open'], map_key='zm_transit')['steps'][-1]
+        self.assertIn('specialty_juggernaut_zombies', opened['materials'])
+        self.assertNotIn('JUGGER-NOG', ' | '.join(opened['texts']))
 
     def test_unknown_perk_falls_back_to_its_name(self):
         opened = self.provider(self.seeded(perks=['specialty_finalstand', 'specialty_custom']),
@@ -234,13 +320,26 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('RAY GUN  3/9', texts)
         self.assertNotIn('FRAG GRENADE', texts)
 
-    def test_long_modded_map_key_keeps_the_header_short(self):
-        key = 'zm_' + 'm' * 60
+    def test_long_multi_word_key_is_cut_on_a_word_boundary(self):
+        # A modded map named with words must lose whole words, never half of one.
+        key = 'zm_alpha_bravo_charlie_delta_echo'
         opened = self.provider(self.seeded(key), ['arm', 'open'],
                                map_key=key)['steps'][-1]
         header = opened['header']
         self.assertLessEqual(len(header), 24 + len(' - ROUND 23'))
-        self.assertTrue(header.endswith('... - ROUND 23'))
+        self.assertTrue(header.startswith('ALPHA BRAVO CHARLIE...'),
+                        header)
+        self.assertTrue(header.endswith(' - ROUND 23'), header)
+        self.assertNotIn('CHARL...', header)
+
+    def test_single_long_token_has_no_boundary_and_is_cut_at_the_limit(self):
+        # One unbroken token offers no word boundary; the cut is the only option
+        # and still respects the 24-character budget before the suffix.
+        key = 'zm_' + 'm' * 60
+        opened = self.provider(self.seeded(key), ['arm', 'open'],
+                               map_key=key)['steps'][-1]
+        header = opened['header']
+        self.assertEqual(header, 'M' * 21 + '...' + ' - ROUND 23')
 
 
 if __name__ == '__main__':

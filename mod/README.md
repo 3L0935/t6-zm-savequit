@@ -127,9 +127,12 @@ writes a game/profile nor establishes that this IWD layout loads on Android.
 ## Runtime wiring
 
 `main.gsc` is the engine entry point and owns the engine loops (`thread` /
-`waittill`). `_savequit_provider.gsc` owns the only `wait`: the bounded
-map-start hold, inside the chained callback, so `_savequit_main.gsc` stays
-plainly executable offline. `init()` calls `_savequit_main::arm()` and, when the
+`waittill`). `_savequit_provider.gsc` owns the only `wait` on the map-start path:
+the bounded hold inside the chained callback, so `_savequit_main.gsc` stays
+plainly executable offline. Two other files wait on a frame budget as part of
+their own loop: `_savequit_hud.gsc` (the 20 Hz panel poll) and the restore
+replay (`_savequit_restore.gsc`, `_savequit_transit*.gsc`). `init()` calls
+`_savequit_main::arm()` and, when the
 installer marker is present, starts three loops (round boundary, `end_game`,
 in-world entry).
 `arm()` chains the map's `level.initial_round_wait_func`, registers the PC flush,
@@ -194,11 +197,18 @@ a RESUME restores and a NEW GAME writes its pending marker or disables the mod.
 A selection delivered after the gate is refused by the integration, not silently
 applied.
 
-Perk icons use the machine shaders precached by the extracted `_zm_perks.gsc`
-(`specialty_armorvest` → `specialty_juggernaut_zombies`, and so on). A perk id
-with no proven material keeps its name as text instead of a blank or white
-square; unknown ids lose the `specialty_` prefix. No external icon file is
-loaded. Layers stay 1002/1003/1004 and every text is English.
+Perk icons come from ONE table (`_savequit_provider::perk_table()`): perk id,
+on-screen name, stock material, and the maps whose fastfile holds that material.
+The name is the stock machine hint string (`_zm_perks.gsc:1602-1648` →
+`en_patch_zm.str`) and the material is a `_zombies` shader the map zones list
+(`specialty_armorvest` → `specialty_juggernaut_zombies`, ...). A material is
+drawn only on a map that holds it — TranZit has no Mule Kick or Deadshot icon,
+for instance — and everywhere else the perk keeps its text label. A perk id
+with no row (`specialty_zomblood`, `specialty_flakjacket`) also falls back to
+its id-derived name. Nothing is ever drawn with an unresolved shader, and no
+icon is loaded from an external file. Modded maps are absent from the table on
+purpose: their zone content is unknown, so every perk is text there. Layers stay
+1002/1003/1004 and every text is English.
 
 The same provider serves the consultation list when the in-world entry calls
 `panel(1)` outside the map-start window (intent already set, or gate passed).
@@ -211,7 +221,10 @@ on `end_game` (`provider_shutdown()`) and on timeout.
 callback (the port holds the intro blackscreen there), that gameplay buttons
 reach the script during that hold, and that the machine shaders resolve as perk
 icons on both builds. The offline tests prove the wiring, the intent, the
-release and the content, not the rendering.
+release and the content, not the rendering. **No runtime acceptance has been
+performed for this task**; `research/hud-provider.md` carries the exact PC
+procedure that produces the panel frame, the RESUME selection and the re-read
+save, and it is not claimed until that run exists.
 
 Without an intent, or with `new_nosave`, lifecycle seams are inert.
 `voluntary_quit()` refuses to leave if `keep_save()` fails; stock Quit stays

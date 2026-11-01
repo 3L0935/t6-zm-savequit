@@ -31,8 +31,17 @@ provider_shutdown()         // close on end_game
 `integration::map_start()`. That ordering is the whole point: `map_start()`
 marks `rt.entered = 1`, after which `set_intent()` refuses a decision, so the
 question must be asked while the gate is still open. The provider waits inside
-the chained callback (the only `wait` in the mod outside `main.gsc`); the HUD
-thread closes the panel on selection, back or death, and the hold ends.
+the chained callback — the only `wait` this path adds; the HUD poll loop and the
+restore replay have their own frame budgets — and the HUD thread closes the panel
+on selection, back or death, so the hold always ends.
+
+The player lookup is shared: the provider calls
+`_savequit_players::sq_first_player()` like the entry, the resume hook and the
+transit adapter, and that file is the only one calling `getplayers()`. The stock
+helper `get_players()` is not registered on the Android guest, which was the
+incident (`android-call-surface.md`). With that, the provider's whole engine
+surface is `getsubstr`, `spawnstruct` and `toupper`, asserted as an exact set in
+`tools/lib/hud_lint.py` so it cannot grow unnoticed.
 
 Selection calls `integration::set_intent()` and returns. `map_start()` then runs
 in the same synchronous callback with the decided intent: `resume` reads and
@@ -50,7 +59,7 @@ Content, per the 2026-11-01 request:
 | three choices with one sentence each | `_savequit_provider::choice_rows()` |
 | weapons with clip/reserve and `UP` | `_savequit_store::read(map)` → `weapons` |
 | equipment line | same state, only while three weapon lines leave room |
-| perk icons | one element per perk, material from the table below |
+| perk icons | one element per perk, from the single table below |
 
 The model gained an optional `header` (`panel::title()` returns it for the
 choice); the HUD gained `set_header()` and `show_inventory()`, the latter
@@ -59,42 +68,77 @@ rows are two-line labels at fontscale 1.5, and the inventory sits between the
 rows and the footer (text rows 66/88/110, icons centred at 140, footer at 188).
 Texts are English only; no `PrintLine`.
 
-## Perk icon materials
+Long names are shortened on a word boundary (`provider::shorten()`): the last
+space before the ellipsis wins, and only a single unbroken token is cut at the
+limit. The rule needs one engine fact that was open until now: GSC's
+`getsubstr( string, start, end )` takes an **exclusive end index**, not a length.
+Proven on the PC client, `t6zm.exe 0x840150` (`Scr_GetSubStr`, PC builtin table):
+the third argument is read into `ebp` (`0x7fffffff` when omitted) and the copy
+loop's condition is `esi < ebp` on the source index, so `getsubstr( s, 5, 6 )`
+is one character. The offline mock (`tools/lib/gsc_offline.js`,
+`s.substring(a, b)`) already models that; it is now cited instead of assumed.
 
-The perk ids in the save are the `specialty_*` names. The stock machine setup in
-`_zm_perks.gsc` (patch_zm, decompiled with gsc-tool 1.6.2.364) precaches the
-`_zombies` artwork for the perk it sells, and the map zones contain those
-materials:
+## Perk content: one table
 
-| Perk id | Material | Evidence |
-| --- | --- | --- |
-| `specialty_armorvest` | `specialty_juggernaut_zombies` | `_zm_perks.gsc:184`, zm_transit.ff |
-| `specialty_deadshot` | `specialty_ads_zombies` | `:156`, zm_prison.ff / zm_tomb.ff |
-| `specialty_rof` | `specialty_doubletap_zombies` | `:170`, all three map zones |
-| `specialty_longersprint` | `specialty_marathon_zombies` | `:198`, zm_transit.ff / zm_tomb.ff |
-| `specialty_quickrevive` | `specialty_quickrevive_zombies` | `:212`, all three map zones |
-| `specialty_fastreload` | `specialty_fastreload_zombies` | `:227`, all three map zones |
-| `specialty_additionalprimaryweapon` | `specialty_additionalprimaryweapon_zombies` | `:142`, zm_tomb.ff |
-| `specialty_scavenger` | `specialty_tombstone_zombies` | `:241`, zm_transit.ff |
-| `specialty_grenadepulldeath` | `specialty_electric_cherry_zombie` | zm_prison.ff / zm_tomb.ff, registered in `_zm_perk_electric_cherry.gsc:14` |
-| `specialty_zomblood` | `specialty_zomblood_zombies` | zm_tomb.ff |
+| Perk id | Label (uppercased from the stock hint) | Material | Maps whose fastfile holds it |
+| --- | --- | --- | --- |
+| `specialty_armorvest` | JUGGER-NOG | `specialty_juggernaut_zombies` | transit, prison, tomb, buried, highrise, nuked |
+| `specialty_quickrevive` | REVIVE | `specialty_quickrevive_zombies` | all six |
+| `specialty_fastreload` | SPEED COLA | `specialty_fastreload_zombies` | all six |
+| `specialty_rof` | DOUBLE TAP ROOT BEER | `specialty_doubletap_zombies` | all six |
+| `specialty_longersprint` | STAMIN-UP | `specialty_marathon_zombies` | transit, tomb, buried |
+| `specialty_deadshot` | DEADSHOT DAIQUIRI | `specialty_ads_zombies` | prison, tomb |
+| `specialty_additionalprimaryweapon` | MULE KICK | `specialty_additionalprimaryweapon_zombies` | tomb, buried, highrise |
+| `specialty_scavenger` | TOMBSTONE | `specialty_tombstone_zombies` | transit |
+| `specialty_finalstand` | WHO'S WHO | — (none proven) | — |
+| `specialty_grenadepulldeath` | ELECTRIC CHERRY | `specialty_electric_cherry_zombie` | prison, tomb |
 
-Any other id — a modded perk, `specialty_finalstand`, `specialty_flakjacket` —
-draws its name as text instead. The provider never calls `setshader` with an
-unproven name, so an unavailable material cannot render as a white square. No
-icon is loaded from a file.
+Every label is the localized string the stock machine prints, reached through
+`_zm_perks.gsc::reset_vending_hint_string` (`:1602-1640`) or, for Electric
+Cherry, `_zm_perk_electric_cherry.gsc:14`. The string keys and their English
+values, with line numbers, are in
+[evidence/hud-provider/perk-materials.txt](evidence/hud-provider/perk-materials.txt);
+the table in `mod/_savequit_provider.gsc` repeats the `file:line` of each label
+next to its row.
 
-The exact listings and the FF sha256 are in
+`specialty_zomblood` and `specialty_flakjacket` are deliberately absent: the
+Vulture-Aid hint string exists (`en_patch_zm.str:5551`) but no extracted script
+binds it to that perk id, and `specialty_flakjacket` does not appear in
+`reset_vending_hint_string` at all. Neither gets an invented name: both fall back
+to the id-derived text (`ZOMBLOOD`, `FLAKJACKET`).
+
+## Perk icon materials and per-map availability
+
+The stock HUD does not draw these icons itself in zombies: the perk strip is the
+engine call `setperks()` on a HUD element (`_hud_util.gsc:899-913`), which takes
+the live player. The panel cannot use it — the player it describes is the one
+that would exist *after* a restore — so it draws each icon with `setshader()` on
+a proven material and keeps a text label when there is none.
+
+`setshader` with a name the loaded zones do not hold renders as a placeholder,
+so availability is decided per map from the zone listings
+(`Unlinker --list <zone.ff> | grep '^material, specialty'`), not assumed from the
+perk name. TranZit, for instance, has no Mule Kick
+(`specialty_additionalprimaryweapon_zombies`) and no Deadshot
+(`specialty_ads_zombies`) material; on those maps the panel shows `MULE KICK` and
+`DEADSHOT DAIQUIRI` as text. Buried precaches `specialty_vulture_zombies`, whose
+binding to `specialty_zomblood` is unproven, so nothing is drawn for it. Modded
+maps are in no row: unknown zone content means text for every perk.
+
+Any other id also draws its name as text. The provider never calls `setshader`
+with an unproven name, so an unavailable material cannot render as a white
+square. No icon is loaded from a file.
+
+The exact listings, with the FF sha256 of every zone, are in
 [evidence/hud-provider/perk-materials.txt](evidence/hud-provider/perk-materials.txt).
 
 ## Evidence
 
-Offline, 2026-11-01 (this worktree):
+Offline, review iteration 2, 2026-11-01 (this worktree):
 
 ```
-timeout 600 tools/test_roundtrip                    -> Ran 186 tests, OK
+timeout 600 tools/test_roundtrip                    -> Ran 195 tests, OK
 timeout 600 tools/build_mod.sh --compile-gsc        -> 24 scripts, 0 warnings, 0 errors
-                                                       mod.iwd 0c8b8838…1859
 timeout 600 tools/test_build_mod.sh                 -> PASS
 timeout 600 python3 tools/test_install_savequit.py  -> 22 tests, OK
 ```
@@ -104,55 +148,111 @@ elements), integration seam and store reader through
 `tools/lib/gsc_offline.js` (`op = provider`). It asserts: opening returns 1 and
 carries the header and the three two-line rows; no save, another map's save and a
 missing `sq_ready` do not open; each key sets its intent and fully releases the
-HUD; back and death close with intent `none` and no write; the timeout closes
-with `choice timed out`; a selection delivered during the hold is in force before
-the gate; a post-gate selection is refused; `end_game` shutdown releases the
-panel; weapons/ammo/equipment render, the equipment line is dropped with three
-weapons, known perks carry their material, unknown ones fall back to text, and a
-64-character modded map key keeps the header bounded.
+HUD; back closes with intent `none` and no write; the timeout closes with
+`choice timed out`; a selection delivered during the hold is in force before the
+gate; a post-gate selection is refused; `end_game` shutdown releases the panel;
+weapons/ammo/equipment render, the equipment line is dropped with three weapons,
+known perks carry their material, an unknown map and an unknown perk fall back to
+text, an upgraded id shares its base row, and the header shortening ends on a
+word boundary.
+
+Two cases were added because the previous version tested the provider in
+isolation and never the two guarantees the task states:
+
+- `test_chained_hold_runs_previous_then_the_question_then_map_start` calls
+  `main::sq_map_start_hold` itself with a spy on `level.sq_previous_round_wait`.
+  It proves the order the engine relies on: the map's callback runs once, the
+  question opens and settles, `map_start()` then closes the gate (`rt.entered`),
+  and the trace places `provider: choice settled resume` before the `map_start:`
+  entry.
+- `test_death_runs_the_hud_loop_tail_and_the_provider_forgets_the_panel` runs the
+  real `_savequit_hud::panel_loop` with `isalive` false. The harness no longer
+  strips that function, so its tail (`restore_back` → `close` → the provider's
+  `choice_dismissed`) really executes: the HUD is fully released, the intent
+  stays `none`, only `sq_intent ""` is written, and a following `panel(0)`
+  returns 0 because the provider no longer believes a panel is open.
 
 Retained output: [evidence/hud-provider/offline.txt](evidence/hud-provider/offline.txt).
 
 ## Unverified
 
-- **No in-game frame exists yet.** The provider has never drawn on PC or on the
-  phone: that a HUD element is visible during the held
-  `initial_round_wait_func` (the Android gate holds the intro blackscreen there,
-  `round-gate-android.md` §"Architectural consequence"), that gameplay buttons
-  reach the script during that hold, and that the `_zombies` materials read as
-  perk icons are all runtime questions.
+- **No in-game frame exists.** Nothing in this task ran in the game, on PC or on
+  the phone, so the offline suite is not acceptance. Still open: that a HUD
+  element is visible during the held `initial_round_wait_func` (the Android gate
+  holds the intro blackscreen there, `round-gate-android.md`
+  §"Architectural consequence"), that gameplay buttons reach the script during
+  that hold, and that the `_zombies` materials read as perk icons on either
+  build.
 - `usebuttonpressed()` was reported false on the phone while held; if that is
   still true at map start, the question opens and times out with no decision.
-  The offline tests do not make the input surface work.
+  The offline tests do not make the input surface work. This is why the question
+  opens on its own and why the default selection is RESUME: a run with no input
+  at all still shows the panel, and only the confirmation needs a press.
 - The exact geometry (two-line rows at 1.5, inventory rows, icon spacing) has no
   screenshot; the values follow the HUD's existing anchors, not a measurement.
 - The consultation list opened by the in-world entry is read-only: its selection
   closes and reports, and `entry::confirm()` is not bound to it. Save & Quit
   from the entry remains the integration task's open item.
 
-### Why this mission could not take the runtime frame (2026-11-01)
+### Runtime acceptance: not claimed, exact procedure for elo (2026-11-01)
 
-- **Android lab SM-F971B**, connected over adb: `hinge_angle` last value `0.00`
-  (folded). Both display viewports are reported, the internal
-  `local:4630947004648141459` shows `mState=ON`, but
-  `screencap -d 4630947004648141459` returns a 2448×1848 image whose bounding box
-  is empty (fully black), while the live capture is the 1248×1972 cover display.
-  The game renders on the internal panel, which is physically off while the
-  device is folded; the panel cannot be unfolded from adb. This is exactly the
-  case the lab note forbids using as evidence, so no phone frame was taken. The
-  installed save on the phone was also written by an older v1 schema whose
-  fingerprint (`988bcf9c…`) is not the frozen v1 one (`e1646bbf…`) and is
-  correctly not listed, so it could not have opened the question anyway.
-- **PC**: a live KDE Wayland session exists (`wayland-1`, Xwayland `:1`), but
-  this mission is unattended. Driving the game would take over the user's mouse
-  and keyboard, which the lab rules forbid without asking. No PC run was made.
+The mission is unattended, so no input was driven and nothing was launched: a
+game window plus `xdotool`-style input would take over the user's mouse and
+keyboard, and the phone lab is folded (`hinge_angle 0.00`, internal panel
+physically off, `screencap` black — the case the lab note forbids as evidence).
+**The feature is therefore not accepted on this iteration.** What is missing is
+one PC run; these are the steps, with the exact artifacts it must produce.
+
+Prerequisites: a disposable Plutonium profile (or a backup of
+`players/plutonium_zm.cfg`), the game closed before every install step.
+
+1. Build and install the shipped scripts (never into a profile whose saves
+   matter):
+
+   ```sh
+   bash tools/build_mod.sh --compile-gsc
+   python3 tools/install_savequit.py install --target pc \
+       --root /home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6
+   python3 tools/install_savequit.py verify  --target pc --root ...   # same root
+   ```
+
+2. Launch TranZit solo and play to round 2. The boundary write happens at the
+   round 2 boundary (`between_round_over`), and the entry volume is armed there.
+   The trace must contain `boundary: saved round 2`.
+
+3. Quit through the stock pause menu. That sets `level.host_ended_game`, so the
+   save is kept (`death: voluntary end, save kept`), not destroyed.
+
+4. Relaunch TranZit. **No key press:** the panel must appear by itself during the
+   intro hold, showing `TRANSIT - ROUND 2`, `RESUME` / `NEW GAME` / `NEW GAME
+   WITHOUT SAVING` with their one-line explanations, the weapon line with
+   clip/reserve, and the perk icons the zone holds.
+   Artifact: a screenshot of the map-start panel (`frame1.png`).
+
+5. Press USE (default selection is RESUME). The round must start at 2 with the
+   saved loadout; the trace must contain `map_start: restored`.
+   Artifact: a screenshot after the restore (`frame2.png`).
+
+6. Re-read the save: `python3 tools/install_savequit.py verify` plus the `sq_*`
+   dvars of the slot from `players/plutonium_zm.cfg` (map, round, timestamp).
+   Artifact: `sq-dvars.txt`, which must still show `zm_transit`, round 2.
+
+7. Negative control, same build: relaunch a map with no save. No panel may
+   appear and the round must start as stock.
+
+The trace ring is readable in game through the listing surface
+(`_savequit_listing::status()`); without it, `level.sq_error` and the ring's last
+eight tags are all that survives, so attach the whole ring if the panel does not
+show.
+
+Until those three artifacts exist, the honest status of this task is "wired and
+offline-tested, runtime acceptance open".
 
 ## Next experiments
 
-1. PC, disposable profile, a committed TranZit save: launch the map, screenshot
-   the panel at map start, choose RESUME, prove the restored round/loadout and
-   the next boundary write. Then repeat choosing NEW GAME WITHOUT SAVING and
-   check no key was written.
+1. Execute the runtime procedure above (elo) and attach `frame1.png`,
+   `frame2.png` and `sq-dvars.txt`. Then repeat choosing NEW GAME WITHOUT SAVING
+   and check no key was written.
 2. Same run with no save and with a save for another map: no panel must appear.
 3. Android, same build (compiled bytecode in `scripts/zm/`): screenshot the panel
    during the intro hold, then one selection with each input the player has

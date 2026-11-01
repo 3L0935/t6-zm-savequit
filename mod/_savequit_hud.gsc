@@ -178,6 +178,10 @@ make_icon(player, x, y, material)
     e.x = x;
     e.y = y;
     e.alpha = 1;
+    // A perk icon is part of the map-start question, which can be on screen
+    // while the stock pause menu opens: an element hidden in the menu would
+    // leave a hole in the row. Same field the text elements set in make().
+    e.hidewheninmenu = 0;
     e setshader(material, perk_size(), perk_size());
     return e;
 }

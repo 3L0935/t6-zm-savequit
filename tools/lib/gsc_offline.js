@@ -24,9 +24,11 @@ for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequi
   const name = file.slice(0, -4).replace(/^_savequit_/, '');
   let source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
   // Execute the real renderer with HUD mocks; only VM scheduling is omitted.
+  // `panel_loop` is kept: its tail is the death path the provider must survive,
+  // and an op can run it with `isalive` mocked false. `watch_boundary` waits on
+  // a level notification, which has no offline equivalent.
   if (name === 'hud') {
     source = source.replace(/^watch_boundary\(token\)[\s\S]*?^}\n/gm, '')
-      .replace(/^panel_loop\(token\)[\s\S]*?^}\n/gm, '')
       .replace(/^.*player thread .*;$/gm, '');
   }
   const names = [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1]);
@@ -85,6 +87,9 @@ function translate(name) {
       return !own && (expressionEnd(i) || tokens[prev[i]] === 'thread') && tokens[next[i]] === '(' ? '.' + fn : fn;
     }
     if (t === 'thread') return ''; // Scheduling is not an offline oracle.
+    // `self endon("event")` is a notification guard, not a call in the GSC
+    // grammar; the offline mocks expose it as a no-op method.
+    if (t === 'endon' && tokens[next[i]] === '(' && tokens[prev[i]] !== '.') return '.endon';
     if (t === 'size' && tokens[prev[i]] === '.') return 'length';
     if (entityBuiltins.has(t) && tokens[next[i]] === '(' && expressionEnd(i))
       return '.' + t;
@@ -138,7 +143,10 @@ const ctx = {
   toupper: x => String(x).toUpperCase(),
   exitlevel: () => { exits.push('exitlevel'); },
   cmdexec: cmd => { flushes.push(cmd); },
-  get_players: () => players,
+  // The mock exposes only the builtin the mod actually calls: the Android guest
+  // has no `get_players` row (research/android-call-surface.md), so a stray
+  // stock-helper call must fail here instead of passing offline.
+  getplayers: () => players,
   distance: (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]),
   spawn: (name, origin) => {
     const ent = {classname: name, origin, delete: () => { deleted++; }};
@@ -320,8 +328,11 @@ function hud_mocks() {
   return allocated;
 }
 function hud_player() {
-  return Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
+  const player = Object.fromEntries(['use', 'frag', 'actionslotone', 'actionslotthree']
     .map(b => [b + 'buttonpressed', () => 0]));
+  // `self endon("disconnect")` at the top of panel_loop.
+  player.endon = () => 1;
+  return player;
 }
 function panel_summary(player, allocated, value) {
   const m = player.sq_panel_model;
@@ -424,6 +435,8 @@ function execute(input) {
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.timeout !== undefined) ctx.level.sq_provider_timeout = input.timeout;
     if (input.map) worldDvars.mapname = input.map;
+    // panel_loop polls isalive; the death op flips this to 0 for the run.
+    ctx.isalive = () => 1;
     const steps = [];
     for (const action of input.actions || []) {
       const name = typeof action === 'string' ? action : action.op;
@@ -435,9 +448,26 @@ function execute(input) {
         call('hud', 'close', player); // the HUD closes before the callback
         value = call('provider', 'choice_selected', player, action.key || 'resume');
       }
-      if (name === 'dismiss' || name === 'death') {
+      if (name === 'dismiss') {
         call('hud', 'close', player);
         value = call('provider', 'choice_dismissed', player);
+      }
+      if (name === 'die') {
+        // The real HUD think loop, not a shortcut: isalive is 0, so the while
+        // body never runs and panel_loop's tail executes restore_back + close +
+        // the provider's on_close. `self` is the loop's receiver.
+        ctx.isalive = () => 0;
+        ctx.self = player;
+        call('hud', 'panel_loop', player.sq_panel_session);
+        ctx.isalive = () => 1;
+        // A provider that still believed the panel was open would report 1 here.
+        value = call('integration', 'panel', 0);
+      }
+      if (name === 'hold') {
+        // The chained callback as main.gsc installs it: previous wait, then the
+        // question, then integration::map_start passes the gate.
+        ctx.level.sq_previous_round_wait = () => { previousCalls++; };
+        value = call('main', 'sq_map_start_hold');
       }
       if (name === 'map_start_choice') value = call('provider', 'map_start_choice');
       if (name === 'gate') value = call('integration', 'map_start');
@@ -447,6 +477,8 @@ function execute(input) {
     }
     result = {steps,
               intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
+              entered: ctx.level.sq_runtime ? ctx.level.sq_runtime.entered : null,
+              previous_calls: previousCalls,
               keys,
               writes,
               error: ctx.level.sq_error,

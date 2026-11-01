@@ -20,6 +20,7 @@
 // the trace ring. All displayed text is English, layers come from the HUD.
 
 #include scripts\zm\_savequit_diag;
+#include scripts\zm\_savequit_players;
 
 // --- provider state -------------------------------------------------------
 
@@ -50,12 +51,10 @@ provider_timeout_ticks()
     return 1800;
 }
 
-provider_first_player()
-{
-    players = get_players();
-    if (!isdefined( players ) || !players.size) return undefined;
-    return players[0];
-}
+// The player lookup lives in `_savequit_players.gsc`: one definition shared with
+// the entry, the resume hook and the transit adapter, and it calls the builtin
+// `getplayers()` because the stock helper wrapping it is not registered on the
+// Android guest (research/android-call-surface.md).
 
 // --- registry -------------------------------------------------------------
 
@@ -96,7 +95,7 @@ provider_panel( open )
     if (rt.disabled || rt.restore_failed) return 0;
     map = scripts\zm\_savequit_integration::map_key();
     if (!map.size) return 0;
-    player = provider_first_player();
+    player = sq_first_player();
     if (!isdefined( player ))
     {
         note( "provider: no player" );
@@ -123,7 +122,7 @@ map_start_choice()
     if (!rt.available || rt.disabled || rt.restore_failed) return 0;
     if (rt.intent != "none") return 0;
     if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
-    player = provider_first_player();
+    player = sq_first_player();
     if (!isdefined( player )) return 0;
     row = save_row( rt.map );
     if (!isdefined( row )) return 0;
@@ -169,7 +168,7 @@ provider_open_choice( player, row )
     p = provider_state();
     state = save_state( rt.map );
     rows = choice_rows( row );
-    inv = inventory( state );
+    inv = inventory( state, rt.map );
     if (scripts\zm\_savequit_hud::open( player, "choice", rows,
             scripts\zm\_savequit_provider::choice_selected,
             scripts\zm\_savequit_provider::choice_dismissed ) != 1) return 0;
@@ -290,7 +289,7 @@ choice_rows( row )
 // Short inventory: weapons with clip/reserve first, then equipment only while it
 // fits, and the perk icons. The HUD caps the text block at three lines and the
 // icon row at eight perks; nothing is truncated in the middle of a word.
-inventory( state )
+inventory( state, map )
 {
     inv = spawnstruct();
     inv.rows = [];
@@ -320,7 +319,7 @@ inventory( state )
         {
             node = perks.items[i];
             if (!isdefined( node ) || node.kind != "string" || !node.value.size) continue;
-            inv.perks[inv.perks.size] = perk_row( node.value );
+            inv.perks[inv.perks.size] = perk_row( node.value, map );
         }
     }
     return inv;
@@ -354,63 +353,169 @@ equipment_line( equipment )
     return line;
 }
 
-perk_row( id )
+// --- perk table -----------------------------------------------------------
+
+// ONE table for everything the panel needs to know about a perk: the id the
+// capture writes, the on-screen name, the stock icon material and the maps whose
+// fastfile really holds that material. `perk_row()` is the only reader; there is
+// no second label or material lookup anywhere else.
+//
+// Labels. A label is the English hint string the stock perk machine prints
+// (`_zm_perks.gsc::reset_vending_hint_string`, perk id -> string key) read from
+// the extracted localization table, not a name invented here:
+//   specialty_armorvest                _zm_perks.gsc:1602 -> ZOMBIE_PERK_JUGGERNAUT
+//                                      en_patch_zm.str:3184 "Jugger-Nog"
+//   specialty_quickrevive              _zm_perks.gsc:1606 -> ZOMBIE_PERK_QUICKREVIVE
+//                                      en_patch_zm.str:4018 "Revive"
+//   specialty_fastreload               _zm_perks.gsc:1614 -> ZOMBIE_PERK_FASTRELOAD
+//                                      en_patch_zm.str:6850 "Speed Cola"
+//   specialty_rof                      _zm_perks.gsc:1618 -> ZOMBIE_PERK_DOUBLETAP
+//                                      en_patch_zm.str:3361 "Double Tap Root Beer"
+//   specialty_longersprint             _zm_perks.gsc:1622 -> ZOMBIE_PERK_MARATHON
+//                                      en_patch_zm.str:5059 "Stamin-Up"
+//   specialty_deadshot                 _zm_perks.gsc:1626 -> ZOMBIE_PERK_DEADSHOT
+//                                      en_patch_zm.str:5056 "Deadshot Daiquiri"
+//   specialty_additionalprimaryweapon  _zm_perks.gsc:1630 -> ZOMBIE_PERK_ADDITIONALPRIMARYWEAPON
+//                                      en_patch_zm.str:5791 "Mule Kick"
+//   specialty_scavenger                _zm_perks.gsc:1634 -> ZOMBIE_PERK_TOMBSTONE
+//                                      en_patch_zm.str:3154 "Tombstone"
+//   specialty_finalstand               _zm_perks.gsc:1638 -> ZOMBIE_PERK_CHUGABUD
+//                                      en_patch_zm.str:211 "Who's Who"
+//   specialty_grenadepulldeath         _zm_perk_electric_cherry.gsc:14 -> ZM_PRISON_PERK_CHERRY
+//                                      en_zm_prison.str:88 "Electric Cherry"
+//
+// Materials. Each one is a material the map zones actually list
+// (research/evidence/hud-provider/perk-materials.txt). The `zones` column is the
+// per-map availability answer: a material is drawn only on a map whose fastfile
+// holds it, because `setshader` on an unresolved name is a white square. Mule
+// Kick, for instance, has no icon on TranZit (only zm_tomb, zm_buried and
+// zm_highrise precache it) and Deadshot has none on TranZit; there the perk keeps
+// its text label. Modded maps are absent from every row on purpose: their zone
+// content is unknown, so every perk falls back to text instead of guessing.
+//
+// Ids not listed here keep the name derived from the id as text. That covers
+// `specialty_zomblood` (the Vulture-Aid hint string exists at en_patch_zm.str:5551
+// but no extracted script binds it to that perk id) and `specialty_flakjacket`
+// (absent from reset_vending_hint_string). Both decisions are in
+// research/hud-provider.md.
+perk_table()
+{
+    table = [];
+    table = push_perk( table, "specialty_armorvest", "JUGGER-NOG", "specialty_juggernaut_zombies",
+               perk_zones( "zm_transit", "zm_prison", "zm_tomb", "zm_buried", "zm_highrise", "zm_nuked" ) );
+    table = push_perk( table, "specialty_quickrevive", "REVIVE", "specialty_quickrevive_zombies",
+               perk_zones( "zm_transit", "zm_prison", "zm_tomb", "zm_buried", "zm_highrise", "zm_nuked" ) );
+    table = push_perk( table, "specialty_fastreload", "SPEED COLA", "specialty_fastreload_zombies",
+               perk_zones( "zm_transit", "zm_prison", "zm_tomb", "zm_buried", "zm_highrise", "zm_nuked" ) );
+    table = push_perk( table, "specialty_rof", "DOUBLE TAP ROOT BEER", "specialty_doubletap_zombies",
+               perk_zones( "zm_transit", "zm_prison", "zm_tomb", "zm_buried", "zm_highrise", "zm_nuked" ) );
+    table = push_perk( table, "specialty_longersprint", "STAMIN-UP", "specialty_marathon_zombies",
+               perk_zones( "zm_transit", "zm_tomb", "zm_buried" ) );
+    table = push_perk( table, "specialty_deadshot", "DEADSHOT DAIQUIRI", "specialty_ads_zombies",
+               perk_zones( "zm_prison", "zm_tomb" ) );
+    table = push_perk( table, "specialty_additionalprimaryweapon", "MULE KICK", "specialty_additionalprimaryweapon_zombies",
+               perk_zones( "zm_tomb", "zm_buried", "zm_highrise" ) );
+    table = push_perk( table, "specialty_scavenger", "TOMBSTONE", "specialty_tombstone_zombies",
+               perk_zones( "zm_transit" ) );
+    table = push_perk( table, "specialty_finalstand", "WHO'S WHO", "",
+               perk_zones( "zm_transit", "zm_prison", "zm_tomb", "zm_buried", "zm_highrise", "zm_nuked" ) );
+    table = push_perk( table, "specialty_grenadepulldeath", "ELECTRIC CHERRY", "specialty_electric_cherry_zombie",
+               perk_zones( "zm_prison", "zm_tomb" ) );
+    return table;
+}
+
+// GSC arrays are values: a function that appends must return the new array and
+// the caller must assign it, or the row is lost to the copy.
+push_perk( table, id, label, material, zones )
 {
     row = spawnstruct();
     row.id = id;
-    row.label = perk_label( id );
-    row.material = perk_material( id );
+    row.label = label;
+    row.material = material;
+    row.zones = zones;
+    table[table.size] = row;
+    return table;
+}
+
+// GSC has no array literal, so a row's zone list is built here. A missing
+// argument is simply not added, which lets a one-zone row pass one name.
+perk_zones( a, b, c, d, e, f )
+{
+    out = [];
+    out = add_zone( out, a );
+    out = add_zone( out, b );
+    out = add_zone( out, c );
+    out = add_zone( out, d );
+    out = add_zone( out, e );
+    out = add_zone( out, f );
+    return out;
+}
+
+add_zone( out, name )
+{
+    if (isdefined( name ) && name.size) out[out.size] = name;
+    return out;
+}
+
+// One drawn perk: its label always, its material only on a map that holds it.
+// The HUD shows the label when the material is empty; an unknown id never
+// reaches `setshader`.
+perk_row( id, map )
+{
+    row = spawnstruct();
+    row.id = id;
+    entry = perk_entry( id );
+    if (!isdefined( entry ))
+    {
+        row.label = perk_fallback( id );
+        row.material = "";
+        return row;
+    }
+    row.label = entry.label;
+    row.material = "";
+    if (entry.material.size && in_zones( entry.zones, map )) row.material = entry.material;
     return row;
 }
 
-// Perk ids are the `specialty_*` names the save already stores. The stock HUD
-// draws their images with the machine shaders precached in _zm_perks.gsc
-// (`specialty_juggernaut_zombies` for `specialty_armorvest`, &c.). Only the
-// materials listed there are used; anything else keeps a text label instead of
-// risking the white placeholder of an unresolved shader.
-perk_material( id )
+perk_entry( id )
 {
-    base = perk_base( id );
-    if (base == "specialty_armorvest") return "specialty_juggernaut_zombies";
-    if (base == "specialty_quickrevive") return "specialty_quickrevive_zombies";
-    if (base == "specialty_fastreload") return "specialty_fastreload_zombies";
-    if (base == "specialty_rof") return "specialty_doubletap_zombies";
-    if (base == "specialty_longersprint") return "specialty_marathon_zombies";
-    if (base == "specialty_deadshot") return "specialty_ads_zombies";
-    if (base == "specialty_additionalprimaryweapon") return "specialty_additionalprimaryweapon_zombies";
-    if (base == "specialty_scavenger") return "specialty_tombstone_zombies";
-    if (base == "specialty_grenadepulldeath") return "specialty_electric_cherry_zombie";
-    if (base == "specialty_zomblood") return "specialty_zomblood_zombies";
-    return "";
+    base = perk_id( id );
+    table = perk_table();
+    for (i = 0; i < table.size; i++)
+    {
+        if (table[i].id == base) return table[i];
+    }
+    return undefined;
 }
 
-perk_label( id )
+in_zones( zones, map )
 {
-    base = perk_base( id );
-    if (base == "specialty_armorvest") return "JUGGERNOG";
-    if (base == "specialty_quickrevive") return "QUICK REVIVE";
-    if (base == "specialty_fastreload") return "SPEED COLA";
-    if (base == "specialty_rof") return "DOUBLE TAP";
-    if (base == "specialty_longersprint") return "STAMIN-UP";
-    if (base == "specialty_deadshot") return "DEADSHOT";
-    if (base == "specialty_additionalprimaryweapon") return "MULE KICK";
-    if (base == "specialty_scavenger") return "TOMBSTONE";
-    if (base == "specialty_finalstand") return "WHO'S WHO";
-    if (base == "specialty_flakjacket") return "PHD FLOPPER";
-    if (base == "specialty_grenadepulldeath") return "ELECTRIC CHERRY";
-    if (base == "specialty_zomblood") return "VULTURE AID";
-    fallback = display_id( base );
-    if (fallback.size > 10 && getsubstr( fallback, 0, 10 ) == "SPECIALTY ")
-        fallback = getsubstr( fallback, 10, fallback.size );
-    return fallback;
+    if (!isdefined( zones ) || !zones.size) return 0;
+    if (!isdefined( map ) || !map.size) return 0;
+    for (i = 0; i < zones.size; i++)
+    {
+        if (zones[i] == map) return 1;
+    }
+    return 0;
 }
 
-perk_base( id )
+// The engine reports upgraded perks with a `_upgrade` suffix; the save keeps the
+// id verbatim, so the table is keyed by the base id.
+perk_id( id )
 {
     if (!isdefined( id )) return "";
     if (id.size > 8 && getsubstr( id, id.size - 8, id.size ) == "_upgrade")
         return getsubstr( id, 0, id.size - 8 );
     return id;
+}
+
+// An id with no table row: its own name, without the `specialty_` prefix.
+perk_fallback( id )
+{
+    text = spaces( toupper( perk_id( id ) ) );
+    if (text.size > 10 && getsubstr( text, 0, 10 ) == "SPECIALTY ")
+        text = getsubstr( text, 10, text.size );
+    return shorten( text, 16 );
 }
 
 // Map keys are asset names; a leading "zm_" adds nothing on screen.
@@ -442,8 +547,21 @@ spaces( text )
     return out;
 }
 
+// Shorten to at most `limit` characters. The visible part ends on a word
+// boundary whenever one exists, so a TV reader never sees "JUGGER-NOG ROUN...":
+// the last space before the ellipsis wins. A single token longer than the limit
+// has no boundary and is cut at the limit, which is the only truncation left.
 shorten( text, limit )
 {
     if (text.size <= limit) return text;
-    return getsubstr( text, 0, limit - 3 ) + "...";
+    keep = limit - 3;
+    if (keep < 1) return getsubstr( text, 0, limit );
+    cut = keep;
+    while (cut > 0)
+    {
+        if (getsubstr( text, cut, cut + 1 ) == " ") break;
+        cut = cut - 1;
+    }
+    if (cut > 0) return getsubstr( text, 0, cut ) + "...";
+    return getsubstr( text, 0, keep ) + "...";
 }

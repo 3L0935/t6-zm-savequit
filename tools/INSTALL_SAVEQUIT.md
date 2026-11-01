@@ -2,9 +2,10 @@
 
 Python 3 standard library only. Close the game before **every** operation.
 This installs scripts alongside DLC5; it never selects or replaces the active
-mod. The current scripts install the lifecycle hooks and expose the save/load
-seams, but the capture/restore adapters and the panel are still missing: this is
-not a playable save/load yet.
+mod. The installed scripts chain the lifecycle hooks, provide the HUD provider
+(map-start intent question and Saved Games list) and register the TranZit
+restore adapter. Other maps have no adapter yet and refuse cleanly, and no PC or
+Android runtime acceptance exists for this build: see `mod/README.md`.
 
 The installed declarations are the 304 storage keys plus one readiness marker,
 `sq_ready "1"`. The runtime stays inert without that marker, because `getdvar`
