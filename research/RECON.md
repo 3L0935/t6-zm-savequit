@@ -915,3 +915,12 @@ value. v1/v2 decode without fabricated history; resume refuses unknown counters.
 Stock expiry routing, caller ordering, offline scope and the three remaining
 PC/Android experiments: [quick-revive-restore-v3.md](quick-revive-restore-v3.md).
 Runtime machine effects and Android acceptance remain unverified.
+
+## Door replay investigation (2026-11-01)
+
+The recovered PC stock scripts' door sequence, raw digests, limitations of the
+current offline mock, and remaining experiments are recorded in
+[restore-replay.md](restore-replay.md#door-replay-investigation-2026-11-01).
+The reported Android symptom contradicts the historical claim that checking
+`_door_open` established physical opening. No replacement replay or runtime
+verification is claimed by this investigation.

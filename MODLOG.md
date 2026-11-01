@@ -949,3 +949,14 @@ regenerated in `research/evidence/hud-provider/offline.txt`.
 Runtime acceptance stays deferred as the review allowed: no game launch, no
 device, no game/profile write, no push. The PC procedure and the artifacts it
 must produce remain in `research/hud-provider.md`.
+
+## 2026-11-01: door replay investigation
+
+Read the recovered PC stock door and hackable-door source and corresponding raw
+artifacts. The stock code disables the trigger and changes flags before invoking
+the separate model/pathing activation; the current offline mock models only the
+door flag. The reported Android symptom shows that the flag is insufficient as
+physical evidence. See `research/restore-replay.md`, Door replay investigation,
+for source locations, digests, limits and three next experiments. No GSC change,
+game launch, device test or game/profile write was made. A fail-loud replacement
+still needs observable engine outcomes and bus-stop model data.
