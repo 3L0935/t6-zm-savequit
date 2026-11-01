@@ -907,3 +907,11 @@ Correction to §2.7: the inspected `mods/dlc5/mods.iwd` members
 the nine loose per-map `zzz_protoround.gsc` files are compiled and byte-identical.
 OAT 0.34.0 could not list `zm_theater.ff` (delay-physical block offset 17422,
 block size zero), so no internal zone-name or native-loader claim is made.
+
+## Quick Revive schema v3 implementation (2026-11-01)
+
+Production capture/restore now carries both counters and the optional free
+value. v1/v2 decode without fabricated history; resume refuses unknown counters.
+Stock expiry routing, caller ordering, offline scope and the three remaining
+PC/Android experiments: [quick-revive-restore-v3.md](quick-revive-restore-v3.md).
+Runtime machine effects and Android acceptance remain unverified.

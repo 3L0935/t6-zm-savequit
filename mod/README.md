@@ -274,8 +274,9 @@ matching Python's ordered JSON objects.
 they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. The only compatibility conversion
 accepts the exact v1 fingerprint and a valid two-slot weapon array, then appends
-one null slot in memory. New writes always use v2; existing v1 storage is not
-rewritten on read. The metadata-only list accepts both recognized versions.
+one null slot in memory. New writes use v3; existing v1 and v2 storage is not
+rewritten on read. The metadata-only list accepts all three recognized versions.
+Legacy saves remain visible but cannot be restored without Quick Revive history.
 
 `_savequit_store` exports:
 
@@ -455,3 +456,15 @@ keep their existing unsupported warnings. The opaque power schema is unchanged.
 Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
 above only for a planned test. Offline proof and the pending PC/Android runtime
 recipe: [transit-power-replay.md](../research/transit-power-replay.md).
+
+## Quick Revive (schema v3)
+
+The save records current solo lives, granted quota and the optional free-grant
+value independently. Restore uses stock perk/trigger exhaustion paths and then
+reasserts the saved counters, including after world/power replay. Saves v1/v2
+still decode and list, but resume is refused with an explicit missing-history
+message: those saves cannot supply a trustworthy Quick Revive allowance.
+No allowance is inferred from downs, perks or revive statistics. Undefined
+values remain null, including the distinction between absent and defined-zero
+free grants. See [v3 evidence and runtime checks](../research/quick-revive-restore-v3.md).
+Offline checks and compilation do not prove machine FX or Android acceptance.

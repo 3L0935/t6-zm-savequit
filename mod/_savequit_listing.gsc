@@ -18,8 +18,9 @@ saves()
         if (!isdefined( map ) || !map.size) continue;
         head = scripts\zm\_savequit_store::marker( i );
         if (!isdefined( head )) continue;
-        if (scripts\zm\_savequit_store::number( head, "version" ) != scripts\zm\_savequit_schema::version()) continue;
-        if (scripts\zm\_savequit_store::string( head, "schema" ) != scripts\zm\_savequit_codec::fingerprint()) continue;
+        revision = scripts\zm\_savequit_store::number( head, "version" );
+        schema = scripts\zm\_savequit_store::string( head, "schema" );
+        if (!scripts\zm\_savequit_codec::compatible( revision, schema )) continue;
         if (scripts\zm\_savequit_store::string( head, "state" ) != "committed") continue;
         bank = scripts\zm\_savequit_store::number( head, "bank" );
         index = scripts\zm\_savequit_store::json( i, "meta" );

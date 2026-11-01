@@ -82,8 +82,9 @@ function translate(name) {
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
       const fn = own ? own[1] + '__' + own[2] : sanitize(t);
-      return !own && expressionEnd(i) && tokens[next[i]] === '(' ? '.' + fn : fn;
+      return !own && (expressionEnd(i) || tokens[prev[i]] === 'thread') && tokens[next[i]] === '(' ? '.' + fn : fn;
     }
+    if (t === 'thread') return ''; // Scheduling is not an offline oracle.
     if (t === 'size' && tokens[prev[i]] === '.') return 'length';
     if (entityBuiltins.has(t) && tokens[next[i]] === '(' && expressionEnd(i))
       return '.' + t;
@@ -156,6 +157,14 @@ ctx.gettime = () => 0;
 ctx.getplayers = () => world ? world.players : players;
 ctx.isarray = value => Array.isArray(value);
 vm.createContext(ctx);
+const probes = {};
+for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
+  const name = file.slice(0, -4);
+  const source = fs.readFileSync(path.join(root, 'tools/probe/input', file), 'utf8');
+  probes[name] = {source, names: [...source.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
+}
+Object.assign(modules, probes);
+
 for (const name of Object.keys(modules)) {
   const code = translate(name);
   try { vm.runInContext(code,ctx,{filename:name+'.gsc.js'}); }
@@ -170,6 +179,7 @@ function makeWorld(input) {
   const w = input;
   const log = calls;
   const player = {
+    lives: w.player.lives,
     current_melee_weapon: w.player.current_melee_weapon,
     kills: w.player.kills, downs: w.player.downs,
     headshots: w.player.headshots, characterindex: w.player.characterindex,
@@ -187,7 +197,19 @@ function makeWorld(input) {
     setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
     setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
     notify: event => { log.push(['player_notify', event]); w.player.perks = w.player.perks.filter(p => event !== p + '_stop'); },
-    maps_mp_zombies__zm_perks__give_perk: (perk) => { log.push(['give_perk', perk]); if (!w.player.perks.includes(perk)) w.player.perks.push(perk); },
+    maps_mp_zombies__zm_perks__give_perk: (perk) => {
+      log.push(['give_perk', perk]);
+      if (!w.player.perks.includes(perk)) w.player.perks.push(perk);
+      if (perk === 'specialty_quickrevive') {
+        player.lives = 1;
+        if (out.level.solo_game_free_player_quickrevive !== undefined)
+          out.level.solo_game_free_player_quickrevive = undefined;
+        else out.level.solo_lives_given = (out.level.solo_lives_given || 0) + 1;
+        if (out.level.solo_lives_given >= 3) log.push(['stock_solo_revive_flag']);
+        player.maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move(perk);
+      }
+    },
+    maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move: perk => log.push(['stock_quickrevive_triggers', perk, out.level.solo_lives_given]),
   };
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
@@ -307,7 +329,10 @@ function execute(input) {
     if (name === 'zombie_debris') return world.debris;
     return [];
   };
-  let result;
+  // A handled operation may legitimately return undefined; an untouched result
+  // means its handler is missing (including a block lost during a merge).
+  const unhandled = Symbol('unhandled operation');
+  let result = unhandled;
   let state;
   if (input.op === 'probe_seed') {
     const engaged = call('probe', 'sq_engaged');
@@ -370,12 +395,13 @@ function execute(input) {
       result = {state: plain(state), write: written === undefined ? null : written};
     }
   }
+  ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
     const spec = input.adapter;
     const adapter = spec ? {
       name: spec.name,
-      restore_power: () => calls.push(['adapter_power']),
+      restore_power: () => { calls.push(['adapter_power']); if (spec.reenable_quickrevive) { world.player.lives++; ctx.level.solo_lives_given++; } },
       craftable_known: (id) => { calls.push(['craftable_known', id]);
                                  return (spec.known || []).includes(id) ? 1 : 0; },
       restore_craftables: (who, ids) => calls.push(['adapter_craftables', ids.slice()]),
@@ -383,7 +409,7 @@ function execute(input) {
     const report = call('restore','restore_state',tree(input.state),world.player,adapter);
     result = {report: report === undefined ? null : JSON.parse(JSON.stringify(report)),
               level: Object.assign({}, ctx.level),
-              player: {score: world.player.score, kills: world.player.kills,
+              player: {lives: world.player.lives, score: world.player.score, kills: world.player.kills,
                        downs: world.player.downs, headshots: world.player.headshots,
                        origin: world.player.origin, angles: world.player.angles}};
   }
@@ -432,6 +458,19 @@ function execute(input) {
     for(let i=0;i<call('store','slots');i++)
       for(const suffix of ['id','gen','meta',...Array.from({length:2*call('store','chunks')},(_,j)=>'c'+j)])
         result.push(call('store','key',i,suffix));
+  }
+  if (input.op === 'edges') {
+    // input.series: {slot: [0/1 per sample]}; executes mod-independent probe code.
+    result = {};
+    for (const slot of Object.keys(input.series)) {
+      let st = probe('sq_edges_init');
+      const events = [];
+      input.series[slot].forEach((value, index) => {
+        st = probe('sq_edges_step', st, value);
+        if (st[7]) events.push({index, event: st[7]});
+      });
+      result[slot] = {events, stats: st.slice(0, 7)};
+    }
   }
   if (input.op === 'sequence') {
     result = [];
@@ -567,6 +606,7 @@ function execute(input) {
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};
   }
+  if (result === unhandled) throw new Error('Unsupported offline operation: ' + input.op);
   return {result:result === undefined ? null : result, keys, writes, reads,
           error:ctx.level.sq_error, calls,
           skipped:ctx.level.sq_capture_skipped === undefined ? null : ctx.level.sq_capture_skipped};

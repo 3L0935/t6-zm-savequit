@@ -56,6 +56,13 @@ plan_restore(state, player, adapter)
     if (!isdefined(plan.spawn_delay) || plan.spawn_delay < 0) return restore_fail("restore: bad spawn delay");
 
     plan.perks = restore_strings(state, "perks");
+    plan.solo_lives = restore_int(state, "solo_lives");
+    plan.solo_lives_given = restore_int(state, "solo_lives_given");
+    plan.solo_free = at(state, "solo_free_quickrevive");
+    if (!isdefined(plan.solo_lives) || !isdefined(plan.solo_lives_given))
+        return restore_fail("restore: Quick Revive history unavailable (v1/v2 or missing solo counters); start a fresh run");
+    if (!scripts\zm\_savequit_codec::natural(at(state, "solo_lives")) || !scripts\zm\_savequit_codec::natural(at(state, "solo_lives_given")) || !scripts\zm\_savequit_codec::valid("optional_natural", plan.solo_free))
+        return restore_fail("restore: invalid Quick Revive history");
     plan.equipment = restore_strings(state, "equipment");
     if (!isdefined(plan.perks)) return restore_fail("restore: bad perks");
     if (!isdefined(plan.equipment)) return restore_fail("restore: bad equipment");
@@ -153,6 +160,8 @@ apply_irreversible(plan, player, adapter)
         if (plan.has_craftables) report_entry(report, "craftables");
     }
 
+    // Power replay may call stock reenable_quickrevive; saved counters win.
+    restore_solo_counters(plan, player);
     restore_score(plan, player);
     return report;
 }
@@ -198,9 +207,38 @@ restore_weapons(plan, player)
 restore_perks(plan, player)
 {
     current = player getperks();
+    granted_quickrevive = 0;
+    // Seed the stock grant so its quota branch observes the saved threshold.
+    // Do not seed a free grant: give_perk consumes it; reinstate it below.
+    level.solo_game_free_player_quickrevive = undefined;
+    level.solo_lives_given = plan.solo_lives_given;
     for (i = 0; i < plan.perks.size; i++)
-        if (!scripts\zm\_savequit_ids::string_in(current, plan.perks[i]))
+    {
+        if (scripts\zm\_savequit_ids::string_in(current, plan.perks[i])) continue;
+        if (plan.perks[i] == "specialty_quickrevive")
+        {
+            granted_quickrevive = 1;
+            if (plan.solo_lives_given > 0) level.solo_lives_given = plan.solo_lives_given - 1;
+            else level.solo_game_free_player_quickrevive = 1;
+        }
         player maps\mp\zombies\_zm_perks::give_perk(plan.perks[i], 0);
+    }
+    restore_solo_counters(plan, player);
+    // give_perk already starts the stock trigger thread when it grants QR.
+    // Without a grant (including no held QR), replay the same stock path.
+    if (plan.solo_lives_given >= 3 && !granted_quickrevive)
+    {
+        common_scripts\utility::flag_set("solo_revive");
+        player thread maps\mp\zombies\_zm_perks::solo_revive_buy_trigger_move("specialty_quickrevive");
+    }
+}
+
+restore_solo_counters(plan, player)
+{
+    player.lives = plan.solo_lives;
+    level.solo_lives_given = plan.solo_lives_given;
+    level.solo_game_free_player_quickrevive = undefined;
+    if (plan.solo_free.kind != "null") level.solo_game_free_player_quickrevive = int(plan.solo_free.value);
 }
 
 restore_equipment(plan, player)
