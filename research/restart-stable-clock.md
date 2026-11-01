@@ -6,7 +6,7 @@ Owner: forge, task 771a2a79, 2026-11-01.
 
 The save pool has 16 slots (`mod/_savequit_store.gsc::slots`). Recency now
 uses an optional `order` natural integer in the publication marker, not the
-payload's `timestamp`. `_savequit_store.gsc::next_order` scans all markers,
+payload's `timestamp`. `_savequit_store.gsc::next_order` scans markers with nonempty identities,
 including nested pending markers, and returns their maximum plus one. This is
 a logical write clock: no wall clock, process identifier, extra dvar, native
 primitive or `gettime()` dependency. All writers remain serialized and seek
@@ -72,3 +72,36 @@ Device acceptance remains required for the complete Save & Quit feature.
   `tools/test_roundtrip ClockTests.test_two_processes_over_pool_capacity`
   fails on the first post-restart listing (`old_15` first instead of `fresh_0`).
   The same regression passes in the full corrected suite above.
+
+## Review iteration 2: orphan marker availability
+
+`next_order` now reads identity first and skips an empty identity before parsing
+its marker. Such a slot cannot retain a committed or pending save. `plan` also
+starts with an empty marker when allocating that free slot, so stale malformed
+bytes cannot block reuse or leak a stale generation into a new identity. The
+Python reference applies the same rule. No payload or schema changes.
+
+An occupied unreadable marker still refuses before allocation and writes no
+keys: silently omitting it could reuse an unknown retained publication order.
+Recovery is explicit through the existing `rebuild`/prune operation, which
+buries the unreadable slot; unrelated retained saves keep their clock values.
+
+Actual-GSC regressions in `tools/lib/clock_tests.py`:
+
+- `test_empty_identity_ignores_stale_corrupt_marker`: an old readable save,
+  malformed `{` marker on empty slot 10 (unrelated) or 1 (next allocation), then
+  a successful fresh write; both snapshots read back and sort newest first.
+- `test_occupied_corrupt_marker_refuses_until_explicit_repair`: the same bad
+  marker on an occupied slot refuses with `corrupt marker`, no writes and
+  identical keys. Explicit prune then permits a fresh write.
+
+Red/green: both empty-slot subcases failed on the pre-fix GSC with
+`None != 1 : corrupt marker`; both tests pass with the correction. No runtime
+launch or game/profile mutation. PC and Android acceptance remains Unverified.
+
+Fresh verification after merging current main and applying iteration 2:
+`timeout 600 tools/test_roundtrip`: 163 tests OK (72.852 seconds);
+`timeout 600 tools/build_mod.sh --compile-gsc`: exit 0, zero OAT warnings/errors;
+`timeout 600 tools/test_build_mod.sh`: PASS;
+`timeout 600 python3 tools/test_install_savequit.py`: 22 tests OK;
+`git diff --check`: clean.

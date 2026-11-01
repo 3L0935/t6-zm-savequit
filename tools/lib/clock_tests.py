@@ -66,3 +66,33 @@ class ClockTests(GSCRunner):
             self.assertIsNone(refused['result'][0]['value'])
             self.assertEqual(refused['writes'], [])
             self.assertEqual(refused['keys'], keys)
+
+    def test_empty_identity_ignores_stale_corrupt_marker(self):
+        # Slot 10 is unrelated; slot 1 is the next allocation itself.
+        for slot in (10, 1):
+            with self.subTest(slot=slot):
+                store = Store(); store.write(state('old'))
+                store.keys[slot_key(slot, 'gen')] = '{'
+                result = self.sequence([{'op': 'write', 'state': state('new', timestamp=0)}],
+                                       tokens(store.keys))
+                self.assertEqual(result['result'][0]['value'], 1, result['error'])
+                self.assertEqual(result['error'], '')
+                self.assertEqual([r['map'] for r in self.rows(result['keys'])], ['new', 'old'])
+                read = self.sequence([{'op': 'read', 'map': 'old'},
+                                      {'op': 'read', 'map': 'new'}], result['keys'])
+                self.assertEqual([r['value'] for r in read['result']],
+                                 [state('old'), state('new', timestamp=0)])
+
+    def test_occupied_corrupt_marker_refuses_until_explicit_repair(self):
+        store = Store(); store.write(state('old'))
+        store.keys[slot_key(0, 'gen')] = '{'
+        keys = tokens(store.keys)
+        refused = self.sequence([{'op': 'write', 'state': state('new')}], keys)
+        self.assertIsNone(refused['result'][0]['value'])
+        self.assertEqual(refused['error'], 'corrupt marker')
+        self.assertEqual(refused['writes'], [])
+        self.assertEqual(refused['keys'], keys)
+        # Explicit existing rebuild buries the unreadable occupied save.
+        repaired = self.sequence([{'op': 'prune'}, {'op': 'write', 'state': state('new')}], keys)
+        self.assertEqual(repaired['result'][1]['value'], 1, repaired['error'])
+        self.assertEqual([r['map'] for r in self.rows(repaired['keys'])], ['new'])

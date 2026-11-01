@@ -696,3 +696,21 @@ Evidence: `research/mule-kick-v2.md`, frozen v1 fixture and full offline/build
 logs under `research/evidence/mule-kick-v2/`. All 153 offline tests and compiled
 GSC build passed. No game/prefix files touched. PC and Android live acceptance
 remains open; the report lists the next three experiments.
+
+## 2026-11-01 — Restart clock review iteration 2
+
+Resolved the main merge conflict by retaining both journals before code changes.
+Empty identities now exclude orphan marker bytes from next_order and initialize
+an empty marker when reused. Occupied corrupt markers still refuse before any
+write; explicit existing rebuild/prune can bury them before a new publication.
+Python reference aligned. Evidence: research/restart-stable-clock.md and actual
+GSC cases in tools/lib/clock_tests.py (unrelated empty slot, selected empty slot,
+occupied corruption with no writes and explicit repair). Both empty-slot cases
+failed before the fix, then passed. Existing restart/capacity ordering tests pass.
+
+Verification: timeout 600 tools/test_roundtrip (163 tests OK, 72.852 seconds);
+timeout 600 tools/build_mod.sh --compile-gsc (exit 0, zero OAT warnings/errors);
+timeout 600 tools/test_build_mod.sh (PASS);
+timeout 600 python3 tools/test_install_savequit.py (22 tests OK);
+git diff --check clean. No dependency install, game/profile write or launch.
+Open: PC and Android runtime acceptance and physical flush durability.

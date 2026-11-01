@@ -177,6 +177,8 @@ class Store:
     def next_order(self):
         maximum = 0
         for slot in range(SLOTS):
+            if not self.keys.get(slot_key(slot, 'id')):
+                continue
             head = self.marker(slot)
             maximum = max(maximum, self.order(head), self.order(head.get('pending', {})))
         if maximum == 2147483647:
@@ -211,7 +213,7 @@ class Store:
             raise ValueError('payload exceeds fixed bank capacity')
         clock = self.next_order()
         slot = self.allocate(state['map'])
-        old = self.marker(slot)
+        old = self.marker(slot) if self.keys.get(slot_key(slot, 'id')) else {}
         same = self.keys.get(slot_key(slot, 'id')) == state['map']
         generation = max(old.get('generation', 0), old.get('pending_generation', 0)) + 1
         if generation > 2147483647:
