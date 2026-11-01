@@ -21,7 +21,7 @@ def sample(map_key='zm_test', **changes):
     value = {key: json.loads(default) for key, source, kind, default in ROWS}
     value.update(map=map_key, round=23, timestamp=1793300000, character='test_character',
                  points=12540, perks=['p'], equipment=['e'],
-                 weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None],
+                 weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None, None],
                  origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
                  doors=['d'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}, craftables={'c': False})
     value.update(changes)

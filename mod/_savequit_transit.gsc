@@ -62,7 +62,6 @@ restore(state)
     who = player();
     plan = scripts\zm\_savequit_restore::plan_restore(state, who, undefined);
     if (!isdefined(plan)) return 0;
-    report_power(plan);
     keep = [];
     for (i = 0; i < plan.report.unsupported.size; i++)
         if (plan.report.unsupported[i] != "craftable:powerswitch")
@@ -84,9 +83,12 @@ restore(state)
     scripts\zm\_savequit_diag::note("transit: reversible verified");
     if (rollback) return 1;
 
-    // Set BEFORE the first door/debris mutation, including paths that time out.
+    // Set BEFORE the first power/door/debris mutation, including timeouts.
     rt.restore_irreversible = 1;
     scripts\zm\_savequit_diag::note("transit: irreversible entered");
+    // Power owns the powerswitch dependency. Finish it before world replay.
+    if (!scripts\zm\_savequit_transit_power::replay(plan.power, who)) return 0;
+    report_power(plan);
     planning_skips = plan.report.skipped.size;
     scripts\zm\_savequit_restore::apply_irreversible(plan, who, undefined);
     // Only new skips indicate a failed attempted mutation. Planning skips
@@ -216,14 +218,10 @@ validate_power(power)
     if (!isdefined(current)) return 0;
     current_data = scripts\zm\_savequit_json::at(current, "data");
     current_state = scripts\zm\_savequit_json::at(current_data, "state");
-    // No proven craft/switch replay: do not fake build, flip a flag or silently
-    // invert the player's off/on intent. Already conforming needs no mutation.
-    if (state.value == "built_on" && current_state.value != "built_on")
-        return scripts\zm\_savequit_diag::fail("transit: save with power on: not replayable");
-    return 1;
+    return scripts\zm\_savequit_transit_power::preflight(state.value, current_state.value, player());
 }
 
-// Called after lifecycle validation; unsupported power is reported, never replayed.
+// Called after successful stock power replay and readback.
 report_power(plan)
 {
     if (!plan.has_power) return;
@@ -235,15 +233,10 @@ report_power(plan)
     current = live_power();
     current_data = scripts\zm\_savequit_json::at(current, "data");
     current_state = scripts\zm\_savequit_json::at(current_data, "state");
-    if (state.value == "built_off")
-    {
-        plan.report.unsupported[plan.report.unsupported.size] = "power-built-not-reproduced(craft-not-replayable)";
-        return;
-    }
     if (state.value != current_state.value) return;
     keep = [];
     for (i = 0; i < plan.report.unsupported.size; i++)
         if (plan.report.unsupported[i] != "power") keep[keep.size] = plan.report.unsupported[i];
     plan.report.unsupported = keep;
-    plan.report.restored[plan.report.restored.size] = "power-already-conformant";
+    plan.report.restored[plan.report.restored.size] = "power-conformant";
 }

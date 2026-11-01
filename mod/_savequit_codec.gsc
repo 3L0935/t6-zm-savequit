@@ -2,10 +2,12 @@
 
 // Public state representation: JSON object tree (see README). Sole field list
 // remains _savequit_schema; fingerprint is calculated from it, never copied.
-fingerprint()
+fingerprint(revision)
 {
-    if (isdefined(level.sq_schema_fingerprint)) return level.sq_schema_fingerprint;
-    rows = scripts\zm\_savequit_schema::fields();
+    if (!isdefined(revision)) revision = scripts\zm\_savequit_schema::version();
+    if (!isdefined(level.sq_schema_fingerprints)) level.sq_schema_fingerprints = [];
+    if (isdefined(level.sq_schema_fingerprints[revision])) return level.sq_schema_fingerprints[revision];
+    rows = scripts\zm\_savequit_schema::fields(revision);
     table = arr();
     for (i = 0; i < rows.size; i++)
     {
@@ -14,8 +16,8 @@ fingerprint()
         push(row, str(rows[i].type)); push(row, str(rows[i].fallback));
         push(table, row);
     }
-    level.sq_schema_fingerprint = scripts\zm\_savequit_bytes::sha256(encode(table));
-    return level.sq_schema_fingerprint;
+    level.sq_schema_fingerprints[revision] = scripts\zm\_savequit_bytes::sha256(encode(table));
+    return level.sq_schema_fingerprints[revision];
 }
 
 natural(n)
@@ -147,10 +149,12 @@ valid(kind, n)
         if (getsubstr(n.value, 0, 1) == "-") return 0;
         return bounded_decimal(n.value);
     }
-    if (kind == "weapons2")
+    if (kind == "weapons2" || kind == "weapons3")
     {
-        if (n.kind != "array" || n.items.size != 2) return 0;
-        for (i = 0; i < 2; i++)
+        count = 3;
+        if (kind == "weapons2") count = 2;
+        if (n.kind != "array" || n.items.size != count) return 0;
+        for (i = 0; i < count; i++)
         {
             w = n.items[i];
             if (w.kind == "null") continue;
@@ -193,7 +197,7 @@ deserialize(payload)
     out = parse(payload);
     if (!isdefined(out) || out.kind != "object" || out.keys.size != 3) return fail("invalid envelope");
     version = at(out, "version"); schema = at(out, "schema"); fields = at(out, "fields");
-    if (!natural(version) || int(version.value) != scripts\zm\_savequit_schema::version() || !text(schema) || schema.value != fingerprint()) return fail("incompatible version/schema");
+    if (!natural(version) || !text(schema) || !compatible(int(version.value), schema.value)) return fail("incompatible version/schema");
     rows = scripts\zm\_savequit_schema::fields();
     if (!isdefined(fields) || fields.kind != "array" || fields.items.size != rows.size) return fail("invalid fields");
     state = obj();
@@ -203,5 +207,17 @@ deserialize(payload)
         if (pair.kind != "array" || pair.items.size != 2 || pair.items[0].kind != "string" || pair.items[0].value != rows[i].key) return fail("missing/duplicate/reordered field");
         put(state, rows[i].key, pair.items[1]);
     }
+    if (int(version.value) == 1)
+    {
+        weapons = at(state, "weapons");
+        if (!valid("weapons2", weapons)) return fail("invalid v1 weapons");
+        push(weapons, null_node());
+    }
     return validate(state);
+}
+
+compatible(revision, schema)
+{
+    if (revision != 1 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    return schema == fingerprint(revision);
 }

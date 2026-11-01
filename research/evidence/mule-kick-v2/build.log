@@ -1,0 +1,54 @@
+Reading zone definition file: mod.zone
+Processing zone definition took 0ms
+Loaded rawfile "savequit/build.txt" (src: disk)
+Building zone "mod"
+Writing zone "mod" took 1 ms.
+Created zone "mod"
+Finished with 0 warnings, 0 errors
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_adapters.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_boundary.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_bytes.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_capture.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_codec.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_diag.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_entry.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_hud.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_ids.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_index.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_input.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_integration.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_json.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_listing.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_main.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_panel.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_restore.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_resume.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_schema.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_store.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/_savequit_transit.gsc
+GSC Tool 1.6.2.364 created by xensik
+parsed t6/main.gsc
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/39ffdcf9-3cb5-412b-a110-35581ba98fb8/build/mod/mod.ff
+17eb4c45f95bc1e966c910b05076cacbc506360bc672fbf1cc1b4bdff1e3f497  /home/elo/.timon/worktrees/39ffdcf9-3cb5-412b-a110-35581ba98fb8/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/39ffdcf9-3cb5-412b-a110-35581ba98fb8/build/mod/mod.json

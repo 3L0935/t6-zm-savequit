@@ -39,10 +39,9 @@ with individual panel warnings. The powerswitch craftable belongs to power;
 it does not trigger a separate generic refusal or warning. Power is an opaque,
 versioned `{model,version,data}` envelope. TranZit's `transit.switch` v1 data is
 `{state:"unbuilt"|"built_off"|"built_on"}`; the core never interprets it.
-A saved built_off loads with a craft-not-replayable warning, leaving the live
-switch untouched, whether off or on. A saved built_on requires live power
-already on; otherwise validation refuses before mutation with an explicit
-panel error. No code turns power on/off or fakes construction.
+A saved built_off reconstructs the switch without activating it; built_on
+reconstructs then activates through stock interactions. Listener readiness is
+checked before construction. Missing prerequisites refuse before mutation.
 A foreign model/version loads with a persistent “Skipped: power” warning and
 retains its opaque payload in later saves. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
@@ -191,8 +190,9 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
 - doors are stored as `label@x_cm_y_cm_z_cm` (open only); an entity whose id
   cannot be derived or duplicates another is skipped and counted in
   `level.sq_capture_skipped`, never fatal;
-- `weapons` is exactly two slots; a third primary refuses the save instead of
-  dropping it;
+- `weapons` is exactly three nullable slots (format v2), preserving primary
+  order, weapon ids, upgrade markers and clip/reserve ammo, including Mule Kick;
+  more than three primaries refuses the save instead of dropping one;
 - `melee` stores the held melee weapon (Bowie knife, taser knuckles, a map's
   registered melee); without one, restore grants the map's initial melee;
 - `debris` is `init snapshot - still present`, because an opened debris deletes
@@ -272,7 +272,10 @@ matching Python's ordered JSON objects.
 
 `_savequit_codec::serialize(state)` and `deserialize(payload)` drive the schema;
 they validate required keys/types, ordered field pairs, version and the runtime
-SHA-256 schema fingerprint. Defaults never fill a missing saved field.
+SHA-256 schema fingerprint. Defaults never fill a missing saved field. The only compatibility conversion
+accepts the exact v1 fingerprint and a valid two-slot weapon array, then appends
+one null slot in memory. New writes always use v2; existing v1 storage is not
+rewritten on read. The metadata-only list accepts both recognized versions.
 
 `_savequit_store` exports:
 
@@ -446,3 +449,15 @@ All writers must be serialized; `plan`/`apply` contain no waits or threads.
 These guarantees cover interruptions **between key assignments**. They do not
 make whole-config rewrites atomic or acknowledge durable disk flush. See
 [storage evidence and remaining experiments](../research/storage-core-gsc.md).
+
+## TranZit power replay
+
+The map adapter reconstructs the powerswitch through stock piece pickup,
+placement and build functions before replaying dependent world effects. A
+`built_off` save stays off on a fresh map; `built_on` then triggers the stock
+power event (about 30 seconds). Missing prerequisites refuse before mutation;
+a failed attempted craft/switch exits with the round gate held. Other craftables
+keep their existing unsupported warnings. The opaque power schema is unchanged.
+Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
+above only for a planned test. Offline proof and the pending PC/Android runtime
+recipe: [transit-power-replay.md](../research/transit-power-replay.md).

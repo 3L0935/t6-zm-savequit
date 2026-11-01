@@ -1,0 +1,175 @@
+[
+  {
+    "desired": "built_off",
+    "listener_at": 1.5,
+    "map_start": 1,
+    "after": {
+      "model": "transit.switch",
+      "version": 1,
+      "data": {
+        "state": "built_off"
+      }
+    },
+    "manual_power_on": 1,
+    "error": "",
+    "calls": [
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_built_notify",
+        1.6000000000000008,
+        true
+      ],
+      [
+        "stock_power_trigger",
+        "trigger"
+      ]
+    ],
+    "trace": [
+      "install: pc zm_transit resume",
+      "main: armed pc",
+      "transit: validated",
+      "transit: pre_restore captured",
+      "transit: reversible apply",
+      "transit: reversible verified",
+      "transit: irreversible entered",
+      "transit: power crafted, off",
+      "transit: world verified",
+      "map_start: restored",
+      "entry: no player",
+      "boundary: saved round 10"
+    ]
+  },
+  {
+    "desired": "built_on",
+    "listener_at": 1.5,
+    "map_start": 1,
+    "after": {
+      "model": "transit.switch",
+      "version": 1,
+      "data": {
+        "state": "built_on"
+      }
+    },
+    "manual_power_on": null,
+    "error": "",
+    "calls": [
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_hand"
+      ],
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_body"
+      ],
+      [
+        "stock_take_piece",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_place_callback",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_player_build",
+        "p6_zm_buildable_pswitch_lever"
+      ],
+      [
+        "stock_built_notify",
+        1.6000000000000008,
+        true
+      ],
+      [
+        "stock_power_trigger",
+        "trigger"
+      ]
+    ],
+    "trace": [
+      "install: pc zm_transit resume",
+      "main: armed pc",
+      "transit: validated",
+      "transit: pre_restore captured",
+      "transit: reversible apply",
+      "transit: reversible verified",
+      "transit: irreversible entered",
+      "transit: power crafted, off",
+      "transit: power replayed built_on",
+      "transit: world verified",
+      "map_start: restored",
+      "entry: no player",
+      "boundary: saved round 10"
+    ]
+  },
+  {
+    "desired": "built_off",
+    "listener_at": 10,
+    "map_start": 0,
+    "after": {
+      "model": "transit.switch",
+      "version": 1,
+      "data": {
+        "state": "unbuilt"
+      }
+    },
+    "manual_power_on": null,
+    "error": "restore: transit: power replay: power build listener not ready",
+    "calls": [],
+    "trace": [
+      "install: pc zm_transit resume",
+      "main: armed pc",
+      "transit: power replay: power build listener not ready",
+      "restore: transit: power replay: power build listener not ready",
+      "map_start: restore declined: restore: transit: power replay: power build listener not ready"
+    ]
+  }
+]

@@ -865,3 +865,23 @@ limitations and remaining acceptance experiments:
 Evidence: `evidence/guest-panel-engine.asm`, `evidence/guest-panel-memory.txt`;
 TSV addressing/scope: `evidence/guest-server-builtins.scope.md`. These findings
 are guest-specific; no PC parity or in-game execution is asserted.
+
+## TranZit power adapter replay (2026-11-01, offline only)
+
+`transit-power-replay.md` supersedes the adapter's old power fallback in
+`restore-replay.md`: stock PC x86 `player_take_piece` → placement callback →
+`player_build`, then the stock switch trigger, are wired in the map adapter.
+Raw bytecode digests, symbols and before/after refusal trace are recorded there.
+No core power semantics or schema change. PC runtime and Android acceptance
+remain **Unverified**; see its three runtime experiments.
+
+## 2026-11-01 — TranZit listener ordering correction
+
+The independent buildable stub is not a switch listener readiness marker.
+Preflight now observes the stock hand-to-lever link before crafting; the stock
+straight-line path from that link to wait_for_buildable is documented in
+research/transit-power-replay.md (PC x86 symbols and dual-target builtin
+addresses). The offline shim now loses notifications sent before listener
+registration. Added delayed-listener, no-mutation timeout and manual-on after
+built_off cases. No game/profile writes. PC runtime and Android acceptance
+remain open under the three experiments in that evidence document.

@@ -17,6 +17,16 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
+LEGACY_ROWS = [(k, s, "weapons2", "[null,null]") if k == "weapons" else (k, s, t, d)
+               for k, s, t, d in ROWS]
+LEGACY_SCHEMA = hashlib.sha256(json.dumps(LEGACY_ROWS, separators=(',', ':')).encode()).hexdigest()
+
+
+def compatible(version, schema):
+    return type(version) is int and ((version == VERSION and schema == SCHEMA)
+                                       or (version == 1 and schema == LEGACY_SCHEMA))
+
+
 CHUNK_SIZE = 256  # Hex payload, then base64: 512 -> ~710 stored chars, under the port's 1024.
 MAX_CHUNKS = 8  # Per bank: 8 x 256 = 2 KB of payload per bank.
 DECLARED_VALUE_CAP = 1024  # Measured: 1024 stores, 8192 segfaults the port.
@@ -49,8 +59,8 @@ def valid(kind, value):
             type(value['data']) is dict)
     if kind == 'flags':
         return type(value) is dict and all(text(k) and k and type(v) is bool for k, v in value.items())
-    if kind == 'weapons2':
-        return type(value) is list and len(value) == 2 and all(
+    if kind in ('weapons2', 'weapons3'):
+        return type(value) is list and len(value) == int(kind[-1]) and all(
             w is None or type(w) is dict and set(w) == {'id', 'clip', 'reserve', 'upgrade'}
             and text(w['id']) and w['id'] and natural(w['clip'])
             and natural(w['reserve']) and natural(w['upgrade']) for w in value)
@@ -82,12 +92,17 @@ def deserialize(payload):
         return result
     try:
         envelope = json.loads(payload, object_pairs_hook=unique)
-        if set(envelope) != {'version', 'schema', 'fields'} or type(envelope['version']) is not int or envelope['version'] != VERSION or envelope['schema'] != SCHEMA:
+        if set(envelope) != {'version', 'schema', 'fields'} or not compatible(envelope['version'], envelope['schema']):
             raise ValueError('incompatible version/schema')
         fields = envelope['fields']
         if type(fields) is not list or [x[0] for x in fields] != [r[0] for r in ROWS] or any(len(x) != 2 for x in fields):
             raise ValueError('missing, duplicate or reordered field')
-        return validate(dict(fields))
+        state = dict(fields)
+        if envelope["version"] == 1:
+            if not valid("weapons2", state["weapons"]):
+                raise ValueError("invalid v1 weapons")
+            state["weapons"] = state["weapons"] + [None]
+        return validate(state)
     except (TypeError, KeyError, IndexError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError('malformed save') from exc
 
@@ -240,8 +255,7 @@ class Store:
         head = self.head(map_key)
         if head.get('state') != 'committed':
             raise ValueError('no committed save')
-        if (type(head.get('version')) is not int or head['version'] != VERSION
-                or head.get('schema') != SCHEMA
+        if (not compatible(head.get('version'), head.get('schema'))
                 or type(head.get('generation')) is not int or not 1 <= head['generation'] <= 2147483647
                 or type(head.get('count')) is not int or not 1 <= head['count'] <= MAX_CHUNKS
                 or type(head.get('bank')) is not int or head['bank'] not in (0, 1)):
@@ -315,7 +329,7 @@ class Store:
                 meta = json.loads(self.keys.get(slot_key(slot, 'meta'), ''))[str(head['bank'])]
                 if (set(meta) != {'map', 'round', 'timestamp', 'character', 'generation'}
                         or meta['generation'] != head['generation'] or meta['map'] != map_key
-                        or head['version'] != VERSION or head['schema'] != SCHEMA):
+                        or not compatible(head['version'], head['schema'])):
                     raise ValueError('invalid index')
                 for key, source, kind, fallback in ROWS:
                     if key in meta and not valid(kind, meta[key]):
