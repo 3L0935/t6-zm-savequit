@@ -2,7 +2,6 @@
 #include scripts\zm\_savequit_index;
 #include scripts\zm\_savequit_panel;
 #include scripts\zm\_savequit_input;
-
 // Engine adapter for the Saved Games panel: HUD elements, button polling and
 // the per-player think loop. Everything decidable lives in _savequit_panel /
 // _savequit_input (offline-tested); this file is compiled by gsc-tool and is
@@ -16,7 +15,6 @@
 // anchoring: horzalign left + x = 10) and _zm_laststand.gsc 495-496
 // (vertalign bottom + negative y).
 // No PrintLine: failures stay in level.sq_error / level.sq_index_diag.
-
 // Layers. The panel is opened while the stock gameplay HUD is live: nothing in
 // the extracted scripts hides it, so every layer must outrank it. Observed
 // stock sorts, verified in the local decompilation: -3..-1 (_hud_util.gsc:490/
@@ -38,7 +36,6 @@ layer_back() { return 1002; }
 layer_body() { return 1003; }
 layer_front() { return 1004; }
 layer_notice() { return 1005; }
-
 // Layout inside the 640x480 HUD space (-320..320 horizontally, -240..240
 // vertically). Anchors follow the stock pattern rather than absolute x values:
 // left/right columns are pinned to the safe-area edge, the footer stays 26
@@ -51,19 +48,17 @@ row_step() { return 30; }
 scroll_y() { return 128; }
 prompt_y() { return 188; }
 prompt_step() { return 24; }
-
 choice_title_y() { return -150; }
 choice_head_y() { return -110; }
 choice_row0_y() { return -70; }
-choice_step() { return 65; }
-choice_message_y() { return 188; }
+choice_step() { return 50; }
+choice_message_y() { return 150; }
 choice_x() { return -105; }
 inv_x() { return 105; }
 inv_y() { return -70; }
 inv_max() { return 4; }
 perk_y() { return 30; }
 perk_max() { return 8; }
-
 // Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
 // the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
 // y=0 (body) per the recovered _hostmigration.gsc:231/238. The zombies round
@@ -71,22 +66,18 @@ perk_max() { return 8; }
 // the notice is suppressed while the panel is open so the save-list rows
 // (row0_y() -80 plus n * row_step() 30, seventh row at 100) are never under it.
 notice_y() { return 90; }
-
 is_open(player)
 {
     return isdefined(player) && isdefined(player.sq_panel_open) && player.sq_panel_open;
 }
-
 open_list(player, on_select, on_close)
 {
     return open(player, "list", scripts\zm\_savequit_index::scan(), on_select, on_close);
 }
-
 open_choice(player, entries, on_select, on_close)
 {
     return open(player, "choice", entries, on_select, on_close);
 }
-
 open(player, mode, rows, on_select, on_close)
 {
     if (!isdefined(player) || !isdefined(rows)) return 0;
@@ -94,6 +85,7 @@ open(player, mode, rows, on_select, on_close)
     // scroll label is deliberately disabled.
     if (mode == "choice" && rows.size > 3) return 0;
     if (is_open(player)) close(player);
+    rows = scripts\zm\_savequit_panel::with_warning(rows);
     player.sq_panel_session = session(player) + 1;
     player.sq_panel_model = scripts\zm\_savequit_panel::model(rows, mode);
     player.sq_panel_select = on_select;
@@ -113,13 +105,11 @@ open(player, mode, rows, on_select, on_close)
     if (mode == "list") player thread watch_boundary(player.sq_panel_session);
     return 1;
 }
-
 session(player)
 {
     if (!isdefined(player.sq_panel_session)) return 0;
     return player.sq_panel_session;
 }
-
 close(player)
 {
     if (!isdefined(player) || !is_open(player)) return 0;
@@ -128,7 +118,6 @@ close(player)
     release(player);
     return 1;
 }
-
 // Replace the choice banner ("TRANZIT - ROUND 7") after open() drew the generic
 // caption. The provider builds the text; the label itself stays in the model.
 set_header(player, text)
@@ -140,7 +129,6 @@ set_header(player, text)
     text_elem(player.sq_panel_hud.title, scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
     return 1;
 }
-
 // Inventory and perks share three multiline text elements, never shaders.
 show_inventory(player, inv)
 {
@@ -170,7 +158,6 @@ show_inventory(player, inv)
     }
     return 1;
 }
-
 // A list is consultation during play. The map-start choice must survive the
 // boundary that opened it. Token ownership also guards queued input callbacks.
 watch_boundary(token)
@@ -179,17 +166,15 @@ watch_boundary(token)
     level waittill("between_round_over");
     boundary(self, token);
 }
-
 boundary(player, token)
 {
     if (!scripts\zm\_savequit_panel::live(is_open(player), token, session(player))) return 0;
-    if (player.sq_panel_model.mode != "list") return 0;
+    if (player.sq_panel_model.mode != "list" && !(player.sq_panel_model.mode == "warnings" && player.sq_choice_model.mode == "list")) return 0;
     callback = player.sq_panel_back;
     close(player);
     if (isdefined(callback)) [[callback]](player);
     return 1;
 }
-
 // A callback may open a new panel on the same player. The session token makes
 // the previous loop stop without releasing the new panel's HUD. Every event of
 // a frame is re-checked against both facts: an event queued after a confirm or
@@ -199,6 +184,7 @@ panel_loop(token)
     self endon("disconnect");
     while (scripts\zm\_savequit_panel::live(is_open(self), token, session(self)) && isalive(self))
     {
+        if (self.sq_panel_model.mode == "warnings") scripts\zm\_savequit_panel::keep_warning_open();
         self.sq_panel_tick++;
         events = scripts\zm\_savequit_input::step(self.sq_panel_bindings, read_buttons(self), self.sq_panel_input, self.sq_panel_tick);
         for (i = 0; i < events.size; i++)
@@ -221,10 +207,19 @@ panel_loop(token)
         if (isdefined(callback)) [[callback]](self);
     }
 }
-
 handle(player, event)
 {
-    result = scripts\zm\_savequit_panel::action(player.sq_panel_model, event);
+    m = player.sq_panel_model;
+    if (m.mode == "warnings" && event == "back")
+    {
+        player.sq_panel_model = player.sq_choice_model;
+        configure(player.sq_panel_hud, player.sq_panel_model.mode);
+        p = player.sq_panel_hud;
+        if (p.inv_shown) { p.inv_heading.alpha = 1; p.inv.alpha = 1; for (i = 0; i < p.perks.size; i++) p.perks[i].alpha = 1; }
+        draw(player);
+        return;
+    }
+    result = scripts\zm\_savequit_panel::action(m, event);
     if (result == "confirm")
     {
         select(player);
@@ -241,12 +236,20 @@ handle(player, event)
     scripts\zm\_savequit_panel::set_message(player.sq_panel_model, "");
     draw(player);
 }
-
 select(player)
 {
     m = player.sq_panel_model;
     row = scripts\zm\_savequit_panel::selected(m);
     if (!isdefined(row)) return;
+    if (m.mode == "warnings") return;
+    if (isdefined(row.key) && row.key == "sq_warnings")
+    {
+        player.sq_choice_model = m;
+        player.sq_panel_model = scripts\zm\_savequit_panel::model(scripts\zm\_savequit_panel::warning_rows(level.sq_restore_warning), "warnings");
+        configure(player.sq_panel_hud, "list");
+        draw(player);
+        return;
+    }
     if (m.mode == "choice")
     {
         callback = player.sq_panel_select;
@@ -260,7 +263,7 @@ select(player)
     if (!scripts\zm\_savequit_index::recheck(row))
     {
         scripts\zm\_savequit_panel::set_message(m, "SAVE NO LONGER AVAILABLE");
-        scripts\zm\_savequit_panel::replace(m, scripts\zm\_savequit_index::scan());
+        scripts\zm\_savequit_panel::replace(m, scripts\zm\_savequit_panel::with_warning(scripts\zm\_savequit_index::scan()));
         draw(player);
         return;
     }
@@ -270,7 +273,6 @@ select(player)
     close(player);
     if (isdefined(callback)) [[callback]](player, map, generation);
 }
-
 read_buttons(player)
 {
     rows = player.sq_panel_bindings;
@@ -278,7 +280,6 @@ read_buttons(player)
     for (i = 0; i < rows.size; i++) down[i] = pressed(player, rows[i].button);
     return down;
 }
-
 // Only the buttons present in bindings(); the mapping stays the single table.
 pressed(player, button)
 {
@@ -289,7 +290,6 @@ pressed(player, button)
     if (button == "attack") return player attackbuttonpressed();
     return 0;
 }
-
 // One retained pool for both modes. The constant includes the backdrop.
 pool_limit() { return 17; }
 build(player)
@@ -310,7 +310,6 @@ build(player)
     p.inv_shown = 0;
     return p;
 }
-
 configure(p, mode)
 {
     choice = mode == "choice";
@@ -347,13 +346,11 @@ configure(p, mode)
         p.prompt[i].fontscale = 1.1;
     }
 }
-
 sync_rows(player)
 {
     p = player.sq_panel_hud;
     for (i = 0; i < p.cells.size; i++) text_elem(p.cells[i], "", 0);
 }
-
 // Full-screen dimmed black, the stock fade-to-black shader raised above the
 // gameplay HUD (layer_back(), see Layers).
 backdrop(player)
@@ -368,7 +365,6 @@ backdrop(player)
     e setshader("black", 640, 480);
     return e;
 }
-
 make(player, alignx, x, y, scale, alpha, sort)
 {
     e = layer_elem(player, sort);
@@ -385,7 +381,6 @@ make(player, alignx, x, y, scale, alpha, sort)
     e.hidewheninmenu = 0;
     return e;
 }
-
 layer_elem(player, sort)
 {
     e = newclienthudelem(player);
@@ -393,15 +388,19 @@ layer_elem(player, sort)
     e.sort = sort;
     return e;
 }
-
 draw(player)
 {
     m = player.sq_panel_model;
     p = player.sq_panel_hud;
     if (!isdefined(m) || !isdefined(p)) return;
-
     text_elem(p.title, scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
     if (m.mode == "choice") text_elem(p.heading, "ACTIONS", 1);
+    else text_elem(p.heading, "", 0);
+    if (m.mode == "warnings")
+    {
+        p.inv_heading.alpha = 0; p.inv.alpha = 0;
+        for (i = 0; i < p.perks.size; i++) p.perks[i].alpha = 0;
+    }
     sync_rows(player);
     count = m.rows.size;
     if (count > m.visible) count = m.visible;
@@ -415,22 +414,19 @@ draw(player)
         if (m.top + pos == m.cursor) e.color = (1, 0.82, 0.35);
         else e.color = (0.82, 0.82, 0.82);
     }
-
     text_elem(p.message, scripts\zm\_savequit_panel::footer(m), 1);
-    if (m.mode == "list")
+    if (m.mode == "list" || m.mode == "choice" || m.mode == "warnings")
     {
         prompts = scripts\zm\_savequit_panel::prompts();
         for (i = 0; i < p.prompt.size; i++) text_elem(p.prompt[i], prompts[i], 0.7);
     }
 }
-
 // Clear both text and opacity when hiding a pooled element.
 text_elem(e, text, alpha)
 {
     e settext(text);
     e.alpha = alpha * scripts\zm\_savequit_panel::opacity(text);
 }
-
 release(player)
 {
     p = player.sq_panel_hud;
@@ -449,19 +445,18 @@ release(player)
     }
     player.sq_panel_hud = undefined;
     player.sq_panel_model = undefined;
+    player.sq_choice_model = undefined;
     player.sq_panel_bindings = undefined;
     player.sq_panel_select = undefined;
     player.sq_panel_back = undefined;
     player.sq_panel_open = 0;
 }
-
 discard_elem(e)
 {
     if (!isdefined(e)) return;
     e.alpha = 0;
     e destroy();
 }
-
 // Called by the existing 50 ms engine poll. Reuse one element for rapid notices.
 // The panel wins the frame: the notice element is dropped while the panel is
 // open (its rows sit at the notice's y) and comes back on the next tick if the
@@ -487,7 +482,6 @@ confirmation_tick(player, now)
     e.color = (1, 0.82, 0.35);
     if (!m.ok) e.color = (1, 0.3, 0.3);
 }
-
 confirmation_clear(player)
 {
     if (!isdefined(player)) return;
