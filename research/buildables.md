@@ -756,17 +756,36 @@ path, or infer trust from `equipname == turbine`. No resolution attempt for a
 TranZit script is permitted on another map. Unknown/modded replacements remain
 unsupported even when their table layout looks identical.
 
-Dynamic resolution is a **capability gate**, not an established runtime fact.
+### Identity gate, amended 2026-11-02: equality, not provenance
+
 The guest registers `getfunction` (two arguments, server handler `0x90b8dc`)
 and `getfunctionname` (`0x90b914`) in
-`research/evidence/guest-pluto-builtins.json`; exact lookup/failure semantics
-and current PC parity are explicitly unverified in
-`research/plutonium-gsc-api.md`, “What Plutonium documents adding”. Therefore
-implementation MUST establish nonfatal lookup and exact pointer equality
-before enabling this provider; absent that proof, keep
-`callback-unsupported`. No invented serialization/reflection builtin is
-required. This is the remaining identity mechanism gate, not permission to
-ship an unsafe fallback.
+`research/evidence/guest-pluto-builtins.json`. Measured on the audited Android
+guest on 2026-11-02 (`research/android-getfunction-probe.md`): the two-argument
+lookup resolves a loaded export, two resolutions of the same function compare
+exactly equal, and the resolved value equals the hook the map installed in
+`level.buildable_built_custom_func` (`sq_gf_equal=1`, `sq_gf_hook_equal=1`,
+`sq_gf_stage=safe_returned`). Equality is therefore the mechanism.
+
+**Provenance is not observable and is no longer required.** `getfunction`
+returns whatever the engine loaded at that path, so a third-party mod that
+replaced or detoured the export is indistinguishable from the stock one. The
+contract accepts this: if the export was replaced, the replay calls the
+replaced function, which is the world it restores into — the alternative is
+guessing at provenance through a builtin that does not expose it. The gate is
+therefore: resolve path plus export on the guest, **after** checking
+`mapname == zm_transit`, require the result to be defined and strictly equal to
+the live hook, refuse otherwise, and record the equality evidence in the task
+report. A resolution that fails or differs still yields
+`callback-unsupported`.
+
+Missing-path lookups stay unproven and must never be relied on: guard every
+optional hook with `isdefined(level.<hook>)` before resolving it.
+
+PC x86 parity of the lookup is out of scope for this increment: the acceptance
+target is the Android guest, and PC keeps the generic refusals. No invented
+serialization or reflection builtin is permitted, and no unsafe fallback is
+introduced by this amendment.
 
 ### Live preconditions and quest decision
 
@@ -922,7 +941,7 @@ log entries; report output is tested separately.
 | --- | --- |
 | `transit_turbine_order` | Empty to fan, two parts, complete; partial to complete; already complete; all model subsets in definition order; exact nested T/H/P/B trace, H count and double completion notifications/one completion dispatch |
 | `transit_turbine_visual` | Fan present/absent, recorded `hidepart`/`showpart` sequence for `tag_part_02`, each normal model tag, destroyed pickup models/triggers and released slot; injected visual/readback or mutator-trace mismatch is terminal |
-| `transit_hook_identity` | Each hook missing/substituted individually; correct export in wrong script; forged equipname; custom prompt/begin/end; changed identity between prepare/apply; zero mutation on each pre-effect refusal |
+| `transit_hook_identity` | Each hook missing individually; export absent; resolution differing from the installed hook; correct export in wrong script; forged equipname; custom prompt/begin/end; changed identity between prepare/apply; zero mutation on each pre-effect refusal. A substitution that keeps the same path and export is indistinguishable through `getfunction` and is a documented limit, not a fixture |
 | `transit_quest_gate` | Power on/off, Maxis flag absent/false/true, every initial built subset; full target unsafe => no partial replay; pre-owned third part rejected; power change before apply rechecked; quest sentinels unchanged on acceptance |
 | `transit_jetgun_refusal` | Empty/partial/complete and carried Jet Gun, power/switches four combinations, absent/present quest fields; exact keys/context, no pickup/build/dialogue/quest writes |
 | `transit_graph_refusal` | Missing/duplicate stub, shared unsaved neighbour, duplicate models, unreachable count, absent model/trigger, slot occupied, bus-linked part, active builder; existing refusal key and no prefix effects |
