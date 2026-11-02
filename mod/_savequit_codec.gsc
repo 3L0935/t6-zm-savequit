@@ -104,6 +104,7 @@ bounded_decimal(s)
 valid(kind, n)
 {
     if (!isdefined(n)) return 0;
+    if (kind == "optional_buildables") return scripts\zm\_savequit_buildables_format::valid(n);
     if (kind == "optional_natural") return n.kind == "null" || natural(n);
     if (kind == "natural") return natural(n);
     if (kind == "positive") return natural(n) && n.value != "0";
@@ -214,7 +215,7 @@ deserialize(payload)
         if (!valid("weapons2", weapons)) return fail("invalid v1 weapons");
         push(weapons, null_node());
     }
-    if (int(version.value) < 3)
+    if (int(version.value) < 4)
     {
         current = scripts\zm\_savequit_schema::fields();
         for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
@@ -224,6 +225,6 @@ deserialize(payload)
 
 compatible(revision, schema)
 {
-    if (revision != 1 && revision != 2 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    if (revision != 1 && revision != 2 && revision != 3 && revision != scripts\zm\_savequit_schema::version()) return 0;
     return schema == fingerprint(revision);
 }

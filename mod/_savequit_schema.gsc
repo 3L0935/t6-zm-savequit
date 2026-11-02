@@ -1,7 +1,7 @@
-// Declarative v3 contract. Capture and replay use this shared field registry.
+// Declarative v4 contract. Capture and replay use this shared field registry.
 // source records the verified getter or the
 // remaining TODO; it is never an instruction to raw-write memory.
-version() { return 3; }
+version() { return 4; }
 
 // A plain array passed to a function is not reliably shared on the T6Requiem
 // VM (measured 2026-10-29: appending inside the callee left the caller's array
@@ -40,6 +40,8 @@ fields(revision)
         field(rows, "solo_lives_given", "level.solo_lives_given", "optional_natural", "null");
         field(rows, "solo_free_quickrevive", "level.solo_game_free_player_quickrevive;defined value or null", "optional_natural", "null");
     }
+    if (!isdefined(revision) || revision >= 4)
+        field(rows, "buildables", "observed buildable stubs and player.current_buildable_pieces; count-only route A", "optional_buildables", "null");
     // Reconstruct the exact v1 registry for fingerprint validation only.
     if (isdefined(revision) && revision == 1)
         for (i = 0; i < rows.rows.size; i++)

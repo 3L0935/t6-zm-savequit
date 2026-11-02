@@ -329,3 +329,10 @@ Android boundary save/quit/resume runs with partial/complete tables, carried
 parts and built_off/built_on, comparing callbacks, models/triggers, counts,
 manual switch use and the visible report. Missing fixture inputs must fail,
 never silently skip. No device validation is claimed here.
+
+## Implementation increments, 2026-11-02
+
+The v4 schema adds only `buildables:optional_buildables`. Historical registry
+hashes are frozen by assertions in `gsc_storage_tests.py`; v1/v2/v3 decode to
+null table data. Structural validation runs in Python and in the GSC codec.
+This first increment keeps live capture null until the next increment.

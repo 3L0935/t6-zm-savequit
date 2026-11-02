@@ -194,7 +194,7 @@ class GSCStorageTests(GSCRunner):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])
         expected['weapons'].append(None)
-        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_')})
+        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] == 'buildables'})
         model = Store(); model.keys = fixture['keys']
         self.assertEqual(model.read('zm_test'), expected)
         self.assertIn('zm_test', model.list_saves())
@@ -239,6 +239,27 @@ class GSCStorageTests(GSCRunner):
                        state=value or state(), status=status)
         request.update(extra)
         return self.run_gsc(**request)
+
+    def test_frozen_historical_fingerprints_and_v4_buildables(self):
+        from savequit_contract import LEGACY_SCHEMA, V2_SCHEMA, V3_SCHEMA, V3_ROWS
+        self.assertEqual(LEGACY_SCHEMA, 'e1646bbfccbe3fc28228b105f0bc1e3ce9b3eb0b617ce89495d47b0280d5314e')
+        self.assertEqual(V2_SCHEMA, '736cdc28c3c3ad02b3a1658575e92bd7f529a8fbbec0c93db9e7f712dccfca61')
+        self.assertEqual(V3_SCHEMA, '7e2b995665eef1ce513edaff7ec1ef4012ad272fb4595fb670d4dbb0f2a8eb55')
+        legacy = dump({'version': 3, 'schema': V3_SCHEMA,
+                       'fields': [[r[0], state()[r[0]]] for r in V3_ROWS]})
+        self.assertEqual(deserialize(legacy), state())
+        self.assertEqual(self.run_gsc(op='deserialize', payload=legacy)['result'], state())
+        for status, counts in [('none', {}), ('partial', {'m': 1}), ('complete', {'m': 2})]:
+            value = state(buildables={'tables': [{'id': 'bench@0_0_0', 'state': status, 'counts': counts}],
+                                      'carried': [{'slot': 'default', 'buildable': 'bench', 'model': 'm'}]})
+            payload = serialize(value).decode()
+            self.assertEqual(deserialize(payload), value)
+            self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], value)
+            self.assertEqual(self.run_gsc(op='codec', state=value)['result'], payload)
+        for bad in ({}, {'tables': [], 'carried': {}},
+                    {'tables': [{'id': 'x', 'state': 'partial', 'counts': {'m': 0}}], 'carried': []}):
+            with self.assertRaises(ValueError): serialize(state(buildables=bad))
+            self.assertIsNone(self.run_gsc(op='codec', state=state(buildables=bad))['result'])
 
     def test_gsc_sha_and_schema(self):
         self.assertEqual(self.run_gsc(op='fingerprint')['result'], SCHEMA)
