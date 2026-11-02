@@ -17,7 +17,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
-from savequit_contract import install_declarations
+from savequit_contract import install_declarations, getfunction_probe_declarations
 
 MARKER = '// t6-zm-savequit: declared save keys, managed by install_save_keys.py'
 
@@ -51,10 +51,12 @@ def main():
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--verify', action='store_true',
                         help='only report missing declarations')
+    parser.add_argument('--getfunction-probe', action='store_true',
+                        help='declare only the opt-in getfunction lab keys')
     args = parser.parse_args()
 
     text = args.config.read_text()
-    declared = install_declarations()
+    declared = getfunction_probe_declarations() if args.getfunction_probe else install_declarations()
     missing = {key: value for key, value in declared.items() if not key_present(text, key)}
 
     if args.verify:

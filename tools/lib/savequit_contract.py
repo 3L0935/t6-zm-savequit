@@ -503,6 +503,17 @@ PROFILE_KEYS = tuple('sq_diag_' + name for name in (
     'chunks', 'identical', 'keys', 'payload_bytes', 'stored_bytes'))
 
 
+# Opt-in lab keys; never part of the production save pool.
+GETFUNCTION_PROBE_KEYS = tuple('sq_gf_' + name for name in (
+    'enable', 'case', 'stage', 'stock', 'missing_module', 'missing_function',
+    'first', 'second', 'equal', 'unequal', 'hook', 'hook_resolved',
+    'hook_equal', 'hook_unequal'))
+
+
+def getfunction_probe_declarations():
+    return {key: '' for key in GETFUNCTION_PROBE_KEYS}
+
+
 def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     """Name -> declared value for the installer's managed block."""
     block = {key: '' for key in declarations(slots, max_chunks)}
