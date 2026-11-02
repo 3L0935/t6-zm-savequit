@@ -1,7 +1,7 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-01T22:35:13Z on the host.
-git: 8253471-dirty
+Generated 2026-11-02T10:08:28Z on the host.
+git: 0b0e707-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
@@ -13,23 +13,23 @@ with 'sha256sum -c' after the commit that adds them.
 8e229255378d1f9661a361d926de93e3afb6c3212a151c100e6cb5ebbcbd9d7b  mod/_savequit_main.gsc
 cb3545e2b378de08fc237f63b68a543719132b1116d7301f758a400ef02e10fd  tools/lib/provider_tests.py
 59a34c13abdf6a8abcdbaec3523729e62b0e77ed359f2e7b5f82310360c90d13  tools/lib/hud_lint.py
-195841fd4f1564298f6d492f5e905b1d3e877142a09c3ae3881b8088d147ea6c  tools/lib/gsc_offline.js
+233a1c4c04aee2d5592b19ffbcf30a4f0acbb1335eda3d29eaa116ec677cbbba  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 236 tests in 100.324s
+Ran 238 tests in 101.616s
 OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-5e8cccce6262e3b2cf9d4a78d059dd8e313cd7fe964b45961e07dcb0eb398073    mod.iwd
+2f775b23198a20d0db4242e3534a39328a88aab22b630a79461e9d5284442357    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.594s
+Ran 22 tests in 0.585s
 OK
 
 ## Provider cases
@@ -72,7 +72,7 @@ test_startup_without_save_is_inert (provider_tests.ProviderTests.test_startup_wi
 test_timeout_defaults_to_resume_instead_of_stranding_the_player (provider_tests.ProviderTests.test_timeout_defaults_to_resume_instead_of_stranding_the_player) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 39 tests in 4.693s
+Ran 39 tests in 4.620s
 OK
 
 ## HUD and provider lint
@@ -87,5 +87,5 @@ test_spare_text_lines_drop_their_alpha (hud_lint.HudLintTests.test_spare_text_li
 test_the_provider_engine_surface_is_exactly_what_is_documented (hud_lint.HudLintTests.test_the_provider_engine_surface_is_exactly_what_is_documented) ... ok
 test_the_shared_player_lookup_calls_the_guest_builtin (hud_lint.HudLintTests.test_the_shared_player_lookup_calls_the_guest_builtin) ... ok
 test_undecided_exit_hands_control_back (hud_lint.HudLintTests.test_undecided_exit_hands_control_back) ... ok
-Ran 11 tests in 0.021s
+Ran 11 tests in 0.020s
 OK
