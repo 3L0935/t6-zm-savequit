@@ -27,6 +27,40 @@ Android, occupation du HUD stock dans le budget de 31 éléments par catégorie,
 moteur des résidus (`destroy()`), et les deux runs Android comparant `sq_skip_write`
 0/1. Le seul chaînon manquant reste **elo, Fold déplié, app installée**.
 
+### Pourquoi les captures du téléphone sortent noires (mesuré 2026-11-02 13:15)
+
+Ne pas conclure « le port ne rend rien » depuis un `screencap` noir : c'était le
+téléphone en veille sur l'écran de verrouillage. Relevé brut ce jour-là, jeu non
+lancé, aucune sonde déployée :
+
+```
+adb shell dumpsys power   → mWakefulness=Dozing
+adb shell dumpsys display → les DEUX écrans en mState=OFF
+                            (interne 2448x1848 local:4630947004648141459
+                             et couverture 1248x1972 local:4630947123231501204)
+adb shell dumpsys window policy → showing=true inputRestricted=true
+                                   interactiveState=INTERACTIVE_STATE_SLEEP
+adb shell dumpsys window  → isKeyguardShowing=true mDreamingLockscreen=true
+adb shell dumpsys activity activities → topResumedActivity = com.zhiliaoapp.musically
+```
+
+Un `screencap` (avec ou sans `-d`) sur un écran `mState=OFF` rend du noir par
+construction, et l'écran de verrouillage est protégé en capture. `KEYCODE_WAKEUP`
+passe `mWakefulness` à `Awake` sans lever le keyguard (`inputRestricted=true`
+reste) : c'est exactement ce qu'a vu la sonde E3/E2 du 2026-10-31.
+
+Porte d'entrée avant toute session téléphone, en plus du `mState` de l'écran
+interne exigé par la task `e7a3f5fd` :
+
+```
+adb shell dumpsys window | grep -E 'isKeyguardShowing|inputRestricted'
+```
+
+`isKeyguardShowing=true` ou `inputRestricted=true` → s'arrêter et demander à elo
+de déverrouiller (aucun agent ne connaît le code). Seul un geste humain (déplier,
+déverrouiller, laisser l'écran allumé) débloque `e7a3f5fd` (E3/E2 tactiles),
+`8ed2833e` (recette Android) et les deux runs `sq_skip_write`.
+
 ## État au 2026-11-01 (fin de session, tout est en pause)
 
 `main` = `6c8cf2e`. Tout ce qui est mergé est testé offline (236 tests) et compilé.
