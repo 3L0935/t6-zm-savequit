@@ -2,10 +2,19 @@
 
 Owner: owl. 2026-11-02. Scope: binary evidence for the identity gate in
 `buildables.md:748–769`. No deployment, game launch, prefix write, or changes to
-the Android probe. The provider must remain `callback-unsupported`: **Android
-lookup and equality are established statically; PC equality is established;
-PC extension lookup remains unverified.** Static findings are not runtime
-acceptance.
+the Android probe. **Android lookup and equality are established statically;
+PC equality is established; PC extension lookup remains unverified.** Static
+findings are not runtime acceptance.
+
+> **Superseded on one point (2026-11-02, orchestrator).** This document asks the
+> provider to stay `callback-unsupported` until provenance is bounded. The
+> identity gate was then amended (commit `2caf81d`, `buildables.md`
+> §« Identity gate, amended ») to accept equality with the installed hook and to
+> refuse only a failed or differing resolution; the measured guest run
+> (`android-getfunction-probe.md`) supplies that equality. The turbine bench
+> route is implemented on that basis (`29ff0d5`). PC lookup parity stays out of
+> scope for the increment. The binary evidence below is unchanged and remains
+> the reference for what a lookup may return.
 
 ## Artifacts and evidence
 
