@@ -1,0 +1,5 @@
+REA 6.8.0; Ghidra 12.1.4. 2026-11-02.
+open_binary: PC SHA-256 2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3, x86 PE.
+search_strings(pattern="cannot compare",mode="literal"): host tool error "timed out awaiting tools/call after 300s". No successful native-query Evidence ID returned. No unchanged retry.
+Observed before cleanup in /tmp/rea-ghidra-C890bL/ghidra.log: java.lang.OutOfMemoryError: Java heap space, Ghidra ConstantPropagationAnalyzer. The ephemeral log was removed by close_binary and is not reproduced as a preserved raw artifact.
+close_binary: result:null. Conclusions use archived objdump/nm/direct-table output, not REA pseudocode.
