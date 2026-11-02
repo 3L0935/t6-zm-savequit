@@ -261,6 +261,20 @@ class GSCStorageTests(GSCRunner):
             with self.assertRaises(ValueError): serialize(state(buildables=bad))
             self.assertIsNone(self.run_gsc(op='codec', state=state(buildables=bad))['result'])
 
+    def test_buildables_overflow_keeps_committed_generation(self):
+        original = state()
+        oversized = state(buildables={'tables': [{'id': 'bench@0_0_0', 'state': 'partial',
+                              'counts': {('model_' + str(i)): 1 for i in range(200)}}], 'carried': []})
+        model = Store(); model.write(original)
+        before = dict(model.keys)
+        with self.assertRaises(ValueError): model.write(oversized)
+        self.assertEqual(model.keys, before)
+        out = self.sequence([{'op': 'write', 'state': original},
+                             {'op': 'write', 'state': oversized},
+                             {'op': 'read', 'map': original['map']}])
+        self.assertIsNone(out['result'][1]['value'])
+        self.assertEqual(out['result'][2]['value'], original)
+
     def test_gsc_sha_and_schema(self):
         self.assertEqual(self.run_gsc(op='fingerprint')['result'], SCHEMA)
         for text in ('', 'abc', 'x' * 55, 'x' * 56, 'x' * 64, 'x' * 2048):

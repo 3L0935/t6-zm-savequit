@@ -107,12 +107,16 @@ apply_restore( state )
     rollback_message = level.sq_error;
     if (rt.restore_irreversible) rollback_message = "irreversible phase entered; rollback forbidden";
     if (!rollback_message.size) rollback_message = "adapter did not complete";
+    return terminal_failure("restore: " + message + "; rollback failed: " + rollback_message);
+}
+
+terminal_failure(message)
+{
+    rt = scripts\zm\_savequit_integration::install();
     rt.restore_failed = 1;
     scripts\zm\_savequit_entry::disarm();
-    scripts\zm\_savequit_diag::fail( "restore: " + message + "; rollback failed: " + rollback_message + "; unrecoverable; exiting level; round gate held" );
-    // exitlevel may return before teardown. Never release initial_round_wait_func
-    // to the spawner, even then. Yield each frame; level teardown kills this call.
-    exitlevel( 0 );
+    scripts\zm\_savequit_diag::fail(message + "; unrecoverable; exiting level; round gate held");
+    exitlevel(0);
     for (;;) wait 0.05;
 }
 

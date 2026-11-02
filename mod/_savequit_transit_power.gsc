@@ -68,7 +68,9 @@ replay(power, who)
     if (!power.keys.size) return 1;
     model = scripts\zm\_savequit_json::at(power, "model");
     revision = scripts\zm\_savequit_json::at(power, "version");
-    if (model.value != "transit.switch" || revision.value != "1") return 1;
+    if (model.value == "transit.always_on" && revision.value == "1")
+        return scripts\zm\_savequit_transit::validate_power(power);
+    if (model.value != "transit.switch" || revision.value != "1") return fail("power model changed");
     data = scripts\zm\_savequit_json::at(power, "data");
     desired = scripts\zm\_savequit_json::at(data, "state").value;
     current = state_name();

@@ -259,10 +259,10 @@ function makeWorld(input) {
   if (w.power_lab) {
     const pieces = ['hand', 'body', 'lever'].map(part => ({
       buildablename: 'powerswitch', modelname: 'p6_zm_buildable_pswitch_' + part,
-      buildable_slot: 0, built: 0,
+      buildable_slot: 0, built: out.level.buildables_built?.powerswitch ? 1 : 0,
     }));
-    const zone = {pieces, buildable_slot: 0};
-    const stub = {equipname: 'powerswitch', origin: [0, 0, 0], buildablezone: zone};
+    const zone = {pieces, buildable_slot: 0, built: out.level.buildables_built?.powerswitch ? 1 : 0};
+    const stub = {equipname: 'powerswitch', origin: [0, 0, 0], built: zone.built, buildablezone: zone};
     out.level.buildable_stubs = [stub];
     out.level.buildables_built ||= {};
     out.level.flag ||= {power_on: 0};
@@ -293,7 +293,7 @@ function makeWorld(input) {
       if (!w.fail_power_craft) held.built = 1;
       held = undefined;
       if (pieces.every(p => p.built)) {
-        out.level.buildables_built.powerswitch = 1;
+        out.level.buildables_built.powerswitch = 1; zone.built = 1; stub.built = 1;
         log.push(['stock_built_notify', elapsed, elapsed >= listenerAt]);
         if (elapsed >= listenerAt) switchReady = elapsed + 0.05;
       }
@@ -392,7 +392,7 @@ function execute(input) {
   }));
   calls.length = 0;
   ctx.__wait = () => { throw gateHeld; };
-  worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map} : {};
+  worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || ""} : {};
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
   ctx.level.sq_error = '';
@@ -634,6 +634,58 @@ function execute(input) {
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
   if (input.op === 'fingerprint') result = call('codec','fingerprint', input.revision);
+  if (input.op === 'buildables_replay') {
+    // Real reference aliases, callbacks and stock equivalence-group effects.
+    // The fixture is not a T6 VM, but all planning/replay code is the GSC source.
+    const pieces = {};
+    for (const [id, value] of Object.entries(input.pieces || {})) pieces[id] = {...value, model: {}, unitrigger: {}};
+    const held = {...input.held};
+    const who = {current_buildable_pieces: held};
+    const take = 'maps_mp_zombies__zm_buildables__player_take_piece';
+    const get = 'maps_mp_zombies__zm_buildables__player_get_buildable_piece';
+    const build = 'maps_mp_zombies__zm_buildables__player_build';
+    const place = 'maps_mp_zombies__zm_buildables__onuseplantobjectuts';
+    ctx[place] = () => {};
+    ctx.maps_mp_zombies__zm_buildables__onpickuputs = () => {};
+    const tables = (input.tables || []).map(value => {
+      const stub = {...value, buildablestruct: {}, onuse: ctx[place]};
+      const zone = {pieces: value.pieces.map(id => pieces[id]), buildable_name: value.equipname,
+                    buildable_slot: value.slot || 'default', stub};
+      stub.buildablezone = zone;
+      stub[place] = () => calls.push(['place', value.equipname]);
+      return stub;
+    });
+    ctx.level.buildable_stubs = tables;
+    ctx.level.zombie_buildables = Object.fromEntries(tables.map(t => [t.equipname, {building: 'building'}]));
+    ctx.level.buildables_built = {};
+    who[get] = slot => held[slot];
+    who[take] = piece => {
+      calls.push(['take', piece.modelname]); held[piece.buildable_slot] = piece;
+      piece.model = undefined; piece.unitrigger = undefined;
+    };
+    who[build] = zone => {
+      const piece = held[zone.buildable_slot]; calls.push(['build', zone.buildable_name]);
+      for (const other of zone.pieces)
+        if (other.modelname === piece.modelname && other.buildablename === piece.buildablename && !input.fail_build) other.built = 1;
+      held[zone.buildable_slot] = undefined;
+      if (zone.pieces.every(p => p.built)) {
+        zone.built = 1; zone.stub.built = 1; ctx.level.buildables_built[zone.buildable_name] = 1;
+        calls.push(['built_notify', zone.buildable_name]);
+      }
+    };
+    worldDvars.mapname = input.map || 'zm_test';
+    const plan = {report: call('restore', 'new_report'), power: tree(input.power || {}), has_power: !!input.power};
+    const ok = call('buildables_plan', 'prepare', plan, tree(input.payload), who);
+    if (ok && input.apply !== false) call('buildables_plan', 'apply', plan, who);
+    if (input.repeat_report && plan.report.buildables?.length) {
+      const row = plan.report.buildables[0];
+      call('buildables_report', 'note', plan.report, row.key, row.context);
+      call('buildables_report', 'note', plan.report, row.key, row.context + '_second');
+    }
+    call('buildables_report', 'warning', plan.report);
+    result = {planned: !!ok, report: plan.report, warning: ctx.level.sq_restore_warning, held: Object.fromEntries(Object.entries(held).map(([slot,p]) => [slot, p?.modelname])),
+              tables: tables.map(stub => plain(call('buildables_capture', 'table', stub, call('buildables_capture', 'table_id', stub))))};
+  }
   if (input.op === 'buildables_snapshot') {
     ctx.level.buildable_stubs = input.tables;
     result = plain(call('buildables_capture', 'snapshot', {current_buildable_pieces: input.carried}));

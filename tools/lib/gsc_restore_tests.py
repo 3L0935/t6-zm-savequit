@@ -236,17 +236,14 @@ class GSCRestoreTests(GSCRunner):
         self.assertIn('debris:missing@0_0_0', out['warning'])
         self.assertFalse(out['exits'])
 
-    def test_transaction_foreign_power_skips_without_guess_and_preserves_payload(self):
+    def test_transaction_foreign_power_refuses_before_mutation(self):
         envelope = {'model': 'other.generators', 'version': 3,
                     'data': {'generators': [True, False], 'required': 2}}
         out = self.transaction(saved={'power': envelope})
-        self.assertEqual(out['steps'][0], ['map_start', 1])
+        self.assertEqual(out['steps'][0], ['map_start', 0])
+        self.assertIn('buildable-table:power-model-mismatch', out['error'])
+        self.assertEqual(out['calls'], [])
         self.assertFalse(out['exits'])
-        self.assertIn('power', out['report']['unsupported'])
-        self.assertIn('power', out['warning'])
-        self.assertEqual(out['after']['power'], envelope)
-        self.assertEqual(out['steps'][2][1]['power'], envelope)
-        self.assertFalse([c for c in out['calls'] if c[0] == 'adapter_power'])
 
     def test_power_envelope_rejects_malformed_metadata_before_mutation(self):
         for power in ({'model': 'transit.switch', 'data': {}},
@@ -321,7 +318,8 @@ class GSCRestoreTests(GSCRunner):
         self.assertEqual(captured['error'], '')
         saved = captured['result']
         self.assertEqual([w['id'] for w in saved['weapons']], live['player']['primaries'])
-        out = self.restore(state=saved)
+        # Loadout-only fixture has no power construction world.
+        out = self.restore(state=dict(saved, buildables=None, power={}))
         self.assertEqual(out['error'], '')
         calls = out['calls']
         previous = calls.index(['giveweapon', saved['melee']])
@@ -406,7 +404,7 @@ class GSCRestoreTests(GSCRunner):
         self.assertEqual(published['doors'], [
             'OnGasDoorGar@-483500_-749300_-1500',
             'OnGasDoorGar@-483600_-749300_-1500'])
-        again = self.restore(state=published)
+        again = self.restore(state=dict(published, buildables=None))
         self.assertFalse(any(item.startswith('door:') for item in again['result']['report']['skipped']))
         self.assertEqual([c[1] for c in again['calls'] if c[0] == 'moveto'], ['leaf'])
 
@@ -504,7 +502,7 @@ class GSCRestoreTests(GSCRunner):
                 self.assertEqual(result['result']['level']['round_number'], 1)
 
     def test_restore_routes_map_state_through_an_adapter(self):
-        state = restore_state(power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
+        state = restore_state(power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}},
                               craftables={'turbine': True, 'jetgun_zm': True})
         without = self.restore(state=state)
         self.assertEqual(without['result']['report']['unsupported'],
@@ -728,3 +726,58 @@ class GSCBuildableCaptureTests(GSCRunner):
             out = self.run_gsc(op='buildables_snapshot', tables=[table, table], carried=[])
             self.assertIsNone(out['result'])
             self.assertIn('duplicate table id', out['error'])
+
+class GSCSurvivalPowerTests(GSCRunner):
+    def test_always_on_provider_capture_and_conforming_resume(self):
+        value = restore_world()
+        value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+        value['gametype'] = 'zstandard'
+        value['level']['flag'] = {'power_on': 1}
+        captured = self.run_gsc(op='capture', world=value)
+        self.assertEqual(captured['error'], '', captured)
+        self.assertEqual(captured['result']['power'], {
+            'model': 'transit.always_on', 'version': 1, 'data': {'state': 'on'}})
+        saved = restore_state(power=captured['result']['power'], buildables={'tables': [], 'carried': []})
+        out = self.run_gsc(op='transaction', world=value, state=saved,
+                           keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_transit'})
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertFalse([c for c in out['calls'] if c[0].startswith('stock_')])
+
+    def test_switch_envelope_on_survival_refuses_without_mutation(self):
+        value = restore_world()
+        value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+        value['gametype'] = 'zstandard'
+        value['level']['flag'] = {'power_on': 1}
+        out = self.run_gsc(op='transaction', world=value,
+                           state=restore_state(power={'model': 'transit.switch', 'version': 1,
+                                                      'data': {'state': 'built_on'}}),
+                           keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_transit'})
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('power-model-mismatch', out['error'])
+        self.assertEqual(out['calls'], [])
+
+    def test_v4_power_table_replay_reads_back_before_world(self):
+        counts = {'p6_zm_buildable_pswitch_' + part: 1 for part in ('hand', 'body', 'lever')}
+        tables = {'tables': [{'id': 'powerswitch@0_0_0', 'state': 'complete', 'counts': counts}], 'carried': []}
+        out = GSCRestoreTests.transaction(self, saved={
+            'power': {'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}},
+            'buildables': tables})
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('buildable-table:approximate', out['report']['unsupported'])
+        calls = out['calls']
+        self.assertLess(next(i for i, c in enumerate(calls) if c[0] == 'stock_power_trigger'),
+                        next(i for i, c in enumerate(calls) if c[0] == 'trigger_off'))
+        self.assertEqual(out['after']['buildables'], tables)
+
+    def test_v4_power_table_disagreement_and_partial_unbuilt_refuse_without_mutation(self):
+        for state, counts, power in [('none', {}, 'built_on'),
+                                     ('partial', {'p6_zm_buildable_pswitch_hand': 1}, 'unbuilt')]:
+            tables = {'tables': [{'id': 'powerswitch@0_0_0', 'state': state, 'counts': counts}], 'carried': []}
+            out = GSCRestoreTests.transaction(self, saved={
+                'power': {'model': 'transit.switch', 'version': 1, 'data': {'state': power}},
+                'buildables': tables})
+            self.assertEqual(out['steps'][0], ['map_start', 0], out)
+            self.assertIn('power-conflict', out['error'])
+            self.assertEqual(out['calls'], [])

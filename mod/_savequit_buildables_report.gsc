@@ -1,0 +1,43 @@
+// Keys and context stay separate; approximate is a warning, never a skip.
+note(report, key, context)
+{
+    if (!isdefined(report.buildables)) report.buildables = [];
+    for (i = 0; i < report.buildables.size; i++)
+        if (report.buildables[i].key == key && report.buildables[i].context == context) return;
+    row = spawnstruct(); row.key = key; row.context = context;
+    report.buildables[report.buildables.size] = row;
+    if (!scripts\zm\_savequit_ids::string_in(report.unsupported, key))
+        report.unsupported[report.unsupported.size] = key;
+}
+
+label(key)
+{
+    if (key == "buildable-table:approximate") return "Parts restored by count; ground locations reset";
+    if (key == "buildable-table:shared-instances") return "Shared parts: connected tables not restored";
+    if (key == "buildable-table:missing") return "Saved table data or matching live table unavailable";
+    if (key == "buildable-table:ambiguous") return "Table or part identity is ambiguous";
+    if (key == "buildable-table:count-unreachable") return "Saved part count cannot be rebuilt safely";
+    if (key == "buildable-table:callback-unsupported") return "Table needs an unsupported map action";
+    if (key == "buildable-table:carried-unsupported") return "Carried part cannot be restored safely";
+    if (key == "buildable-table:deployed-unsupported") return "Deployed equipment not restored";
+    if (key == "buildable-table:quest-unsupported") return "Buildable quest progress not restored";
+    if (key == "buildable-table:power-model-mismatch") return "Saved power system differs from this map; resume refused";
+    if (key == "buildable-table:power-conflict") return "Power and table state cannot be restored together; resume refused";
+    return "Buildable restore failed; resume stopped";
+}
+
+warning(report)
+{
+    message = "Restore warnings:";
+    for (i = 0; i < report.unsupported.size; i++)
+    {
+        key = report.unsupported[i];
+        if (getsubstr(key, 0, 16) == "buildable-table:") continue;
+        message += " " + key;
+    }
+    if (isdefined(report.buildables))
+        for (i = 0; i < report.buildables.size; i++)
+            message += " " + report.buildables[i].key + " " + label(report.buildables[i].key) + " [" + report.buildables[i].context + "]";
+    for (i = 0; i < report.skipped.size; i++) message += " " + report.skipped[i];
+    level.sq_restore_warning = message;
+}

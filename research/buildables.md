@@ -1,7 +1,7 @@
 # Buildables: PC stock evidence and remaining work
 
-This is a static investigation of PC x86 scripts, not an implementation or an
-in-game result. Android behaviour has not been established.
+This document combines static PC x86 script evidence and offline implementation
+notes. Neither establishes an in-game result or Android runtime behaviour.
 
 The core source root `C` is
 `/home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/`.
@@ -46,7 +46,7 @@ ignored generated artifacts, not shipped game code. Regenerate `T` with
   use stable identifiers for those references and restore the relevant
   listeners and branch; serializing the references themselves is invalid.
 
-## Implementation status
+## Historical implementation status (superseded by Implementation increments below)
 
 A standalone capture helper in `mod/_savequit_buildables_capture.gsc` now
 counts built pieces by model for each `(equipname, rounded origin)` table and
@@ -341,3 +341,71 @@ Live capture is now connected to the v4 row. Carried records include the
 stock slot and buildable name; observed empty tables/inventory differ from
 legacy null. Sixteen targeted source-level capture/transaction tests pass.
 No runtime restoration is established by those fixtures.
+
+
+The count replay increment now wires live-graph preflight and stock
+`player_take_piece -> onuseplantobjectuts -> player_build` into restore.
+All stubs, including unsaved neighbours and powerswitch, participate in alias
+checks. Generic tables accept only the stock stub placement callback, absent
+custom placement/completion hooks and absent or stock no-op pickup callbacks.
+In particular, TranZit-specific turbine callbacks remain explicitly excluded
+as `callback-unsupported`; this increment does not claim adapter coverage for
+them. Graph, slot and count prerequisites are checked again at execution.
+Counts and completion flags/ledger are read back; a failed stock operation
+uses the existing terminal held-round exit, including the standalone restore.
+
+Power/table conflicts now refuse before player replay. TranZit owns
+powerswitch; an unbuilt partial power row refuses until its adapter supports
+partial replay. The zstandard survival provider captures `transit.always_on/1` with state
+`on` and permits only conforming readback, without issuing switch operations.
+It refuses a switch envelope rather than translating it to always-on survival. PC source evidence:
+`C/_zm.gsc:77` reads `g_gametype`; `T/zm_transit.gsc:179-183` routes zstandard
+to survival, and `T/zm_transit_standard_town.gsc:29-42` turns power on and opens
+doors. No additional Android runtime evidence was collected.
+
+Buildable warnings carry separate key/context records and deduplicate that
+pair. Approximation uses its own player label and is never labelled a failed
+restore. Known `sq_common` quest tables and a detected player.buildableturbine
+are reported as unsupported rather than reconstructed. Storage capacity and
+the panel pool are unchanged. New source fixtures exercise true shared object
+aliases, excluded unsaved neighbours, count/slot refusals, independent replay,
+stock call order, carried-last replay, terminal readback error and power
+conflicts. Final verification results are recorded below after running them.
+
+### Unverified
+
+Device acceptance remains open. The next three experiments are (1) PC isolated
+partial/complete independent-table save/quit/resume with part model/trigger and
+ledger readback, including an excluded shared neighbour; (2) PC power off/on,
+occupied inventory and callback-unsupported tables, checking warnings before
+round release and terminal exit on injected failure; (3) repeat the same
+boundary cases on Android with the shipped pipeline. Exact part locations,
+deployed equipment, quest branches and unsupported map callbacks are not
+restored by this increment.
+
+Physical duplicate-model groups needing an add are conservatively excluded as
+`count-unreachable`, even at the full representable count: the stock setter
+marks every group member but stock pickup only removes the selected ground
+object (`C/_zm_buildables.gsc:789-817,1183-1200,1439-1445,1535-1550`). This
+avoids claiming a conforming table while leaving extra ground models/triggers.
+Already conforming groups still undergo completion/ledger readback. This is a
+safety exclusion under the normative contract, not instance reconstruction.
+
+The zstandard provider is conformity-only (`transit.always_on/1`, state `on`),
+so newly captured survival saves do not produce an unusable switch envelope.
+The switch provider still owns constructible power, and v4 table readback runs
+before doors/debris. Offline fixtures now cover complete v4 power replay,
+power/table disagreement, partial-unbuilt refusal, conforming survival and
+switch-to-survival mismatch, all with zero writes on preflight refusal.
+
+### Offline verification, 2026-11-02
+
+- `tools/test_roundtrip`: 267 tests passed in 104.580 seconds.
+- `tools/test_mod_builtins.py`: 27 tests passed; stock/guest call surface checked.
+- `tools/build_mod.sh --compile-gsc`: exit 0, 0 warnings, 0 errors.
+- Compiled `build/mod/mod.iwd` SHA-256:
+  `05f6e277c220e0a9692a5f3c6f94e10daf0c629dcaf294e8efba08956949e3cc`.
+- `git diff --check`: clean. No game/prefix files or shared dependencies changed.
+
+These checks validate source execution, framing and compilation, not device
+acceptance. The three experiments in the Unverified section remain required.

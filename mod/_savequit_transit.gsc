@@ -93,9 +93,10 @@ restore(state)
     scripts\zm\_savequit_diag::note("transit: irreversible entered");
     // Power owns the powerswitch dependency. Finish it before world replay.
     if (!scripts\zm\_savequit_transit_power::replay(plan.power, who)) return 0;
+    if (!scripts\zm\_savequit_buildables_power::verify(plan)) return 0;
     report_power(plan);
     planning_skips = plan.report.skipped.size;
-    scripts\zm\_savequit_restore::apply_irreversible(plan, who, undefined);
+    if (!isdefined(scripts\zm\_savequit_restore::apply_irreversible(plan, who, undefined))) return 0;
     // Only new skips indicate a failed attempted mutation. Planning skips
     // name unsupported identities and are reported without blocking resume.
     if (plan.report.skipped.size != planning_skips)
@@ -109,13 +110,7 @@ restore(state)
         rt.transit_skipped_power = plan.power;
     if (plan.report.unsupported.size || plan.report.skipped.size)
     {
-        message = "Skipped:";
-        for (i = 0; i < plan.report.unsupported.size; i++)
-            message = message + " " + plan.report.unsupported[i];
-        for (i = 0; i < plan.report.skipped.size; i++)
-            message = message + " " + plan.report.skipped[i];
-        // Warning shown by the same panel channel as errors, without failing.
-        level.sq_restore_warning = message;
+        scripts\zm\_savequit_buildables_report::warning(plan.report);
     }
     scripts\zm\_savequit_diag::note("transit: world verified");
     return 1;
@@ -203,6 +198,7 @@ capture_power()
 
 live_power()
 {
+    if (tolower(getdvar("g_gametype")) == "zstandard") return survival_power();
     state = "unbuilt";
     built = isdefined(level.buildables_built) && isdefined(level.buildables_built["powerswitch"]) && level.buildables_built["powerswitch"];
     on = isdefined(level.flag) && isdefined(level.flag["power_on"]) && level.flag["power_on"];
@@ -224,6 +220,15 @@ validate_power(power)
     if (!power.keys.size) return 1; // Unrecorded, never inferred.
     model = scripts\zm\_savequit_json::at(power, "model");
     revision = scripts\zm\_savequit_json::at(power, "version");
+    if (model.value == "transit.always_on" && revision.value == "1")
+    {
+        current = live_power();
+        data = scripts\zm\_savequit_json::at(power, "data");
+        state = scripts\zm\_savequit_json::at(data, "state");
+        if (!isdefined(current) || scripts\zm\_savequit_json::at(current, "model").value != model.value || data.keys.size != 1 || !isdefined(state) || state.kind != "string" || state.value != "on")
+            return scripts\zm\_savequit_diag::fail("transit: nonconformant survival power");
+        return 1;
+    }
     if (model.value != "transit.switch" || revision.value != "1") return 1;
     data = scripts\zm\_savequit_json::at(power, "data");
     state = scripts\zm\_savequit_json::at(data, "state");
@@ -244,7 +249,7 @@ report_power(plan)
     if (!plan.has_power) return;
     model = scripts\zm\_savequit_json::at(plan.power, "model");
     revision = scripts\zm\_savequit_json::at(plan.power, "version");
-    if (model.value != "transit.switch" || revision.value != "1") return;
+    if ((model.value != "transit.switch" && model.value != "transit.always_on") || revision.value != "1") return;
     data = scripts\zm\_savequit_json::at(plan.power, "data");
     state = scripts\zm\_savequit_json::at(data, "state");
     current = live_power();
@@ -256,4 +261,21 @@ report_power(plan)
         if (plan.report.unsupported[i] != "power") keep[keep.size] = plan.report.unsupported[i];
     plan.report.unsupported = keep;
     plan.report.restored[plan.report.restored.size] = "power-conformant";
+}
+
+// PC stock zstandard/Town has no constructible switch. Never reinterpret a
+// switch envelope as this provider. Evidence: research/buildables.md.
+survival_power()
+{
+    if (!isdefined(level.flag) || !isdefined(level.flag["power_on"]) || !level.flag["power_on"])
+        return scripts\zm\_savequit_json::fail("capture: survival power not ready");
+    if (isdefined(level.power_event_in_progress) && level.power_event_in_progress)
+        return scripts\zm\_savequit_json::fail("capture: power transition in progress");
+    data = scripts\zm\_savequit_json::obj();
+    scripts\zm\_savequit_json::put(data, "state", scripts\zm\_savequit_json::str("on"));
+    out = scripts\zm\_savequit_json::obj();
+    scripts\zm\_savequit_json::put(out, "model", scripts\zm\_savequit_json::str("transit.always_on"));
+    scripts\zm\_savequit_json::put(out, "version", scripts\zm\_savequit_json::num(1));
+    scripts\zm\_savequit_json::put(out, "data", data);
+    return out;
 }

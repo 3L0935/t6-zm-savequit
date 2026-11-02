@@ -41,11 +41,12 @@ with individual panel warnings. The powerswitch craftable belongs to power;
 it does not trigger a separate generic refusal or warning. Power is an opaque,
 versioned `{model,version,data}` envelope. TranZit's `transit.switch` v1 data is
 `{state:"unbuilt"|"built_off"|"built_on"}`; the core never interprets it.
-A saved built_off reconstructs the switch without activating it; built_on
+zstandard survival uses `transit.always_on/1` with `{state:"on"}` and only
+accepts conforming power without switch operations. A saved built_off reconstructs the switch without activating it; built_on
 reconstructs then activates through stock interactions. Listener readiness is
 checked before construction. Missing prerequisites refuse before mutation.
-A foreign model/version loads with a persistent “Skipped: power” warning and
-retains its opaque payload in later saves. A door already open is conforming,
+A foreign power model/version refuses the resume before mutation. Parsing and
+indexing still preserve opaque envelopes. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
 [the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). Other maps without
 adapters refuse cleanly. A reversible failure restores an independent snapshot;
@@ -53,12 +54,35 @@ a failure after entering door/debris replay exits with the round gate held and
 forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
 
+## Buildable progression (schema v4)
+
+`buildables` records each table as `equipname@rounded_x_rounded_y_rounded_z`,
+its none/partial/complete state and positive installed counts per model. Carried
+pieces record slot/buildable/model. Physical part locations are reset to fresh
+map spawns. Accepted tables show “Parts restored by count; ground locations
+reset”. The live graph includes unsaved tables: any shared component is excluded
+in full; malformed discovery excludes all generic tables. Unknown map callbacks,
+unreachable counts and occupied carried slots are reported individually.
+
+Replay uses stock pickup, placement and build, then reads back counts and
+completion. Power owns powerswitch and finishes before doors/debris, generic
+tables and carried pieces. Unbuilt partial power is explicitly refused until
+its adapter supports it. A power conflict refuses the whole plan. Failed
+readback after mutation exits with the round gate held. Legacy v1/v2/v3 retain
+their historical fingerprints and decode buildables as unknown, with a missing
+data warning; v1/v2 retain the Quick Revive history refusal. Save capacity is
+unchanged: overflow never replaces a committed save. Deployed equipment,
+quest branches and exact part positions are outside this implementation.
+
+These are offline-tested code paths, not PC or Android device acceptance.
+See [the replay contract and evidence](../research/buildables.md).
+
 ## Build and offline checks
 
 ```sh
 timeout 600 tools/test_roundtrip              # storage, lifecycle, restore and panel tests
 timeout 600 tools/test_mod_builtins.py        # every global call resolves on the guest
-timeout 600 tools/build_mod.sh --compile-gsc  # 24 scripts, 0 warnings/errors
+timeout 600 tools/build_mod.sh --compile-gsc  # compiled scripts, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
 
@@ -354,11 +378,12 @@ matching Python's ordered JSON objects.
 
 `_savequit_codec::serialize(state)` and `deserialize(payload)` drive the schema;
 they validate required keys/types, ordered field pairs, version and the runtime
-SHA-256 schema fingerprint. Defaults never fill a missing saved field. The only compatibility conversion
-accepts the exact v1 fingerprint and a valid two-slot weapon array, then appends
-one null slot in memory. New writes use v3; existing v1 and v2 storage is not
-rewritten on read. The metadata-only list accepts all three recognized versions.
-Legacy saves remain visible but cannot be restored without Quick Revive history.
+SHA-256 schema fingerprint. Defaults never fill a missing saved field. Exact
+v1 fingerprints migrate two weapon slots to three; v1/v2 normalize unknown solo
+counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v4;
+legacy storage is not rewritten on read. The metadata-only list recognizes all
+four versions. Legacy saves remain visible; missing Quick Revive history still
+refuses restore.
 
 `_savequit_store` exports:
 

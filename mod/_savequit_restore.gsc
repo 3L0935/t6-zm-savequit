@@ -25,7 +25,9 @@ restore_state(state, player, adapter)
     plan = plan_restore(state, player, adapter);
     if (!isdefined(plan)) return undefined;
     apply_restore(plan, player, adapter);
-    return apply_irreversible(plan, player, adapter);
+    report = apply_irreversible(plan, player, adapter);
+    if (!isdefined(report)) return scripts\zm\_savequit_adapters::terminal_failure(level.sq_error);
+    return report;
 }
 
 plan_restore(state, player, adapter)
@@ -96,6 +98,21 @@ plan_restore(state, player, adapter)
     for (i = 0; i < craftables.keys.size; i++)
     {
         name = craftables.keys[i];
+        // v4 table data owns replay; the legacy boolean ledger never replays it.
+        if (name == "powerswitch") continue;
+        payload = at(state, "buildables");
+        if (isdefined(payload) && payload.kind == "object")
+        {
+            tables = at(payload, "tables"); owned = 0;
+            if (isdefined(tables) && tables.kind == "array")
+                for (j = 0; j < tables.items.size; j++)
+                {
+                    id = at(tables.items[j], "id");
+                    if (isdefined(id) && id.kind == "string" && getsubstr(id.value, 0, name.size + 1) == name + "@") owned = 1;
+                }
+            if (!owned) plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+            continue;
+        }
         if (!has_adapter)
         {
             plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
@@ -111,8 +128,7 @@ plan_restore(state, player, adapter)
     }
     plan.has_craftables = has_craftables;
 
-    // Schema v3 has no table state. Do not imply the legacy ledger restores it.
-    plan.report.unsupported[plan.report.unsupported.size] = "buildable-table:missing";
+    if (!isdefined(scripts\zm\_savequit_buildables_plan::prepare(plan, at(state, "buildables"), player))) return undefined;
     // Character identity is map-owned; v1 records it but cannot re-apply it.
     plan.report.unsupported[plan.report.unsupported.size] = "character";
     return plan;
@@ -148,6 +164,12 @@ apply_restore(plan, player, adapter)
 apply_irreversible(plan, player, adapter)
 {
     report = plan.report;
+    // Adapter power completes before world/table replay.
+    if (isdefined(adapter) && plan.replay_power)
+    {
+        [[adapter.restore_power]](player, plan.power);
+        report_entry(report, "power");
+    }
     // 4. Open what was open. Debris opening charges the player, hence the top-up.
     player.score = plan.points + debris_cost(plan);
     scripts\zm\_savequit_restore_doors::restore_doors(plan, player);
@@ -158,12 +180,12 @@ apply_irreversible(plan, player, adapter)
     // 5. Map progression, only where an adapter replays the map's own sequence.
     if (isdefined(adapter))
     {
-        if (plan.replay_power) [[adapter.restore_power]](player, plan.power);
         if (plan.has_craftables) [[adapter.restore_craftables]](player, plan.craftables);
-        if (plan.replay_power) report_entry(report, "power");
         if (plan.has_craftables) report_entry(report, "craftables");
     }
 
+    if (!scripts\zm\_savequit_buildables_plan::apply(plan, player)) return undefined;
+    if (report.unsupported.size || report.skipped.size) scripts\zm\_savequit_buildables_report::warning(report);
     // Power replay may call stock reenable_quickrevive; saved counters win.
     restore_solo_counters(plan, player);
     restore_score(plan, player);
