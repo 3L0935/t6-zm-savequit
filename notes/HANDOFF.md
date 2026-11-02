@@ -5,6 +5,29 @@ then `docs/SPEC-v1.md`, then `research/RECON.md`. Everything else is detail.
 
 Repo: `/home/elo/github/t6-zm-savequit` (branch `main`, no remote, nothing pushed).
 
+## État au 2026-11-02 (soir) — buildables mergés, rien de validé en jeu
+
+`main` = `4b500ef`. Le chantier **buildables** est dans `main`, schéma **v5**, en
+deux lots revus et mergés :
+
+- `17fa9fcd` → comptes de pièces par table (identité nom + origine arrondie),
+  pièces portées (slot/buildable/modèle), rejeu stock `take` → placement → build
+  avec lecture en retour, exclusions **avant** mutation et refus global en cas de
+  conflit de power partagé. Pièces ambiguës ou liées à un composant partagé →
+  `buildable-table:carried-unsupported`, jamais un choix arbitraire.
+- `336d13fd` → **turbine posée** : capture (nom, propriétaire, zone, origine,
+  angles, parent monde/bus) sans sérialiser de référence d'entité ; restauration
+  par `equipment_give` → `equipment_drop_to_planted` → `equipment_to_deployed`,
+  succès asserté par `has_player_equipment`. Les saves **antérieures à v5 sont
+  refusées avant mutation**.
+
+Vérifié offline : 289 tests, 27 contrôles stock, build GSC 0 warning, preuves
+régénérées (58 + 10 empreintes).
+
+**Non vérifié, et c'est tout ce qui reste** : la preuve physique — turbine
+fonctionnelle en jeu, refus quand bus/turbine existent déjà, parité stock sur
+Android. Les trois expériences sont listées dans `research/buildables.md`.
+
 ## État au 2026-11-02 (session de reprise, sans appareil)
 
 `main` = `ef45d97`. Deux lots mergés depuis le parking, tous deux testés offline,
