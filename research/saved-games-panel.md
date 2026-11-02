@@ -538,3 +538,25 @@ resolution and build hash. Accept only if text fits both columns and the screen,
 all labels are identifiable, no lines overlap and no old text survives a redraw,
 mode switch or close. Reject on any failure. Repeat on PC and Android; neither
 offline tests nor this procedure establishes the engine cause of residue.
+
+### 2026-11-02: full-range round and weapon counters
+
+The choice header reserves space for the complete round before shortening the
+map name, and the resume row uses `ROUND` followed by the complete value.
+Weapon names and counters share a line when they fit; otherwise the counters and
+upgrade marker move to a second line. Equipment moves below the LOADOUT heading,
+leaving room for three two-line weapons above the perks. The shared pool remains
+17 elements including the backdrop, with no icon shaders. The offline runner
+checks the actual displayed text at round 2147483647 and three upgraded weapons
+with both counters at 2147483647, as well as the estimated layout and pool
+cycles. The Android AArch64 31-per-category limit remains shared with stock
+HUD elements (see [panel-hud-static-audit.md](panel-hud-static-audit.md) §2).
+
+#### Unverified
+
+Actual glyph widths, stock occupancy, residue and rendering on PC and Android
+remain unverified. In the single-run capture procedure above, include a save
+with the maximum round and three upgraded weapons with maximum counters; reject
+the candidate if any full counter, upgrade marker, equipment label or round is
+missing, clipped or overlaps another line. Capture the scale probe in that same
+run. No device, deployment or game launch was used for this revision.

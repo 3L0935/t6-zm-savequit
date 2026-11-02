@@ -491,7 +491,8 @@ class ProviderTests(unittest.TestCase):
             else:
                 w, h = e['width'], e['height']
             x, y = e['x'], e['y']
-            box = (x-w/2, y-h/2, x+w/2, y+h/2)
+            box = (x-w/2, y-LINE_HEIGHT*e['fontscale']/2, x+w/2,
+                   y+h-LINE_HEIGHT*e['fontscale']/2)
             self.assertGreaterEqual(box[0], -SAFE_X, text)
             self.assertLessEqual(box[2], SAFE_X, text)
             for previous, other in boxes:
@@ -509,7 +510,7 @@ class ProviderTests(unittest.TestCase):
         opened = self.provider(self.seeded(),
                                ['arm', 'hold', 'restored_fixture', 'startup'])['steps'][-1]
         rows = [e for e in opened['elements'] if e.get('text') and
-                ('NEXT LAUNCH' in e['text'] or 'CONTINUE AT ROUND' in e['text'])]
+                ('NEXT LAUNCH' in e['text'] or 'RESUME\nROUND ' in e['text'])]
         self.assertEqual(len(rows), 3)
         for e in rows:
             self.assertEqual(e['alignx'], 'center')
@@ -560,6 +561,24 @@ class ProviderTests(unittest.TestCase):
                 self.assertLessEqual(width, 210, e['text'])
             if e['x'] in (60, 150) and e['y'] >= 30:
                 self.assertLessEqual(width, 90, e['text'])
+
+    def test_extreme_round_and_upgraded_weapon_are_rendered_in_full(self):
+        maximum = 2147483647
+        weapon = {'id': 'ray_gun_zm', 'clip': maximum, 'reserve': maximum, 'upgrade': 1}
+        opened = self.provider(self.seeded('zm_modded_map', round=maximum,
+                                           weapons=[weapon, weapon, weapon]),
+                               ['arm', 'hold', 'restored_fixture', 'startup'],
+                               map_key='zm_modded_map')['steps'][-1]
+        lines = '\n'.join(opened['texts']).split('\n')
+        self.assertIn('ROUND 2147483647', lines)
+        self.assertTrue(any(line.endswith(' - ROUND 2147483647') for line in lines))
+        self.assertEqual(lines.count('RAY GUN'), 3)
+        self.assertEqual(lines.count('2147483647/2147483647 UP'), 3)
+        self.assertIn('FRAG GRENADE', lines)
+        inventory = next(e for e in opened['elements'] if '2147483647/2147483647 UP' in (e.get('text') or ''))
+        self.assertTrue(all(len(line) * GLYPH_ADVANCE <= 210 for line in inventory['text'].split('\n')))
+        self.assertLessEqual(inventory['y'] + (len(inventory['text'].split('\n')) - 0.5) * LINE_HEIGHT,
+                             30 - LINE_HEIGHT / 2)
 
     def test_mixed_perks_appear_once(self):
         opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest',

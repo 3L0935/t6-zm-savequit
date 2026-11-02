@@ -123,6 +123,13 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(status['y'], 128)
         self.assertLess(max(e['y'] for e in rows), status['y'])
 
+    def test_list_renders_maximum_round_without_truncation(self):
+        store = Store()
+        store.write(sample('zm_' + 'x' * 60, round=2147483647))
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list')['result']
+        self.assertTrue(any('ROUND 2147483647' in (e.get('text') or '')
+                            for e in result['initial']['elements']))
+
     def test_real_hud_empty_text_and_prompt_opacity_transitions(self):
         store = Store()
         store.write(sample())

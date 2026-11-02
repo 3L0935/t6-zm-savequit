@@ -155,12 +155,14 @@ show_inventory(player, inv)
     p = player.sq_panel_hud;
     if (p.inv_shown) return 0;
     p.inv_shown = 1;
-    text_elem(p.inv_heading, "LOADOUT", 1);
+    heading = "LOADOUT";
+    if (isdefined(inv.equipment) && inv.equipment.size) heading = heading + "\n" + inv.equipment;
+    text_elem(p.inv_heading, heading, 1);
     text = "";
     for (i = 0; i < inv.rows.size && i < inv_max(); i++)
     {
         if (i) text = text + "\n";
-        text = text + bounded(inv.rows[i], 25, 1);
+        text = text + inv.rows[i];
     }
     text_elem(p.inv, text, 1);
     for (col = 0; col < 2; col++)

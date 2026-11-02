@@ -352,7 +352,8 @@ save_state( map )
 // middle dot or other typographic glyphs (research/saved-games-panel.md).
 choice_header( row )
 {
-    return display_map( row.map ) + " - ROUND " + row.round;
+    suffix = " - ROUND " + row.round;
+    return shorten( display_map( row.map ), 40 - suffix.size ) + suffix;
 }
 
 choice_rows( row )
@@ -360,7 +361,7 @@ choice_rows( row )
     rows = [];
     r = spawnstruct();
     r.key = "resume";
-    r.label = "RESUME\nCONTINUE AT ROUND " + row.round;
+    r.label = "RESUME\nROUND " + row.round;
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_replace";
@@ -373,14 +374,14 @@ choice_rows( row )
     return rows;
 }
 
-// Short inventory: weapons with clip/reserve first, then equipment only while it
-// fits, followed by perks. The HUD caps the text block at four lines and the
-// perk grid at eight entries. Long multi-word labels are cut at a word boundary.
+// Weapons and their counters occupy at most two lines each. Equipment shares
+// the heading element so three large weapon records still fit above the perks.
 inventory( state, map )
 {
     inv = spawnstruct();
     inv.rows = [];
     inv.perks = [];
+    inv.equipment = "";
     if (!isdefined( state )) return inv;
     weapons = scripts\zm\_savequit_json::at( state, "weapons" );
     if (isdefined( weapons ) && weapons.kind == "array")
@@ -394,10 +395,10 @@ inventory( state, map )
         }
     }
     equipment = scripts\zm\_savequit_json::at( state, "equipment" );
-    if (isdefined( equipment ) && equipment.kind == "array" && inv.rows.size < 4)
+    if (isdefined( equipment ) && equipment.kind == "array")
     {
         line = equipment_line( equipment );
-        if (line.size) inv.rows[inv.rows.size] = line;
+        inv.equipment = line;
     }
     perks = scripts\zm\_savequit_json::at( state, "perks" );
     if (isdefined( perks ) && perks.kind == "array")
@@ -421,9 +422,12 @@ weapon_line( w )
     upgrade = scripts\zm\_savequit_store::number( w, "upgrade" );
     suffix = "  " + clip + "/" + reserve;
     if (upgrade > 0) suffix = suffix + "  UP";
-    room = 25 - suffix.size;
-    if (room < 1) room = 1;
-    return shorten( display_id( id ), room ) + suffix;
+    name = display_id( id );
+    if (name.size + suffix.size <= 25) return name + suffix;
+    // The two maximum 32-bit counters and UP fit together in 25 characters.
+    counters = "" + clip + "/" + reserve;
+    if (upgrade > 0) counters = counters + " UP";
+    return name + "\n" + counters;
 }
 
 equipment_line( equipment )
