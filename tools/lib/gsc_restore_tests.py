@@ -103,6 +103,7 @@ class GSCRestoreTests(GSCRunner):
         out = self.transaction(saved={'craftables': {'unknown_buildable': True, 'powerswitch': True}})
         self.assertEqual(out['steps'][0], ['map_start', 1])
         self.assertIn('craftable:unknown_buildable', out['warning'])
+        self.assertIn('buildable-table:missing', out['warning'])
         self.assertNotIn('craftable:powerswitch', out['warning'])
 
     def test_transit_power_three_states_capture_and_conforming_restore(self):
@@ -335,7 +336,7 @@ class GSCRestoreTests(GSCRunner):
         result = self.restore()
         self.assertEqual(result['error'], '')
         report = result['result']['report']
-        self.assertEqual(report['unsupported'], ['power', 'character'])
+        self.assertEqual(report['unsupported'], ['power', 'buildable-table:missing', 'character'])
         self.assertEqual(report['skipped'], [])
         for entry in ('round', 'scoreboard', 'weapons', 'perks', 'equipment',
                       'doors', 'debris', 'position'):
@@ -506,14 +507,14 @@ class GSCRestoreTests(GSCRunner):
                               craftables={'turbine': True, 'jetgun_zm': True})
         without = self.restore(state=state)
         self.assertEqual(without['result']['report']['unsupported'],
-                         ['power', 'craftable:turbine', 'craftable:jetgun_zm', 'character'])
+                         ['power', 'craftable:turbine', 'craftable:jetgun_zm', 'buildable-table:missing', 'character'])
         self.assertFalse([call for call in without['calls']
                           if call[0].startswith('adapter_') or call[0] == 'craftable_known'])
 
         with_adapter = self.restore(state=state,
                                     adapter={'name': 'fake',
                                              'known': ['turbine', 'jetgun_zm']})
-        self.assertEqual(with_adapter['result']['report']['unsupported'], ['character'])
+        self.assertEqual(with_adapter['result']['report']['unsupported'], ['buildable-table:missing', 'character'])
         calls = with_adapter['calls']
         self.assertIn(['adapter_power'], calls)
         self.assertIn(['adapter_craftables', ['turbine', 'jetgun_zm']], calls)

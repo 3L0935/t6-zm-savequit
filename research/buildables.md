@@ -48,13 +48,39 @@ ignored generated artifacts, not shipped game code. Regenerate `T` with
 
 ## Implementation status
 
+The restore report now includes `buildable-table:missing` for every current
+schema v3 save. This identifies the absent table payload without aborting the
+other restore operations. It is not table capture or restoration, and the
+schema has not been bumped. Quest-branch detection is also not implemented.
+
+### Replay ordering still to establish
+
+PC x86 stock `C/_zm_buildables.gsc:789-817` takes a piece by unspawning it,
+running its pickup callback and occupying the player's slot; `:819-836`
+destroys the piece and clears that slot. `:1214-1218` shows that destruction
+only invokes the destroy callback, whereas `:1183-1200` removes the model
+and unregisters its trigger. Thus invoking `player_build` directly on a
+ground piece leaves its model and trigger behind, and taking it first can
+drop an already held piece (`:794-800`). In addition, the same generated piece
+can be reused by multiple zones (`:1274-1291`), while `:1439-1445` matches
+pieces by model and buildable name rather than by slot index. The supplied
+stock bodies do not establish an ordering that preserves a pre-existing held
+piece and disambiguates shared instances during replay. A safe implementation
+must resolve and test those cases instead of directly replaying the flags.
+
+The next three experiments are: (1) inventory shared piece references and
+duplicate model names across live table zones; (2) exercise stock take/build
+with a nonempty player slot and verify callback, model and trigger effects;
+(3) test the resulting replay order and schema migration offline, then run the
+device protocol below on PC and Android. These are unresolved engineering
+questions, not proof that the stock route is impossible.
+
 The existing craftable flag restore now reports an unknown ID as
 `craftable:<id>` and continues planning known IDs. This only concerns the old
 boolean ledger. It does not capture or replay table pieces, carried pieces or
 deployed equipment. The save schema remains version 3 and no migration for
-buildable state has been implemented. In particular, old saves do not yet
-report the absence of this state. Do not treat this change as buildable
-restoration.
+buildable state has been implemented. Existing saves explicitly report the
+absence of this state. Do not treat this change as buildable restoration.
 
 The stock PC `player_build` entry consumes piece objects and calls
 `player_destroy_piece` before updating model parts and finishing the table

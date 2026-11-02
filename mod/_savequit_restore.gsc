@@ -111,6 +111,8 @@ plan_restore(state, player, adapter)
     }
     plan.has_craftables = has_craftables;
 
+    // Schema v3 has no table state. Do not imply the legacy ledger restores it.
+    plan.report.unsupported[plan.report.unsupported.size] = "buildable-table:missing";
     // Character identity is map-owned; v1 records it but cannot re-apply it.
     plan.report.unsupported[plan.report.unsupported.size] = "character";
     return plan;

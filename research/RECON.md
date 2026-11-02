@@ -1,5 +1,9 @@
 # RECON — T6 Zombies Save & Quit
 
+Buildable replay ordering and the current explicit missing-table report are
+documented in [buildables.md](buildables.md); the stock evidence is PC x86 and
+does not establish Android runtime behaviour.
+
 Verified on 2026-10-29. Every line below was produced by a command run on this
 host unless marked **Hypothesis**. Update this file, do not fork it.
 

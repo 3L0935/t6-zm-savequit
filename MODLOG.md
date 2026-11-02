@@ -1,5 +1,13 @@
 # MODLOG
 
+## 2026-11-02 — buildable table replay ordering (forge)
+
+The v3 restore report now explicitly names `buildable-table:missing` without
+blocking other fields. Stock PC x86 take/build ordering and shared-piece
+ambiguities are documented in `research/buildables.md`. This is partial work:
+no table capture, replay, schema migration or quest-branch detection was added.
+The three next experiments and the PC/Android device protocol are in that file.
+
 ## 2026-10-30 — E3 input probe, PC runtime (forge, 1245b280)
 
 Probe: `tools/probe/input/zzz_sq_input.gsc` + `_sq_input_edges.gsc` (loose raw
