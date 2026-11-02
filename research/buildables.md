@@ -150,3 +150,182 @@ hash and each table and piece location, then save at the round boundary and
 quit. Relaunch the same save and compare ground pieces, carried slots, partial
 and complete tables, deployed turbine position and power, and the unsupported
 report. Repeat on PC and Android; offline tests do not establish either result.
+
+## Replay contract, 2026-11-02 (normative, task 2555ec95)
+
+This section supersedes the **design questions** in “Replay ordering still to
+establish”; it does not supersede the implementation status or claim runtime
+acceptance. Scope: count-based route A, stock PC x86 evidence cited above;
+Android remains an acceptance target. MUST means an implementation requirement.
+
+### 1. Shared instances: choose conservative exclusion (option b)
+
+| Strategy | Decision and cost |
+|---|---|
+| (a) Independent tables first, shared graph in one coherent pass | Rejected for this implementation. Ordering alone cannot split the setter's equivalence class `(modelname, buildablename)` (`C/_zm_buildables.gsc:1439-1445`). A coherent shared pass would need a component-wide effects/callback planner, not repeated table replay. |
+| (b) Preflight and explicitly exclude ambiguous tables | Selected. Loses restoration of shared tables, but requires no invented identity or stock flag writes. Independent tables can still resume. |
+| (c) Deduplicate captured instances to make tables autonomous | Rejected. Removing duplicate save records does not remove live aliases created at `C/_zm_buildables.gsc:1274-1291`; cloning live objects would change stock semantics. |
+
+Before ANY restore mutation, enumerate ALL live stubs, including tables absent
+from the save and power-owned tables. Build a graph with one vertex per stub;
+connect vertices whose zones reference the same piece object. Repeated zone
+references and duplicate table IDs are ambiguous too. If discovery is incomplete
+or malformed, exclude all generic tables rather than declaring them independent.
+No raw entity reference is persisted.
+
+Every vertex in a non-singleton connected component MUST be excluded from
+generic replay, even if its requested count is zero or already matches. Report
+`buildable-table:shared-instances` for each saved affected table. Do not replay
+one member while leaving its neighbour “skipped”. A carried piece referencing
+such a component is excluded too. Cost: those tables retain their fresh live
+state; warn explicitly, never report them restored. If a component includes
+power, it cannot be partially skipped: refuse the entire resume before mutation
+with `buildable-table:power-conflict`.
+
+For an independent table, use the existing per-table count preflight, extended
+to check EVERY live model (omitted desired count means zero), unique identity,
+stock pickup/placement/completion callbacks, and empty temporary carried slot.
+Reject any desired count below live count, beyond available count, or strictly
+between current count and the full matching group. This is the setter's actual
+representable range, not “one call = one part”. Any unsafe table is excluded
+before replay; other independent tables continue. Unknown callback effects
+require a map adapter or exclusion, never an inferred generic completion.
+
+### 2. Ownership, transaction and order
+
+Preflight MUST resolve power model/version, live conformity, table graph,
+representable counts, callbacks and carried-slot feasibility before player
+replay, perk effects or the irreversible boundary. Revalidate prerequisites at
+execution; changed prerequisites after mutation are terminal failures, not skips.
+
+The TranZit adapter exclusively owns `powerswitch`: exclude it from generic
+table writes AND legacy `craftables` replay. For `transit.switch/1`,
+`built_off`/`built_on` requires a complete powerswitch table when table data is
+present; a missing powerswitch row in a non-null payload or disagreement is
+`buildable-table:power-conflict`. `unbuilt` may include
+partial table progress: replay that independent partial table **through the
+power adapter**, without completing or switching it; if that adapter does not
+yet support partial replay, refuse the whole resume, never silently lose it.
+A missing legacy table payload does not invalidate an otherwise replayable
+legacy power envelope.
+
+Execution order MUST be: power-owned construction and requested switch state,
+readback with no active transition; existing door/debris replay; independent
+generic tables; carried pieces last; final scoreboard/solo-counter reassertion
+and verification; round release. Finish the whole power operation before other
+tables. Its stock notifications and 30-second transition are documented in
+`transit-power-replay.md` (PC `zm_transit_power.gsc:30-104,382-424`);
+`mod/_savequit_transit.gsc:91-96` already puts power before world replay.
+Generic build uses stock take → placement callback → build, never build on a
+ground object or assign built flags (`C/_zm_buildables.gsc:789-836,1535-1585`).
+A nonempty temporary slot MUST cause preflight refusal of that operation; never
+drop the player's existing piece as scratch space. Build side effects must be
+read back, including model/trigger removal, counts and completion.
+
+For a saved nonempty power envelope whose model/version differs from the live
+map provider, including `built_off`/`built_on` on always-on survival, refuse the
+ENTIRE resume with `buildable-table:power-model-mismatch`, before mutation.
+Never translate it to a boolean or reinterpret it as the local model. An
+unbuild request against a built world is likewise a whole-resume
+`buildable-table:power-conflict`. This deliberately tightens the previous opaque
+unknown-power skip policy for resume; parsing/indexing may still preserve the
+opaque envelope. A successful power model match does not replace existing
+map/mode identity validation. Empty power means unknown, not “off”; any saved
+power-owned table needing replay without a usable envelope is a power conflict.
+
+### 3. Exact, approximate, refused
+
+- Exact on accepted tables: identity lookup and observed per-model installed
+  counts, with `none/partial/complete` consistency and stock completion effects
+  verified. Complete is not inferred from the old boolean ledger.
+- Approximate: which interchangeable physical parts supply those counts and
+  where unbuilt ground parts spawn. Keep fresh-map ground spawns, do not restore
+  positions. Emit `buildable-table:approximate` on every accepted count-based
+  table, even if already conformant; this is a warning, not a failure.
+- Carried parts: restore saved slot/model/buildable counts last through stock
+  pickup, only when the live candidate is unique, unbuilt, independent and
+  callback-safe. Multiple records may not claim the same object or slot. Do not
+  arbitrarily choose a candidate or exchange an occupied slot
+  (`C/_zm_buildables.gsc:789-817`). Otherwise skip that carried record explicitly.
+- Excluded tables/parts stay at fresh live state and remain visible as warnings.
+  Deployed equipment and quest/listener history are not reconstructed by this
+  contract (`C/_zm_equipment.gsc:515-562`, `T/zm_transit_sq.gsc:341-528`). Report
+  their detected presence as unsupported; no claim of exact quest continuation.
+- After any attempted irreversible stock operation fails or readback differs,
+  stop the transaction using the existing held-round terminal failure path.
+  Never continue as a successful partial restore or retry the same world.
+
+### 4. Candidate schema v4 (description only)
+
+Add ONE row, at the end: key `buildables`, source “observed buildable stubs and
+player.current_buildable_pieces; count-only route A”, type
+`optional_buildables`, fallback `null`. Define it in `mod/_savequit_schema.gsc`,
+which generates Python `ROWS`; do not create a second Python field registry.
+The new type is null (unknown/legacy) or exactly this object:
+
+- `tables`: array of `{id, state, counts}`. `id` uses existing
+  `equipname@rounded_x_rounded_y_rounded_z` (half away from zero);
+  `state` is `none|partial|complete`; `counts` maps nonempty model IDs to
+  positive integer installed counts. Empty counts means none. IDs are unique.
+- `carried`: array of `{slot, buildable, model}`; nonempty text IDs, unique
+  slot, one physical part per row. This replaces the helper's model-only
+  carried dictionary: model alone cannot disambiguate slot or buildable.
+
+All text uses existing ASCII/128-character rules; counts use existing natural
+bounds, excluding zero entries. Validate structure/duplicate keys offline;
+validate counts/state against live definitions before mutation. An empty object
+is invalid; `{tables:[],carried:[]}` means observed empty, unlike null. Do not
+persist temporary scratch-slot choices, graph edges or entity handles. Retain existing
+`power` envelope and `craftables` fields unchanged; table ownership takes
+precedence over ledger booleans and MUST prevent duplicate replay.
+
+Accept v1/v2/v3 ONLY with their exact historical registry fingerprints and field
+order. Freeze those registries before extending ROWS; filtering out `solo_`
+from v4 ROWS would accidentally add buildables to old fingerprints. Preserve v1
+two-to-three weapon migration and v1/v2 unknown solo counters. Normalize all
+three legacy versions to `buildables=null`, report `buildable-table:missing`,
+and never invent empty tables or recover counts from `craftables`. Existing
+Quick Revive legacy safety refusal remains. Accept v4 only with its own exact
+fingerprint; unknown versions, malformed payloads and wrong fingerprints fail
+before mutation. Stay within the existing storage capacity; overflow fails save
+publication without replacing the previous committed save, never truncates rows.
+
+### 5. Closed buildables report vocabulary
+
+These are the ONLY new buildables reason keys. Attach table ID or carried slot
+as separate context, not as a new key suffix. Player labels below are English,
+matching repository language. Deduplicate by `(key, context)`; show warnings
+before round release. “Approximate” must not be rendered as “not restored”.
+
+| Key | Player label | Outcome |
+|---|---|---|
+| `buildable-table:approximate` | Parts restored by count; ground locations reset | Warning, table accepted |
+| `buildable-table:shared-instances` | Shared parts: connected tables not restored | Component skipped |
+| `buildable-table:missing` | Saved table data or matching live table unavailable | Payload/table skipped; distinguish context |
+| `buildable-table:ambiguous` | Table or part identity is ambiguous | Table skipped |
+| `buildable-table:count-unreachable` | Saved part count cannot be rebuilt safely | Table skipped |
+| `buildable-table:callback-unsupported` | Table needs an unsupported map action | Table skipped |
+| `buildable-table:carried-unsupported` | Carried part cannot be restored safely | Carried record skipped |
+| `buildable-table:deployed-unsupported` | Deployed equipment not restored | Warning |
+| `buildable-table:quest-unsupported` | Buildable quest progress not restored | Warning |
+| `buildable-table:power-model-mismatch` | Saved power system differs from this map; resume refused | Whole resume refused |
+| `buildable-table:power-conflict` | Power and table state cannot be restored together; resume refused | Whole resume refused |
+| `buildable-table:replay-failed` | Buildable restore failed; resume stopped | Terminal failure after mutation |
+
+Malformed saves use the existing invalid-save error, not a partial table skip.
+Unclassifiable live discovery uses `ambiguous` for all generic tables, and
+`power-conflict` if power safety cannot be established. Existing non-buildable
+report keys remain unchanged.
+
+### Unverified
+
+Implementation and runtime behaviour remain unverified. The next three checks
+for task 17fa9fcd are: (1) offline fixtures with two sharing tables plus an
+independent one, unreachable duplicate-model counts and occupied carried slots,
+asserting zero calls for excluded components; (2) v1/v2/v3 fingerprint fixtures,
+v4 round trips, overflow retention, and power/table conflict fixtures asserting
+zero mutations, plus power-before-table trace assertions; (3) isolated PC then
+Android boundary save/quit/resume runs with partial/complete tables, carried
+parts and built_off/built_on, comparing callbacks, models/triggers, counts,
+manual switch use and the visible report. Missing fixture inputs must fail,
+never silently skip. No device validation is claimed here.
