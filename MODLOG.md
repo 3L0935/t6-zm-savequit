@@ -1096,3 +1096,44 @@ ordering or persistence guarantees changed. `research/save-format-v1.md`
 records the device's earlier zero timings and volume, corrects the log location,
 and gives the extraction protocol. A timestamped device trace and the hotspot
 remain open; no performance improvement is claimed.
+
+## 2026-11-02 — HUD text scale, anchors and residue (owl, 5845c5ea)
+
+Research only: `research/panel-text-scale.md`. No game, no device, no deploy,
+`mod/` untouched.
+
+What the two rejected frames actually measure, re-read at 900x679 (they are
+re-reads of existing artifacts, not new rendering evidence):
+
+- **Size**: `fontscale` is linear at and above 1.0 (caps 11/12/19 px for
+  1.0/1.1/1.8, `cap ≈ 7.8 × fontscale` units), and **every value below 1.0 is
+  discarded**: 0.8 (`49cc2a5`) and 0.35 (`288c592`) render the same size,
+  6.6–6.9× the 1.0 size. That is the whole "smaller value renders bigger"
+  symptom. The evidence README's "1.1 → 0.35" is a 0.8 → 0.35 change.
+- **Geometry**: the panel's assumptions are correct. Measured `px_x = W/2 +
+  x·(W/640)`, `px_y = H/2 + y·(H/480)`, origin at the screen centre, no
+  safe-area inset (two independent frames, ±0.06 %). The visible field is
+  ±320×±240 on any aspect, so 4:3-versus-16:9 is not the cause; the left
+  clipping and the column overlap are consequences of the size. Multi-line text
+  hangs *below* its anchor, contradicting the footer budget in
+  `research/hud-provider.md`.
+- **Residue**: the script releases every element; the open end is the engine.
+  PC `destroy` clears the pool type byte `+0x70` after a per-slot send; the
+  port's `HECmd_Destroy 0x7abc9c` body is not in the archived disassembly, and
+  a single frame cannot separate "stale generation" from concurrent elements at
+  6.6× size.
+
+Element layout parity recorded with offsets: stride `0x88`, `fontScale` float
+`+0xC`, font index `int16 +0x64`, type `+0x70`, 1116 slots; the 29-row hud method
+table is identical on PC and guest (`destroy 0x119`, `gettextwidth 0x2e5`), and
+T6 has no `setScale`/`setPoint`.
+
+Blocked item: the guest ELF is gone from `/tmp` and no APK copy exists on the
+host, so the port's `fontscale` field setter, `destroy` body and client draw
+could not be read. Re-extraction recipe (one unzip, sha256 `6addeabe…`) and the
+three exact disassembly ranges are in the document.
+
+Deliverable includes one probe, `zzz_sq_scale.gsc`, six pages, with adb deploy
+and capture commands and a per-page verdict table. The listing was compiled with
+`gsc-tool -m comp -g t6 -s pc` (exit 0, no warning; bytecode
+`c183504d…`), so its syntax and builtin names are checked; rendering is not.
