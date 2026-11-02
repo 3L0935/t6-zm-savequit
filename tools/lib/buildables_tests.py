@@ -163,3 +163,166 @@ class BuildablesReplayTests(GSCRunner):
         out = self.run_gsc(**request)
         self.assertEqual(out['calls'], [])
         self.assertIn('buildable-table:count-unreachable', out['result']['report']['unsupported'])
+
+
+class TransitTurbineTests(GSCRunner):
+    """Gate and dispatch-unit tests, NOT acceptance of an enabled bench route."""
+    def test_live_hook_identity_and_missing_exports(self):
+        good = self.run_gsc(op='transit_gate')['result']
+        self.assertEqual(good['identities'], 1)
+        self.assertEqual(good['preconditions'], 1)
+        for hook in ('onuse', 'begin', 'end', 'plant', 'timed', 'done', 'pickup'):
+            for missing in (False, True):
+                with self.subTest(hook=hook, missing=missing):
+                    out = self.run_gsc(op='transit_gate', hook=hook, missing=missing)
+                    self.assertEqual(out['result']['identities'], 0, out)
+                    self.assertTrue(out['result']['unchanged'], out)
+                    self.assertEqual(out['calls'], [])
+        for export in ('plant', 'timed', 'done', 'pickup'):
+            out = self.run_gsc(op='transit_gate', absent_export=export)
+            self.assertEqual(out['result']['identities'], 0, out)
+            self.assertTrue(out['result']['unchanged'])
+
+    def test_other_maps_do_not_resolve_transit_exports(self):
+        for map in ('zm_prison','zm_tomb','zm_buried','zm_highrise','zm_nuked','zm_custom'):
+            out = self.run_gsc(op='transit_gate', map=map)['result']
+            self.assertEqual(out['identities'], 0, out)
+            self.assertEqual(out['resolutions'], [])
+            self.assertTrue(out['unchanged'])
+
+    def test_world_preconditions_are_read_only(self):
+        changes = [
+            dict(target='stub', field='model', remove=True),
+            dict(target='stub', field='build_start_time', value=0),
+            dict(target='level', field='turbine_buildable', value={}),
+            dict(target='piece', field='part_name', value='wrong'),
+            dict(target='piece', field='modelname', value='unknown'),
+            dict(target='piece', field='building', value=1),
+            dict(target='piece', field='piece_owner', value={}),
+            dict(target='piece', field='linked_to_bus', value=1),
+            dict(target='trigger', field='link_parent', value={}),
+        ]
+        for change in changes:
+            with self.subTest(change=change):
+                out = self.run_gsc(op='transit_gate', change=change)
+                self.assertEqual(out['result']['preconditions'], 0, out)
+                self.assertTrue(out['result']['unchanged'], out)
+                self.assertEqual(out['calls'], [])
+        for field in ('onbeginuse','onenduse'):
+            out = self.run_gsc(op='transit_gate', change=dict(target='definition',field=field,value='custom'))
+            self.assertEqual(out['result']['identities'], 0)
+
+    def test_source_backed_missing_subsets_and_double_finish(self):
+        import itertools
+        for size in range(4):
+            for target in itertools.combinations(range(3), size):
+                with self.subTest(target=target):
+                    out = self.run_gsc(op='transit_stock', target=target)['result']
+                    self.assertEqual(out['built'], [i in target for i in range(3)])
+                    self.assertIsNone(out['held'])
+                    self.assertEqual(out['complete'], size == 3)
+                    self.assertEqual(out['ledger'], int(size == 3))
+                    dispatch = [e for e in out['trace'] if e[0] in ('T','H','P','B')]
+                    self.assertEqual(dispatch, [e for n,i in enumerate(target)
+                        for e in (['T',i],['H',n],['P',i],['B',i])])
+                    self.assertEqual(out['trace'].count(['zone_notify','built']), 2 if size == 3 else 0)
+                    self.assertEqual(out['trace'].count(['level_notify','turbine_built']), 2 if size == 3 else 0)
+                    self.assertEqual(out['trace'].count(['player_notify','bomb_planted']), size)
+
+    def test_source_backed_tag_mutators_exact_order(self):
+        for first in (0, 1):
+            out = self.run_gsc(op='transit_stock', target=[first])['result']
+            tags = [e for e in out['trace'] if e[0] in ('showpart','hidepart')]
+            self.assertEqual(tags, [
+                ['showpart' if first == 0 else 'hidepart','tag_part_02'],
+                ['showpart' if first == 0 else 'hidepart','tag_part_03'],
+                ['showpart' if first == 1 else 'hidepart','tag_part_04'],
+                ['hidepart','tag_part_01']])
+
+    def test_partial_prefix_not_replayed_and_complete_noop(self):
+        for initial in ([0], [0,1], [0,1,2]):
+            out = self.run_gsc(op='transit_stock', initial=initial, target=[0,1,2])['result']
+            self.assertEqual([e[1] for e in out['trace'] if e[0]=='T'], [i for i in range(3) if i not in initial])
+            self.assertEqual(out['built'], [True]*3)
+            if len(initial) == 3:
+                self.assertEqual(out['trace'], [])
+
+    def test_stock_maxis_branch_is_allowed_without_mod_suppression(self):
+        for power in (False, True):
+            out = self.run_gsc(op='transit_stock', target=[0,1,2], power_on=power)['result']
+            self.assertEqual(out['maxis'], 0 if power else 1)
+            self.assertEqual(out['complete'], True)
+
+    def test_runtime_planner_replays_partial_and_complete_bench(self):
+        for target in ([0], [0, 1], [0, 1, 2]):
+            with self.subTest(target=target):
+                out = self.run_gsc(op='transit_runtime', target=target)
+                got = out['result']
+                self.assertEqual(out['error'], '', out)
+                self.assertTrue(got['prepared'] and got['applied'], out)
+                self.assertEqual(got['built'], [i in target for i in range(3)])
+                self.assertIsNone(got['held'])
+                self.assertEqual(got['complete'], len(target) == 3)
+                self.assertEqual(got['ledger'], int(len(target) == 3))
+                self.assertEqual(got['maxis'], int(len(target) == 3))
+                dispatch = [e for e in got['trace'] if e[0] in ('T', 'H', 'P', 'B')]
+                self.assertEqual(dispatch, [e for n, i in enumerate(target)
+                    for e in (['T', i], ['H', n], ['P', i], ['B', i])])
+                self.assertEqual(got['trace'].count(['completion']), int(len(target) == 3))
+                self.assertEqual(got['trace'].count(['player_notify', 'bomb_planted']), len(target))
+
+    def test_runtime_partial_prefix_replays_only_the_missing_suffix(self):
+        for initial, missing in (([0], [1, 2]), ([0, 1], [2]), ([0, 1, 2], [])):
+            with self.subTest(initial=initial):
+                out = self.run_gsc(op='transit_runtime', target=[0, 1, 2], initial=initial)
+                got = out['result']
+                self.assertEqual(out['error'], '', out)
+                self.assertTrue(got['applied'], out)
+                self.assertEqual([e[1] for e in got['trace'] if e[0] == 'T'], missing)
+                self.assertEqual(got['built'], [True, True, True])
+                self.assertEqual(got['trace'].count(['completion']), 1 if missing else 0)
+
+    def test_runtime_post_effect_failure_is_terminal(self):
+        cases = {
+            'pickup': ([0, 1], [False, False, False], [0]),
+            'plant': ([0, 1], [False, False, False], [0]),
+            'build': ([0, 1], [False, False, False], [0]),
+            'sentinel': ([0, 1], [True, False, False], [0]),
+            'tag_trace': ([0, 1], [True, False, False], [0]),
+            'completion_timeout': ([0, 1, 2], [True, True, True], [0, 1, 2]),
+        }
+        for inject, (target, built, taken) in cases.items():
+            with self.subTest(inject=inject):
+                out = self.run_gsc(op='transit_runtime', target=target, inject=inject)
+                got = out['result']
+                self.assertFalse(got['applied'], out)
+                self.assertEqual(out['error'], 'buildable-table:replay-failed', out)
+                self.assertEqual(got['built'], built, out)
+                # No next model group is started after the failed effect.
+                self.assertEqual([e[1] for e in got['trace'] if e[0] == 'T'], taken)
+                self.assertEqual(got['trace'].count(['completion']), 0)
+
+    def test_runtime_stale_world_fails_before_any_dispatch(self):
+        out = self.run_gsc(op='transit_runtime', target=[0, 1], stale=True)
+        self.assertFalse(out['result']['applied'], out)
+        self.assertEqual(out['error'], 'buildable-table:replay-failed', out)
+        self.assertEqual([e for e in out['result']['trace'] if e[0] in ('T', 'H', 'P', 'B')], [])
+
+    def test_runtime_other_map_keeps_the_named_refusal(self):
+        out = self.run_gsc(op='transit_runtime', target=[0], map='zm_prison')
+        got = out['result']
+        self.assertEqual(out['error'], '', out)
+        self.assertEqual([e for e in got['trace'] if e[0] in ('T', 'H', 'P', 'B')], [])
+        self.assertEqual(got['built'], [False, False, False])
+        self.assertNotIn('buildable-table:approximate', got['report']['unsupported'])
+        self.assertIn('buildable-table:callback-unsupported', got['report']['unsupported'])
+
+    def test_forged_equipname_and_custom_prompt_refused(self):
+        for change in (dict(target='stub', field='equipname', value='stone_tombstone'),
+                       dict(target='stub', field='custom_buildablestub_update_prompt', value='custom')):
+            with self.subTest(change=change):
+                out = self.run_gsc(op='transit_gate', change=change)
+                self.assertEqual(out['result']['identities'], 0, out)
+                self.assertEqual(out['result']['resolutions'], [], out)
+                self.assertTrue(out['result']['unchanged'], out)
+                self.assertEqual(out['calls'], [])
