@@ -951,9 +951,22 @@ log entries; report output is tested separately.
 
 ### Unverified
 
-The identity allowlist and conditional turbine route are specified, not enabled
-or executed here. No build, game, telephone or deployment was used. Next three
-experiments, in order:
+Implementation investigation, 2026-11-02: the available PC x86 and Android
+AArch64 server builtin inventories (`research/evidence/pc-builtins.tsv:694,697`
+and `research/evidence/guest-server-builtins.tsv:694,697`) identify `hidepart`
+and `showpart`. The recovered PC x86 stock calls at
+`C/_zm_buildables.gsc:1561-1566` and `R/zm_transit_buildables.gsc:310-314`
+write visibility. No tag-visibility reader was identified in these inventories
+or the searched recovered sources. The searches were `rg -ni
+'showpart|hidepart|partvisible|part.*hidden|hidden.*part|visibility|isvisible'`
+over `research/evidence`, `research/plutonium-gsc-api.md`, `tools` and `mod`,
+and `rg -ni 'showpart|hidepart|ispart|partvisible|part.*hidden'` over both
+recovered stock source trees. VM/extension resolution and engine symbols were
+not exhausted. This search does not prove a reader does not exist.
+Historical note: the visibility reader remains unverified. The amendment below
+supersedes the visibility-readback requirement; counts alone remain insufficient. The `getfunction` identity
+prerequisite has meanwhile been measured on Android; see
+`research/android-getfunction-probe.md`, “Measured”.
 
 1. Establish exact `getfunction` lookup, absent-script/export failure and
    pointer equality semantics from the guest handler and PC counterpart;
