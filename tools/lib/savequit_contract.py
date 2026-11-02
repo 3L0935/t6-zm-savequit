@@ -17,7 +17,9 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
-V3_ROWS = [r for r in ROWS if r[0] != "buildables"]
+V4_ROWS = [r for r in ROWS if r[0] != "deployed"]
+V4_SCHEMA = hashlib.sha256(json.dumps(V4_ROWS, separators=(',', ':')).encode()).hexdigest()
+V3_ROWS = [r for r in V4_ROWS if r[0] != "buildables"]
 V3_SCHEMA = hashlib.sha256(json.dumps(V3_ROWS, separators=(',', ':')).encode()).hexdigest()
 V2_ROWS = [r for r in V3_ROWS if not r[0].startswith("solo_")]
 V2_SCHEMA = hashlib.sha256(json.dumps(V2_ROWS, separators=(',', ':')).encode()).hexdigest()
@@ -28,6 +30,7 @@ LEGACY_SCHEMA = hashlib.sha256(json.dumps(LEGACY_ROWS, separators=(',', ':')).en
 
 def compatible(version, schema):
     return type(version) is int and ((version == VERSION and schema == SCHEMA)
+                                       or (version == 4 and schema == V4_SCHEMA)
                                        or (version == 3 and schema == V3_SCHEMA)
                                        or (version == 2 and schema == V2_SCHEMA)
                                        or (version == 1 and schema == LEGACY_SCHEMA))
@@ -67,6 +70,22 @@ def valid(kind, value):
                 return False
         return (len({r['id'] for r in tables}) == len(tables)
                 and len({r['slot'] for r in carried}) == len(carried))
+    if kind == 'optional_deployed':
+        if value is None:
+            return True
+        if type(value) is not dict or set(value) != {'items'} or type(value['items']) is not list:
+            return False
+        for row in value['items']:
+            if (type(row) is not dict
+                    or set(row) != {'equipment', 'owner', 'zone', 'origin', 'angles', 'parent'}
+                    or not text(row['equipment']) or not row['equipment']
+                    or not text(row['owner']) or not row['owner']
+                    or not text(row['zone'])
+                    or not valid('vector3', row['origin']) or not valid('vector3', row['angles'])
+                    or row['parent'] not in ('world', 'bus')):
+                return False
+        return (len({(r['equipment'], r['owner']) for r in value['items']})
+                == len(value['items']))
     if kind == 'optional_natural':
         return value is None or natural(value)
     if kind == 'natural':
@@ -124,7 +143,9 @@ def deserialize(payload):
         envelope = json.loads(payload, object_pairs_hook=unique)
         if set(envelope) != {'version', 'schema', 'fields'} or not compatible(envelope['version'], envelope['schema']):
             raise ValueError('incompatible version/schema')
-        rows = ROWS if envelope['version'] == VERSION else (V3_ROWS if envelope['version'] == 3 else V2_ROWS)
+        rows = ROWS if envelope['version'] == VERSION else (
+            V4_ROWS if envelope['version'] == 4 else
+            V3_ROWS if envelope['version'] == 3 else V2_ROWS)
         fields = envelope['fields']
         if type(fields) is not list or [x[0] for x in fields] != [r[0] for r in rows] or any(len(x) != 2 for x in fields):
             raise ValueError('missing, duplicate or reordered field')
@@ -133,10 +154,10 @@ def deserialize(payload):
             if not valid("weapons2", state["weapons"]):
                 raise ValueError("invalid v1 weapons")
             state["weapons"] = state["weapons"] + [None]
-        if envelope['version'] < 3:
-            state.update({r[0]: None for r in ROWS if r not in V2_ROWS})
-        if envelope['version'] < 4:
-            state['buildables'] = None
+        # Revision registries are prefixes of the current one: a field added
+        # later is unknown, never an inferred empty value.
+        for key, source, kind, fallback in ROWS:
+            state.setdefault(key, json.loads(fallback))
         return validate(state)
     except (TypeError, KeyError, IndexError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError('malformed save') from exc

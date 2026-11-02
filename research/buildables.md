@@ -433,3 +433,138 @@ Iteration 2 verification: `tools/test_roundtrip` passed 269 tests in 113.984s;
 exited 0 with 0 warnings and 0 errors. `git diff --check` is clean.
 Compiled IWD SHA-256: `30df1a1c3a48144df850c13cd21caa193e364ea789771fc792dd6cc88fe03a04`.
 Device acceptance remains unverified; the three experiments above still apply.
+
+## Deployed equipment replay, 2026-11-02 (task 336d13fd, forge)
+
+Owner: forge. Scope: equipment the player placed in the world (the TranZit
+turbine is the stock case), restored through the stock placement composition.
+This section supersedes the deployed-equipment non-goal statements above for
+schema v5 only; the table/carried contract is unchanged. Quest branch re-entry
+stays out of scope. Evidence is the static PC x86 source
+already cited above and in `research/buildables-deployed-replay.md`; this task
+did not launch the game.
+
+### Capture: schema v5 row `deployed`
+
+`mod/_savequit_deployed.gsc::snapshot` reads the live stock registries and
+serializes one record per placed equipment:
+
+- `equipment`: the stock equipment name (`equip_turbine_zm`), never an entity.
+- `owner`: the saved `player.characterindex` text. In solo the restore target is
+  the only player; ownership is re-established by the stock watcher, not by a
+  saved reference.
+- `zone`: `_zm_zonemgr::get_zone_from_position(origin, 1)` (`C/_zm_zonemgr.gsc:
+  48-60`), or empty when the map has no authored zone at that point.
+- `origin`/`angles`: the observed model transform at 3-decimal precision.
+- `parent`: `world` or `bus`. `bus` records
+  `move_parent`/`isonbus`/`equipment_can_move` (`T/zm_transit.gsc:1796-1831`);
+  the transform reconstruction for bus attachment is not implemented.
+
+The live model is resolved from `level.destructible_equipment`
+(`C/_zm_equipment.gsc:1701-1705`) by equipment name and owner, or from
+`player.buildableturbine` for the stock turbine. Exactly one model must match:
+zero or two matches fail capture with the equipment name
+(`model not found` / `ambiguous model`) instead of saving a guess. The entity
+references are used only while reading; they never enter the payload.
+
+Only entries registered with a stock `place_fn` are captured. A deployed entry
+without one belongs to the drop path and is outside this feature; the turbine
+slot is additionally captured when `player.buildableturbine` is defined even if
+`deployed_equipment` was not appended.
+
+### Replay: stock composition, no hand-written state
+
+`mod/_savequit_deployed.gsc::prepare` resolves every record before mutation and
+`apply` uses the existing composition `_zm_equipment::equipment_drop_to_planted`
+(PC `C/_zm_equipment.gsc:628-658`). That function:
+
+1. calls `player equipment_to_deployed(equipment)` only when it is the current
+   equipment (`:640-641`);
+2. invokes `player [[level.zombie_equipment[equipment].place_fn]]` at
+   `player.origin/player.angles` (`:643-644`) — for the turbine,
+   `U::placeturbine:136-139`, which runs `placed_equipment_think`
+   (`C/_zm_equipment.gsc:963-1024`, model, safe-to-drop check, pickup trigger,
+   zombies/explosions and destructible registry);
+3. sets `owner`, `original_owner` and `name` on the returned model (`:647-649`);
+4. calls the map's `level.equipment_planted` callback (`:651-652`); TranZit's
+   checks bus/lava (`T/zm_transit.gsc:1796-1831`);
+5. notifies the player `equipment_placed` (`:655`);
+6. tracks the replacement in buildable statistics (`:656`).
+
+The player's `watchturbineuse` then cleans an old turbine, assigns
+`player.buildableturbine`, starts deployment and notifies level
+(`U/_zm_equip_turbine.gsc:63-80`). The mod writes none of those fields: it
+stages the player transform for the call, restores the player's saved position
+afterwards, and reads the result back through `player.buildableturbine`. When
+that slot is absent after the stock notification, replay stops with
+`buildable-table:replay-failed` rather than accepting a bare model.
+
+Registration is not re-run: `U::init:12-32` registered the turbine at map init,
+and re-running it late is not shown to initialize an existing player
+(`research/buildables-deployed-replay.md` §1). A record whose equipment is not
+registered live, or has no `place_fn`, is named as
+`buildable-table:deployed-unsupported` and skipped.
+
+### Refusals and limits
+
+- **Bus parent**: refused before mutation. The stock entry places at the player
+  transform and the map callback detects bus contact through the player; a
+  saved bus turbine cannot be reconstructed by this route
+  (`research/buildables-deployed-replay.md` §3, "Unverified").
+- **Live old turbine**: if `player.buildableturbine` exists before replay, the
+  item is refused. `U::cleanupoldturbine:84-114` deletes the old model and clears
+  health/EMP when it exists, so preloading state then notifying would erase it.
+- **Duplicate equipment/owner**: rejected by the codec and by capture. The stock
+  watcher keeps one `buildableturbine` slot, so a second same-owner turbine
+  would replace the first.
+- **Owner and zone mismatch**: the saved owner must equal the save's `character`,
+  and a non-empty saved zone must match the live zone at that position. A
+  mismatch is named and skipped.
+- **Quest branches**: a map exposing `level.sq_progress` (TranZit) gets one
+  `buildable-table:quest-unsupported [deployed]` warning. The deployed equipment
+  still replays, but no Maxis/Richtofen branch or listener is re-entered.
+- **Failed readback after the stock call** (no watcher, unsafe ground, wrong
+  origin) is a terminal `buildable-table:replay-failed`, never a successful
+  partial restore.
+- Operational state (turbine health, decay phase, local power, EMP duration) is
+  not captured or rebuilt by this increment. `startturbinedeploy:239-281` gives
+  a fresh turbine its stock defaults; local power is derived by the stock
+  threads, never copied from the save.
+- The entry has no transform parameter and no return value (`:643,649-657`);
+  transform staging and completion through `buildableturbine` remain unverified
+  in game. Exact transform replay through `U::placeturbine` was rejected for
+  this increment because its callers would have to write owner, callback and
+  notification themselves.
+
+Schema: `version()` is now 5 and appends one `deployed` row. The v4 registry is
+frozen (fingerprint `d9a58b92b92dea5fae46a4204c08f300270d6ccb5d0670d54d786601ee981d2b`);
+v4 and older payloads decode `deployed` as null, never as an inferred empty
+list, and report `buildable-table:deployed-unsupported [legacy]`. v1/v2/v3 keep
+their previous fingerprints and Quick Revive rules. Unknown versions,
+mismatched fingerprints and malformed payloads still fail before mutation.
+
+### Offline verification, 2026-11-02
+
+- `tools/test_roundtrip`: 285 tests passed in 107.498 seconds (16 new deployed
+  capture/replay/schema tests).
+- `tools/test_mod_builtins.py --stock-source artifacts/pc-round-source-recovered/source`:
+  27 tests passed; the two new stock references exist in the extracted tree.
+- `tools/build_mod.sh --compile-gsc`: exit 0, 0 warnings, 0 errors.
+- Compiled `build/mod/mod.iwd` SHA-256:
+  `77cffeb33d04005bf097bb9306b900c98f6686e357420bbd119ab362b478f1c7`.
+- `git diff --check`: clean. No game/prefix files or shared dependencies changed.
+
+### Unverified
+
+No PC or Android run was executed by this task. The acceptance proof remains:
+place a turbine, save at the round boundary, quit, relaunch the same save and
+find the turbine in place and functional. The staging of `player.origin/angles`
+around `equipment_drop_to_planted`, the synchronous delivery of
+`equipment_placed` to the turbine watcher, the ground/bus callback timing, the
+readiness of `level.zones`/unitriggers at the initial-round gate and the absence
+of a duplicate pickup trigger are all runtime questions. Android
+parity of these bodies is not established. The next three experiments are:
+(1) PC isolated solo TranZit with one ground turbine, logging the stock entry,
+watcher assignment and power creation; (2) the same with a turbine on a moving
+bus and with an existing turbine, asserting the explicit refusals; (3) the same
+save on Android with the shipped pipeline.

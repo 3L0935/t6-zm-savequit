@@ -105,6 +105,7 @@ valid(kind, n)
 {
     if (!isdefined(n)) return 0;
     if (kind == "optional_buildables") return scripts\zm\_savequit_buildables_format::valid(n);
+    if (kind == "optional_deployed") return scripts\zm\_savequit_deployed_format::valid(n);
     if (kind == "optional_natural") return n.kind == "null" || natural(n);
     if (kind == "natural") return natural(n);
     if (kind == "positive") return natural(n) && n.value != "0";
@@ -215,16 +216,16 @@ deserialize(payload)
         if (!valid("weapons2", weapons)) return fail("invalid v1 weapons");
         push(weapons, null_node());
     }
-    if (int(version.value) < 4)
-    {
-        current = scripts\zm\_savequit_schema::fields();
-        for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
-    }
+    // Every revision registry is a prefix of the current one: fields added
+    // after it (solo_*, buildables, deployed) decode as unknown, never as an
+    // inferred empty value.
+    current = scripts\zm\_savequit_schema::fields();
+    for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
     return validate(state);
 }
 
 compatible(revision, schema)
 {
-    if (revision != 1 && revision != 2 && revision != 3 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != scripts\zm\_savequit_schema::version()) return 0;
     return schema == fingerprint(revision);
 }

@@ -20,6 +20,8 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
 | `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
+| `_savequit_deployed.gsc` | deployed-equipment capture and stock-path replay |
+| `_savequit_deployed_format.gsc` | structural validation of the `deployed` row |
 
 The seam contract, the exact engine moments and the degradation matrix are in
 [research/integration-seams.md](../research/integration-seams.md).
@@ -71,11 +73,33 @@ its adapter supports it. A power conflict refuses the whole plan. Failed
 readback after mutation exits with the round gate held. Legacy v1/v2/v3 retain
 their historical fingerprints and decode buildables as unknown, with a missing
 data warning; v1/v2 retain the Quick Revive history refusal. Save capacity is
-unchanged: overflow never replaces a committed save. Deployed equipment,
-quest branches and exact part positions are outside this implementation.
+unchanged: overflow never replaces a committed save. Quest branches and exact
+part positions are outside this implementation.
 
 These are offline-tested code paths, not PC or Android device acceptance.
 See [the replay contract and evidence](../research/buildables.md).
+
+## Deployed equipment (schema v5)
+
+The `deployed` row records each equipment the player placed in the world: stock
+equipment name, saved owner, authored zone, transform and a `world`/`bus` parent.
+No entity reference is serialized. Restore uses the stock composition
+`_zm_equipment::equipment_drop_to_planted` after staging the player transform:
+the registered place function creates the model, the stock path sets ownership,
+runs the map callback, notifies `equipment_placed` and tracks the buildable, and
+the turbine watcher assigns `buildableturbine` and starts deployment. The mod
+does not write that slot itself and stops with `buildable-table:replay-failed`
+when the readback is missing. Bus-attached records, an existing turbine,
+duplicate same-owner equipment, unknown registrations and owner/zone mismatches
+are named and refused before mutation with
+`buildable-table:deployed-unsupported`.
+
+Schema v5 freezes the v4 fingerprint; v4 and older saves decode `deployed` as
+unknown and keep a legacy warning. Operational turbine health, decay phase,
+local power and EMP duration are not reconstructed: stock defaults and stock
+threads rebuild them. The transform staging and watcher handshake are unverified
+in game; the device protocol is in
+[research/buildables.md](../research/buildables.md).
 
 ## Build and offline checks
 

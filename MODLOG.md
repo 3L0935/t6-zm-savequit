@@ -1,5 +1,23 @@
 # MODLOG
 
+## 2026-11-02 — deployed equipment replay through the stock placement path (forge)
+
+Schema v5 adds the `deployed` row: each placed equipment record stores the stock
+name, saved owner, authored zone, transform and world/bus parent. Restore calls
+the stock composition `_zm_equipment::equipment_drop_to_planted`, which invokes
+the registered place function, sets ownership, runs the map callback, notifies
+`equipment_placed` and lets the turbine watcher assign `buildableturbine`; the
+mod never writes that slot itself. Bus-attached records, an existing turbine,
+duplicate same-owner equipment, unknown registrations and owner/zone mismatches
+are refused before mutation with `buildable-table:deployed-unsupported`; a
+failed readback after the stock call is a terminal `replay-failed`. v4 keeps its
+frozen fingerprint and decodes `deployed` as unknown. Operational health, decay,
+local power and EMP are not reconstructed.
+
+Verification: `tools/test_roundtrip` 285 tests passed (16 new); mod builtins 27
+tests; `tools/build_mod.sh --compile-gsc` 0 warnings; `git diff --check` clean.
+No PC or Android run: acceptance still needs the device turbine save/quit/resume.
+
 ## 2026-11-02 — buildable table replay ordering (forge)
 
 The v3 restore report now explicitly names `buildable-table:missing` without

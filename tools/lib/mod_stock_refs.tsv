@@ -27,3 +27,5 @@ maps\mp\zombies\_zm_buildables	player_build	Stock build action used by the TranZ
 common_scripts\utility	flag_set	Stock persistent flag write used by the Quick Revive restore path (_savequit_restore.gsc:231).
 common_scripts\utility	trigger_off	Stock trigger disable used for door replay.
 maps\mp\zombies\_zm_buildables	onpickuputs	PC stock _zm_buildables.gsc:2464-2471; only generic no-op pickup callback accepted
+maps\mp\zombies\_zm_equipment	equipment_drop_to_planted	Stock placement composition (place function, owner, map callback, notification, tracking) used by deployed-equipment replay (_savequit_deployed.gsc:198).
+maps\mp\zombies\_zm_zonemgr	get_zone_from_position	Stock authored-zone lookup used to capture and validate deployed equipment positions (_savequit_deployed.gsc:120,257).

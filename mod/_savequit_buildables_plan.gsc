@@ -7,7 +7,6 @@ prepare(plan, payload, player)
     if (!scripts\zm\_savequit_codec::valid("optional_buildables", payload)) return fail("restore: invalid buildables");
     graph = scripts\zm\_savequit_buildables_graph::discover();
     plan.buildable_graph = graph;
-    if (isdefined(player.buildableturbine)) note(plan, "buildable-table:deployed-unsupported", "turbine");
     if (!scripts\zm\_savequit_buildables_power::check(plan, payload, graph, player)) return undefined;
     if (payload.kind == "null")
     {

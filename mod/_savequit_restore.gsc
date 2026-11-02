@@ -74,6 +74,9 @@ plan_restore(state, player, adapter)
     if (!isdefined(plan.melee)) return restore_fail("restore: bad melee");
 
     plan.report = new_report();
+    character_node = at(state, "character");
+    if (!isdefined(character_node) || character_node.kind != "string") return restore_fail("restore: bad character");
+    plan.character = character_node.value;
 
     saved_doors = restore_strings(state, "doors");
     if (!isdefined(saved_doors)) return restore_fail("restore: bad doors");
@@ -129,6 +132,7 @@ plan_restore(state, player, adapter)
     plan.has_craftables = has_craftables;
 
     if (!isdefined(scripts\zm\_savequit_buildables_plan::prepare(plan, at(state, "buildables"), player))) return undefined;
+    if (!isdefined(scripts\zm\_savequit_deployed::prepare(plan, at(state, "deployed"), player))) return undefined;
     // Character identity is map-owned; v1 records it but cannot re-apply it.
     plan.report.unsupported[plan.report.unsupported.size] = "character";
     return plan;
@@ -185,6 +189,7 @@ apply_irreversible(plan, player, adapter)
     }
 
     if (!scripts\zm\_savequit_buildables_plan::apply(plan, player)) return undefined;
+    if (!scripts\zm\_savequit_deployed::apply(plan, player)) return undefined;
     if (report.unsupported.size || report.skipped.size) scripts\zm\_savequit_buildables_report::warning(report);
     // Power replay may call stock reenable_quickrevive; saved counters win.
     restore_solo_counters(plan, player);

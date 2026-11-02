@@ -403,6 +403,7 @@ class ContractTests(unittest.TestCase):
 
 
 from buildables_tests import BuildablesReplayTests
+from deployed_tests import DeployedCaptureTests, DeployedReplayTests, DeployedSchemaTests
 from clock_tests import ClockTests
 from gsc_storage_tests import GSCStorageTests
 from gsc_restore_tests import GSCRestoreTests, GSCCaptureTests, GSCBuildableCaptureTests, GSCSurvivalPowerTests
