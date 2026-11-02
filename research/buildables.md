@@ -48,6 +48,14 @@ ignored generated artifacts, not shipped game code. Regenerate `T` with
 
 ## Implementation status
 
+A standalone capture helper in `mod/_savequit_buildables_capture.gsc` now
+counts built pieces by model for each `(equipname, rounded origin)` table and
+counts carried pieces by model. It rejects malformed or colliding table IDs.
+The source-level offline harness exercises empty, partial, complete and carried
+examples. The helper is **not wired into the save format or restore**; schema
+migration, stock replay, shared-instance validation and device tests remain open.
+
+
 ### Count-based replay constraints (PC x86)
 
 The selected approximation records counts by model, not entity identity. In
@@ -113,8 +121,8 @@ work, not evidence that these operations are impossible.
 
 ## Unverified
 
-No buildable capture, restoration, version migration, or device validation has
-been implemented. Identity collisions, deployed-equipment
+No buildable capture has been integrated into saves; restoration, version
+migration, and device validation have not been implemented. Identity collisions, deployed-equipment
 lifetime and branch re-entry remain open. In particular, no generic method is
 established here for every custom map or for rebuilding quest listeners.
 

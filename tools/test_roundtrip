@@ -404,7 +404,7 @@ class ContractTests(unittest.TestCase):
 
 from clock_tests import ClockTests
 from gsc_storage_tests import GSCStorageTests
-from gsc_restore_tests import GSCRestoreTests, GSCCaptureTests
+from gsc_restore_tests import GSCRestoreTests, GSCCaptureTests, GSCBuildableCaptureTests
 
 from panel_tests import PanelTests
 from provider_tests import ProviderTests

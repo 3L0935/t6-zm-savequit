@@ -688,3 +688,25 @@ class GSCCaptureTests(GSCRunner):
         self.assertEqual(captured['error'], '')
         self.assertEqual(captured['result']['origin'], [0, -12345.679, 12345.679])
         self.assertEqual(captured['result']['angles'], [-180, 179.999, 0])
+
+
+class GSCBuildableCaptureTests(GSCRunner):
+    def test_counts_and_carried(self):
+        pieces = [{'modelname': 'a', 'built': 1}, {'modelname': 'a', 'built': 1},
+                  {'modelname': 'b', 'built': 0}]
+        tables = [{'equipname': 'table', 'origin': [-1.6, 2.4, 0],
+                   'buildablezone': {'pieces': pieces}}]
+        out = self.run_gsc(op='buildables_snapshot', tables=tables,
+                           carried=[{'modelname': 'b'}])
+        self.assertEqual(out['result'], {'tables': [{'id': 'table@-2_2_0',
+            'state': 'partial', 'counts': {'a': 2}}], 'carried': {'b': 1}})
+
+    def test_empty_complete_and_duplicate_identity(self):
+        for built, expected in [(0, 'none'), (1, 'complete')]:
+            table = {'equipname': 'table', 'origin': [0, 0, 0],
+                     'buildablezone': {'pieces': [{'modelname': 'a', 'built': built}]}}
+            out = self.run_gsc(op='buildables_snapshot', tables=[table], carried=[])
+            self.assertEqual(out['result']['tables'][0]['state'], expected)
+            out = self.run_gsc(op='buildables_snapshot', tables=[table, table], carried=[])
+            self.assertIsNone(out['result'])
+            self.assertIn('duplicate table id', out['error'])

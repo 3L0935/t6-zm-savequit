@@ -634,6 +634,10 @@ function execute(input) {
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
   if (input.op === 'fingerprint') result = call('codec','fingerprint', input.revision);
+  if (input.op === 'buildables_snapshot') {
+    ctx.level.buildable_stubs = input.tables;
+    result = plain(call('buildables_capture', 'snapshot', {current_buildable_pieces: input.carried}));
+  }
   if (input.op === 'capture' || input.op === 'capture_write') {
     if (!world) throw new Error('capture requires a world');
     if (input.snapshot) call('capture','snapshot_debris');
