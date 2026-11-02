@@ -174,3 +174,10 @@ in a tight `while(true)` **freezes the PC server** (use a timed `wait`), and T6
 **copies arrays across a call boundary** (a returned state struct must be
 assigned back). `isdowned()` is BO3+, not T6: it fails as an unresolved external
 and shuts the server down.
+
+**Android lab prerequisite (2026-11-02).** The port cannot be probed unattended
+while the phone is locked: after `KEYCODE_WAKEUP` and `wm dismiss-keyguard` the
+device reports `isKeyguardShowing=true`, `mCurrentFocus=…Bouncer`,
+`deviceLocked=1`, i.e. a credential lock, not a swipe. The phone must be unlocked
+by hand before E3/E2 on the port; task `e7a3f5fd` is parked on that (§ input
+probes above). `stay_on_while_plugged_in` is 0, so the screen sleeps as well.
