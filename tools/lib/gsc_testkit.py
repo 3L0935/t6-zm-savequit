@@ -102,6 +102,7 @@ def world():
 
 def expected_capture():
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(buildables={"tables": [], "carried": []})
     result.update(solo_lives=0, solo_lives_given=0)
     result.update(
         map='zm_transit', round=23, timestamp=1234567, character='2',

@@ -1,5 +1,13 @@
 # MODLOG
 
+## 2026-11-02 — buildable table replay ordering (forge)
+
+The v3 restore report now explicitly names `buildable-table:missing` without
+blocking other fields. Stock PC x86 take/build ordering and shared-piece
+ambiguities are documented in `research/buildables.md`. This is partial work:
+no table capture, replay, schema migration or quest-branch detection was added.
+The three next experiments and the PC/Android device protocol are in that file.
+
 ## 2026-10-30 — E3 input probe, PC runtime (forge, 1245b280)
 
 Probe: `tools/probe/input/zzz_sq_input.gsc` + `_sq_input_edges.gsc` (loose raw
@@ -1144,3 +1152,21 @@ Added an opt-in `sq_skip_write` boundary diagnostic and ordered log markers.
 The simulated success notice does not indicate a published save. The protocol
 and interpretation are in `research/save-format-v1.md`; device timing and the
 source of the correction remain open. No game or device was touched.
+
+## 2026-11-02 — buildables stock-path investigation (forge)
+
+Recovered the PC TranZit script sources into ignored
+`artifacts/buildables-evidence` (97 scripts, zero extraction errors). Mapped
+stock table/piece state, stock construction, deployed turbine and quest
+references in `research/buildables.md`. No buildable restoration was added or
+validated. Next: trace deployment/quest replay and stable identities, then
+implement schema migration and test on PC and Android. Existing unrelated
+worktree edits were left intact.
+
+## 2026-11-02 — unknown buildable reporting (forge)
+
+The restore planner reports an adapter-unknown craftable by name and continues
+planning the known entries. The offline regression covers both in the same
+restore. This does not capture or reconstruct table pieces, carried pieces, or
+deployed equipment. The PC stock evidence and remaining device protocol are in
+`research/buildables.md`; the full bounded implementation remains open.

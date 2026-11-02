@@ -1,5 +1,9 @@
 # RECON — T6 Zombies Save & Quit
 
+Buildable replay ordering and the current explicit missing-table report are
+documented in [buildables.md](buildables.md); the stock evidence is PC x86 and
+does not establish Android runtime behaviour.
+
 Verified on 2026-10-29. Every line below was produced by a command run on this
 host unless marked **Hypothesis**. Update this file, do not fork it.
 
@@ -968,3 +972,9 @@ overlapping choice text. Its JPEG dimensions are 900 x 679; the reported source
 display is 2448 x 1848. The cause of the overlapping captions and the mapping
 from HUD coordinates to device pixels remain unverified. The next candidate and
 its capture protocol are in [saved-games-panel.md](saved-games-panel.md#2026-11-01-rejected-android-capture-and-next-candidate).
+
+### Buildable reconstruction investigation (2026-11-02)
+
+PC x86 stock construction and deployed-turbine paths are mapped in
+[buildables.md](buildables.md), with source lines and reproduction roots.
+Restoration and Android runtime behaviour remain unverified.

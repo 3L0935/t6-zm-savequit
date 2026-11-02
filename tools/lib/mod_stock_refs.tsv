@@ -26,3 +26,4 @@ maps\mp\zombies\_zm_buildables	onuseplantobjectuts	Stock place-piece handler use
 maps\mp\zombies\_zm_buildables	player_build	Stock build action used by the TranZit power replay (_savequit_transit_power.gsc:87).
 common_scripts\utility	flag_set	Stock persistent flag write used by the Quick Revive restore path (_savequit_restore.gsc:231).
 common_scripts\utility	trigger_off	Stock trigger disable used for door replay.
+maps\mp\zombies\_zm_buildables	onpickuputs	PC stock _zm_buildables.gsc:2464-2471; only generic no-op pickup callback accepted
