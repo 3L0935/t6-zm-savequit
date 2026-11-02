@@ -978,3 +978,6 @@ its capture protocol are in [saved-games-panel.md](saved-games-panel.md#2026-11-
 PC x86 stock construction and deployed-turbine paths are mapped in
 [buildables.md](buildables.md), with source lines and reproduction roots.
 Restoration and Android runtime behaviour remain unverified.
+The later [TranZit callback audit](buildables.md#tranzit-callback-audit-2026-11-02)
+identifies additional pickup and global hooks and their PC x86 source bodies;
+it does not establish replay or Android acceptance.
