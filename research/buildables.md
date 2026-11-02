@@ -911,7 +911,9 @@ is prohibited.
    B require expected model counts, no building marker, released inventory,
    and expected model parts including `tag_part_02` (shown iff fan built).
    Missing model/tag inspection capability cannot be replaced by a count-only
-   green result: retain the refusal until a readback/visual check exists.
+   green result: assert the recorded stock mutator sequence offline (amendment
+   below) and leave the tag **appearance** to the planned Android visual check,
+   which stays `Unverified` until it is run.
 4. Partial targets require matching counts and non-complete stub/zone flags;
    complete targets require all pieces, stub.built, zone.built and
    `level.buildables_built["turbine"]`. Assert no unexpected change to quest
