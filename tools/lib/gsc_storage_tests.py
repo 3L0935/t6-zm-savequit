@@ -96,6 +96,41 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(self.run_gsc(op='sequence', keys=profiled['keys'],
                          actions=[{'op': 'read', 'map': 'zm_test'}])['result'][0]['value'], state())
 
+    def test_skip_write_captures_and_notices_without_touching_existing_save(self):
+        store = Store()
+        old = state(round=7)
+        store.write(old)
+        keys = dict(tokens(store.keys), sq_ready='1', sq_intent='resume',
+                    mapname='zm_test', sq_skip_write='1', sq_diag_keys='-1')
+        result = self.seams(keys, ['round_boundary'], adapters=[{'capture': 'ok'}],
+                            value=state(round=9))
+        self.assertEqual(result['result'], [1])
+        self.assertEqual(result['captured'], ['round_boundary'])
+        self.assertEqual(result['writes'], [])
+        self.assertEqual(result['flushes'], [])
+        self.assertEqual(result['keys'], keys)
+        self.assertEqual(result['confirmation']['text'], 'ROUND 9 SAVED')
+        restored = self.run_gsc(op='sequence', keys=result['keys'],
+                                actions=[{'op': 'read', 'map': 'zm_test'}])
+        self.assertEqual(restored['result'][0]['value'], old)
+        markers = [line.split()[0] for line in result['logs'] if line.startswith('sq_diag_')]
+        self.assertEqual(markers, ['sq_diag_boundary', 'sq_diag_capture_done',
+                                   'sq_diag_write_skipped'])
+
+    def test_skip_zero_preserves_default_and_marks_profiled_write(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+        default = self.seams(keys, ['round_boundary'], adapters=[{'capture': 'ok'}])
+        explicit = self.seams(dict(keys, sq_skip_write='0'), ['round_boundary'],
+                              adapters=[{'capture': 'ok'}])
+        for field in ('result', 'writes', 'flushes', 'confirmation', 'captured', 'logs'):
+            self.assertEqual(default[field], explicit[field], field)
+        profiled = self.seams(dict(keys, sq_skip_write='0', sq_diag_keys='-1'),
+                              ['round_boundary'], adapters=[{'capture': 'ok'}])
+        markers = [line.split()[0] for line in profiled['logs'] if line.startswith('sq_diag_')]
+        self.assertEqual(markers, ['sq_diag_boundary', 'sq_diag_capture_done',
+                                   'sq_diag_write_done'])
+        self.assertTrue(profiled['writes'])
+
     def test_boundary_confirmation_uses_the_serialized_resume_round(self):
         keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
         saved = state()
@@ -451,7 +486,8 @@ class GSCStorageTests(GSCRunner):
         entry = (ROOT / 'mod/main.gsc').read_text()
         self.assertNotIn('setdvar(', entry)
         self.assertNotIn('cmdexec(', entry)
-        self.assertEqual(entry.count('level thread '), 3)
+        self.assertEqual(entry.count('level thread '), 4)
+        self.assertIn('if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")\n        level thread sq_watch_diag_round();', entry)
 
     def test_gsc_integration_seams_are_inert_without_installer(self):
         result = self.seams({'mapname': 'zm_test'},

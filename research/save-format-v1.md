@@ -267,3 +267,40 @@ save format is introduced. The key assignments and their order are unchanged.
 3. Only then choose an optimization, remeasure, and test interruption/relaunch
    across pending and committed publication on PC and Android. No sub-second
    result, durable flush, or kill recovery is established by this build.
+
+## 2026-11-02: boundary write isolation switch
+
+Owner: forge, task 74eeefa8. The installer declares `sq_skip_write` as `0`
+without overwriting an existing declaration. At `1`, `_savequit_integration::
+round_boundary` captures and displays the usual success notice but skips the
+store, profile publication and flush; that notice is deliberately simulated and
+does **not** mean a save was written. `sq_diag_boundary`, `sq_diag_capture_done`
+and `sq_diag_write_skipped` or `sq_diag_write_done` are logged in order. The
+`main.gsc::sq_watch_diag_round` listener logs `sq_diag_next_round` on the next
+`start_of_round`, which is after spawning (see `resume-sequence.md`). The write
+run enables these markers with the existing `sq_diag_keys=-1` sentinel.
+
+For a future planned device test, back up the profile and existing save, install
+the same build and declarations, and use the same map, starting conditions and
+player route for both runs. Avoid a replacement startup that writes a pending
+save: use a fresh map slot, or resume an existing save. Record the screen and
+preserve each complete active `mods/DLC5/games_mp.log`. In the lab config set
+`sq_diag_keys` to `-1` before each run; set `sq_skip_write` to `0` for the first
+run and `1` for the second. Play through the same first boundary in each run,
+then leave without dying; restore the backed-up profile after the experiment.
+Filter `sq_diag_` lines while retaining their original order and timestamps,
+and align them with the screen recording. Require boundary, capture, write
+done/skipped, then next-round markers for the same round; a missing marker,
+failed capture or different conditions invalidates the comparison. Compare the
+visible correction and delay between runs. If they disappear with writes
+skipped, the publication path (including engine config handling) is implicated;
+that comparison alone cannot prove the engine flush itself. If they remain
+similar, the transition or another shared operation is implicated, not proven.
+If results differ ambiguously, repeat under matched conditions and investigate
+with an independent engine trace.
+
+### Unverified
+
+No device run or latency measurement was performed for this switch. The marker
+ordering, actual notice and correction still require observation on Android;
+offline execution and compilation cannot establish engine timing or causality.

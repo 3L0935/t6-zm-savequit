@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
                                serialize, deserialize, dump, replay_ids, console_command,
                                decode_token, declarations, write_call, install_declarations,
-                               READY_KEY, READY_VALUE, INTENT_KEY, PROFILE_KEYS)
+                               READY_KEY, READY_VALUE, INTENT_KEY, PROFILE_KEYS, SKIP_WRITE_KEY)
 
 
 def synthetic(map_key='zm_test'):
@@ -394,11 +394,12 @@ class ContractTests(unittest.TestCase):
         exactly the slot keys.
         """
         block = install_declarations()
-        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY, *PROFILE_KEYS})
+        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY, SKIP_WRITE_KEY, *PROFILE_KEYS})
         self.assertEqual(block[READY_KEY], READY_VALUE)
         self.assertEqual(block[INTENT_KEY], '')
+        self.assertEqual(block[SKIP_WRITE_KEY], '0')
         self.assertTrue(READY_VALUE)
-        self.assertTrue(all(value == '' for key, value in block.items() if key != READY_KEY))
+        self.assertTrue(all(value == '' for key, value in block.items() if key not in (READY_KEY, SKIP_WRITE_KEY)))
 
 
 from clock_tests import ClockTests
