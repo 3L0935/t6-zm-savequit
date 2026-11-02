@@ -332,6 +332,42 @@ never silently skip. No device validation is claimed here.
 
 ## Implementation increments, 2026-11-02
 
+### TranZit callback audit, 2026-11-02
+
+The measured refusals cannot be attributed solely to a per-table plant
+callback. In the recovered PC x86 TranZit source
+`artifacts/deployed-replay-transit/source/zm_transit_patch/maps/mp/zm_transit_buildables.gsc`
+(SHA-256 `614effb5b9d02b27ef2a1894e318cd423e3482296ed85796f5baa615cf38b683`),
+`include_buildables:27-150` assigns `onuseplantobject` to the power switch
+and turbine, but not to the other listed tables. Their pieces use
+`onpickup_common` (`:29-30,62-64,79-81`), which sets `piece_owner`, unlinks
+bus pieces and can start turbine or Jet Gun voice logic (`:244-259,402-414`).
+The generic `player_take_piece` calls this hook before unspawning the piece
+(`C/_zm_buildables.gsc:789-817`).
+
+Two more current replay guards reject TranZit: `zm_transit.gsc:113,3259-3272`
+installs `level.buildable_build_custom_func`, and `zm_transit_sq.gsc:48,1114-1123`
+installs `level.buildable_built_custom_func`. Stock `player_build` starts the
+second hook on completion (`C/_zm_buildables.gsc:1567-1576`); for a completed
+Jet Gun with power or switches on, that hook sets `level.sq_jetgun_built` and
+starts quest dialogue. The first hook is called from the timed interaction
+path (`C/_zm_buildables.gsc:1876-1877`), which count replay bypasses. These
+hooks and non-stock pickup callbacks remain `callback-unsupported`; duplicate
+model groups and shared instances retain their existing named refusals.
+
+### Unverified
+
+The safe allowlist and replay/readback of these map hooks have not been
+implemented or validated, and this audit does not change runtime behaviour.
+Next experiments: (1) model the exact pickup, plant and completion hook order
+offline for partial and complete turbine tables, including rejected inputs
+with zero mutations; (2) establish which TranZit hook identities and live
+prerequisites can be checked without introducing unresolved map-specific
+script references on other maps, and keep Jet Gun quest effects refused until
+their state is represented; (3) after implementation and compilation, have the
+orchestrator test partial and complete tables on Android, including warnings,
+model parts, stock ledger and quest state.
+
 The v4 schema adds only `buildables:optional_buildables`. Historical registry
 hashes are frozen by assertions in `gsc_storage_tests.py`; v1/v2/v3 decode to
 null table data. Structural validation runs in Python and in the GSC codec.
