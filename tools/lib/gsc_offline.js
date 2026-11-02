@@ -328,9 +328,9 @@ function panel_state(m, action, event) {
 function hud_mocks() {
   const allocated = [];
   ctx.newclienthudelem = () => {
-    const e = {destroyed: 0, settext(text) { this.text = text; },
+    const e = {destroyed: 0, settext(text) { this.text = text; delete this.material; },
       setshader(material, width, height) {
-        this.material = material; this.width = width; this.height = height;
+        delete this.text; this.material = material; this.width = width; this.height = height;
       },
       destroy() { if (this.destroyed) throw new Error('double destroy'); this.alphaAtDestroy = this.alpha; this.destroyed++; }};
     allocated.push(e);

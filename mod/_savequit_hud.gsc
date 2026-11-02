@@ -59,6 +59,9 @@ inv_y() { return -70; }
 inv_max() { return 4; }
 perk_y() { return 30; }
 perk_max() { return 8; }
+// Perks have priority; weapon names and ammunition remain text.
+ICON_BUDGET() { return 8; }
+perk_slots() { n = ICON_BUDGET() + 2; if (n > perk_max()) n = perk_max(); return n; }
 // Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
 // the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
 // y=0 (body) per the recovered _hostmigration.gsc:231/238. The zombies round
@@ -129,7 +132,7 @@ set_header(player, text)
     text_elem(player.sq_panel_hud.title, scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
     return 1;
 }
-// Inventory and perks share three multiline text elements, never shaders.
+// Perks use the retained pool; unresolved materials fall back to text.
 show_inventory(player, inv)
 {
     if (!isdefined(player) || !isdefined(inv) || !isdefined(player.sq_panel_hud)) return 0;
@@ -146,15 +149,34 @@ show_inventory(player, inv)
         text = text + inv.rows[i];
     }
     text_elem(p.inv, text, 1);
-    for (col = 0; col < 2; col++)
+    // Reserve two slots for multiline overflow when the icon budget is lowered.
+    individual = ICON_BUDGET();
+    if (individual > perk_max()) individual = perk_max();
+    for (i = 0; i < inv.perks.size && i < individual; i++)
+    {
+        e = p.perks[i];
+        e.x = inv_x() - 45 + (i % 2) * 90;
+        e.y = perk_y() + int(i / 2) * 26;
+        perk = inv.perks[i];
+        if (isdefined(perk.material) && perk.material.size)
+        {
+            e setshader(perk.material, 20, 20);
+            e.alpha = 1;
+        }
+        else text_elem(e, scripts\zm\_savequit_panel::bounded(perk.label, 11, 1), 1);
+    }
+    for (col = 0; col < 2 && individual + col < p.perks.size; col++)
     {
         text = "";
-        for (i = col; i < inv.perks.size && i < perk_max(); i += 2)
+        for (i = individual + col; i < inv.perks.size && i < perk_max(); i += 2)
         {
-            if (i >= 2) text = text + "\n";
+            if (i >= individual + 2) text = text + "\n";
             text = text + scripts\zm\_savequit_panel::bounded(inv.perks[i].label, 11, 1);
         }
-        text_elem(p.perks[col], text, 1);
+        e = p.perks[individual + col];
+        e.x = inv_x() - 45 + col * 90;
+        e.y = perk_y() + int(individual / 2) * 26;
+        text_elem(e, text, 1);
     }
     return 1;
 }
@@ -291,7 +313,7 @@ pressed(player, button)
     return 0;
 }
 // One retained pool for both modes. The constant includes the backdrop.
-pool_limit() { return 17; }
+pool_limit() { return 15 + perk_slots(); }
 build(player)
 {
     p = spawnstruct();
@@ -306,7 +328,7 @@ build(player)
     p.inv_heading = make(player, "center", inv_x(), choice_head_y(), 1.0, 0, layer_front());
     p.inv = make(player, "center", inv_x(), inv_y(), 1.0, 0, layer_front());
     p.perks = [];
-    for (i = 0; i < 2; i++) p.perks[i] = make(player, "center", inv_x() - 45 + i * 90, perk_y(), 1.0, 0, layer_front());
+    for (i = 0; i < perk_slots(); i++) p.perks[i] = make(player, "center", inv_x() - 45 + i * 90, perk_y(), 1.0, 0, layer_front());
     p.inv_shown = 0;
     return p;
 }

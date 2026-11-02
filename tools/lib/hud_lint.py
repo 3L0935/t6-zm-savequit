@@ -194,6 +194,18 @@ class HudLintTests(unittest.TestCase):
         self.assertLess(body.index('is_open(player)'), body.index('make(player'),
                         'the panel check must run before the element is allocated')
 
+    def test_perk_icons_share_the_bounded_pool_and_require_a_material(self):
+        self.assertRegex(self.source, r'ICON_BUDGET\(\) \{ return 8; \}')
+        self.assertIn('pool_limit() { return 15 + perk_slots(); }', self.source)
+        self.assertIn('if (n > perk_max()) n = perk_max()', self.source)
+        build = re.search(r'\nbuild\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        self.assertIn('i < perk_slots()', build)
+        show = re.search(r'\nshow_inventory\(player, inv\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        self.assertIn('isdefined(perk.material) && perk.material.size', show)
+        self.assertIn('e setshader(perk.material, 20, 20)', show)
+        self.assertIn('individual + col < p.perks.size', show)
+        self.assertNotIn('newclienthudelem', show)
+
     def test_spare_text_lines_drop_their_alpha(self):
         draw = re.search(r'\ndraw\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
         for element in ('p.title', 'p.message', 'p.prompt[i]'):
