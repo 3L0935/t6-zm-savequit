@@ -971,6 +971,40 @@ experiments, in order:
    include unsafe complete/Jet Gun refusal and non-TranZit load isolation.
    PC static bodies do not establish Android parity or scheduler timing.
 
+### Implementation, 2026-11-02: the TranZit turbine bench route
+
+`mod/_savequit_buildables_replay.gsc` now carries one map-scoped route,
+`transit(stub)`. It runs only when `getdvar("mapname") == "zm_transit"` and the
+stub is the turbine, then proves five identities by exact equality with the
+live hooks: `onuseplantobject_turbine` against
+`stub.buildablestruct.onuseplantobject`, `buildable_build_custom_func` against
+`level.buildable_build_custom_func`, `builable_built_custom_func` against
+`level.buildable_built_custom_func` when defined, and `onpickup_common` against
+each piece's `onpickup`. Any failed or differing resolution keeps
+`callback-unsupported`. No static TranZit script reference is introduced.
+
+`apply()` then calls the map plant hook with its receiver
+(`stub [[stub.buildablestruct.onuseplantobject]](player)`) instead of the stock
+`onuseplantobjectuts`, while the pickup still goes through the stock
+`player_take_piece`, which invokes `onpickup_common` itself. The stock plant
+hook starts the one-shot Maxis dialogue when the last piece lands with power
+off; the save cannot represent quest state, so the replay sets
+`level.maxis_turbine_vox_played` before planting and the quest does not
+advance. The Jet Gun is not in this allowlist and keeps its refusal.
+
+`tools/lib/buildables_tests.py` gained `TransitGateSourceTests`, four static
+guards (map scoping, identity equality, no static reference, self-bound plant
+call plus voice suppression) run by `tools/test_roundtrip` (297 tests).
+
+### Unverified
+
+No runtime run has been made with this route: a complete bench and a halfway
+bench on Android are the acceptance cases, in that order. The offline harness
+executes the GSC with plain objects and cannot model `getfunction`, so the
+route is guarded structurally, not behaviourally. The other eight TranZit
+tables keep their named refusals, and the turbine's Maxis branch, the Jet Gun
+quest and every non-TranZit map are untouched.
+
 ### Contract amendment, 2026-11-02: tag visibility is not an assertion
 
 Implementation task 0a1b57d4 stopped on this contract's own rule that missing

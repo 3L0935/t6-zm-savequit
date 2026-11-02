@@ -1,5 +1,50 @@
 """Execute live-graph, count replay and refusal branches from the GSC sources."""
+import re
+import unittest
+from pathlib import Path
+
 from gsc_testkit import GSCRunner
+
+MODULE = Path(__file__).resolve().parents[2] / 'mod' / '_savequit_buildables_replay.gsc'
+
+
+class TransitGateSourceTests(unittest.TestCase):
+    """Static guard for the only map-scoped route in the replay module.
+
+    The JS harness executes the GSC sources with plain objects, so it cannot
+    model `getfunction` identity. These assertions pin the gate instead: the
+    route stays map-scoped, keeps equality with the installed hook, keeps the
+    refusal fallback and never grows a static TranZit script reference. Runtime
+    behaviour is an Android acceptance item, not an offline claim.
+    """
+
+    def setUp(self):
+        self.source = MODULE.read_text()
+
+    def body(self, name, args='stub'):
+        return re.search(r'\n' + name + r'\(' + args + r'\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+
+    def test_transit_route_is_map_scoped_and_identity_checked(self):
+        body = self.body('transit')
+        self.assertIn('getdvar("mapname") != "zm_transit"', body)
+        self.assertIn('getfunction("maps/mp/zm_transit_buildables", "onuseplantobject_turbine")', body)
+        self.assertIn('plant != stub.buildablestruct.onuseplantobject', body)
+        self.assertIn('timed != level.buildable_build_custom_func', body)
+        self.assertIn('transit_piece', body)
+
+    def test_no_static_tranzit_script_reference(self):
+        self.assertNotIn('maps\\mp\\zm_transit', self.source)
+
+    def test_plant_uses_the_map_hook_with_self_and_suppresses_the_quest_voice(self):
+        apply = self.body('apply', 'entry, player')
+        self.assertIn('stub [[stub.buildablestruct.onuseplantobject]](player)', apply)
+        self.assertIn('level.maxis_turbine_vox_played = 1', apply)
+        self.assertIn('maps\\mp\\zombies\\_zm_buildables::onuseplantobjectuts(player)', apply)
+
+    def test_generic_route_still_refuses_map_callbacks(self):
+        callbacks = self.body('callbacks')
+        self.assertIn('transit(stub)', callbacks)
+        self.assertIn('isdefined(stub.buildablestruct.onuseplantobject)) return 0', callbacks)
 
 
 class BuildablesReplayTests(GSCRunner):
