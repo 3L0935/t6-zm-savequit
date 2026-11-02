@@ -196,8 +196,14 @@ class HudLintTests(unittest.TestCase):
 
     def test_spare_text_lines_drop_their_alpha(self):
         draw = re.search(r'\ndraw\(player\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
-        for element in ('p.title', 'e, scripts\\zm\\_savequit_panel::line', 'p.message', 'p.prompt[i]'):
+        for element in ('p.title', 'p.message', 'p.prompt[i]'):
             self.assertIn('text_elem(' + element, draw)
+        # Rows now come from the view model: line() produces the text, it is
+        # bounded per mode, and the shared helper draws it with alpha 1.
+        self.assertIn('text = scripts\\zm\\_savequit_panel::line(m, pos)', draw)
+        self.assertIn('::bounded(text, 25, 3)', draw, 'choice rows must stay within their budget')
+        self.assertIn('::bounded(text, 70, 1)', draw, 'list rows must stay within their budget')
+        self.assertIn('text_elem(e, text, 1)', draw)
         helper = re.search(r'\ntext_elem\(e, text, alpha\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
         self.assertIn('::opacity(text)', helper)
 
