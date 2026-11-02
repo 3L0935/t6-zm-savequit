@@ -859,7 +859,7 @@ voice completion before P.
 | One part (fan) | T(fan), H(count=0), P(fan), B(fan); built={fan}; no completion dispatch |
 | Two parts (fan, rudder) | preceding row then T(rudder), H(count=1), P(rudder), B(rudder); built={fan,rudder}; no completion dispatch |
 | Complete, voice branch safe | preceding row then T(mannequin), H(count=2, schedule general voice), P(mannequin), B(mannequin); completion dispatch once |
-| Complete, Maxis branch would run | preflight `quest-unsupported`; empty call/write/notification/thread trace; unchanged world |
+| Complete, Maxis branch would run (power off) | same dispatch as above; the stock predicate sets `maxis_turbine_vox_played` and starts `maxissay` itself, the mod writes neither and does not refuse (amended 2026-11-02) |
 
 Within EACH T, assert: pickup hook (sound, unlink checks, owner write, voice
 check), then piece unspawn, `pickup` notify, clientfield/slot assignment,
@@ -942,7 +942,7 @@ log entries; report output is tested separately.
 | `transit_turbine_order` | Empty to fan, two parts, complete; partial to complete; already complete; all model subsets in definition order; exact nested T/H/P/B trace, H count and double completion notifications/one completion dispatch |
 | `transit_turbine_visual` | Fan present/absent, recorded `hidepart`/`showpart` sequence for `tag_part_02`, each normal model tag, destroyed pickup models/triggers and released slot; injected visual/readback or mutator-trace mismatch is terminal |
 | `transit_hook_identity` | Each hook missing individually; export absent; resolution differing from the installed hook; correct export in wrong script; forged equipname; custom prompt/begin/end; changed identity between prepare/apply; zero mutation on each pre-effect refusal. A substitution that keeps the same path and export is indistinguishable through `getfunction` and is a documented limit, not a fixture |
-| `transit_quest_gate` | Power on/off, Maxis flag absent/false/true, every initial built subset; full target unsafe => no partial replay; pre-owned third part rejected; power change before apply rechecked; quest sentinels unchanged on acceptance |
+| `transit_quest_gate` | Power on/off, Maxis flag absent/false/true, every initial built subset; the complete/power-off case **must** replay and let the stock Maxis branch run (the mod writes no flag and toggles no power); pre-owned third part rejected; power change before apply rechecked; quest sentinels unchanged on acceptance |
 | `transit_jetgun_refusal` | Empty/partial/complete and carried Jet Gun, power/switches four combinations, absent/present quest fields; exact keys/context, no pickup/build/dialogue/quest writes |
 | `transit_graph_refusal` | Missing/duplicate stub, shared unsaved neighbour, duplicate models, unreachable count, absent model/trigger, slot occupied, bus-linked part, active builder; existing refusal key and no prefix effects |
 | `transit_map_isolation` | zm_prison, zm_tomb, zm_buried, zm_highrise, zm_nuked and unknown modded map: zero TranZit resolution attempts/static map references; generic policy preserved; zm_transit survival with missing turbine stub refused |
@@ -1013,22 +1013,126 @@ bench keeps `callback-unsupported`. What the review confirmed: the
 absence of static TranZit references, and the three distinct turbine models (so
 count checks do not refuse partial or complete cases outright).
 
-**Product consequence, unresolved.** A complete turbine bench on TranZit cannot
-be replayed under this contract while the power is off: the stock plant and
-pickup hooks start the one-shot Maxis dialogue exactly in that case
-(`build_counter >= 2 && piece_counter == 3 && !flag("power_on")`), so the
-contract refuses it with `quest-unsupported` before the first mutation. A
-halfway bench is not affected. Choosing between refusing the complete case,
-letting the dialogue play, or scoping the flag write to the replay and restoring
-it afterwards is a product decision, not an implementation detail.
+**Product consequence (superseded 2026-11-02).** This paragraph used to say the
+complete bench could not be replayed with the power off because the stock hooks
+start the one-shot Maxis dialogue exactly then
+(`build_counter >= 2 && piece_counter == 3 && !flag("power_on")`). The
+amendment in "Live preconditions and quest decision" now **allows** that
+dialogue for v1: the replay leaves `maxis_turbine_vox_played` alone and lets the
+stock predicate decide. The three options listed here (refuse, let it play,
+scope the flag) were resolved in favour of letting it play; do not reintroduce
+a refusal or a flag write for this reason.
 
 ### Contract amendment, 2026-11-02: tag visibility is not an assertion
 
 Implementation task 0a1b57d4 stopped on this contract's own rule that missing
 fixture inputs must fail loudly: it asked the readback to assert `tag_part_02`
-visibility, and no reader exists on either target (commit `e8e2732` in the task
-branch; the inventories list only the `hidepart`/`showpart` mutators, and the
-recovered stock body calls them without reading back). The contract now asserts
-the recorded mutator sequence instead of an unobservable value, and keeps every
+visibility, and **no visibility reader has been identified in the inspected
+evidence** on either target (commit `e8e2732` in the task branch; the
+inventories list only the `hidepart`/`showpart` mutators, and the recovered
+stock body calls them without reading back). The contract now asserts the
+recorded mutator sequence instead of an unobservable value, and keeps every
 other readback: stock flags, ledger, model, trigger and slot state. This removes
 an impossible assertion; it does not lower the acceptance bar.
+
+### Implementation increment: turbine bench replay (task 0a1b57d4), 2026-11-02
+
+Code: `mod/_savequit_buildables_replay.gsc` (identity gate, world preconditions,
+one stock dispatch unit, completion barrier, readback, frozen snapshots) and
+`mod/_savequit_buildables_plan.gsc` (per-table freeze after `ready()`, rechecked
+before the first effect). Tests: `tools/lib/buildables_tests.py`
+(`TransitTurbineTests`) against `tools/lib/turbine_stock_fixture.js`.
+
+**Gate order.** `callbacks()` checks the stock `stub.onuse` identity first, then
+branches to `transit()` only when `mapname == zm_transit` and the equipname is
+`turbine`; every other table keeps the previous generic policy. `transit()`
+checks `onbeginuse`/`enduse` against the stock exports, refuses a definition that
+sets its own `onbeginuse`, `onenduse` or `custom_buildablestub_update_prompt`,
+requires the timed and completion level hooks to be defined, then resolves the
+four TranZit exports with `getfunction(path, export)` and requires defined exact
+equality with the installed hook. `transit_piece()` refuses a piece with no
+`onpickup` or one that is not `onpickup_common`, and refuses `onunspawn` /
+`ondestroy` overrides. No TranZit path is resolved before the map check, and the
+mod contains no static `maps/mp/zm_transit*` reference.
+
+**Preconditions (`transit_world`, read-only).** One player, and it is the replay
+player; `getent(stub.target, "targetname") == stub.model` (the stock assignment at
+`C:1407`); `level.zombie_include_buildables["turbine"] == stub.buildablestruct`;
+`level.turbine_buildable == stub`; no `build_start_time`/`build_time` on the stub
+and no `player.buildableaudio`; exactly three pieces with the registered
+model/tag pairs, no duplicate model, no `building` marker, no `linked_to_bus`,
+no trigger `link_parent`, and no `piece_owner` on an unbuilt piece. These are
+`callback-unsupported`; an occupied inventory slot stays `carried-unsupported`.
+
+**Dispatch unit.** For each missing whole model group in definition order the
+replay calls stock `player_take_piece` (stock receiver), then
+`player thread [[level.buildable_build_custom_func]](stub)` (`C:1876-1877`),
+then stock `onuseplantobjectuts(player)` on the stub, which runs the map plant
+hook and emits `notify("bomb_planted")` (`C:2555-2566`), then stock
+`player_build(zone)`. H is invoked with the player receiver and the pre-build
+count, exactly as the stock timed path does; the progress/weapon/movement
+machinery is not run.
+
+**Completion barrier.** The stock completion hook is dispatched as
+`self thread [[level.buildable_built_custom_func]](buildable)`, so the return of
+B does not prove it ran. Before B on the completing piece the replay installs
+its own wrapper in the level slot, records the displaced function on the
+player, and polls up to 20 × 0.05 s. The wrapper delegates once, with the
+original player receiver and zone argument, sets a done flag, and is removed
+after the barrier. A missing dispatch, a hook that someone else replaced in the
+meantime, or an already-recorded ticket is terminal `replay-failed`; the
+wrapper never calls the original twice, and no second hand-written completion
+call is made.
+
+**Readback after every dispatch unit.** Expected counts and state (partial rows
+included), `stub.built`, `zone.built` and `level.buildables_built["turbine"]`
+all equal to "complete" for a complete row and all falsy for a partial row,
+piece built flags, released slot, carried object gone, stub model kept, every
+piece's model/trigger/slot/owner/tag/name/bus/link-parent identity, `sq_error`
+empty, and the frozen protected world unchanged (Jet Gun sentinel, `rich_jetgun`
+vox flag, bus, quest table and every neighbouring buildable stub). Any divergence
+after a stock effect is terminal `replay-failed`; nothing is rolled back and no
+next model group or carried row is attempted.
+
+**Tag mutators: offline only (orchestrator arbitration, 2026-11-02).** The
+`hidepart`/`showpart` sequence is asserted by executing the extracted stock
+bodies in the offline oracle and recording the calls they issue. The runtime
+readback does **not** claim a tag trace: no builtin exposes it, so the mod
+cannot observe it in game. Tag **appearance** therefore remains `Unverified`
+until it is checked visually on the Android device.
+
+**What the oracle models, and what it does not prove.**
+`tools/lib/turbine_stock_fixture.js` extracts the actual PC x86 bodies of
+`player_take_piece`, `player_destroy_piece`, `piece_unspawn`, `piece_destroy`,
+`buildable_set_piece_built`, `buildable_all_built`, `player_build`,
+`player_finish_buildable`, `buildablestub_finish_build`,
+`sndbuildablecompletealias`, `onuseplantobjectuts`, `onpickup_common`,
+`pickupfrombus`, `onuseplantobject_turbine`, `check_for_buildable_turbine_vox`,
+`buildable_build_custom_func` and `builable_built_custom_func`, and executes
+them under the same source translator as the rest of `gsc_offline.js`. The
+model supplies: entity fields and a player object, notification/sound/tag
+mutator/trigger-unregister primitives as event-log sinks, `getent` for the stub
+model, and a synchronous thread dispatcher that preserves the receiver
+(`__invoke_thread`). `getfunction` is a fixture lookup keyed by script path and
+export, so a wrong path or a replaced hook can be distinguished. `wait` is a
+no-op, so the completion barrier's timeout is tested by suppressing the
+dispatch, not by modelling time.
+
+The measured Android probe resolved `maps/mp/zm_transit_sq` /
+`builable_built_custom_func` only. The other three paths
+(`zm_transit_buildables::onuseplantobject_turbine`,
+`zm_transit_buildables::onpickup_common`,
+`zm_transit::buildable_build_custom_func`) use the same two-argument form but
+were not individually measured; if any of them fails to resolve, `ready()`
+refuses the table with `callback-unsupported`, so the failure mode is a refused
+bench, not a wrong call.
+
+It does **not** prove T6 VM semantics, real thread scheduling or ordering,
+entity identity/uniqueness, Android builtin parity, or anything about the
+engine after the replay returns. The synchronous dispatcher makes the barrier
+look instant; on device it can take up to the one-second budget. Compilation is
+verified separately by `tools/build_mod.sh --compile-gsc` (gsc-tool), and the
+stock extraction fails loudly if a named body or an expected artifact file is
+missing. Acceptance of the enabled route still requires the planned Android
+run (partial and complete bench, inventory/ledger/owner inspection, visual tag
+check, non-TranZit isolation).

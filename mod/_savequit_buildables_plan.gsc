@@ -28,6 +28,7 @@ prepare(plan, payload, player)
         level.sq_error = "";
         if (reason.size) { note(plan, reason, id); continue; }
         entry = spawnstruct(); entry.node = node; entry.row = row;
+        entry.frozen = scripts\zm\_savequit_buildables_replay::frozen(node.stub);
         plan.buildable_tables[plan.buildable_tables.size] = entry;
         note(plan, "buildable-table:approximate", id);
     }
@@ -50,6 +51,7 @@ apply(plan, player)
         node = scripts\zm\_savequit_buildables_graph::find(graph, entry.node.id);
         if (scripts\zm\_savequit_buildables_graph::reason(graph, node).size || node.stub != entry.node.stub)
             return scripts\zm\_savequit_buildables_replay::failed();
+        if (!scripts\zm\_savequit_buildables_replay::frozen_equal(entry.frozen)) return scripts\zm\_savequit_buildables_replay::failed();
         if (!scripts\zm\_savequit_buildables_replay::apply(plan.buildable_tables[i], player)) return undefined;
     }
     return scripts\zm\_savequit_buildables_carried::apply(plan, player);

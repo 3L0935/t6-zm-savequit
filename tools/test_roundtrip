@@ -402,7 +402,7 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(all(value == '' for key, value in block.items() if key not in (READY_KEY, SKIP_WRITE_KEY)))
 
 
-from buildables_tests import BuildablesReplayTests
+from buildables_tests import BuildablesReplayTests, TransitTurbineTests
 from deployed_tests import DeployedCaptureTests, DeployedReplayTests, DeployedSchemaTests
 from clock_tests import ClockTests
 from gsc_storage_tests import GSCStorageTests

@@ -15,7 +15,7 @@ const modules = {};
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
   'getweaponammostock', 'hasweapon', 'getperks', 'takeallweapons', 'giveweapon',
   'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
-  'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
+  'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'playsound', 'showpart', 'hidepart', 'show', 'delete', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
 // Modules whose VM loops (threads, button polling) cannot run here. They are
 // compiled by gsc-tool; their source text is still loaded for that check.
 const ENGINE_ONLY = new Set(['_savequit_resume.gsc', '_savequit_boundary.gsc']);
@@ -41,7 +41,11 @@ const probeSource = fs.readFileSync(path.join(root, 'tools/probe/panel/zzz_sq_pa
 modules.probe = {source: probeSource,
   names: [...probeSource.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
 function translate(name) {
-  const {source, names} = modules[name];
+  let {source, names} = modules[name];
+  // Dynamic GSC methods retain their receiver. Threads run synchronously in
+  // this oracle; event logs distinguish dispatch from actual VM scheduling.
+  source = source.replace(/(self|player|stub|piece|level|who)\s+(thread\s+)?\[\[\s*([^\]]+?)\s*\]\]\(([^\n;]*)\)/g,
+    (_, receiver, threaded, fn, args) => `${threaded ? '__invoke_thread' : '__invoke'}(${receiver}, ${fn}${args.trim() ? ', ' + args : ''})`);
   const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)]
     .map(x => x[1].replace(/^_savequit_/, ''));
   const tokens = [...source.matchAll(tokenPattern)].map(x => x[0]);
@@ -166,6 +170,12 @@ ctx.getentarray = () => [];
 ctx.gettime = () => 0;
 ctx.getplayers = () => world ? world.players : players;
 ctx.isarray = value => Array.isArray(value);
+ctx.__invoke = (receiver, fn, ...args) => {
+  const previous = ctx.self;
+  ctx.self = receiver;
+  try { return fn(...args); } finally { ctx.self = previous; }
+};
+ctx.__invoke_thread = (receiver, fn, ...args) => ctx.__invoke(receiver, fn, ...args);
 vm.createContext(ctx);
 const probes = {};
 for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
@@ -634,6 +644,179 @@ function execute(input) {
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
   if (input.op === 'fingerprint') result = call('codec','fingerprint', input.revision);
+  if (input.op === 'transit_gate' || input.op === 'transit_stock' || input.op === 'transit_runtime') {
+    // Polling/yield primitives are neutral in this oracle unless an op replaces
+    // them: a leaked injection must not change the next operation's outcome.
+    ctx.__wait = () => {};
+    ctx.__invoke_thread = (receiver, fn, ...args) => ctx.__invoke(receiver, fn, ...args);
+    const noop = () => {};
+    const place = 'maps_mp_zombies__zm_buildables__onuseplantobjectuts';
+    ctx[place] = noop;
+    ctx.maps_mp_zombies__zm_buildables__onbeginuseuts = () => {};
+    ctx.maps_mp_zombies__zm_buildables__onenduseuts = () => {};
+    const exports = {plant: () => {}, timed: () => {}, done: () => {}, pickup: () => {}};
+    const lookup = {
+      'maps/mp/zm_transit_buildables:onuseplantobject_turbine': 'plant',
+      'maps/mp/zm_transit:buildable_build_custom_func': 'timed',
+      'maps/mp/zm_transit_sq:builable_built_custom_func': 'done',
+      'maps/mp/zm_transit_buildables:onpickup_common': 'pickup',
+    };
+    const resolutions = [];
+    ctx.getfunction = (file, fn) => {
+      resolutions.push([file, fn]);
+      const key = lookup[file + ':' + fn];
+      return input.absent_export === key ? undefined : exports[key];
+    };
+    worldDvars.mapname = input.map || 'zm_transit';
+    const who = {};
+    const pieces = ['fan', 'rudder', 'mannequin'].map((name, i) => ({
+      modelname: 'p6_zm_buildable_turbine_' + name, part_name: ['tag_part_03','tag_part_04','tag_part_01'][i],
+      buildablename: 'turbine', buildable_slot: 'default', onpickup: exports.pickup,
+      model: {}, unitrigger: {}, built: 0,
+    }));
+    const stub = {equipname:'turbine', model:{}, origin:[0,0,0], onuse:noop,
+      onbeginuse:ctx.maps_mp_zombies__zm_buildables__onbeginuseuts,
+      onenduse:ctx.maps_mp_zombies__zm_buildables__onenduseuts,
+      target:'fixture_turbine_model', buildablestruct:{onuseplantobject:exports.plant}, buildablezone:{pieces}};
+    players = [who];
+    ctx.getent = name => name === stub.target ? stub.model : undefined;
+    ctx.level.zombie_include_buildables = {turbine:stub.buildablestruct};
+    ctx.level.turbine_buildable = stub;
+    ctx.level.buildable_build_custom_func = exports.timed;
+    ctx.level.buildable_built_custom_func = exports.done;
+    const targets = {onuse:[stub,'onuse'], begin:[stub,'onbeginuse'], end:[stub,'onenduse'],
+      plant:[stub.buildablestruct,'onuseplantobject'], timed:[ctx.level,'buildable_build_custom_func'],
+      done:[ctx.level,'buildable_built_custom_func'], pickup:[pieces[0],'onpickup']};
+    if (input.hook) {
+      const [object,key] = targets[input.hook];
+      object[key] = input.missing ? undefined : () => {};
+    }
+    if (input.change) {
+      const c = input.change;
+      const object = c.target === 'piece' ? pieces[c.index || 0] : c.target === 'trigger' ? pieces[0].unitrigger : c.target === 'level' ? ctx.level : c.target === 'definition' ? stub.buildablestruct : stub;
+      object[c.field] = c.remove ? undefined : c.value;
+    }
+    // A pure gate must not invoke any live/exported hook or entity method.
+    // Function identities are retained in the comparison snapshot.
+    const objects = [stub, stub.buildablestruct, ...pieces, ...pieces.map(p=>p.unitrigger), ctx.level];
+    const before = objects.map(o => Object.entries(o));
+    const identities = call('buildables_replay','callbacks',stub);
+    const preconditions = call('buildables_replay','transit_world',stub,who);
+    const unchanged = objects.every((o,i) => Object.entries(o).length === before[i].length && before[i].every(([k,v])=>o[k]===v));
+    result = {identities, preconditions, resolutions, unchanged};
+    if (input.op === 'transit_stock' || input.op === 'transit_runtime') {
+      const stock = require('./turbine_stock_fixture')(root, modules, translate, ctx, vm);
+      const trace = [];
+      let held;
+      const invoke = (receiver, fn, ...args) => ctx.__invoke(receiver, fn, ...args);
+      for (const primitive of stock.primitives) ctx['bench_stock__' + primitive] = (...args) => {
+        trace.push([primitive, ...args.map(a => a?.modelname || a?.buildable_name || a)]);
+        if (primitive === 'player_get_buildable_piece') return held;
+        if (primitive === 'player_set_buildable_piece') held = args[0];
+      };
+      ctx.isplayer = p => p === who;
+      ctx.assert = (ok, message) => { if (!ok) throw Error(message); };
+      ctx.flag = name => !!input.power_on;
+      who.playsound = name => trace.push(['sound',name]);
+      who.notify = name => trace.push(['player_notify',name]);
+      ctx.level.notify = name => trace.push(['level_notify',name]);
+      ctx.level.maps_mp_zm_transit_sq__maxissay = name => trace.push(['maxis',name]);
+      ctx.maps_mp_zombies__zm_unitrigger__unregister_unitrigger = () => trace.push(['unregister']);
+      stub.model.notsolid = () => trace.push(['notsolid']);
+      stub.model.show = () => trace.push(['show']);
+      for (const op of ['showpart','hidepart']) stub.model[op] = tag => trace.push([op,input.inject === 'tag_trace' ? 'injected_wrong_tag' : tag]);
+      stub.buildablezone.stub = stub;
+      stub.buildablezone.buildable_name = 'turbine';
+      stub.buildablezone.buildable_slot = 'default';
+      stub.buildablezone.notify = name => trace.push(['zone_notify',name]);
+      ctx.level.buildables_built = {};
+      ctx.level.zombie_buildables = {turbine:{building:'building'}};
+      ctx.level.buildable_built_custom_func = (...args) => { trace.push(['completion']); return ctx.bench_stock__builable_built_custom_func(...args); };
+      ctx.level.buildable_build_custom_func = ctx.bench_stock__buildable_build_custom_func;
+      stub.buildablestruct.onuseplantobject = ctx.bench_stock__onuseplantobject_turbine;
+      exports.plant = stub.buildablestruct.onuseplantobject;
+      exports.timed = ctx.level.buildable_build_custom_func;
+      exports.done = ctx.level.buildable_built_custom_func;
+      exports.pickup = ctx.bench_stock__onpickup_common;
+      // Unqualified map helpers use the stock getter shim as a method too.
+      who.player_get_buildable_piece = () => held;
+      for (const p of pieces) {
+        p.onpickup = ctx.bench_stock__onpickup_common;
+        p.notify = name => trace.push(['piece_notify',p.modelname,name]);
+        p.model.delete = () => trace.push(['delete_model',p.modelname]);
+        p.unitrigger.name = p.modelname;
+      }
+      for (const i of input.initial || []) { pieces[i].built = 1; pieces[i].model = undefined; pieces[i].unitrigger = undefined; }
+      ctx.level.buildable_stubs = [stub];
+      // Execute the actual planner/apply path separately from the dispatch-unit
+      // oracle. Runtime mocks expose identities, engine primitives and clock.
+      if (input.op === 'transit_runtime') {
+        stub.buildablezone.buildable_slot = 'default';
+        if (pieces.every(p=>p.built)) { stub.built=1; stub.buildablezone.built=1; ctx.level.buildables_built.turbine=1; }
+        const heldPiece = () => held;
+        who.maps_mp_zombies__zm_buildables__player_get_buildable_piece = heldPiece;
+        who.maps_mp_zombies__zm_buildables__player_take_piece = p => {
+          trace.push(['T',pieces.indexOf(p)]); invoke(who,ctx.bench_stock__player_take_piece,p);
+          if (input.inject === 'pickup') p.model = {};
+        };
+        stub.maps_mp_zombies__zm_buildables__onuseplantobjectuts = p => {
+          trace.push(['P',pieces.indexOf(held)]); invoke(stub,ctx.bench_stock__onuseplantobjectuts,p);
+          if (input.inject === 'plant') held = undefined;
+        };
+        who.maps_mp_zombies__zm_buildables__player_build = zone => {
+          const index = pieces.indexOf(held);
+          const begin = trace.map(e=>e[0]).lastIndexOf('P');
+          trace.push(['B',index]); invoke(who,ctx.bench_stock__player_build,zone);
+          // Offline-only oracle: actual calls came from extracted stock bodies.
+          // Runtime has no tag trace API; this asserts the instrumented fixture.
+          const actualTags = trace.slice(begin).filter(e=>e[0]==='showpart'||e[0]==='hidepart');
+          const expectedTags = [['showpart', 'tag_part_02']];
+          if (!pieces[0].built) expectedTags[0][0] = 'hidepart';
+          pieces.forEach(p=>expectedTags.push([p.built?'showpart':'hidepart',p.part_name]));
+          if (JSON.stringify(actualTags)!==JSON.stringify(expectedTags)) call('buildables_replay','failed');
+          if (input.inject === 'build') pieces[0].built=0;
+          if (input.inject === 'sentinel') ctx.level.sq_jetgun_built=1;
+        };
+        const timed = ctx.bench_stock__buildable_build_custom_func;
+        ctx.level.buildable_build_custom_func = exports.timed = (...args) => {
+          trace.push(['H',pieces.filter(p=>p.built).length]); return timed(...args);
+        };
+        const counts = Object.fromEntries((input.target || []).map(i=>[pieces[i].modelname,1]));
+        const row = {id:'turbine@0_0_0',state:input.target?.length===3?'complete':input.target?.length?'partial':'none',counts};
+        const plan = {report:call('restore','new_report'),has_power:false,power:tree({})};
+        const prepared = call('buildables_plan','prepare',plan,tree({tables:[row],carried:[]}),who);
+        if (input.stale) pieces[0].model = {};
+        if (input.inject === 'completion_timeout') ctx.__invoke_thread = (receiver,fn,...args) => {
+          if (fn === ctx.buildables_replay__completion) return;
+          return invoke(receiver,fn,...args);
+        };
+        const applied = prepared && call('buildables_plan','apply',plan,who);
+        result = {prepared:!!prepared,applied:!!applied,report:plan.report,trace,
+          built:pieces.map(p=>!!p.built),held:held?.modelname || null,complete:!!stub.built,
+          ledger:ctx.level.buildables_built.turbine || 0,maxis:ctx.level.maxis_turbine_vox_played || 0};
+      }
+      else for (const i of input.target || []) {
+        const p = pieces[i];
+        if (p.built) continue;
+        const attach = (object, symbol, tag) => {
+          const key = 'maps_mp_zombies__zm_buildables__' + symbol;
+          object[key] = (...args) => { trace.push([tag,i]); return invoke(object,ctx['bench_stock__'+symbol],...args); };
+        };
+        attach(who,'player_take_piece','T');
+        attach(stub,'onuseplantobjectuts','P');
+        attach(who,'player_build','B');
+        who.maps_mp_zombies__zm_buildables__player_get_buildable_piece = () => held;
+        const timed = ctx.bench_stock__buildable_build_custom_func;
+        ctx.level.buildable_build_custom_func = exports.timed = (...args) => {
+          trace.push(['H',pieces.filter(p=>p.built).length]); return timed(...args);
+        };
+        if (!call('buildables_replay','step',stub,p,who)) break;
+      }
+      if (input.op !== 'transit_runtime') result = {trace, built:pieces.map(p=>!!p.built), held:held?.modelname || null,
+        complete:!!stub.built, ledger:ctx.level.buildables_built.turbine || 0,
+        maxis:ctx.level.maxis_turbine_vox_played || 0};
+    }
+  }
   if (input.op === 'buildables_replay') {
     // Real reference aliases, callbacks and stock equivalence-group effects.
     // The fixture is not a T6 VM, but all planning/replay code is the GSC source.
