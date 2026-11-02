@@ -220,6 +220,22 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(result['backs'], 1)
         self.assertEqual(result['remaining'], 0)
 
+    def test_paginated_list_keeps_its_diagnostic(self):
+        store = Store()
+        for i in range(8):
+            store.write(sample(f'zm_{i}', timestamp=1000 - i))
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              error='RESTORE REFUSED')['result']
+        texts = result['texts']
+        self.assertTrue(any(text.startswith('1-7 / 8') for text in texts),
+                        'the pagination caption must still be drawn: %r' % (texts,))
+        self.assertTrue(any('RESTORE REFUSED' in text for text in texts),
+                        'a paginated list must not hide the restore diagnostic: %r' % (texts,))
+        warning = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              warning='Skipped: power character')['result']
+        self.assertTrue(any('Skipped: power character' in text for text in warning['texts']),
+                        'a paginated list must not hide the restore warning: %r' % (warning['texts'],))
+
     def test_lifecycle_error_survives_cursor_movement(self):
         out = self.run_gsc(op='panel', mode='choice', labels=['Resume', 'New'],
                            message='hint', error='transit: power/craftables unsupported',

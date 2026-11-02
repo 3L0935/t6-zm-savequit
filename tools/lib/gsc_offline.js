@@ -447,6 +447,11 @@ function execute(input) {
     const allocated = hud_mocks();
     let backs = 0, selects = 0;
     const player = hud_player();
+    // Let a hud run carry the lifecycle diagnostic the panel would see, so the
+    // footer composition is exercised, not just the empty case.
+    ctx.level = ctx.level || {};
+    ctx.level.sq_error = input.error || '';
+    ctx.level.sq_restore_warning = input.warning || '';
     const rows = input.mode === 'choice' ? choice_rows(input.labels) : call('index', 'scan');
     call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
     const token = player.sq_panel_session;

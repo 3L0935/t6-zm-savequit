@@ -416,14 +416,12 @@ draw(player)
         else e.color = (0.82, 0.82, 0.82);
     }
 
-    // One composed status line: scrolling caption, then the lifecycle message
-    // (restore error or skipped-power warning included), or the empty caption.
-    text = scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::status(m), 60, 1);
-    prompts = scripts\zm\_savequit_panel::prompts();
-    if (m.mode == "choice") text = text + "\n" + prompts[0] + "\n" + prompts[1];
-    text_elem(p.message, scripts\zm\_savequit_panel::bounded(text, 60, 3), 1);
+    text_elem(p.message, scripts\zm\_savequit_panel::footer(m), 1);
     if (m.mode == "list")
+    {
+        prompts = scripts\zm\_savequit_panel::prompts();
         for (i = 0; i < p.prompt.size; i++) text_elem(p.prompt[i], prompts[i], 0.7);
+    }
 }
 
 // Clear both text and opacity when hiding a pooled element.
