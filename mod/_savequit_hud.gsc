@@ -2,7 +2,6 @@
 #include scripts\zm\_savequit_index;
 #include scripts\zm\_savequit_panel;
 #include scripts\zm\_savequit_input;
-
 // Engine adapter for the Saved Games panel: HUD elements, button polling and
 // the per-player think loop. Everything decidable lives in _savequit_panel /
 // _savequit_input (offline-tested); this file is compiled by gsc-tool and is
@@ -16,7 +15,6 @@
 // anchoring: horzalign left + x = 10) and _zm_laststand.gsc 495-496
 // (vertalign bottom + negative y).
 // No PrintLine: failures stay in level.sq_error / level.sq_index_diag.
-
 // Layers. The panel is opened while the stock gameplay HUD is live: nothing in
 // the extracted scripts hides it, so every layer must outrank it. Observed
 // stock sorts, verified in the local decompilation: -3..-1 (_hud_util.gsc:490/
@@ -38,7 +36,6 @@ layer_back() { return 1002; }
 layer_body() { return 1003; }
 layer_front() { return 1004; }
 layer_notice() { return 1005; }
-
 // Layout inside the 640x480 HUD space (-320..320 horizontally, -240..240
 // vertically). Anchors follow the stock pattern rather than absolute x values:
 // left/right columns are pinned to the safe-area edge, the footer stays 26
@@ -51,7 +48,6 @@ row_step() { return 30; }
 scroll_y() { return 128; }
 prompt_y() { return 188; }
 prompt_step() { return 24; }
-
 choice_title_y() { return -150; }
 choice_head_y() { return -110; }
 choice_row0_y() { return -70; }
@@ -63,7 +59,9 @@ inv_y() { return -70; }
 inv_max() { return 4; }
 perk_y() { return 30; }
 perk_max() { return 8; }
-
+// Perks have priority; weapon names and ammunition remain text.
+ICON_BUDGET() { return 8; }
+perk_slots() { n = ICON_BUDGET() + 2; if (n > perk_max()) n = perk_max(); return n; }
 // Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
 // the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
 // y=0 (body) per the recovered _hostmigration.gsc:231/238. The zombies round
@@ -71,22 +69,18 @@ perk_max() { return 8; }
 // the notice is suppressed while the panel is open so the save-list rows
 // (row0_y() -80 plus n * row_step() 30, seventh row at 100) are never under it.
 notice_y() { return 90; }
-
 is_open(player)
 {
     return isdefined(player) && isdefined(player.sq_panel_open) && player.sq_panel_open;
 }
-
 open_list(player, on_select, on_close)
 {
     return open(player, "list", scripts\zm\_savequit_index::scan(), on_select, on_close);
 }
-
 open_choice(player, entries, on_select, on_close)
 {
     return open(player, "choice", entries, on_select, on_close);
 }
-
 open(player, mode, rows, on_select, on_close)
 {
     if (!isdefined(player) || !isdefined(rows)) return 0;
@@ -113,13 +107,11 @@ open(player, mode, rows, on_select, on_close)
     if (mode == "list") player thread watch_boundary(player.sq_panel_session);
     return 1;
 }
-
 session(player)
 {
     if (!isdefined(player.sq_panel_session)) return 0;
     return player.sq_panel_session;
 }
-
 close(player)
 {
     if (!isdefined(player) || !is_open(player)) return 0;
@@ -128,7 +120,6 @@ close(player)
     release(player);
     return 1;
 }
-
 // Replace the choice banner ("TRANZIT - ROUND 7") after open() drew the generic
 // caption. The provider builds the text; the label itself stays in the model.
 set_header(player, text)
@@ -140,8 +131,7 @@ set_header(player, text)
     text_elem(player.sq_panel_hud.title, scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
     return 1;
 }
-
-// Inventory and perks share three multiline text elements, never shaders.
+// Perks use the retained pool; unresolved materials fall back to text.
 show_inventory(player, inv)
 {
     if (!isdefined(player) || !isdefined(inv) || !isdefined(player.sq_panel_hud)) return 0;
@@ -158,19 +148,37 @@ show_inventory(player, inv)
         text = text + inv.rows[i];
     }
     text_elem(p.inv, text, 1);
-    for (col = 0; col < 2; col++)
+    // Reserve two slots for multiline overflow when the icon budget is lowered.
+    individual = ICON_BUDGET();
+    if (individual > perk_max()) individual = perk_max();
+    for (i = 0; i < inv.perks.size && i < individual; i++)
+    {
+        e = p.perks[i];
+        e.x = inv_x() - 45 + (i % 2) * 90;
+        e.y = perk_y() + int(i / 2) * 26;
+        perk = inv.perks[i];
+        if (isdefined(perk.material) && perk.material.size)
+        {
+            e setshader(perk.material, 20, 20);
+            e.alpha = 1;
+        }
+        else text_elem(e, scripts\zm\_savequit_panel::bounded(perk.label, 11, 1), 1);
+    }
+    for (col = 0; col < 2 && individual + col < p.perks.size; col++)
     {
         text = "";
-        for (i = col; i < inv.perks.size && i < perk_max(); i += 2)
+        for (i = individual + col; i < inv.perks.size && i < perk_max(); i += 2)
         {
-            if (i >= 2) text = text + "\n";
+            if (i >= individual + 2) text = text + "\n";
             text = text + scripts\zm\_savequit_panel::bounded(inv.perks[i].label, 11, 1);
         }
-        text_elem(p.perks[col], text, 1);
+        e = p.perks[individual + col];
+        e.x = inv_x() - 45 + col * 90;
+        e.y = perk_y() + int(individual / 2) * 26;
+        text_elem(e, text, 1);
     }
     return 1;
 }
-
 // A list is consultation during play. The map-start choice must survive the
 // boundary that opened it. Token ownership also guards queued input callbacks.
 watch_boundary(token)
@@ -179,7 +187,6 @@ watch_boundary(token)
     level waittill("between_round_over");
     boundary(self, token);
 }
-
 boundary(player, token)
 {
     if (!scripts\zm\_savequit_panel::live(is_open(player), token, session(player))) return 0;
@@ -189,7 +196,6 @@ boundary(player, token)
     if (isdefined(callback)) [[callback]](player);
     return 1;
 }
-
 // A callback may open a new panel on the same player. The session token makes
 // the previous loop stop without releasing the new panel's HUD. Every event of
 // a frame is re-checked against both facts: an event queued after a confirm or
@@ -221,7 +227,6 @@ panel_loop(token)
         if (isdefined(callback)) [[callback]](self);
     }
 }
-
 handle(player, event)
 {
     result = scripts\zm\_savequit_panel::action(player.sq_panel_model, event);
@@ -241,7 +246,6 @@ handle(player, event)
     scripts\zm\_savequit_panel::set_message(player.sq_panel_model, "");
     draw(player);
 }
-
 select(player)
 {
     m = player.sq_panel_model;
@@ -270,7 +274,6 @@ select(player)
     close(player);
     if (isdefined(callback)) [[callback]](player, map, generation);
 }
-
 read_buttons(player)
 {
     rows = player.sq_panel_bindings;
@@ -278,7 +281,6 @@ read_buttons(player)
     for (i = 0; i < rows.size; i++) down[i] = pressed(player, rows[i].button);
     return down;
 }
-
 // Only the buttons present in bindings(); the mapping stays the single table.
 pressed(player, button)
 {
@@ -291,7 +293,7 @@ pressed(player, button)
 }
 
 // One retained pool for both modes. The constant includes the backdrop.
-pool_limit() { return 17; }
+pool_limit() { return 15 + perk_slots(); }
 build(player)
 {
     p = spawnstruct();
@@ -306,7 +308,7 @@ build(player)
     p.inv_heading = make(player, "center", inv_x(), choice_head_y(), 1.0, 0, layer_front());
     p.inv = make(player, "center", inv_x(), inv_y(), 1.0, 0, layer_front());
     p.perks = [];
-    for (i = 0; i < 2; i++) p.perks[i] = make(player, "center", inv_x() - 45 + i * 90, perk_y(), 1.0, 0, layer_front());
+    for (i = 0; i < perk_slots(); i++) p.perks[i] = make(player, "center", inv_x() - 45 + i * 90, perk_y(), 1.0, 0, layer_front());
     p.inv_shown = 0;
     return p;
 }

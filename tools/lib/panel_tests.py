@@ -82,7 +82,7 @@ class PanelTests(unittest.TestCase):
             for i in range(count):
                 store.write(sample(f'zm_{i}', timestamp=1000 + i))
             result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['close'])['result']
-            self.assertEqual(result['initial']['allocations'], 17)
+            self.assertEqual(result['initial']['allocations'], 23)
             self.assertLessEqual(result['initial']['count'], 12)
             self.assertLessEqual(result['initial']['count'], 12)
             self.assertEqual(result['initial']['rows'], min(count, 7))
@@ -91,7 +91,7 @@ class PanelTests(unittest.TestCase):
         for count in range(4):
             labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(count)]
             result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
-            self.assertEqual(result['initial']['allocations'], 17)
+            self.assertEqual(result['initial']['allocations'], 23)
             self.assertLessEqual(result['initial']['count'], 7)
             self.assertLessEqual(result['initial']['count'], 7)
             self.assertEqual(result['initial']['rows'], count)
@@ -102,7 +102,7 @@ class PanelTests(unittest.TestCase):
         store.write(sample())
         steps = self.run_gsc(op='pool_cycles', keys=tokens(store))['result']
         self.assertEqual(len(steps), 120)
-        self.assertTrue(all(s['allocations'] == 17 and s['destroyed'] == 0 for s in steps))
+        self.assertTrue(all(s['allocations'] == 23 and s['destroyed'] == 0 for s in steps))
         for step in steps[1::2]:
             self.assertEqual(step['count'], 0)
             self.assertTrue(all(not e['text'] for e in step['hidden']))

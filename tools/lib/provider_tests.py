@@ -384,19 +384,19 @@ class ProviderTests(unittest.TestCase):
     # --- content ----------------------------------------------------------
 
     def test_inventory_shows_weapons_ammo_equipment_and_perk_text(self):
-        # Even maps with known materials show perk names as text.
+        # Known TranZit materials are rendered as icons.
         opened = self.provider(self.seeded('zm_transit'), ['arm', 'open'],
                                map_key='zm_transit')['steps'][-1]
         texts = ' | '.join(opened['texts'])
         self.assertIn('AK74U  20/120', texts)
         self.assertIn('FRAG GRENADE', texts)
-        self.assertIn('JUGGER-NOG', '\n'.join(opened['texts']))
-        self.assertIn('REVIVE', '\n'.join(opened['texts']))
+        self.assertIn('specialty_juggernaut_zombies', opened['materials'])
+        self.assertIn('specialty_quickrevive_zombies', opened['materials'])
         # the header and the choice rows are still text, never a bare icon square
         self.assertIn('TRANSIT - ROUND 23', opened['texts'])
 
     def test_perk_text_is_used_for_each_map_zone(self):
-        # Perks are text on every map, regardless of material availability.
+        # The provider resolves materials only for maps that contain them.
         for map_key, perk, material in (('zm_transit', 'specialty_additionalprimaryweapon', ''),
                                         ('zm_tomb', 'specialty_additionalprimaryweapon',
                                          'specialty_additionalprimaryweapon_zombies'),
@@ -406,8 +406,9 @@ class ProviderTests(unittest.TestCase):
                 opened = self.provider(self.seeded(map_key, perks=[perk]), ['arm', 'open'],
                                        map_key=map_key)['steps'][-1]
                 icons = [m for m in opened['materials'] if m != 'black']
-                self.assertEqual(icons, [])
-                self.assertTrue(label_shown(perk_table()[perk], opened['texts']))
+                self.assertEqual(icons, [material] if material else [])
+                if not material:
+                    self.assertTrue(label_shown(perk_table()[perk], opened['texts']))
 
     def test_an_unknown_map_never_draws_a_material(self):
         # A modded map's zone content is unknown: every perk falls back to text
@@ -423,7 +424,7 @@ class ProviderTests(unittest.TestCase):
     def test_upgraded_perk_shares_its_base_row(self):
         opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest_upgrade']),
                                ['arm', 'open'], map_key='zm_transit')['steps'][-1]
-        self.assertEqual('\n'.join(opened['texts']).split('\n').count('JUGGER-NOG'), 1)
+        self.assertEqual(opened['materials'].count('specialty_juggernaut_zombies'), 1)
 
     def test_unknown_perk_falls_back_to_its_name(self):
         opened = self.provider(self.seeded(perks=['specialty_finalstand', 'specialty_custom']),
@@ -584,7 +585,7 @@ class ProviderTests(unittest.TestCase):
         opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest',
                                'specialty_additionalprimaryweapon']), ['arm', 'open'],
                                map_key='zm_transit')['steps'][-1]
-        self.assertEqual('\n'.join(opened['texts']).split('\n').count('JUGGER-NOG'), 1)
+        self.assertEqual(opened['materials'].count('specialty_juggernaut_zombies'), 1)
         self.assertEqual('\n'.join(opened['texts']).split('\n').count('MULE KICK'), 1)
 
     # --- entry latch and HUD result ---------------------------------------
