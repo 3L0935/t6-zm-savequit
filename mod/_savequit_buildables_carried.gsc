@@ -5,13 +5,12 @@ prepare(plan, carried, player)
     for (i = 0; i < carried.items.size; i++)
     {
         row = carried.items[i]; slot = at(row, "slot").value;
-        candidate = undefined; matches = 0;
+        candidate = undefined; candidates = []; safe_memberships = 1;
         graph = plan.buildable_graph;
         if (graph.complete)
             for (j = 0; j < graph.nodes.size; j++)
             {
                 node = graph.nodes[j];
-                if (scripts\zm\_savequit_buildables_graph::reason(graph, node).size) continue;
                 pieces = node.stub.buildablezone.pieces;
                 for (k = 0; k < pieces.size; k++)
                 {
@@ -19,12 +18,18 @@ prepare(plan, carried, player)
                     if (piece.modelname != at(row, "model").value || piece.buildablename != at(row, "buildable").value) continue;
                     if (!isdefined(piece.buildable_slot) || "" + piece.buildable_slot != slot) continue;
                     if (isdefined(piece.built) && piece.built) continue;
-                    matches++; candidate = piece;
+                    // Resolve identity across the full graph before excluding memberships.
+                    seen = 0;
+                    for (m = 0; m < candidates.size; m++)
+                        if (candidates[m] == piece) seen = 1;
+                    if (!seen) candidates[candidates.size] = piece;
+                    if (scripts\zm\_savequit_buildables_graph::reason(graph, node).size) safe_memberships = 0;
                 }
             }
-        allowed = matches == 1;
+        allowed = graph.complete && candidates.size == 1 && safe_memberships;
         if (allowed)
         {
+            candidate = candidates[0];
             if (!isdefined(candidate.model) || !isdefined(candidate.unitrigger) || !scripts\zm\_savequit_buildables_replay::safe_piece(candidate) || !scripts\zm\_savequit_buildables_replay::empty_slot(player, candidate.buildable_slot)) allowed = 0;
             for (j = 0; j < plan.buildable_tables.size; j++)
             {

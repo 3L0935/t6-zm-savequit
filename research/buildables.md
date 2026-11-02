@@ -409,3 +409,27 @@ switch-to-survival mismatch, all with zero writes on preflight refusal.
 
 These checks validate source execution, framing and compilation, not device
 acceptance. The three experiments in the Unverified section remain required.
+
+
+### Review iteration 2: carried identity across excluded components
+
+`mod/_savequit_buildables_carried.gsc::prepare` now resolves matching unbuilt
+slot/model/buildable objects across every live graph node before checking
+component eligibility. Object references are deduplicated; exactly one object
+is required, and every matching membership must be neither shared nor ambiguous.
+Otherwise the record emits `buildable-table:carried-unsupported` with its slot
+and schedules no pickup. This corrects filtering that previously hid shared
+candidates and could select an unrelated independent object of the same identity.
+
+Evidence: `tools/lib/buildables_tests.py::test_carried_matches_include_excluded_shared_component`
+failed before the fix with `calls = [["take", "b"]]`; it now requires zero calls,
+empty held inventory and the slot-context warning. A second fixture refuses one
+object aliased by two shared tables; the existing unique independent positive
+fixture still requires a successful final pickup. These are executed GSC source
+fixtures, not PC or Android runtime evidence.
+
+Iteration 2 verification: `tools/test_roundtrip` passed 269 tests in 113.984s;
+`tools/test_mod_builtins.py` passed 27 tests; `tools/build_mod.sh --compile-gsc`
+exited 0 with 0 warnings and 0 errors. `git diff --check` is clean.
+Compiled IWD SHA-256: `30df1a1c3a48144df850c13cd21caa193e364ea789771fc792dd6cc88fe03a04`.
+Device acceptance remains unverified; the three experiments above still apply.

@@ -58,6 +58,28 @@ class BuildablesReplayTests(GSCRunner):
         self.assertEqual(out['calls'], [])
         self.assertIn('buildable-table:carried-unsupported', out['result']['report']['unsupported'])
 
+    def test_carried_matches_include_excluded_shared_component(self):
+        request = self.fixture('none', {})
+        request['tables'] += [dict(request['tables'][0], origin=[1, 0, 0]),
+                              {'equipname': 'bench', 'origin': [2, 0, 0], 'pieces': ['c']}]
+        request['pieces']['c'] = dict(request['pieces']['b'])
+        request['payload']['carried'] = [{'slot': 'default', 'buildable': 'bench', 'model': 'b'}]
+        out = self.run_gsc(**request)
+        self.assertEqual(out['error'], '', out)
+        self.assertEqual(out['calls'], [], out)
+        self.assertEqual(out['result']['held'], {})
+        self.assertIn({'key': 'buildable-table:carried-unsupported', 'context': 'default'},
+                      out['result']['report']['buildables'])
+
+    def test_carried_single_shared_object_is_still_refused(self):
+        request = self.fixture('none', {})
+        request['tables'].append(dict(request['tables'][0], origin=[1, 0, 0]))
+        request['payload']['carried'] = [{'slot': 'default', 'buildable': 'bench', 'model': 'b'}]
+        out = self.run_gsc(**request)
+        self.assertEqual(out['calls'], [], out)
+        self.assertIn({'key': 'buildable-table:carried-unsupported', 'context': 'default'},
+                      out['result']['report']['buildables'])
+
     def test_unknown_table_is_named_without_global_failure(self):
         request = self.fixture()
         request['payload']['tables'].append({'id': 'unknown@0_0_0', 'state': 'none', 'counts': {}})
