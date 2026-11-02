@@ -48,6 +48,24 @@ ignored generated artifacts, not shipped game code. Regenerate `T` with
 
 ## Implementation status
 
+### Count-based replay constraints (PC x86)
+
+The selected approximation records counts by model, not entity identity. In
+`C/_zm_buildables.gsc:1439-1445`, one call to
+`buildable_set_piece_built` marks every matching `(modelname, buildablename)`
+in the zone. Consequently a replay must validate its resulting counts and
+reject a payload that requests a count the stock setter cannot represent; it
+cannot assume each call advances the count by exactly one. The stock
+`player_build` path invokes this setter and then destroys the carried piece
+(`:1535-1550`). A carried piece must therefore be restored after table replay:
+`player_take_piece` drops any piece already occupying the same slot
+(`:789-817`). These are static PC source observations, not device validation.
+
+The executable schema registry is `mod/_savequit_schema.gsc`; the Python
+`ROWS` in `tools/lib/savequit_contract.py` is parsed from that file. A format
+change must preserve that single source and update both runtime and offline
+version handling. No count-based implementation is claimed by this note.
+
 The restore report now includes `buildable-table:missing` for every current
 schema v3 save. This identifies the absent table payload without aborting the
 other restore operations. It is not table capture or restoration, and the
