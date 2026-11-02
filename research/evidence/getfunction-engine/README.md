@@ -37,3 +37,7 @@ PC type 10 string `function`, branch pointer `0x5adf4c`, bytes
 `3b46040f94c1` at `0x5adf57`; guest bytes `3f00006be0179f1a` at `0x919ab8`;
 all eleven guest body digests; `git diff --check`. All passed. No game build
 or runtime acceptance is claimed.
+
+Follow-up: `lookup-static-followup.json` records the two suffix literals and
+the bounded full-file LE32 VA/RVA/file-offset reference scan for both PC
+bootstrapper strings. Zero occurrences do not establish a missing handler.

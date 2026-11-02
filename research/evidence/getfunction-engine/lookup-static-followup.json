@@ -1,0 +1,73 @@
+{
+  "pc": {
+    "sha256": "2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3",
+    "strings": []
+  },
+  "bootstrapper": {
+    "sha256": "684e8844ec6a7451e13a68afcf12a23436404a63ed6f1b4099cf3329205c257c",
+    "strings": [
+      {
+        "name": "getfunction",
+        "file_offset": "0x7df8c",
+        "raw_section_mappings": [
+          {
+            "section": ".clr",
+            "va": "0x1274e98c",
+            "references": {
+              "absolute_va": {
+                "value": "0x1274e98c",
+                "exact_le32_occurrences_file_offsets": []
+              },
+              "rva": {
+                "value": "0x1234e98c",
+                "exact_le32_occurrences_file_offsets": []
+              },
+              "file_offset": {
+                "value": "0x7df8c",
+                "exact_le32_occurrences_file_offsets": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "getfunctionname",
+        "file_offset": "0x7df98",
+        "raw_section_mappings": [
+          {
+            "section": ".clr",
+            "va": "0x1274e998",
+            "references": {
+              "absolute_va": {
+                "value": "0x1274e998",
+                "exact_le32_occurrences_file_offsets": []
+              },
+              "rva": {
+                "value": "0x1234e998",
+                "exact_le32_occurrences_file_offsets": []
+              },
+              "file_offset": {
+                "value": "0x7df98",
+                "exact_le32_occurrences_file_offsets": []
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "guest_suffix_literals": [
+    {
+      "va": "0x11da628",
+      "file_offset": "0x11da628",
+      "bytes_hex": "2e63736300",
+      "nul_string": ".csc"
+    },
+    {
+      "va": "0x11da630",
+      "file_offset": "0x11da630",
+      "bytes_hex": "2e67736300",
+      "nul_string": ".gsc"
+    }
+  ]
+}
