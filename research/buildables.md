@@ -822,17 +822,17 @@ with Jet Gun context. Completion with power OR switches active sets
 pickup also has Jet Gun voice branches (`R:354-377`). Power off at preflight
 is not a representation of their saved state. `sq_common` stays refused.
 
-Turbine replay is allowed only if simulation proves its Maxis branch inactive
-for EVERY operation: for example live power on, or an already true live
-`maxis_turbine_vox_played`. Otherwise skip the table with
-`buildable-table:quest-unsupported` BEFORE pickup, even if only the final
-piece would trigger it. Do not set that flag to suppress speech, toggle power,
-or suppress the stock callback. Existing live truth may avoid a new effect;
-it does not claim to recover historical dialogue. With a clean owner-free
-world and power off, a one/two-part target does not account for all three
-pieces, whereas a three-part target can trigger the branch. All such decisions
-are made over the whole planned sequence, including planned carried pickups,
-and rechecked against actual power immediately before mutation.
+**Turbine Maxis one-shot: allowed (v1 scope, 2026-11-02).** Easter-egg state is
+not represented in the v1 schema and is not preserved across a resume, so the
+turbine's Maxis branch may play during a replay exactly as it plays during a
+normal build. Do NOT set `maxis_turbine_vox_played` to suppress it, do not
+toggle power, and do not refuse the table for it: an unconditional or scoped
+write of that flag was the defect that got the first implementation rejected
+(`research/buildables.md`, review verdict). The replay leaves the flag alone and
+lets the stock predicate decide with the live power state. This is a documented
+behaviour, not a refusal, and no `quest-unsupported` is emitted for the turbine
+because of it. Jet Gun and `sq_common` keep their refusals below: a weapon and a
+quest table are a different case from a one-shot voice line.
 
 No new `buildable-table:*` key is needed. Unknown identity/precondition uses
 `callback-unsupported`; unrepresented quest branches use `quest-unsupported`;
