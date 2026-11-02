@@ -1,35 +1,35 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-02T10:08:28Z on the host.
-git: 0b0e707-dirty
+Generated 2026-11-02T10:13:20Z on the host.
+git: c59cd6f-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
 ## Digests of the files touched
-84ffad3a83d014361d442df4d9ab609db4505d13e1860ae6b0ed2508ff589664  mod/_savequit_provider.gsc
-817a5f26c0618ac76e51f73e558c72445aac595c230c9c8455ff3c49a164a017  mod/_savequit_hud.gsc
-4896477c34a9d5c79c3cfe025ca9ccad69b7805dfcad0f7ce26b97e474cbe746  mod/_savequit_panel.gsc
+56fd0c7dd4621c12be0fcdd4899fb8b53064f34b82600fbc9782a9f340108fdb  mod/_savequit_provider.gsc
+ff1ea12acaba32af68d43b986882fcf66ac1cda1619cfab52a07d11b241b0943  mod/_savequit_hud.gsc
+022d1a0b7d5c41d7cbabdb6ef0f3b5b31c21208326bb77e639bed4dfd4e240ed  mod/_savequit_panel.gsc
 1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
 8e229255378d1f9661a361d926de93e3afb6c3212a151c100e6cb5ebbcbd9d7b  mod/_savequit_main.gsc
-cb3545e2b378de08fc237f63b68a543719132b1116d7301f758a400ef02e10fd  tools/lib/provider_tests.py
-59a34c13abdf6a8abcdbaec3523729e62b0e77ed359f2e7b5f82310360c90d13  tools/lib/hud_lint.py
-233a1c4c04aee2d5592b19ffbcf30a4f0acbb1335eda3d29eaa116ec677cbbba  tools/lib/gsc_offline.js
+a8561187ca887b4da44e6e3aed108f77e881ee355716c03d5d9e846838879d31  tools/lib/provider_tests.py
+4fba662ead94d7c267e8d6b9c6424a72e0604d05393515790a5f3248685d8666  tools/lib/hud_lint.py
+3b21e8a72c27d1477647c1c148615221f939818f878cf06c2886b2c8dcee1c1e  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 238 tests in 101.616s
+Ran 244 tests in 102.900s
 OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-2f775b23198a20d0db4242e3534a39328a88aab22b630a79461e9d5284442357    mod.iwd
+d8aa889c68edb995f15c72efded158c89bed448ac8dc8eb1fb591d47b1e8d718    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.585s
+Ran 22 tests in 0.598s
 OK
 
 ## Provider cases
@@ -46,8 +46,9 @@ test_default_selection_is_resume (provider_tests.ProviderTests.test_default_sele
 test_dismiss_closes_without_intent_and_writes_nothing (provider_tests.ProviderTests.test_dismiss_closes_without_intent_and_writes_nothing) ... ok
 test_each_choice_sets_its_intent_and_closes (provider_tests.ProviderTests.test_each_choice_sets_its_intent_and_closes) ... ok
 test_equipment_is_shown_with_three_weapons (provider_tests.ProviderTests.test_equipment_is_shown_with_three_weapons) ... ok
+test_extreme_round_and_upgraded_weapon_are_rendered_in_full (provider_tests.ProviderTests.test_extreme_round_and_upgraded_weapon_are_rendered_in_full) ... ok
 test_installed_marker_is_required (provider_tests.ProviderTests.test_installed_marker_is_required) ... ok
-test_inventory_shows_weapons_ammo_equipment_and_perk_icons (provider_tests.ProviderTests.test_inventory_shows_weapons_ammo_equipment_and_perk_icons) ... ok
+test_inventory_shows_weapons_ammo_equipment_and_perk_text (provider_tests.ProviderTests.test_inventory_shows_weapons_ammo_equipment_and_perk_text) ... ok
 test_long_multi_word_key_is_cut_on_a_word_boundary (provider_tests.ProviderTests.test_long_multi_word_key_is_cut_on_a_word_boundary) ... ok
 test_map_start_choice_is_skipped_when_an_intent_already_exists (provider_tests.ProviderTests.test_map_start_choice_is_skipped_when_an_intent_already_exists) ... ok
 test_map_start_hold_applies_the_selection_before_the_gate (provider_tests.ProviderTests.test_map_start_hold_applies_the_selection_before_the_gate) ... ok
@@ -55,8 +56,10 @@ test_mid_round_panel_opens_the_read_only_list (provider_tests.ProviderTests.test
 test_mixed_perks_appear_once (provider_tests.ProviderTests.test_mixed_perks_appear_once) ... ok
 test_no_save_or_another_map_does_not_open (provider_tests.ProviderTests.test_no_save_or_another_map_does_not_open) ... ok
 test_old_startup_deadline_does_not_close_consultation (provider_tests.ProviderTests.test_old_startup_deadline_does_not_close_consultation) ... ok
-test_perk_material_follows_the_map_zone (provider_tests.ProviderTests.test_perk_material_follows_the_map_zone) ... ok
+test_perk_text_is_used_for_each_map_zone (provider_tests.ProviderTests.test_perk_text_is_used_for_each_map_zone) ... ok
+test_pool_stays_stable_across_repeated_open_close (provider_tests.ProviderTests.test_pool_stays_stable_across_repeated_open_close) ... ok
 test_provider_close_releases_the_entry_latch (provider_tests.ProviderTests.test_provider_close_releases_the_entry_latch) ... ok
+test_rendered_choice_lines_fit_measured_canvas (provider_tests.ProviderTests.test_rendered_choice_lines_fit_measured_canvas) ... ok
 test_selection_after_the_gate_is_refused (provider_tests.ProviderTests.test_selection_after_the_gate_is_refused) ... ok
 test_shutdown_releases_an_open_panel (provider_tests.ProviderTests.test_shutdown_releases_an_open_panel) ... ok
 test_single_long_token_has_no_boundary_and_is_cut_at_the_limit (provider_tests.ProviderTests.test_single_long_token_has_no_boundary_and_is_cut_at_the_limit) ... ok
@@ -72,7 +75,7 @@ test_startup_without_save_is_inert (provider_tests.ProviderTests.test_startup_wi
 test_timeout_defaults_to_resume_instead_of_stranding_the_player (provider_tests.ProviderTests.test_timeout_defaults_to_resume_instead_of_stranding_the_player) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
-Ran 39 tests in 4.620s
+Ran 42 tests in 6.053s
 OK
 
 ## HUD and provider lint
@@ -87,5 +90,5 @@ test_spare_text_lines_drop_their_alpha (hud_lint.HudLintTests.test_spare_text_li
 test_the_provider_engine_surface_is_exactly_what_is_documented (hud_lint.HudLintTests.test_the_provider_engine_surface_is_exactly_what_is_documented) ... ok
 test_the_shared_player_lookup_calls_the_guest_builtin (hud_lint.HudLintTests.test_the_shared_player_lookup_calls_the_guest_builtin) ... ok
 test_undecided_exit_hands_control_back (hud_lint.HudLintTests.test_undecided_exit_hands_control_back) ... ok
-Ran 11 tests in 0.020s
+Ran 11 tests in 0.021s
 OK
