@@ -49,7 +49,6 @@ head_y() { return -112; }
 row0_y() { return -80; }
 row_step() { return 30; }
 scroll_y() { return 128; }
-message_y() { return 156; }
 prompt_y() { return 188; }
 prompt_step() { return 24; }
 
@@ -61,15 +60,9 @@ choice_message_y() { return 188; }
 choice_x() { return -105; }
 inv_x() { return 105; }
 inv_y() { return -70; }
-inv_step() { return 20; }
 inv_max() { return 4; }
 perk_y() { return 30; }
-perk_size() { return 20; }
-perk_step() { return 26; }
 perk_max() { return 8; }
-perk_text_cols() { return 2; }
-perk_text_col() { return 90; }
-perk_text_scale() { return 1.0; }
 
 // Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
 // the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
@@ -144,7 +137,7 @@ set_header(player, text)
     m = player.sq_panel_model;
     if (!isdefined(m)) return 0;
     m.header = text;
-    text_elem(player.sq_panel_hud.title, bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
+    text_elem(player.sq_panel_hud.title, scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
     return 1;
 }
 
@@ -171,7 +164,7 @@ show_inventory(player, inv)
         for (i = col; i < inv.perks.size && i < perk_max(); i += 2)
         {
             if (i >= 2) text = text + "\n";
-            text = text + bounded(inv.perks[i].label, 11, 1);
+            text = text + scripts\zm\_savequit_panel::bounded(inv.perks[i].label, 11, 1);
         }
         text_elem(p.perks[col], text, 1);
     }
@@ -407,7 +400,7 @@ draw(player)
     p = player.sq_panel_hud;
     if (!isdefined(m) || !isdefined(p)) return;
 
-    text_elem(p.title, bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
+    text_elem(p.title, scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
     if (m.mode == "choice") text_elem(p.heading, "ACTIONS", 1);
     sync_rows(player);
     count = m.rows.size;
@@ -416,8 +409,8 @@ draw(player)
     {
         e = p.cells[pos];
         text = scripts\zm\_savequit_panel::line(m, pos);
-        if (m.mode == "choice") text = bounded(text, 25, 3);
-        else text = bounded(text, 70, 1);
+        if (m.mode == "choice") text = scripts\zm\_savequit_panel::bounded(text, 25, 3);
+        else text = scripts\zm\_savequit_panel::bounded(text, 70, 1);
         text_elem(e, text, 1);
         if (m.top + pos == m.cursor) e.color = (1, 0.82, 0.35);
         else e.color = (0.82, 0.82, 0.82);
@@ -425,38 +418,12 @@ draw(player)
 
     // One composed status line: scrolling caption, then the lifecycle message
     // (restore error or skipped-power warning included), or the empty caption.
-    text = bounded(scripts\zm\_savequit_panel::status(m), 60, 1);
+    text = scripts\zm\_savequit_panel::bounded(scripts\zm\_savequit_panel::status(m), 60, 1);
     prompts = scripts\zm\_savequit_panel::prompts();
     if (m.mode == "choice") text = text + "\n" + prompts[0] + "\n" + prompts[1];
-    text_elem(p.message, bounded(text, 60, 3), 1);
+    text_elem(p.message, scripts\zm\_savequit_panel::bounded(text, 60, 3), 1);
     if (m.mode == "list")
         for (i = 0; i < p.prompt.size; i++) text_elem(p.prompt[i], prompts[i], 0.7);
-}
-
-// Bound every rendered line without cutting its beginning. The estimate is
-// eight HUD units per glyph; the device probe must still measure real widths.
-bounded(text, width, maxlines)
-{
-    out = "";
-    column = 0;
-    lines = 1;
-    for (i = 0; i < text.size; i++)
-    {
-        c = getsubstr(text, i, i + 1);
-        if (c == "\n")
-        {
-            if (lines >= maxlines) break;
-            out = out + c;
-            lines++;
-            column = 0;
-        }
-        else if (column < width)
-        {
-            out = out + c;
-            column++;
-        }
-    }
-    return out;
 }
 
 // Clear both text and opacity when hiding a pooled element.

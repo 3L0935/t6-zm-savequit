@@ -267,6 +267,32 @@ status(m)
     return empty_text(m);
 }
 
+// Bound every rendered line without cutting its beginning. The estimate is
+// eight HUD units per glyph; the device probe must still measure real widths.
+bounded(text, width, maxlines)
+{
+    out = "";
+    column = 0;
+    lines = 1;
+    for (i = 0; i < text.size; i++)
+    {
+        c = getsubstr(text, i, i + 1);
+        if (c == "\n")
+        {
+            if (lines >= maxlines) break;
+            out = out + c;
+            lines++;
+            column = 0;
+        }
+        else if (column < width)
+        {
+            out = out + c;
+            column++;
+        }
+    }
+    return out;
+}
+
 // Boundary notice is separate from panel selection and never takes controls.
 confirmation(ok, round, now)
 {
