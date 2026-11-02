@@ -15,6 +15,8 @@ init()
 {
     if (!scripts\zm\_savequit_main::arm()) return;
     level thread sq_watch_round_boundary();
+    if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")
+        level thread sq_watch_diag_round();
     level thread sq_watch_end_game();
     level thread sq_watch_entry();
 }
@@ -48,5 +50,20 @@ sq_watch_entry()
         scripts\zm\_savequit_entry::poll();
         scripts\zm\_savequit_provider::startup_timeout_tick();
         scripts\zm\_savequit_provider::startup_tick();
+    }
+}
+
+// Only emit a marker for a boundary that enabled diagnostics.
+sq_watch_diag_round()
+{
+    level endon( "end_game" );
+    for (;;)
+    {
+        level waittill( "start_of_round" );
+        if (isdefined(level.sq_diag_next_round))
+        {
+            logprint("sq_diag_next_round boundary=" + level.sq_diag_next_round + " round=" + level.round_number + "\n");
+            level.sq_diag_next_round = undefined;
+        }
     }
 }

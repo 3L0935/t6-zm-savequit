@@ -1137,3 +1137,10 @@ Deliverable includes one probe, `zzz_sq_scale.gsc`, six pages, with adb deploy
 and capture commands and a per-page verdict table. The listing was compiled with
 `gsc-tool -m comp -g t6 -s pc` (exit 0, no warning; bytecode
 `c183504d…`), so its syntax and builtin names are checked; rendering is not.
+
+## 2026-11-02 — boundary write isolation (forge, 74eeefa8)
+
+Added an opt-in `sq_skip_write` boundary diagnostic and ordered log markers.
+The simulated success notice does not indicate a published save. The protocol
+and interpretation are in `research/save-format-v1.md`; device timing and the
+source of the correction remain open. No game or device was touched.

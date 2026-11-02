@@ -378,7 +378,7 @@ function panel_summary(player, allocated, value) {
           destroyedAlphas: allocated.filter(e => e.destroyed).map(e => e.alphaAtDestroy)};
 }
 function execute(input) {
-  keys = {...(input.keys || {})}; writes = []; reads = []; exits = []; flushes = [];
+  keys = {...(input.keys || {})}; writes = []; reads = []; logs = []; exits = []; flushes = [];
   spawned = []; deleted = 0; previousCalls = 0;
   undefinedKeys = new Set(input.undefined_keys || []);
   buttons = [...(input.buttons || [])];

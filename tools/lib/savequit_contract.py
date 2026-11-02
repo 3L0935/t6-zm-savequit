@@ -449,6 +449,7 @@ READY_VALUE = '1'
 # Outside declarations() for the same reason as READY_KEY: the store never
 # writes it, and the storage key set stays exactly the slot pool.
 INTENT_KEY = 'sq_intent'
+SKIP_WRITE_KEY = 'sq_skip_write'
 PROFILE_KEYS = tuple('sq_diag_' + name for name in (
     'capture_ms', 'json_ms', 'plan_ms', 'encode_ms', 'write_ms', 'flush_ms',
     'chunks', 'identical', 'keys', 'payload_bytes', 'stored_bytes'))
@@ -459,6 +460,7 @@ def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     block = {key: '' for key in declarations(slots, max_chunks)}
     block[READY_KEY] = READY_VALUE
     block[INTENT_KEY] = ''
+    block[SKIP_WRITE_KEY] = '0'
     block.update({key: '' for key in PROFILE_KEYS})
     return block
 

@@ -256,6 +256,8 @@ round_boundary()
         note( "boundary: inert" );
         return 0;
     }
+    diagnostic = getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1";
+    if (diagnostic) logprint("sq_diag_boundary round=" + round_number() + "\n");
     // capture() returns undefined without touching level.sq_error when no
     // adapter is registered (or when an adapter declines silently), and a message
     // left by an earlier seam would then be reported as this seam's cause.
@@ -277,6 +279,17 @@ round_boundary()
         boundary_notice(0);
         return 0;
     }
+    if (diagnostic) logprint("sq_diag_capture_done round=" + round_number() + "\n");
+    if (getdvar("sq_skip_write") == "1")
+    {
+        logprint("sq_diag_write_skipped round=" + round_number() + "\n");
+        level.sq_diag_next_round = round_number();
+        boundary_notice(1, scripts\zm\_savequit_store::number( state, "round" ));
+        scripts\zm\_savequit_entry::arm( rt.map );
+        level.sq_profile = undefined;
+        note( "boundary: diagnostic write skipped" );
+        return 1;
+    }
     ok = scripts\zm\_savequit_store::write( state, 0 );
     if (!isdefined( ok ))
     {
@@ -284,6 +297,11 @@ round_boundary()
         fail( "round_boundary: " + level.sq_error );
         boundary_notice(0);
         return 0;
+    }
+    if (diagnostic)
+    {
+        logprint("sq_diag_write_done round=" + round_number() + "\n");
+        level.sq_diag_next_round = round_number();
     }
     rt.pending = 0;
     rt.writes++;
