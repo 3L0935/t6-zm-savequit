@@ -43,7 +43,11 @@ set_message(m, text) { m.message = text; }
 diagnostic(m, error)
 {
     if (isdefined(error) && error.size) return error;
-    if (isdefined(level.sq_restore_warning) && level.sq_restore_warning.size) return level.sq_restore_warning;
+    if (isdefined(level.sq_restore_warning) && level.sq_restore_warning.size)
+    {
+        if (m.mode == "choice" || level.sq_restore_warning.size > 60) return "Restore warnings: see list";
+        return level.sq_restore_warning;
+    }
     return m.message;
 }
 
@@ -122,6 +126,7 @@ selected(m)
 
 title(m)
 {
+    if (m.mode == "warnings") return "RESTORE WARNINGS";
     if (m.mode == "choice")
     {
         if (isdefined(m.header) && m.header.size) return m.header;
@@ -158,6 +163,11 @@ cell(m, position, column)
     if (index < 0 || index >= m.rows.size) return "";
     row = m.rows[index];
     selected_here = index == m.cursor;
+    if (m.mode == "warnings")
+    {
+        if (column != 0) return "";
+        return row.label;
+    }
     if (m.mode == "choice")
     {
         if (column != 0) return "";
@@ -250,13 +260,14 @@ pad2(n)
 line(m, position)
 {
     text = cell(m, position, 0);
-    if (m.mode == "choice" || text == "") return text;
+    if (m.mode == "choice" || m.mode == "warnings" || text == "") return text;
     return text + " | " + cell(m, position, 1) + " | " + cell(m, position, 2) + " | SAVED";
 }
 
 status(m)
 {
     text = scroll(m);
+    if (m.mode == "warnings") return text;
     notice = diagnostic(m, level.sq_error);
     if (notice != "")
     {
@@ -267,18 +278,13 @@ status(m)
     return empty_text(m);
 }
 
-// Footer text. status() may carry a second line: the lifecycle diagnostic
-// (restore error, skipped-power warning, stale selection). List mode draws the
-// prompts on their own elements, so the message may spend both lines; bounding
-// it to one silently hid the diagnostic on any paginated list. Choice mode
-// draws the prompts in the message, after the caption alone is bounded.
+// The choice caption and prompts occupy separate HUD elements. List mode
+// reserves two lines for pagination and a diagnostic.
 footer(m)
 {
     if (m.mode == "choice")
     {
-        prompts = scripts\zm\_savequit_panel::prompts();
-        text = bounded(status(m), 60, 1) + "\n" + prompts[0] + "\n" + prompts[1];
-        return bounded(text, 60, 3);
+        return bounded(status(m), 60, 1);
     }
     return bounded(status(m), 60, 2);
 }
@@ -326,4 +332,32 @@ confirmation_live(m, now)
 {
     if (!isdefined(m)) return 0;
     return now >= m.starts && now < m.expires;
+}
+
+// Split without discarding any character, including long unbroken identifiers.
+warning_rows(text)
+{
+    rows = [];
+    start = 0;
+    for (i = 0; i <= text.size; i++)
+    {
+        if (i < text.size && getsubstr(text, i, i + 1) != "\n" && i - start < 60) continue;
+        if (i > start)
+        {
+            row = spawnstruct(); row.label = getsubstr(text, start, i);
+            rows[rows.size] = row;
+        }
+        start = i;
+        if (i < text.size && getsubstr(text, i, i + 1) == "\n") start++;
+    }
+    return rows;
+}
+
+// Keep the deferred choice deadline alive while its warning page is read.
+keep_warning_open()
+{
+    if (!isdefined(level.sq_runtime) || !isdefined(level.sq_runtime.provider)) return;
+    p = level.sq_runtime.provider;
+    if (isdefined(p.next_launch_choice) && p.next_launch_choice && isdefined(p.startup_started))
+        p.startup_started = gettime();
 }

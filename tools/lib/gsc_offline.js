@@ -872,6 +872,12 @@ function execute(input) {
               corrupt: ctx.level.sq_index_corrupt || 0,
               diag: ctx.level.sq_index_diag || ''};
   }
+  if (input.op === 'warning_keep') {
+    ctx.level.sq_runtime = {provider: {next_launch_choice: input.active, startup_started: 1}};
+    ctx.gettime = () => 25000;
+    call('panel', 'keep_warning_open');
+    result = ctx.level.sq_runtime.provider.startup_started;
+  }
   if (input.op === 'panel') {
     ctx.level.sq_restore_warning = input.warning;
     const mode = input.mode || 'list';

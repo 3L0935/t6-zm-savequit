@@ -92,8 +92,8 @@ class PanelTests(unittest.TestCase):
             labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(count)]
             result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
             self.assertEqual(result['initial']['allocations'], 17)
-            self.assertLessEqual(result['initial']['count'], 7)
-            self.assertLessEqual(result['initial']['count'], 7)
+            self.assertLessEqual(result['initial']['count'], 9)
+            self.assertLessEqual(result['initial']['count'], 9)
             self.assertEqual(result['initial']['rows'], count)
             self.assertEqual(result['remaining'], 0)
 
@@ -145,12 +145,46 @@ class PanelTests(unittest.TestCase):
             {'text': 'PROMPT AGAIN', 'alpha': 0.7},
         ])
 
+    def test_warning_view_paginates_without_losing_text_and_returns(self):
+        warning = ''.join(f'{i:02d}' + chr(65 + i) * 58 for i in range(14)) + 'THE END'
+        labels = [{'key': 'resume', 'label': 'RESUME'}, {'key': 'new', 'label': 'NEW'},
+                  {'key': 'other', 'label': 'OTHER'}]
+        first = self.run_gsc(op='hud', mode='choice', labels=labels, warning=warning)['result']
+        self.assertIn('Restore warnings: see list', first['texts'])
+        self.assertIn('VIEW WARNINGS', ' '.join(first['texts']))
+        collected = set()
+        for offset in range(15):
+            view = self.run_gsc(op='hud', mode='choice', labels=labels, warning=warning,
+                                actions=['up', 'confirm'] + ['down'] * offset)['result']
+            self.assertTrue(view['open'])
+            self.assertEqual(view['allocations'], 17)
+            chunks = [t for t in view['texts'] if t and t in warning and len(t) == 60]
+            collected.update(chunks)
+            if offset == 14:
+                self.assertIn('THE END', view['texts'])
+        self.assertEqual(collected, {warning[i:i + 60] for i in range(0, 840, 60)})
+        back = self.run_gsc(op='hud', mode='choice', labels=labels, warning=warning,
+                            actions=['up', 'confirm', 'back'])['result']
+        self.assertTrue(back['open'])
+        self.assertEqual((back['backs'], back['selects']), (0, 0))
+        self.assertIn('VIEW WARNINGS', ' '.join(back['texts']))
+        empty = self.run_gsc(op='hud', mode='choice', labels=labels, warning='')['result']
+        self.assertNotIn('VIEW WARNINGS', ' '.join(empty['texts']))
+        for e in first['initial']['elements']:
+            if e.get('text') and ('warnings:' in e['text'] or 'MOVE' in e['text'] or 'SELECT' in e['text']):
+                self.assertLessEqual(e['y'], 212)
+                self.assertNotIn('\n', e['text'])
+
+    def test_warning_reading_keeps_only_the_active_startup_deadline(self):
+        self.assertEqual(self.run_gsc(op="warning_keep", active=1)["result"], 25000)
+        self.assertEqual(self.run_gsc(op="warning_keep", active=0)["result"], 1)
+
     def test_choice_geometry_and_close_cleanup(self):
         labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(3)]
         result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
         elems = result['initial']['elements']
         rows = [e for e in elems if 'CHOICE ' in (e.get('text') or '')]
-        self.assertEqual([e['y'] for e in rows], [-70, -5, 60])
+        self.assertEqual([e['y'] for e in rows], [-70, -20, 30])
         self.assertTrue(all(e['horzalign'] == 'center' and e['vertalign'] == 'middle' for e in rows))
         self.assertEqual(result['remaining'], 0)
         self.assertEqual(result['destroyed'], 0)
@@ -249,7 +283,7 @@ class PanelTests(unittest.TestCase):
         out = self.run_gsc(op='panel', mode='choice', labels=['Resume', 'New'],
                            message='hint', warning='Skipped: power character',
                            events=['down'])['result']
-        self.assertEqual(out['diagnostic'], 'Skipped: power character')
+        self.assertEqual(out['diagnostic'], 'Restore warnings: see list')
         out = self.run_gsc(op='panel', mode='choice', labels=['Resume'],
                            warning='Skipped: power', error='refused')['result']
         self.assertEqual(out['diagnostic'], 'refused')
