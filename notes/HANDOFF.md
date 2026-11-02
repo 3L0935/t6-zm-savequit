@@ -5,6 +5,28 @@ then `docs/SPEC-v1.md`, then `research/RECON.md`. Everything else is detail.
 
 Repo: `/home/elo/github/t6-zm-savequit` (branch `main`, no remote, nothing pushed).
 
+## État au 2026-11-02 (session de reprise, sans appareil)
+
+`main` = `ef45d97`. Deux lots mergés depuis le parking, tous deux testés offline,
+compilés (OAT 0 warning, 26 GSC) et approuvés en revue :
+
+- **Rework du panneau** (`59bc2b67` → `c59cd6f`) : pool unique de **17 éléments**
+  réutilisés, aucune allocation après la première ouverture, texte `fontscale >= 1.0`,
+  contenu recalculé pour tenir dans 210 unités par colonne, `bounded()` dans
+  `_savequit_panel.gsc`, HUD à 496 lignes. Le diagnostic du footer survit sur une
+  liste paginée (`48ad7ad`). Cause racine établie dans `research/panel-text-scale.md` :
+  **le port ignore tout `fontscale` < 1.0** — 0.8 et 0.35 rendent la même taille
+  géante, et la géométrie 640x480 est correcte (le 4:3 n'y est pour rien).
+- **`sq_skip_write`** (`74eeefa8` → `0b0e707`) : interrupteur de diagnostic qui
+  capture et affiche sans rien écrire, pour trancher en une partie de 2 min si le
+  re-TP à la frontière vient du flush de config ou de la transition de manche.
+  Protocole dans `research/save-format-v1.md`.
+
+**Reste ouvert, et rien de tout cela n'est vérifié à l'écran :** rendu réel PC puis
+Android, occupation du HUD stock dans le budget de 31 éléments par catégorie, cause
+moteur des résidus (`destroy()`), et les deux runs Android comparant `sq_skip_write`
+0/1. Le seul chaînon manquant reste **elo, Fold déplié, app installée**.
+
 ## État au 2026-11-01 (fin de session, tout est en pause)
 
 `main` = `6c8cf2e`. Tout ce qui est mergé est testé offline (236 tests) et compilé.
