@@ -20,6 +20,8 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
 | `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
+| `_savequit_deployed.gsc` | deployed-equipment capture and stock-path replay |
+| `_savequit_deployed_format.gsc` | structural validation of the `deployed` row |
 
 The seam contract, the exact engine moments and the degradation matrix are in
 [research/integration-seams.md](../research/integration-seams.md).
@@ -71,11 +73,44 @@ its adapter supports it. A power conflict refuses the whole plan. Failed
 readback after mutation exits with the round gate held. Legacy v1/v2/v3 retain
 their historical fingerprints and decode buildables as unknown, with a missing
 data warning; v1/v2 retain the Quick Revive history refusal. Save capacity is
-unchanged: overflow never replaces a committed save. Deployed equipment,
-quest branches and exact part positions are outside this implementation.
+unchanged: overflow never replaces a committed save. Quest branches and exact
+part positions are outside this implementation.
 
 These are offline-tested code paths, not PC or Android device acceptance.
 See [the replay contract and evidence](../research/buildables.md).
+
+## Deployed equipment (schema v5)
+
+The `deployed` row records each equipment the player placed in the world: stock
+equipment name, saved owner, authored zone, transform and a `world`/`bus` parent.
+No entity reference is serialized. Restore first re-checks the stock state, then
+uses the stock give path `_zm_equipment::equipment_give` when the player carries
+nothing so `current_equipment` exists, and the composition
+`_zm_equipment::equipment_drop_to_planted` after staging the player transform:
+the registered place function creates the model, `equipment_to_deployed` moves
+the name to `deployed_equipment`, the stock path sets ownership, runs the map
+callback, notifies `equipment_placed` and tracks the buildable, and the turbine
+watcher assigns `buildableturbine` and starts deployment. The mod does not write
+those fields itself; it requires the stock `has_player_equipment` predicate and
+exactly one owned model at the saved origin, waits up to 0.5 s for the turbine
+watcher, and stops with `buildable-table:replay-failed` when the readback is
+wrong. A watcher that has not resumed is reported on screen with
+`buildable-table:deployed-watcher` rather than treated as powered. Fresh (nothing
+carried), matching-current and another-carried-equipment states are all
+exercised offline: the last one is refused before mutation because the stock
+give path would take the carried item. Bus-attached records, an existing
+turbine, duplicate same-owner equipment, an already-deployed name without a
+model, unknown registrations and owner/zone mismatches are named and refused
+before mutation with `buildable-table:deployed-unsupported`.
+
+Schema v5 freezes the v4 fingerprint. Older saves still decode for inspection
+(`deployed` is unknown, never an inferred empty list), but the load gate
+`read_restore` refuses any revision other than 5 before the pre-restore snapshot
+and every mutation, and a null `deployed` row is refused the same way.
+Operational turbine health, decay phase, local power and EMP duration are not
+reconstructed: stock defaults and stock threads rebuild them. The transform
+staging and watcher handshake are unverified in game; the device protocol is in
+[research/buildables.md](../research/buildables.md).
 
 ## Build and offline checks
 
@@ -380,15 +415,19 @@ matching Python's ordered JSON objects.
 they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. Exact
 v1 fingerprints migrate two weapon slots to three; v1/v2 normalize unknown solo
-counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v4;
+counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v5;
 legacy storage is not rewritten on read. The metadata-only list recognizes all
-four versions. Legacy saves remain visible; missing Quick Revive history still
-refuses restore.
+five versions, but replay is refused for every revision below the current one:
+`read_restore` is the map-start load gate and names the mismatch before any
+mutation. Legacy saves stay visible and selectable; missing Quick Revive history
+still refuses restore, and a pre-v5 revision no longer loads with a warning.
 
 `_savequit_store` exports:
 
 - `write(state, pending)`: fully validate/encode a plan before applying it.
-- `read(map)`: return a validated state tree, or undefined.
+- `read(map)`: return a validated state tree, or undefined (historical decode).
+- `read_restore(map)`: `read` plus the replay gate: undefined unless the marker
+  revision is the current schema.
 - `promote(fresh_state)`: write the fresh round-two snapshot as committed.
 - `discard_pending(map)`: preserve committed state; clear its pending bank.
 - `destroy(map)`: publish the tombstone first, then clear chunks, metadata, id.

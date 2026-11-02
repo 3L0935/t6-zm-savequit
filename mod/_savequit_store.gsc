@@ -94,6 +94,24 @@ read(map)
     return read_slot(slot, map);
 }
 
+// Load gate: only the registry this build replays can be restored. A payload
+// from an older revision still decodes for inspection (its missing fields are
+// unknown, never an inferred empty value), but replaying it would half-apply a
+// save, so the map-start gate must refuse it before the first mutation.
+read_restore(map)
+{
+    slot = locate(map);
+    if (!isdefined(slot) || slot < 0) return fail("no committed save");
+    h = marker(slot);
+    if (!live(h)) return fail("no committed save");
+    revision = number(h, "version");
+    current = scripts\zm\_savequit_schema::version();
+    if (!isdefined(revision)) return fail("save revision missing; start a fresh run");
+    if (revision != current)
+        return fail("save revision " + revision + " is not replayable by schema v" + current + "; start a fresh run");
+    return read_slot(slot, map);
+}
+
 read_slot(slot, map)
 {
     h = marker(slot);

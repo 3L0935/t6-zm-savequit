@@ -1,5 +1,48 @@
 # MODLOG
 
+## 2026-11-02 — deployed replay stages the stock equipment state (forge, iteration 2)
+
+Review 1 of the deployed-equipment increment found two defects, fixed here.
+Replay now establishes the stock `current_equipment`/`deployed_equipment` state
+instead of only the transform: a fresh world calls
+`_zm_equipment::equipment_give` before `equipment_drop_to_planted`, so the
+stock `equipment_to_deployed` transition runs and the model is owned according
+to `_zm_utility::has_player_equipment`; success asserts that stock predicate,
+exactly one owned model at the saved origin, and a matching watcher slot when it
+has resumed inside a bounded 0.5 s wait. A watcher that never appears is
+reported on screen (`buildable-table:deployed-watcher`), not claimed as powered.
+A second carried equipment is refused before mutation rather than dropped by
+the give path. Pre-v5 saves are now refused at the load gate: `_savequit_store::read_restore` (round hook and
+map-start seam) rejects any marker revision other than 5 with a named reason
+before the pre-restore snapshot and every write, and a null `deployed` row is
+no longer a successful legacy load. Historical decoding remains for inspection
+and index rebuild only.
+
+Verification: `tools/test_roundtrip` 289 tests passed; mod builtins 27 tests
+against the extracted stock tree (two new stock references declared);
+`tools/build_mod.sh --compile-gsc` exit 0 with 0 warnings and 0 errors;
+`git diff --check` clean, `build/mod/mod.iwd` SHA-256
+`18f613f2a309f917fe8059900a69c8962d26547776c655cee044a4b0cb63c6d8`. No PC or
+Android run: device turbine save/quit/resume remains the acceptance proof.
+
+## 2026-11-02 — deployed equipment replay through the stock placement path (forge)
+
+Schema v5 adds the `deployed` row: each placed equipment record stores the stock
+name, saved owner, authored zone, transform and world/bus parent. Restore calls
+the stock composition `_zm_equipment::equipment_drop_to_planted`, which invokes
+the registered place function, sets ownership, runs the map callback, notifies
+`equipment_placed` and lets the turbine watcher assign `buildableturbine`; the
+mod never writes that slot itself. Bus-attached records, an existing turbine,
+duplicate same-owner equipment, unknown registrations and owner/zone mismatches
+are refused before mutation with `buildable-table:deployed-unsupported`; a
+failed readback after the stock call is a terminal `replay-failed`. v4 keeps its
+frozen fingerprint and decodes `deployed` as unknown. Operational health, decay,
+local power and EMP are not reconstructed.
+
+Verification: `tools/test_roundtrip` 285 tests passed (16 new); mod builtins 27
+tests; `tools/build_mod.sh --compile-gsc` 0 warnings; `git diff --check` clean.
+No PC or Android run: acceptance still needs the device turbine save/quit/resume.
+
 ## 2026-11-02 — buildable table replay ordering (forge)
 
 The v3 restore report now explicitly names `buildable-table:missing` without

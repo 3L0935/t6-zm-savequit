@@ -12,6 +12,32 @@ from savequit_contract import (MAX_CHUNKS, ROWS, SCHEMA, VERSION, SLOTS, Store, 
 from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tokens, world
 
 
+def frozen_v4_keys(value=None):
+    """Committed store keys holding a valid revision-4 payload.
+
+    Built from the frozen v4 registry so the load gate is tested against a real
+    pre-v5 envelope, not a hand-written dict.
+    """
+    from savequit_contract import CHUNK_SIZE, V4_ROWS, V4_SCHEMA
+    value = dict(value or state())
+    value.pop('deployed', None)
+    payload = dump({'version': 4, 'schema': V4_SCHEMA,
+                    'fields': [[r[0], value[r[0]]] for r in V4_ROWS]}).encode()
+    chunks = [payload[i:i + CHUNK_SIZE].hex() for i in range(0, len(payload), CHUNK_SIZE)]
+    keys = {
+        'sq_slot00_id': 'zm_test',
+        'sq_slot00_meta': dump({'0': {'map': 'zm_test', 'round': 23,
+                                      'timestamp': 1793300000,
+                                      'character': 'test_character', 'generation': 1}}),
+        'sq_slot00_gen': dump({'state': 'committed', 'version': 4, 'schema': V4_SCHEMA,
+                               'generation': 1, 'bank': 0, 'count': len(chunks),
+                               'digest': hashlib.sha256(payload).hexdigest()}),
+    }
+    for i in range(MAX_CHUNKS):
+        keys[f'sq_slot00_c{i}'] = dump([1, chunks[i]]) if i < len(chunks) else ''
+    return keys
+
+
 class GSCStorageTests(GSCRunner):
     def notice(self, count, destroyed, text='', shown=False):
         """State of the boundary-notice HUD after one poll, as the harness reports it."""
@@ -183,7 +209,8 @@ class GSCStorageTests(GSCRunner):
         value = state()
         payload = dump({'version': 2, 'schema': V2_SCHEMA,
                         'fields': [[r[0], value[r[0]]] for r in V2_ROWS]})
-        expected = dict(value, solo_lives=None, solo_lives_given=None, solo_free_quickrevive=None)
+        expected = dict(value, solo_lives=None, solo_lives_given=None, solo_free_quickrevive=None,
+                        buildables=None, deployed=None)
         self.assertEqual(deserialize(payload), expected)
         self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], expected)
         out = self.run_gsc(op='restore', state=expected, world=restore_world())
@@ -194,7 +221,7 @@ class GSCStorageTests(GSCRunner):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])
         expected['weapons'].append(None)
-        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] == 'buildables'})
+        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed')})
         model = Store(); model.keys = fixture['keys']
         self.assertEqual(model.read('zm_test'), expected)
         self.assertIn('zm_test', model.list_saves())
@@ -241,14 +268,25 @@ class GSCStorageTests(GSCRunner):
         return self.run_gsc(**request)
 
     def test_frozen_historical_fingerprints_and_v4_buildables(self):
-        from savequit_contract import LEGACY_SCHEMA, V2_SCHEMA, V3_SCHEMA, V3_ROWS
+        from savequit_contract import (LEGACY_SCHEMA, V2_SCHEMA, V3_SCHEMA, V3_ROWS,
+                                       V4_SCHEMA, V4_ROWS)
         self.assertEqual(LEGACY_SCHEMA, 'e1646bbfccbe3fc28228b105f0bc1e3ce9b3eb0b617ce89495d47b0280d5314e')
         self.assertEqual(V2_SCHEMA, '736cdc28c3c3ad02b3a1658575e92bd7f529a8fbbec0c93db9e7f712dccfca61')
         self.assertEqual(V3_SCHEMA, '7e2b995665eef1ce513edaff7ec1ef4012ad272fb4595fb670d4dbb0f2a8eb55')
+        # v4 is the registry that shipped with the count-only buildable tables.
+        self.assertEqual(V4_SCHEMA, 'd9a58b92b92dea5fae46a4204c08f300270d6ccb5d0670d54d786601ee981d2b')
         legacy = dump({'version': 3, 'schema': V3_SCHEMA,
                        'fields': [[r[0], state()[r[0]]] for r in V3_ROWS]})
-        self.assertEqual(deserialize(legacy), state())
-        self.assertEqual(self.run_gsc(op='deserialize', payload=legacy)['result'], state())
+        legacy_expected = dict(state(), deployed=None)
+        self.assertEqual(deserialize(legacy), legacy_expected)
+        self.assertEqual(self.run_gsc(op='deserialize', payload=legacy)['result'], legacy_expected)
+        value = state(buildables={'tables': [{'id': 'bench@0_0_0', 'state': 'partial', 'counts': {'m': 1}}],
+                                  'carried': []})
+        v4 = dump({'version': 4, 'schema': V4_SCHEMA,
+                   'fields': [[r[0], value[r[0]]] for r in V4_ROWS]})
+        expected = dict(value, deployed=None)
+        self.assertEqual(deserialize(v4), expected)
+        self.assertEqual(self.run_gsc(op='deserialize', payload=v4)['result'], expected)
         for status, counts in [('none', {}), ('partial', {'m': 1}), ('complete', {'m': 2})]:
             value = state(buildables={'tables': [{'id': 'bench@0_0_0', 'state': status, 'counts': counts}],
                                       'carried': [{'slot': 'default', 'buildable': 'bench', 'model': 'm'}]})
@@ -1036,6 +1074,30 @@ class GSCStorageTests(GSCRunner):
         store.keys['sq_slot00_meta'] = dump(meta)
         result = self.seams(dict(tokens(store.keys), sq_ready='1'), ['saves'])
         self.assertEqual(result['result'], [[]])
+
+    def test_frozen_v4_payload_decodes_but_is_refused_before_mutation(self):
+        keys = dict(tokens(frozen_v4_keys()), sq_ready='1', sq_intent='resume', mapname='zm_test')
+        # Historical decoding stays available for inspection; the replay gate is
+        # separate and refuses before a payload is applied.
+        read = self.sequence([{'op': 'read', 'map': 'zm_test'},
+                              {'op': 'read_restore', 'map': 'zm_test'}], keys)
+        self.assertIsNotNone(read['result'][0]['value'])
+        self.assertEqual(read['result'][0]['error'], '')
+        self.assertIsNone(read['result'][1]['value'])
+        self.assertIn('revision 4', read['result'][1]['error'])
+        self.assertIn('schema v5', read['result'][1]['error'])
+        self.assertIn('fresh run', read['result'][1]['error'])
+        # The map-start gate refuses with zero mutations: no adapter snapshot, no
+        # restore call, no store write and an unchanged world.
+        before = restore_world()
+        out = self.run_gsc(op='seams', keys=keys, actions=['map_start'], restore_world=before)
+        self.assertEqual(out['result'][0], 0)
+        self.assertIn('revision 4', out['error'])
+        self.assertIn('schema v5', out['error'])
+        self.assertEqual(out['writes'], [])
+        self.assertEqual(out['calls'], [])
+        self.assertEqual(out['world'], before)
+        self.assertEqual(out['restored'], [])
 
     def test_legacy_committed_saves_are_listed_selectable_and_refuse_without_mutation(self):
         for name in ('save-v1-two-weapons.json', 'save-v2-three-weapons.json'):

@@ -53,6 +53,9 @@ capture_state(player)
     put(state, "power", power_flags());
     put(state, "craftables", craftable_flags());
     put(state, "buildables", scripts\zm\_savequit_buildables_capture::snapshot(player));
+    deployed = scripts\zm\_savequit_deployed::snapshot(player);
+    if (!isdefined(deployed)) return undefined;
+    put(state, "deployed", deployed);
     // Quest milestones are map-owned; v1 records none rather than guessing.
     put(state, "wonder_quest", obj());
     // Path-dependent spawn scalars: the driver updates both before the round
