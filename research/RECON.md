@@ -981,3 +981,14 @@ Restoration and Android runtime behaviour remain unverified.
 The later [TranZit callback audit](buildables.md#tranzit-callback-audit-2026-11-02)
 identifies additional pickup and global hooks and their PC x86 source bodies;
 it does not establish replay or Android acceptance.
+
+### TranZit bench hook replay contract (2026-11-02)
+
+The [normative bench contract](buildables.md#normative-tranzit-bench-replay-contract-2026-11-02)
+records the PC x86 stock source hashes, exact pickup/plant/build/completion
+sequence (including duplicate finish notifications), candidate hook identities,
+map-isolated lookup gate, conditional turbine Maxis refusal, and unconditional
+Jet Gun quest refusal. It specifies whole-plan preflight, terminal post-effect
+failure, readback and the required offline fixture matrix without new warning
+keys. Dynamic lookup semantics, fixture implementation and Android bench
+acceptance remain unverified; no mod, build or deployment was performed.

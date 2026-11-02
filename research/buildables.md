@@ -692,3 +692,252 @@ established. The next three experiments are:
 `equipment_to_deployed`, watcher assignment and power creation; (2) the same
 with a turbine on a moving bus and with an existing turbine, asserting the
 explicit refusals; (3) the same save on Android with the shipped pipeline.
+
+## Normative TranZit bench replay contract, 2026-11-02
+
+This section resolves the design questions in the callback audit above. It is
+an implementation specification, not an implemented allowlist or a runtime
+acceptance claim. It supersedes any interpretation that merely allowing a
+plant callback makes TranZit count replay safe. Scope: independent turbine
+benches only; other TranZit benches keep their existing refusals. No mod or
+schema change is made here.
+
+### Evidence and boundaries
+
+All control-flow evidence below is recovered **PC x86 stock GSC**, not an
+Android AArch64 observation. Use `C` as defined at the top of this document and
+`R = artifacts/deployed-replay-transit/source/zm_transit_patch/maps/mp/`.
+The exact files inspected have these SHA-256 values:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `C/_zm_buildables.gsc` | `86979658d6e52a50c92f2bd88d76808fe7814f8d2cc3d4753eb84ad87bfc7493` |
+| `R/zm_transit_buildables.gsc` | `614effb5b9d02b27ef2a1894e318cd423e3482296ed85796f5baa615cf38b683` |
+| `R/zm_transit.gsc` | `a672629acc0d02b0ff097cef824b8a1bba120f627f468052d3878740bc46f752` |
+| `R/zm_transit_sq.gsc` | `f64bc29b80e15c2fa7b5407d3dcec218e04c59b1a8c137d0fa8503ec82c0bf9c` |
+
+The specification deliberately preserves count approximation, not original
+pickup order, ground positions, or dialogue history. The turbine definition
+orders fan, rudder, mannequin (`R/zm_transit_buildables.gsc:62-73`). Replay MUST
+choose that stable order, filtered to the missing requested models; counts
+must be reachable by whole stock model groups, never individual guessed
+instances (`C:1439-1445`).
+
+### Hook identity allowlist and isolation
+
+The following is the complete candidate allowlist for this increment. A
+function label in this table is an identity requirement, never permission to
+accept an arbitrary live pointer from the named field.
+
+| Role | Required identity | Allowed receiver / argument / action |
+| --- | --- | --- |
+| Stub use | `maps/mp/zombies/_zm_buildables::onuseplantobjectuts` | stub / player; dispatch plant then `bomb_planted` (`C:2555-2566`) |
+| Pickup | `maps/mp/zm_transit_buildables::onpickup_common` | selected turbine piece / player; stock pickup (`R:244-259`) |
+| Plant | `maps/mp/zm_transit_buildables::onuseplantobject_turbine` | turbine stub / player; extra `tag_part_02` visibility and guarded voice check (`R:295-348`) |
+| During timed build | `maps/mp/zm_transit::buildable_build_custom_func` | player / stub; enqueue general `build_final` voice only at N-1 built (`R/zm_transit.gsc:3259-3272`) |
+| Completion | `maps/mp/zm_transit_sq::builable_built_custom_func` | player / zone; no-op for turbine (`R/zm_transit_sq.gsc:1114-1123`) |
+
+The misspelling **`builable_built_custom_func`** is the actual completion
+symbol; the level field is **`buildable_built_custom_func`**. Missing expected
+hooks, substituted functions, custom prompt/begin/end-use hooks, incompatible
+slot access, or an unexpected plant/pickup hook MUST refuse the turbine table
+with `buildable-table:callback-unsupported`. Generic stock-only tables on
+other maps retain the previous generic policy. This contract grants no
+allowlist entry to prison, tomb, buried, highrise, nuked or modded-map hooks.
+
+The shared mod MUST NOT contain static function-pointer references or includes
+to `maps/mp/zm_transit*`, even inside a map-name conditional: a conditional is
+not evidence that a script linker will ignore an unresolved reference. The
+TranZit provider MUST resolve the exact path/export identities only after
+checking live `mapname == zm_transit`, then compare the live pointers with
+those independently resolved identities. It MUST NOT learn trusted identities
+by copying the current hooks, compare function names without their script
+path, or infer trust from `equipname == turbine`. No resolution attempt for a
+TranZit script is permitted on another map. Unknown/modded replacements remain
+unsupported even when their table layout looks identical.
+
+Dynamic resolution is a **capability gate**, not an established runtime fact.
+The guest registers `getfunction` (two arguments, server handler `0x90b8dc`)
+and `getfunctionname` (`0x90b914`) in
+`research/evidence/guest-pluto-builtins.json`; exact lookup/failure semantics
+and current PC parity are explicitly unverified in
+`research/plutonium-gsc-api.md`, “What Plutonium documents adding”. Therefore
+implementation MUST establish nonfatal lookup and exact pointer equality
+before enabling this provider; absent that proof, keep
+`callback-unsupported`. No invented serialization/reflection builtin is
+required. This is the remaining identity mechanism gate, not permission to
+ship an unsafe fallback.
+
+### Live preconditions and quest decision
+
+Before any replay call, the complete world plan MUST check:
+
+- One solo player; round held; unique matched stub, zone, definition and stock
+  slots; complete graph including unsaved neighbours; no shared piece aliases
+  or model ambiguity. Preserve `missing`, `ambiguous`, `shared-instances`, and
+  `count-unreachable` classifications from the existing contract.
+- A turbine zone with exactly the three registered models/part tags, expected
+  hook identities, valid stub model, `level.turbine_buildable` equal to this
+  stub, and every required unbuilt piece's live model/unitrigger. Require no
+  active building markers or concurrent interaction. Require a clean empty
+  affected inventory slot and no pre-existing owner on an unbuilt piece.
+- Reject linked-to-bus pieces or trigger link parents before stock pickup;
+  `pickupfrombus` unlinks/clears them (`R:402-414`). Do not use restore to
+  detach existing world state. These unsupported callback preconditions use
+  `callback-unsupported`; occupied slots use `carried-unsupported`.
+- Preflight the final power state and every turbine voice predicate at each
+  simulated pickup and plant. `onpickup_common` sets `piece_owner` BEFORE
+  checking voices (`R:244-259`). `check_for_buildable_turbine_vox` counts
+  built OR owned pieces, adds `start_build_counter` only to the built count,
+  and, when that count is at least two and all three pieces are accounted for
+  with power off, sets `level.maxis_turbine_vox_played = 1` and starts
+  `maxissay` (`R:320-348`). The read-only simulation MUST use those exact
+  conditions and the planned power state, not assume pickup has no effects.
+
+**Quest policy:** no quest fields are added to the schema in this increment.
+Jet Gun table and carried-part replay MUST be refused regardless of power,
+completion or difficulty: use `buildable-table:quest-unsupported` for the
+skipped table and `buildable-table:carried-unsupported` for a carried record,
+with Jet Gun context. Completion with power OR switches active sets
+`sq_jetgun_built` and starts quest dialogue (`R/zm_transit_sq.gsc:1114-1123`);
+pickup also has Jet Gun voice branches (`R:354-377`). Power off at preflight
+is not a representation of their saved state. `sq_common` stays refused.
+
+Turbine replay is allowed only if simulation proves its Maxis branch inactive
+for EVERY operation: for example live power on, or an already true live
+`maxis_turbine_vox_played`. Otherwise skip the table with
+`buildable-table:quest-unsupported` BEFORE pickup, even if only the final
+piece would trigger it. Do not set that flag to suppress speech, toggle power,
+or suppress the stock callback. Existing live truth may avoid a new effect;
+it does not claim to recover historical dialogue. With a clean owner-free
+world and power off, a one/two-part target does not account for all three
+pieces, whereas a three-part target can trigger the branch. All such decisions
+are made over the whole planned sequence, including planned carried pickups,
+and rechecked against actual power immediately before mutation.
+
+No new `buildable-table:*` key is needed. Unknown identity/precondition uses
+`callback-unsupported`; unrepresented quest branches use `quest-unsupported`;
+power envelope contradictions retain whole-resume `power-conflict` or
+`power-model-mismatch`. Accepted count replay emits `approximate`. A failure
+AFTER any stock effect uses terminal `replay-failed`, never a skipped-table
+warning presented as a successful transaction.
+
+### Exact offline trace to implement
+
+These are symbolic expected traces, not test results. Let T be
+`player_take_piece`, H the timed-build map hook, P the stock stub use, and B
+`player_build(zone)`. The replay adapter MUST insert H after T and before P
+on every missing piece, because count replay bypasses the timed path that
+normally schedules it (`C:1835-1877,1965-1992`). Invoke H with the stock
+player receiver and stub argument, using stock thread semantics; do not run
+the timed progress/weapon/movement machinery. H reads the pre-build count.
+Its general voice is an explicitly accepted presentation effect; it writes
+no quest state in the cited body. Thread scheduling is not a guarantee of
+voice completion before P.
+
+| Target from empty | Expected ordered dispatch and observable state |
+| --- | --- |
+| One part (fan) | T(fan), H(count=0), P(fan), B(fan); built={fan}; no completion dispatch |
+| Two parts (fan, rudder) | preceding row then T(rudder), H(count=1), P(rudder), B(rudder); built={fan,rudder}; no completion dispatch |
+| Complete, voice branch safe | preceding row then T(mannequin), H(count=2, schedule general voice), P(mannequin), B(mannequin); completion dispatch once |
+| Complete, Maxis branch would run | preflight `quest-unsupported`; empty call/write/notification/thread trace; unchanged world |
+
+Within EACH T, assert: pickup hook (sound, unlink checks, owner write, voice
+check), then piece unspawn, `pickup` notify, clientfield/slot assignment,
+death-drop thread and pickup statistics (`C:789-817`). Within EACH P assert:
+map plant hook while the carried piece still exists, extra turbine tag update,
+voice check with start counter=1, then `bomb_planted` notification
+(`C:2555-2566`, `R:295-348`). Within EACH B assert: matching built flags,
+carried piece destroy/clientfield clear/slot release, model part visibility,
+piece statistics, then all-built branch (`C:1535-1585,819-837`).
+
+On completion B calls `player_finish_buildable`, then
+`buildablestub_finish_build`, then statistics, completion hook thread and
+sound. The stub wrapper calls `player_finish_buildable` AGAIN
+(`C:1617-1629`): expect two zone `built` and two level `turbine_built`
+notifications, but ONE completion-hook dispatch. Do not simplify this duplicate
+stock notification into a different replay contract. No completion hook may be
+manually called after B. Readback must observe the stock flags and ledger;
+notification count alone is not success.
+
+Partial-to-complete replay applies only the missing suffix of the chosen
+model order (or the missing filtered subset), never retakes built pieces.
+An already matching complete table is a no-op: validate flags/ledger/model,
+but dispatch no T/H/P/B and no completion. Re-entering a failed mutated world
+is prohibited.
+
+### Transaction and readback
+
+1. Decode/validate schema, resolve the entire graph and classify every table
+   and carried row. Perform power conflict checks and read-only hook/quest
+   simulation for the WHOLE plan before player/world replay. A refused row
+   gets no partial prefix of operations; other independent accepted rows may
+   proceed. Whole-resume refusals execute nothing.
+2. Freeze a plan of stable table identity, live pointer identities, piece
+   model order, original counts/flags/slots and expected deltas. Snapshot the
+   protected world for diagnostic comparison only. This is not a rollback
+   capability. Revalidate after preceding restore stages, including power;
+   stale references/owners/counts must fail before touching the affected row.
+3. Execute one T/H/P/B sequence per missing whole model group. Before each
+   next call check the carried piece, slot and identities still match. After
+   B require expected model counts, no building marker, released inventory,
+   and expected model parts including `tag_part_02` (shown iff fan built).
+   Missing model/tag inspection capability cannot be replaced by a count-only
+   green result: retain the refusal until a readback/visual check exists.
+4. Partial targets require matching counts and non-complete stub/zone flags;
+   complete targets require all pieces, stub.built, zone.built and
+   `level.buildables_built["turbine"]`. Assert no unexpected change to quest
+   sentinels or unrelated/shared-neighbour state. Completion hook is threaded:
+   use a bounded scheduling/readback barrier, with timeout terminal, rather
+   than assuming thread return from B proves completion.
+5. Replay approved carried rows last and re-read all accepted rows. Release
+   the held round only after successful world readback. Any mismatch after a
+   stock effect stops the resume with `replay-failed` and gate held. Never
+   attempt to undo engine entities, notifications, stats or scheduled voices.
+
+“Zero mutation before refusal” includes hook calls, entity/model methods,
+clientfields, slots, piece owners, link state, quest flags, stats, sounds,
+notifications and scheduled threads. A warning report is allowed; it is not a
+world mutation. Whole-plan preflight and terminal post-effect failure are the
+transaction boundary; this contract does not promise atomic rollback.
+
+### Required offline fixtures (not written by this research task)
+
+Use stock-source-backed hook bodies and an event log, not a second handwritten
+implementation pretending to prove its own ordering. Missing extracted stock
+files, identity inventory or fixture inputs MUST fail loudly. Every refusal
+fixture asserts deep-equal protected world plus zero mutator/callback/thread
+log entries; report output is tested separately.
+
+| Fixture family | Required cases and assertions |
+| --- | --- |
+| `transit_turbine_order` | Empty to fan, two parts, complete; partial to complete; already complete; all model subsets in definition order; exact nested T/H/P/B trace, H count and double completion notifications/one completion dispatch |
+| `transit_turbine_visual` | Fan present/absent, tag_part_02 visibility, each normal model tag, destroyed pickup models/triggers and released slot; injected visual/readback mismatch is terminal |
+| `transit_hook_identity` | Each hook missing/substituted individually; correct export in wrong script; forged equipname; custom prompt/begin/end; changed identity between prepare/apply; zero mutation on each pre-effect refusal |
+| `transit_quest_gate` | Power on/off, Maxis flag absent/false/true, every initial built subset; full target unsafe => no partial replay; pre-owned third part rejected; power change before apply rechecked; quest sentinels unchanged on acceptance |
+| `transit_jetgun_refusal` | Empty/partial/complete and carried Jet Gun, power/switches four combinations, absent/present quest fields; exact keys/context, no pickup/build/dialogue/quest writes |
+| `transit_graph_refusal` | Missing/duplicate stub, shared unsaved neighbour, duplicate models, unreachable count, absent model/trigger, slot occupied, bus-linked part, active builder; existing refusal key and no prefix effects |
+| `transit_map_isolation` | zm_prison, zm_tomb, zm_buried, zm_highrise, zm_nuked and unknown modded map: zero TranZit resolution attempts/static map references; generic policy preserved; zm_transit survival with missing turbine stub refused |
+| `transit_transaction_failure` | Inject failure after pickup, plant, B and completion scheduling; held-round terminal exit and no next piece/carried replay; no rollback claim; bounded timeout tested |
+| `transit_plan_scope` | Bad final row detected before first world call; refused independent row leaves its component unchanged; power conflict prevents all calls; carried-last order; unknown warning keys rejected |
+
+### Unverified
+
+The identity allowlist and conditional turbine route are specified, not enabled
+or executed here. No build, game, telephone or deployment was used. Next three
+experiments, in order:
+
+1. Establish exact `getfunction` lookup, absent-script/export failure and
+   pointer equality semantics from the guest handler and PC counterpart;
+   prove the guarded provider has no static map dependencies. If safe lookup
+   cannot be established, keep the provider disabled and design an explicitly
+   map-scoped registration route before coding replay.
+2. Implement the source-backed fixtures above, including turbine Maxis branch
+   prediction and duplicate finish notifications; verify zero mutation on
+   every preflight refusal and terminal handling after every injected effect.
+   These fixtures are prerequisites, not evidence supplied by this document.
+3. After implementation/review, run partial and safe complete turbine bench
+   cases on Android under the orchestrator's planned test: inspect model tags,
+   inventory, ledger, owner/link state, voice/quest sentinels and warnings;
+   include unsafe complete/Jet Gun refusal and non-TranZit load isolation.
+   PC static bodies do not establish Android parity or scheduler timing.
