@@ -923,21 +923,30 @@ log entries; report output is tested separately.
 
 ### Unverified
 
-The identity allowlist and conditional turbine route are specified, not enabled
-or executed here. No build, game, telephone or deployment was used. Next three
-experiments, in order:
+Implementation investigation, 2026-11-02: the available PC x86 and Android
+AArch64 server builtin inventories (`research/evidence/pc-builtins.tsv:694,697`
+and `research/evidence/guest-server-builtins.tsv:694,697`) identify `hidepart`
+and `showpart`. The recovered PC x86 stock calls at
+`C/_zm_buildables.gsc:1561-1566` and `R/zm_transit_buildables.gsc:310-314`
+write visibility. No tag-visibility reader was identified in these inventories
+or the searched recovered sources. The searches were `rg -ni
+'showpart|hidepart|partvisible|part.*hidden|hidden.*part|visibility|isvisible'`
+over `research/evidence`, `research/plutonium-gsc-api.md`, `tools` and `mod`,
+and `rg -ni 'showpart|hidepart|ispart|partvisible|part.*hidden'` over both
+recovered stock source trees. VM/extension resolution and engine symbols were
+not exhausted. This search does not prove a reader does not exist.
+The required tag readback therefore remains unverified; do not enable the
+turbine replay on the strength of counts alone. The `getfunction` identity
+prerequisite has meanwhile been measured on Android; see
+`research/android-getfunction-probe.md`, “Measured”.
 
-1. Establish exact `getfunction` lookup, absent-script/export failure and
-   pointer equality semantics from the guest handler and PC counterpart;
-   prove the guarded provider has no static map dependencies. If safe lookup
-   cannot be established, keep the provider disabled and design an explicitly
-   map-scoped registration route before coding replay.
-2. Implement the source-backed fixtures above, including turbine Maxis branch
-   prediction and duplicate finish notifications; verify zero mutation on
-   every preflight refusal and terminal handling after every injected effect.
-   These fixtures are prerequisites, not evidence supplied by this document.
-3. After implementation/review, run partial and safe complete turbine bench
-   cases on Android under the orchestrator's planned test: inspect model tags,
-   inventory, ledger, owner/link state, voice/quest sentinels and warnings;
-   include unsafe complete/Jet Gun refusal and non-TranZit load isolation.
-   PC static bodies do not establish Android parity or scheduler timing.
+The identity allowlist and conditional turbine route remain unimplemented and
+unexecuted. Next three experiments, in order (pilot arbitration 2026-11-02):
+
+1. Search VM/extension resolution and engine symbols on PC x86 and Android
+   AArch64 for a reader, verifying its handler and body.
+2. Establish its model/tag scope and shown/hidden semantics, then add a
+   stock-backed fixture demonstrating terminal failure on visibility mismatch.
+3. Only after validation and review of that mechanism, run partial and complete
+   bench replay on PC and then Android. No native patch or deployment is
+   authorized at this stage.
