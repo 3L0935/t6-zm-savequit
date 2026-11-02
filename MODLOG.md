@@ -1154,3 +1154,11 @@ references in `research/buildables.md`. No buildable restoration was added or
 validated. Next: trace deployment/quest replay and stable identities, then
 implement schema migration and test on PC and Android. Existing unrelated
 worktree edits were left intact.
+
+## 2026-11-02 — unknown buildable reporting (forge)
+
+The restore planner reports an adapter-unknown craftable by name and continues
+planning the known entries. The offline regression covers both in the same
+restore. This does not capture or reconstruct table pieces, carried pieces, or
+deployed equipment. The PC stock evidence and remaining device protocol are in
+`research/buildables.md`; the full bounded implementation remains open.

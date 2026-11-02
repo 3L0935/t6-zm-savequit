@@ -521,12 +521,11 @@ class GSCRestoreTests(GSCRunner):
                          [['craftable_known', 'turbine'],
                           ['craftable_known', 'jetgun_zm']])
 
-    def test_restore_refuses_unknown_craftable_with_an_adapter(self):
-        state = restore_state(craftables={'mystery': True})
+    def test_restore_reports_unknown_craftable_and_replays_known_items(self):
+        state = restore_state(craftables={'mystery': True, 'turbine': True})
         result = self.restore(state=state, adapter={'name': 'fake', 'known': ['turbine']})
-        self.assertIsNone(result['result']['report'])
-        self.assertIn('unknown craftable mystery', result['error'])
-        self.assertEqual([call for call in result['calls'] if call[0] != 'craftable_known'], [])
+        self.assertIn('craftable:mystery', result['result']['report']['unsupported'])
+        self.assertIn(['adapter_craftables', ['turbine']], result['calls'])
 
     def test_restore_already_open_door_is_not_toggled_closed(self):
         world_value = restore_world()

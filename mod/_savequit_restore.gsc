@@ -101,9 +101,11 @@ plan_restore(state, player, adapter)
             plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
             continue;
         }
-        // An adapter that cannot name a saved buildable must refuse the load
-        // instead of resuming with half of the built items missing.
-        if (![[adapter.craftable_known]](name)) return restore_fail("restore: unknown craftable " + name);
+        if (![[adapter.craftable_known]](name))
+        {
+            plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+            continue;
+        }
         plan.craftables[plan.craftables.size] = name;
         has_craftables = 1;
     }
