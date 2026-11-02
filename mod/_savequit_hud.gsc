@@ -69,7 +69,7 @@ perk_step() { return 26; }
 perk_max() { return 8; }
 perk_text_cols() { return 2; }
 perk_text_col() { return 90; }
-perk_text_scale() { return 0.35; }
+perk_text_scale() { return 1.0; }
 
 // Boundary notice: centred, 90 units below the HUD centre. Chosen so it clears
 // the stock match-start banner, which is CENTER/CENTER at y=-40 (title) and
@@ -110,7 +110,10 @@ open(player, mode, rows, on_select, on_close)
     // when the panel opens must not confirm an intent on the first poll.
     player.sq_panel_input = scripts\zm\_savequit_input::state(player.sq_panel_bindings, read_buttons(player));
     player.sq_panel_tick = 0;
-    player.sq_panel_hud = build(player, mode);
+    if (!isdefined(player.sq_panel_pool)) player.sq_panel_pool = build(player);
+    player.sq_panel_hud = player.sq_panel_pool;
+    configure(player.sq_panel_hud, mode);
+    player.sq_panel_hud.bg.alpha = 0.62;
     player.sq_panel_open = 1;
     draw(player);
     player thread panel_loop(player.sq_panel_session);
@@ -141,61 +144,36 @@ set_header(player, text)
     m = player.sq_panel_model;
     if (!isdefined(m)) return 0;
     m.header = text;
-    text_elem(player.sq_panel_hud.title, scripts\zm\_savequit_panel::title(m), 1);
+    text_elem(player.sq_panel_hud.title, bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
     return 1;
 }
 
-// Separate loadout column: four inventory rows and eight exclusive icon/text
-// perk cells. Unknown materials never produce duplicate icon and text.
+// Inventory and perks share three multiline text elements, never shaders.
 show_inventory(player, inv)
 {
     if (!isdefined(player) || !isdefined(inv) || !isdefined(player.sq_panel_hud)) return 0;
     p = player.sq_panel_hud;
-    if (p.inv.size) return 0;
-    e = make(player, "center", inv_x(), choice_head_y(), 1.0, 1, layer_front());
-    text_elem(e, "LOADOUT", 1);
-    p.inv[p.inv.size] = e;
-    count = inv.rows.size;
-    if (count > inv_max()) count = inv_max();
-    for (i = 0; i < count; i++)
+    if (p.inv_shown) return 0;
+    p.inv_shown = 1;
+    text_elem(p.inv_heading, "LOADOUT", 1);
+    text = "";
+    for (i = 0; i < inv.rows.size && i < inv_max(); i++)
     {
-        e = make(player, "center", inv_x(), inv_y() + i * inv_step(), 0.35, 1, layer_front());
-        text_elem(e, inv.rows[i], 1);
-        p.inv[p.inv.size] = e;
+        if (i) text = text + "\n";
+        text = text + bounded(inv.rows[i], 25, 1);
     }
-    count = inv.perks.size;
-    if (count > perk_max()) count = perk_max();
-    for (i = 0; i < count; i++)
+    text_elem(p.inv, text, 1);
+    for (col = 0; col < 2; col++)
     {
-        x = inv_x() - perk_text_col() / 2 + (i % perk_text_cols()) * perk_text_col();
-        y = perk_y() + int(i / perk_text_cols()) * perk_step();
-        perk = inv.perks[i];
-        if (isdefined(perk.material) && perk.material.size)
-            e = make_icon(player, x, y, perk_size(), perk.material);
-        else
+        text = "";
+        for (i = col; i < inv.perks.size && i < perk_max(); i += 2)
         {
-            e = make(player, "center", x, y, perk_text_scale(), 1, layer_front());
-            text_elem(e, perk.label, 1);
+            if (i >= 2) text = text + "\n";
+            text = text + bounded(inv.perks[i].label, 11, 1);
         }
-        p.inv[p.inv.size] = e;
+        text_elem(p.perks[col], text, 1);
     }
     return 1;
-}
-
-make_icon(player, x, y, size, material)
-{
-    e = layer_elem(player, layer_front());
-    e.horzalign = "center";
-    e.vertalign = "middle";
-    e.x = x;
-    e.y = y;
-    e.alpha = 1;
-    // A perk icon is part of the map-start question, which can be on screen
-    // while the stock pause menu opens: an element hidden in the menu would
-    // leave a hole in the row. Same field the text elements set in make().
-    e.hidewheninmenu = 0;
-    e setshader(material, size, size);
-    return e;
 }
 
 // A list is consultation during play. The map-start choice must survive the
@@ -317,52 +295,68 @@ pressed(player, button)
     return 0;
 }
 
-// Five fixed list elements plus at most seven rows = 12. Choice shares
-// message and prompts in one footer: three fixed elements plus <=3 rows = 6.
-build(player, mode)
+// One retained pool for both modes. The constant includes the backdrop.
+pool_limit() { return 17; }
+build(player)
 {
     p = spawnstruct();
     p.bg = backdrop(player);
+    p.title = make(player, "center", 0, title_y(), 1.0, 0, layer_body());
+    p.heading = make(player, "center", 0, head_y(), 1.0, 0, layer_body());
+    p.message = make(player, "center", 0, scroll_y(), 1.0, 0, layer_front());
     p.cells = [];
+    for (i = 0; i < 7; i++) p.cells[i] = make(player, "center", 0, 0, 1.0, 0, layer_body());
     p.prompt = [];
-    p.inv = [];
-    if (mode == "choice")
-    {
-        p.title = make(player, "center", 0, choice_title_y(), 1.8, 1, layer_body());
-        p.heading = make(player, "center", choice_x(), choice_head_y(), 1.0, 1, layer_body());
-        text_elem(p.heading, "ACTIONS", 1);
-        p.message = make(player, "center", 0, choice_message_y(), 1.1, 1, layer_front());
-        return p;
-    }
-    p.title = make(player, "center", 0, title_y(), 2.2, 1, layer_body());
-    p.message = make(player, "center", 0, scroll_y(), 1.1, 1, layer_front());
-    p.prompt[0] = make(player, "center", 0, prompt_y(), 1.1, 0.7, layer_body());
-    p.prompt[1] = make(player, "center", 0, prompt_y() + prompt_step(), 1.1, 0.7, layer_body());
+    for (i = 0; i < 2; i++) p.prompt[i] = make(player, "center", 0, 0, 1.0, 0, layer_body());
+    p.inv_heading = make(player, "center", inv_x(), choice_head_y(), 1.0, 0, layer_front());
+    p.inv = make(player, "center", inv_x(), inv_y(), 1.0, 0, layer_front());
+    p.perks = [];
+    for (i = 0; i < 2; i++) p.perks[i] = make(player, "center", inv_x() - 45 + i * 90, perk_y(), 1.0, 0, layer_front());
+    p.inv_shown = 0;
     return p;
 }
 
-// Allocate only displayed rows, including after a stale index is replaced.
-sync_rows(player)
+configure(p, mode)
 {
-    m = player.sq_panel_model;
-    p = player.sq_panel_hud;
-    count = m.rows.size;
-    if (count > m.visible) count = m.visible;
-    // Recreate choice rows on redraw so an old caption cannot remain attached
-    // to a reused element. Engine-side destruction still needs device proof.
-    if (p.cells.size == count && m.mode != "choice") return;
-    for (i = 0; i < p.cells.size; i++) discard_elem(p.cells[i]);
-    p.cells = [];
-    for (i = 0; i < count; i++)
+    choice = mode == "choice";
+    p.title.y = title_y();
+    p.title.fontscale = 2.2;
+    p.message.y = scroll_y();
+    if (choice)
     {
-        if (m.mode == "choice")
-            p.cells[i] = make(player, "center", choice_x(), choice_row0_y() + i * choice_step(), 0.35, 1, layer_body());
-        else
+        p.title.y = choice_title_y();
+        p.title.fontscale = 1.8;
+        p.message.y = choice_message_y();
+    }
+    p.message.fontscale = 1.1;
+    p.heading.x = choice_x();
+    p.heading.y = choice_head_y();
+    for (i = 0; i < p.cells.size; i++)
+    {
+        e = p.cells[i];
+        e.alignx = "left";
+        e.horzalign = "left";
+        e.x = edge();
+        e.y = row0_y() + i * row_step();
+        if (choice)
         {
-            p.cells[i] = make(player, "left", edge(), row0_y() + i * row_step(), 1.1, 1, layer_body());
-            p.cells[i].horzalign = "left";
+            e.alignx = "center";
+            e.horzalign = "center";
+            e.x = choice_x();
+            e.y = choice_row0_y() + i * choice_step();
         }
     }
+    for (i = 0; i < p.prompt.size; i++)
+    {
+        p.prompt[i].y = prompt_y() + i * prompt_step();
+        p.prompt[i].fontscale = 1.1;
+    }
+}
+
+sync_rows(player)
+{
+    p = player.sq_panel_hud;
+    for (i = 0; i < p.cells.size; i++) text_elem(p.cells[i], "", 0);
 }
 
 // Full-screen dimmed black, the stock fade-to-black shader raised above the
@@ -411,26 +405,59 @@ draw(player)
     p = player.sq_panel_hud;
     if (!isdefined(m) || !isdefined(p)) return;
 
-    text_elem(p.title, scripts\zm\_savequit_panel::title(m), 1);
+    text_elem(p.title, bounded(scripts\zm\_savequit_panel::title(m), 40, 1), 1);
+    if (m.mode == "choice") text_elem(p.heading, "ACTIONS", 1);
     sync_rows(player);
-    for (pos = 0; pos < p.cells.size; pos++)
+    count = m.rows.size;
+    if (count > m.visible) count = m.visible;
+    for (pos = 0; pos < count; pos++)
     {
         e = p.cells[pos];
-        text_elem(e, scripts\zm\_savequit_panel::line(m, pos), 1);
+        text = scripts\zm\_savequit_panel::line(m, pos);
+        if (m.mode == "choice") text = bounded(text, 25, 3);
+        else text = bounded(text, 70, 1);
+        text_elem(e, text, 1);
         if (m.top + pos == m.cursor) e.color = (1, 0.82, 0.35);
         else e.color = (0.82, 0.82, 0.82);
     }
 
     // One composed status line: scrolling caption, then the lifecycle message
     // (restore error or skipped-power warning included), or the empty caption.
-    text = scripts\zm\_savequit_panel::status(m);
+    text = bounded(scripts\zm\_savequit_panel::status(m), 60, 1);
     prompts = scripts\zm\_savequit_panel::prompts();
     if (m.mode == "choice") text = text + "\n" + prompts[0] + "\n" + prompts[1];
-    text_elem(p.message, text, 1);
-    for (i = 0; i < p.prompt.size; i++) text_elem(p.prompt[i], prompts[i], 0.7);
+    text_elem(p.message, bounded(text, 60, 3), 1);
+    if (m.mode == "list")
+        for (i = 0; i < p.prompt.size; i++) text_elem(p.prompt[i], prompts[i], 0.7);
 }
 
-// Empty text can retain its previous glyphs in the HUD pool.
+// Bound every rendered line without cutting its beginning. The estimate is
+// eight HUD units per glyph; the device probe must still measure real widths.
+bounded(text, width, maxlines)
+{
+    out = "";
+    column = 0;
+    lines = 1;
+    for (i = 0; i < text.size; i++)
+    {
+        c = getsubstr(text, i, i + 1);
+        if (c == "\n")
+        {
+            if (lines >= maxlines) break;
+            out = out + c;
+            lines++;
+            column = 0;
+        }
+        else if (column < width)
+        {
+            out = out + c;
+            column++;
+        }
+    }
+    return out;
+}
+
+// Clear both text and opacity when hiding a pooled element.
 text_elem(e, text, alpha)
 {
     e settext(text);
@@ -442,14 +469,16 @@ release(player)
     p = player.sq_panel_hud;
     if (isdefined(p))
     {
-        discard_elem(p.bg);
-        discard_elem(p.title);
-        if (isdefined(p.heading)) discard_elem(p.heading);
-        discard_elem(p.message);
-        for (i = 0; i < p.cells.size; i++) discard_elem(p.cells[i]);
-        for (i = 0; i < p.prompt.size; i++) discard_elem(p.prompt[i]);
-        if (isdefined(p.inv))
-            for (i = 0; i < p.inv.size; i++) discard_elem(p.inv[i]);
+        p.bg.alpha = 0;
+        text_elem(p.title, "", 0);
+        if (isdefined(p.heading)) text_elem(p.heading, "", 0);
+        text_elem(p.message, "", 0);
+        for (i = 0; i < p.cells.size; i++) text_elem(p.cells[i], "", 0);
+        for (i = 0; i < p.prompt.size; i++) text_elem(p.prompt[i], "", 0);
+        text_elem(p.inv_heading, "", 0);
+        text_elem(p.inv, "", 0);
+        for (i = 0; i < p.perks.size; i++) text_elem(p.perks[i], "", 0);
+        p.inv_shown = 0;
     }
     player.sq_panel_hud = undefined;
     player.sq_panel_model = undefined;

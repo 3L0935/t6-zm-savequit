@@ -229,8 +229,8 @@ provider_open_choice( player, row )
     rows = choice_rows( row );
     if (isdefined( p.next_launch_choice ) && p.next_launch_choice)
     {
-        rows[1].label = "NEW GAME\n   REPLACE SAVE NEXT LAUNCH";
-        rows[2].label = "NEW GAME WITHOUT SAVING\n   APPLY NEXT LAUNCH";
+        rows[1].label = "NEW GAME\nREPLACE SAVE\nNEXT LAUNCH";
+        rows[2].label = "NEW GAME\nNO SAVING\nNEXT LAUNCH";
     }
     inv = inventory( state, rt.map );
     if (scripts\zm\_savequit_hud::open( player, "choice", rows,
@@ -368,7 +368,7 @@ choice_rows( row )
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_nosave";
-    r.label = "NEW GAME WITHOUT SAVING\nNO SAVE WILL BE WRITTEN";
+    r.label = "NEW GAME\nNO SAVING";
     rows[rows.size] = r;
     return rows;
 }
@@ -419,9 +419,11 @@ weapon_line( w )
     clip = scripts\zm\_savequit_store::number( w, "clip" );
     reserve = scripts\zm\_savequit_store::number( w, "reserve" );
     upgrade = scripts\zm\_savequit_store::number( w, "upgrade" );
-    line = display_id( id ) + "  " + clip + "/" + reserve;
-    if (upgrade > 0) line = line + "  UP";
-    return line;
+    suffix = "  " + clip + "/" + reserve;
+    if (upgrade > 0) suffix = suffix + "  UP";
+    room = 25 - suffix.size;
+    if (room < 1) room = 1;
+    return shorten( display_id( id ), room ) + suffix;
 }
 
 equipment_line( equipment )
@@ -437,7 +439,7 @@ equipment_line( equipment )
         line = line + display_id( node.value );
         count = count + 1;
     }
-    return shorten( line, 32 );
+    return shorten( line, 25 );
 }
 
 // --- perk table -----------------------------------------------------------
@@ -485,12 +487,9 @@ equipment_line( equipment )
 // but no extracted script binds it to that perk id) and `specialty_flakjacket`
 // (absent from reset_vending_hint_string). Both decisions are in
 // research/hud-provider.md.
-// A perk label is drawn either nowhere (material icon) or in the text fallback
-// grid: four columns 150 units apart at fontscale 0.9. 14 characters is the
-// widest label that column budget allows; `shorten()` cuts on a word boundary
-// so the visible part is never half a word. Declared in research/hud-provider.md
-// ("Text fallback block").
-perk_text_max() { return 14; }
+// Perk fallback cells are 90 units apart. Eleven characters at the offline
+// eight-unit advance estimate fit that budget; actual glyph widths need a probe.
+perk_text_max() { return 11; }
 
 perk_table()
 {

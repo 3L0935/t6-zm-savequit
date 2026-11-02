@@ -82,18 +82,32 @@ class PanelTests(unittest.TestCase):
             for i in range(count):
                 store.write(sample(f'zm_{i}', timestamp=1000 + i))
             result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['close'])['result']
-            self.assertEqual(result['initial']['count'], 5 + min(count, 7))
+            self.assertEqual(result['initial']['allocations'], 17)
+            self.assertLessEqual(result['initial']['count'], 12)
             self.assertLessEqual(result['initial']['count'], 12)
             self.assertEqual(result['initial']['rows'], min(count, 7))
-            self.assertEqual(result['destroyed'], result['initial']['count'])
+            self.assertEqual(result['destroyed'], 0)
             self.assertEqual(result['remaining'], 0)
         for count in range(4):
             labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(count)]
             result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
-            self.assertEqual(result['initial']['count'], 4 + count)
+            self.assertEqual(result['initial']['allocations'], 17)
+            self.assertLessEqual(result['initial']['count'], 7)
             self.assertLessEqual(result['initial']['count'], 7)
             self.assertEqual(result['initial']['rows'], count)
             self.assertEqual(result['remaining'], 0)
+
+    def test_shared_pool_survives_both_modes_and_reopen(self):
+        store = Store()
+        store.write(sample())
+        steps = self.run_gsc(op='pool_cycles', keys=tokens(store))['result']
+        self.assertEqual(len(steps), 120)
+        self.assertTrue(all(s['allocations'] == 17 and s['destroyed'] == 0 for s in steps))
+        for step in steps[1::2]:
+            self.assertEqual(step['count'], 0)
+            self.assertTrue(all(not e['text'] for e in step['hidden']))
+            self.assertEqual([e['material'] for e in step['hidden'] if e['material']], ['black'])
+        self.assertEqual([step['mode'] for step in steps[:6:2]], ['list', 'choice', 'list'])
 
     def test_list_geometry_and_empty_text_alpha(self):
         store = Store()
@@ -132,7 +146,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual([e['y'] for e in rows], [-70, -5, 60])
         self.assertTrue(all(e['horzalign'] == 'center' and e['vertalign'] == 'middle' for e in rows))
         self.assertEqual(result['remaining'], 0)
-        self.assertEqual(result['destroyed'], result['initial']['count'])
+        self.assertEqual(result['destroyed'], 0)
 
     def test_boundary_invalidates_list_once_and_choice_survives(self):
         store = Store()

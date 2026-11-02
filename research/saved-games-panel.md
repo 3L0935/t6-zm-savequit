@@ -507,3 +507,34 @@ choice to check that no stale timeout closes it.
 The deadline, cleanup and deferred choice require the device protocol above;
 o PC or Android runtime result is claimed by the offline tests. No protection
 against zombie attacks during the panel is established.
+
+
+## 2026-11-02: scale and shared retained HUD pool
+
+The candidate uses a single 17-element pool per player, backdrop included,
+allocated on first open and reused in both modes. Perks use text only. Text uses
+fontscale at least 1.0; the measured mapping and column anchors remain unchanged
+(`panel-text-scale.md` §4). Text is bounded using an eight-unit glyph estimate;
+multiline blocks extend down from their anchors. Retention mitigates residue; it
+does not establish its cause or repair `destroy()`. The Android AArch64 client
+copy ceiling is 31 elements per category, shared with the stock HUD
+(`panel-hud-static-audit.md` §2); a 17-element mod pool does not prove the stock
+and mod total fits.
+
+### Unverified
+
+Live stock occupancy, actual glyph widths and spacing, hiding and residue, and
+rendering on PC and Android remain unverified. No device or deployment was used.
+The offline layout uses estimated glyph advances and line heights.
+
+### Single-run capture procedure
+
+Using the established disposable-profile backup and deployment procedure, build
+the candidate and materialize the probe from `panel-text-scale.md` §5.2 with a
+20-second initial delay. In one local solo run record the startup choice, all
+three selections and a full loadout, then record the probe pages and repeatedly
+open, navigate and close the saved-games list. Retain the original frames,
+resolution and build hash. Accept only if text fits both columns and the screen,
+all labels are identifiable, no lines overlap and no old text survives a redraw,
+mode switch or close. Reject on any failure. Repeat on PC and Android; neither
+offline tests nor this procedure establishes the engine cause of residue.
