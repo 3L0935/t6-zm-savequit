@@ -78,11 +78,30 @@ It is not a guarantee that every malformed invocation is nonfatal:
 VM stack. The successful allocator itself calls `Sys_Error` at `0x90af54`
 when its stack boundary is reached. These are distinct from a lookup miss.
 
-Path normalization is not byte-exact identity of the caller's spelling:
-`scrcustom_canonicalPath` converts backslash to slash, lowercases other
-characters (`0x908770–0x9087c4`), and performs a suffix-removal branch
-(`0x9087fc–0x90889c`). Use the canonical stock path and export; do not claim
-that differently cased strings identify distinct functions.
+Path normalization creates additional aliases, independently of same-path
+replacement. The complete `scrcustom_canonicalPath` body is at VA/file offset
+`0x90873c`, size `0x170`, SHA-256
+`48af51dd2d00f2691fc471c71ad8030cc035b175a7d3b1ec2f26fb0aadf041be`.
+Its helper `scrcustom_lower` (`0x9084f0–0x908528`) folds ASCII `A` through `Z`
+only. The path loop changes backslash to slash (`0x908784–0x9087c4`). After
+normalization, paths longer than four bytes lose a trailing `.gsc` or `.csc`
+(`0x9087fc–0x90889c`); the literal bytes are at VA/file offsets `0x11da630`
+and `0x11da628`, recorded in `lookup-static-followup.json`.
+
+Consequently, `MAPS\\ZM_EXAMPLE.GSC`, `maps/zm_example.csc` and
+`maps/zm_example` have the same normalized lookup key (static derivation,
+not a runtime test). Both the requested path and object path take this route.
+The helper copies into a size-limited buffer via `scrcustom_cat`
+(`0x90869c–0x908738`), keeping at most size minus one bytes; the handler uses
+128-byte buffers. Different longer inputs sharing their first 127 normalized
+bytes can therefore also alias. The body contains no dot-segment resolution
+or repeated-slash collapse. Do not equate this helper with filesystem
+canonicalization or infer loader precedence from it.
+
+Export comparison is separately ASCII case-insensitive through
+`scrcustom_iequals` (`0x90852c–0x9085e0`), which uses the same lower helper.
+These are verified **Android guest lookup** properties; PC lookup parity is
+not established. A canonical stock-looking spelling is not stock provenance.
 
 ## Android: equality compares the exact 32-bit code address
 
@@ -122,6 +141,14 @@ section inventory includes `.payload`, `.cld`, `.clr`, `.main`, `.themida`,
 and `.boot`; a simple search for absolute pointers to the strings did not
 identify a handler. PC nonfatal absence semantics therefore remain open.
 
+A further bounded offline search is captured in `lookup-static-followup.json`:
+the two bootstrapper strings map through `.clr` to VAs `0x1274e98c` and
+`0x1274e998`. Scanning all file bytes for their exact little-endian 32-bit
+VA, RVA and file-offset representations finds zero occurrences. This rules
+out those direct encodings in this file only; it does not rule out computed,
+relative, decoded or runtime-installed references. No PC handler body was
+recovered, so miss semantics and path/export normalization remain unverified.
+
 ## Consequence for the buildables identity gate
 
 Guest evidence supports resolving an export on the intended loaded map,
@@ -135,13 +162,18 @@ stock script bytes or provenance. If a replacement script occupies the same
 canonical path and export, resolving that path returns the replacement's
 address. Comparing a live hook to that result can detect a hook redirected
 elsewhere, but cannot certify stock provenance of a same-path replacement.
-The contract's rejection of unknown/modded replacements needs additional
-provenance evidence or a narrower explicitly reviewed trust boundary.
+The contract's claim that lookup excludes **all same-path/export overrides is
+invalidated** by this body: same-key replacement and normalization aliases
+remain outside what address equality can reject. Additional provenance
+evidence or a narrower explicitly reviewed trust boundary is required.
+**The global identity/provenance gate is not cleared.** RECON and the contract
+remain owned by main; this report supplies evidence for their correction.
 
 ## Unverified
 
 - PC extension registration, actual handler, valid-string miss result, and
-  whether runtime patches change the on-disk comparison branch.
+  path/export normalization, and whether runtime patches change the on-disk
+  comparison branch.
 - Android runtime continuation on misses and comparison against live stock
   hook values: owned by forge's existing probe, not duplicated here.
 - Stock provenance of same-path replacement exports and effects of detours
@@ -158,5 +190,7 @@ Next three experiments, in order:
    on-disk `0x5adf4c` body before transferring this static result to runtime.
 3. In an isolated, planned fixture, replace one same-path script/export while
    preserving its public name; compare its live hook with independent lookup.
+   Include case, separator and `.gsc`/`.csc` aliases and duplicate canonical
+   object keys, recording object order and the selected code address.
    Use the outcome to establish a provenance gate or revise the identity
    contract before enabling the turbine provider.
