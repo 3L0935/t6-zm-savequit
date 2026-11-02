@@ -848,8 +848,17 @@ death-drop thread and pickup statistics (`C:789-817`). Within EACH P assert:
 map plant hook while the carried piece still exists, extra turbine tag update,
 voice check with start counter=1, then `bomb_planted` notification
 (`C:2555-2566`, `R:295-348`). Within EACH B assert: matching built flags,
-carried piece destroy/clientfield clear/slot release, model part visibility,
-piece statistics, then all-built branch (`C:1535-1585,819-837`).
+carried piece destroy/clientfield clear/slot release, the recorded tag mutator
+calls, piece statistics, then all-built branch (`C:1535-1585,819-837`).
+
+**Tag visibility is not readable.** Neither the PC x86 nor the Android AArch64
+builtin inventory exposes a visibility *reader*; the stock surface is the pair
+of mutators `hidepart` / `showpart` (`zm_transit_buildables.gsc:310,314`). The
+readback therefore asserts the mutator sequence the stock body itself issued —
+same tag, same order, recorded on the stock path, not a second handwritten
+implementation — and never claims a visibility value it cannot observe. An
+injected mismatch between the recorded mutator calls and the expected trace is
+terminal, exactly like a flag or ledger mismatch.
 
 On completion B calls `player_finish_buildable`, then
 `buildablestub_finish_build`, then statistics, completion hook thread and
@@ -912,7 +921,7 @@ log entries; report output is tested separately.
 | Fixture family | Required cases and assertions |
 | --- | --- |
 | `transit_turbine_order` | Empty to fan, two parts, complete; partial to complete; already complete; all model subsets in definition order; exact nested T/H/P/B trace, H count and double completion notifications/one completion dispatch |
-| `transit_turbine_visual` | Fan present/absent, tag_part_02 visibility, each normal model tag, destroyed pickup models/triggers and released slot; injected visual/readback mismatch is terminal |
+| `transit_turbine_visual` | Fan present/absent, recorded `hidepart`/`showpart` sequence for `tag_part_02`, each normal model tag, destroyed pickup models/triggers and released slot; injected visual/readback or mutator-trace mismatch is terminal |
 | `transit_hook_identity` | Each hook missing/substituted individually; correct export in wrong script; forged equipname; custom prompt/begin/end; changed identity between prepare/apply; zero mutation on each pre-effect refusal |
 | `transit_quest_gate` | Power on/off, Maxis flag absent/false/true, every initial built subset; full target unsafe => no partial replay; pre-owned third part rejected; power change before apply rechecked; quest sentinels unchanged on acceptance |
 | `transit_jetgun_refusal` | Empty/partial/complete and carried Jet Gun, power/switches four combinations, absent/present quest fields; exact keys/context, no pickup/build/dialogue/quest writes |
@@ -937,7 +946,19 @@ experiments, in order:
    every preflight refusal and terminal handling after every injected effect.
    These fixtures are prerequisites, not evidence supplied by this document.
 3. After implementation/review, run partial and safe complete turbine bench
-   cases on Android under the orchestrator's planned test: inspect model tags,
-   inventory, ledger, owner/link state, voice/quest sentinels and warnings;
+   cases on Android under the orchestrator's planned test: inspect model tags
+   and the recorded tag mutator sequence, inventory, ledger, owner/link state,
+   voice/quest sentinels and warnings;
    include unsafe complete/Jet Gun refusal and non-TranZit load isolation.
    PC static bodies do not establish Android parity or scheduler timing.
+
+### Contract amendment, 2026-11-02: tag visibility is not an assertion
+
+Implementation task 0a1b57d4 stopped on this contract's own rule that missing
+fixture inputs must fail loudly: it asked the readback to assert `tag_part_02`
+visibility, and no reader exists on either target (commit `e8e2732` in the task
+branch; the inventories list only the `hidepart`/`showpart` mutators, and the
+recovered stock body calls them without reading back). The contract now asserts
+the recorded mutator sequence instead of an unobservable value, and keeps every
+other readback: stock flags, ledger, model, trigger and slot state. This removes
+an impossible assertion; it does not lower the acceptance bar.
