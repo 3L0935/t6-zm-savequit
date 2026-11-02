@@ -12,6 +12,14 @@
 // turbine watcher reacts to that notification by assigning buildableturbine and
 // starting deployment. Nothing here writes those fields itself.
 //
+// The stock composition only moves `current_equipment` to `deployed_equipment`
+// when the player already holds that exact equipment (`:638-639`); otherwise it
+// skips `equipment_to_deployed` (`:769-786`) and the model exists without
+// `has_player_equipment` being true (`C/_zm_utility.gsc:3429-3445`). A fresh
+// world therefore enters through the stock give path `equipment_give`
+// (`:247-277`) first, which establishes `current_equipment`; the drop then
+// transitions it. Another carried equipment is never taken to make room.
+//
 // The entry has no transform argument and no return value, so the caller stages
 // the player's transform and resolves the new entity through the stock slot.
 // That staging and completion handshake is unverified in game; see
@@ -137,11 +145,10 @@ prepare(plan, payload, player)
 {
     plan.deployed = [];
     if (!scripts\zm\_savequit_codec::valid("optional_deployed", payload)) return fail("restore: invalid deployed equipment");
-    if (payload.kind == "null")
-    {
-        note(plan, "buildable-table:deployed-unsupported", "legacy");
-        return 1;
-    }
+    // Null only comes from a pre-v5 registry: its deployed row is unknown, never
+    // an observed empty world. The store refuses those saves before this point;
+    // a direct caller gets the same refusal instead of a partial restore.
+    if (payload.kind == "null") return fail("restore: pre-v5 save has no deployed-equipment record; start a fresh run");
     // Quest branches are not re-entered. A map that exposes quest progress gets
     // one explicit warning; the deployed object itself is still replayed.
     if (isdefined(level.sq_progress)) note(plan, "buildable-table:quest-unsupported", "deployed");
@@ -157,7 +164,13 @@ prepare(plan, payload, player)
         { note(plan, "buildable-table:deployed-unsupported", equipment); continue; }
         if (isdefined(player.buildableturbine) && isdefined(level.turbine_name) && equipment == level.turbine_name)
             continue;
-        if (existing(player, equipment))
+        // A carried equipment other than this one would be taken by the stock
+        // give path. Refusing keeps it: the stock route cannot preserve both.
+        if (isdefined(player.current_equipment) && player.current_equipment != equipment)
+        { note(plan, "buildable-table:deployed-unsupported", equipment); continue; }
+        // The stock give path returns early when has_player_equipment is already
+        // true, so a deployed-list entry without a model cannot be re-staged.
+        if (deployed_listed(player, equipment) || existing(player, equipment))
         { note(plan, "buildable-table:deployed-unsupported", equipment); continue; }
         origin = vector_from_tree(at(row, "origin"));
         angles = vector_from_tree(at(row, "angles"));
@@ -182,6 +195,11 @@ apply(plan, player)
         entry = plan.deployed[i];
         if (!registered(entry.equipment) || existing(player, entry.equipment)) return failed();
         if (entry.zone.size && !zone_matches(entry.origin, entry.zone)) return failed();
+        // Re-check the stock state at execution: a prerequisite that changed
+        // since prepare is terminal, never a half-applied record.
+        held = isdefined(player.current_equipment);
+        if (held && player.current_equipment != entry.equipment) return failed();
+        if (!held && deployed_listed(player, entry.equipment)) return failed();
         saved_origin = player.origin;
         saved_angles = player.angles;
         // The stock entry places at the player transform; stage the observed
@@ -195,29 +213,52 @@ apply(plan, player)
             player setplayerangles(saved_angles);
             return failed();
         }
-        maps\mp\zombies\_zm_equipment::equipment_drop_to_planted(entry.equipment, player);
+        // Fresh world: stock give sets current_equipment, then the stock drop
+        // transitions it to deployed. Skipping the give would leave the model
+        // in the world while has_player_equipment stays false.
+        if (!held)
+        {
+            player maps\mp\zombies\_zm_equipment::equipment_give(entry.equipment);
+            if (!isdefined(player.current_equipment) || player.current_equipment != entry.equipment)
+            {
+                player setorigin(saved_origin);
+                player setplayerangles(saved_angles);
+                return failed();
+            }
+        }
+        player maps\mp\zombies\_zm_equipment::equipment_drop_to_planted(entry.equipment, player);
         player setorigin(saved_origin);
         player setplayerangles(saved_angles);
+        // The stock watcher is woken by the notification and resumes on a later
+        // frame; give it a bounded window before reading its slot. The player is
+        // already back at the saved position. A watcher that never appears is
+        // reported below instead of being silently accepted.
+        if (isdefined(level.turbine_name) && entry.equipment == level.turbine_name
+            && !isdefined(player.buildableturbine))
+        {
+            tries = 0;
+            while (!isdefined(player.buildableturbine) && tries < 10)
+            {
+                wait 0.05;
+                tries++;
+            }
+        }
         if (!deployed_ok(player, entry)) return failed();
+        if (isdefined(level.turbine_name) && entry.equipment == level.turbine_name
+            && !isdefined(player.buildableturbine))
+            note(plan, "buildable-table:deployed-watcher", entry.equipment);
         plan.report.restored[plan.report.restored.size] = "deployed:" + entry.equipment;
     }
     return 1;
 }
 
-// The stock entry returns nothing: resolve the new entity through the slot the
-// watcher owns, or through the live destructible-equipment registry.
+// The stock entry returns nothing: resolve the new entity through the live
+// destructible-equipment registry, and through the watcher slot when it has
+// resumed. The state assertion is the stock `has_player_equipment`, not a raw
+// field read.
 deployed_ok(player, entry)
 {
-    // The turbine watcher is the only proof the game sees the object; a bare
-    // model in the destructive list would not power anything.
-    if (isdefined(level.turbine_name) && entry.equipment == level.turbine_name)
-    {
-        if (!isdefined(player.buildableturbine)) return 0;
-        weapon = player.buildableturbine;
-        if (!isdefined(weapon.equipname) || weapon.equipname != entry.equipment) return 0;
-        if (!isdefined(weapon.origin) || distancesquared(weapon.origin, entry.origin) > 4) return 0;
-        return 1;
-    }
+    if (player maps\mp\zombies\_zm_utility::has_player_equipment(entry.equipment) != 1) return 0;
     count = 0;
     if (isdefined(level.destructible_equipment))
         for (i = 0; i < level.destructible_equipment.size; i++)
@@ -228,7 +269,25 @@ deployed_ok(player, entry)
             if (!isdefined(item.origin) || distancesquared(item.origin, entry.origin) > 4) continue;
             count++;
         }
-    return count == 1;
+    if (count != 1) return 0;
+    // The turbine watcher is the only proof the game powers the object; when it
+    // has already resumed, its slot must point at the model we just placed.
+    if (isdefined(level.turbine_name) && entry.equipment == level.turbine_name
+        && isdefined(player.buildableturbine))
+    {
+        weapon = player.buildableturbine;
+        if (!isdefined(weapon.equipname) || weapon.equipname != entry.equipment) return 0;
+        if (!isdefined(weapon.origin) || distancesquared(weapon.origin, entry.origin) > 4) return 0;
+    }
+    return 1;
+}
+
+deployed_listed(player, equipment)
+{
+    if (!isdefined(player.deployed_equipment)) return 0;
+    for (i = 0; i < player.deployed_equipment.size; i++)
+        if (player.deployed_equipment[i] == equipment) return 1;
+    return 0;
 }
 
 existing(player, equipment)

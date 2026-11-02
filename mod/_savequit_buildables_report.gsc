@@ -20,6 +20,7 @@ label(key)
     if (key == "buildable-table:callback-unsupported") return "Table needs an unsupported map action";
     if (key == "buildable-table:carried-unsupported") return "Carried part cannot be restored safely";
     if (key == "buildable-table:deployed-unsupported") return "Deployed equipment not restored";
+    if (key == "buildable-table:deployed-watcher") return "Turbine placed; stock watcher handshake pending";
     if (key == "buildable-table:quest-unsupported") return "Buildable quest progress not restored";
     if (key == "buildable-table:power-model-mismatch") return "Saved power system differs from this map; resume refused";
     if (key == "buildable-table:power-conflict") return "Power and table state cannot be restored together; resume refused";

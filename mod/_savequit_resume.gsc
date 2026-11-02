@@ -39,7 +39,9 @@ sq_initial_wait()
     }
 
     map = getdvar("mapname");
-    state = scripts\zm\_savequit_store::read(map);
+    // Replay requires the current registry: an older revision is refused here,
+    // before the first write, instead of loading with fields it never saved.
+    state = scripts\zm\_savequit_store::read_restore(map);
     if (!isdefined(state))
     {
         level.sq_restore_error = level.sq_error;

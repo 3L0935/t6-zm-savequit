@@ -373,12 +373,17 @@ map_start()
         note( "map_start: pending written" );
         return 0;
     }
-    if (!isdefined( existing ))
+    // Replay only the current registry. `existing` above is a historical decode
+    // for the replace branch; loading it would apply a save whose missing fields
+    // are unknown, so the gate refuses before the pre_restore snapshot and every
+    // mutation.
+    replay = scripts\zm\_savequit_store::read_restore( rt.map );
+    if (!isdefined( replay ))
     {
-        note( "map_start: no readable save" );
+        note( "map_start: no replayable save: " + level.sq_error );
         return 0;
     }
-    if (!scripts\zm\_savequit_adapters::apply_restore( existing ))
+    if (!scripts\zm\_savequit_adapters::apply_restore( replay ))
     {
         note( "map_start: restore declined: " + level.sq_error );
         return 0;

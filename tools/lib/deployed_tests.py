@@ -26,25 +26,65 @@ class DeployedReplayTests(GSCRunner):
         sequence = [call for call in out['calls']
                     if call[0] not in ('player_origin', 'player_angles')]
         self.assertEqual(sequence, [
+            ['equipment_give', 'equip_turbine_zm'],
+            ['equipment_current', 'equip_turbine_zm'],
             ['drop_to_planted', 'equip_turbine_zm'],
+            ['equipment_to_deployed', 'equip_turbine_zm'],
             ['staged_origin', [100, 200, 300]],
             ['place', 'equip_turbine_zm'],
             ['owner', 'equip_turbine_zm'],
             ['planted', 'equip_turbine_zm'],
             ['player_notify', 'equipment_placed'],
             ['watch', 'equip_turbine_zm'],
-            ['deploy', 'equip_turbine_zm'],
             ['track', 'equip_turbine_zm'],
+            ['watch_resume', 'equip_turbine_zm'],
+            ['deploy', 'equip_turbine_zm'],
         ])
         self.assertEqual(out['result']['buildableturbine'], 'equip_turbine_zm')
         self.assertEqual(out['result']['player_origin'], [0, 0, 0])
         self.assertEqual(out['result']['player_angles'], [0, 0, 0])
+        # The model is not enough: stock has_player_equipment must be true, so
+        # equipment_to_deployed must have run and cleared current_equipment.
+        self.assertEqual(out['result']['player_current'], None)
+        self.assertEqual(out['result']['player_deployed'], ['equip_turbine_zm'])
+        self.assertTrue(out['result']['has_player_equipment'])
         self.assertIn('deployed:equip_turbine_zm', out['result']['report']['restored'])
-        # The mod never writes the ownership slot itself: the watcher does.
+        # The mod never writes the ownership slot itself: the stock paths do.
         source = (ROOT / 'mod/_savequit_deployed.gsc').read_text()
         for field in ('buildableturbine', 'owner', 'original_owner', 'name'):
             self.assertNotRegex(source, r'\.' + field + r'\s*=(?!=)')
+        self.assertIn('equipment_give', source)
         self.assertIn('equipment_drop_to_planted', source)
+
+    def test_matching_current_state_transitions_without_a_give(self):
+        out = self.replay({'items': [item()]}, current='equip_turbine_zm')
+        self.assertEqual(out['error'], '', out)
+        self.assertTrue(out['result']['applied'])
+        self.assertNotIn('equipment_give', [call[0] for call in out['calls']])
+        self.assertIn(['equipment_to_deployed', 'equip_turbine_zm'], out['calls'])
+        self.assertEqual(out['result']['player_current'], None)
+        self.assertEqual(out['result']['player_deployed'], ['equip_turbine_zm'])
+        self.assertTrue(out['result']['has_player_equipment'])
+
+    def test_another_carried_equipment_is_preserved(self):
+        out = self.replay({'items': [item()]}, current='equip_other_zm')
+        self.assertEqual(out['error'], '', out)
+        self.assertTrue(out['result']['planned'])
+        self.assertTrue(out['result']['applied'])
+        self.assertEqual(out['calls'], [])
+        self.assertEqual(out['result']['player_current'], 'equip_other_zm')
+        self.assertEqual(out['result']['player_deployed'], [])
+        self.assertFalse(out['result']['has_player_equipment'])
+        self.assertIn({'key': 'buildable-table:deployed-unsupported',
+                       'context': 'equip_turbine_zm'},
+                      out['result']['report']['buildables'])
+
+    def test_already_deployed_without_a_model_is_refused(self):
+        out = self.replay({'items': [item()]}, deployed_list=['equip_turbine_zm'])
+        self.assertEqual(out['calls'], [])
+        self.assertIn({'key': 'buildable-table:deployed-unsupported',
+                       'context': 'equip_turbine_zm'},
+                      out['result']['report']['buildables'])
 
     def test_unknown_equipment_is_named_without_global_failure(self):
         out = self.replay({'items': [item(), item('equip_unknown_zm', origin=(9, 9, 9))]})
@@ -71,13 +111,13 @@ class DeployedReplayTests(GSCRunner):
                       out['result']['report']['buildables'])
         self.assertIn(['deploy', 'equip_turbine_zm'], out['calls'])
 
-    def test_null_payload_is_reported_as_legacy(self):
+    def test_null_payload_is_refused_before_any_call(self):
         out = self.replay(None)
-        self.assertTrue(out['result']['planned'])
+        self.assertFalse(out['result']['planned'])
+        self.assertFalse(out['result']['applied'])
         self.assertEqual(out['calls'], [])
-        self.assertIn({'key': 'buildable-table:deployed-unsupported', 'context': 'legacy'},
-                      out['result']['report']['buildables'])
-        self.assertIn('Deployed equipment not restored', out['result']['warning'])
+        self.assertIn('pre-v5', out['error'])
+        self.assertIn('fresh run', out['error'])
 
     def test_bus_parent_is_refused_before_any_call(self):
         out = self.replay({'items': [item(parent='bus')]})
@@ -100,11 +140,18 @@ class DeployedReplayTests(GSCRunner):
             self.assertIn('buildable-table:deployed-unsupported',
                           out['result']['report']['unsupported'])
 
-    def test_missing_watcher_is_terminal_after_the_stock_call(self):
+    def test_missing_watcher_is_signalled_without_blocking_the_model(self):
         out = self.replay({'items': [item()]}, no_watcher=True)
-        self.assertFalse(out['result']['applied'])
-        self.assertIn('buildable-table:replay-failed', out['error'])
+        self.assertTrue(out['result']['applied'])
+        self.assertEqual(out['result']['buildableturbine'], None)
+        self.assertIn('deployed:equip_turbine_zm', out['result']['report']['restored'])
+        self.assertIn({'key': 'buildable-table:deployed-watcher',
+                       'context': 'equip_turbine_zm'},
+                      out['result']['report']['buildables'])
+        self.assertIn('handshake pending', out['result']['warning'])
+        self.assertTrue(out['result']['has_player_equipment'])
         names = [call[0] for call in out['calls']]
+        self.assertIn('equipment_give', names)
         self.assertIn('drop_to_planted', names)
         self.assertNotIn('deploy', names)
         self.assertIn(['player_origin', [0, 0, 0]], out['calls'])

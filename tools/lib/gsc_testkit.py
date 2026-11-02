@@ -21,6 +21,9 @@ def state(map='zm_test', **changes):
                   origin=[-123.125, 2048.5, 72], angles=[0, 179.875, 0],
                   doors=['d'], power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'built_on'}}, craftables={'c': False})
     result.update(solo_lives=0, solo_lives_given=0)
+    # A current-registry fixture always carries the observed deployed row; a
+    # missing row is a pre-v5 legacy payload, never assumed empty.
+    result.update(deployed={"items": []})
     result.update(changes)
     return result
 

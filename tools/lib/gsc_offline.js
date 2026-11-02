@@ -720,18 +720,30 @@ function execute(input) {
     const who = {characterindex: input.character ?? 2,
                  origin: (input.player_origin || [0, 0, 0]).slice(),
                  angles: (input.player_angles || [0, 0, 0]).slice()};
+    if (input.current) who.current_equipment = input.current;
+    if (input.deployed_list) who.deployed_equipment = input.deployed_list.slice();
     who.setorigin = origin => { calls.push(['player_origin', origin.slice()]); who.origin = origin.slice(); };
     who.setplayerangles = angles => { calls.push(['player_angles', angles.slice()]); who.angles = angles.slice(); };
+    const pending = [];
     who.notify = (event, weapon, name) => {
       calls.push(['player_notify', event]);
       if (event !== 'equipment_placed') return;
       calls.push(['watch', name]);
       if (input.no_watcher) return;
-      if (name === ctx.level.turbine_name) {
-        who.buildableturbine = weapon;
-        calls.push(['deploy', name]);
-      }
+      // A waiting thread resumes on a later frame, not inside notify(): the
+      // slot stays empty until the next wait yields.
+      pending.push(() => {
+        calls.push(['watch_resume', name]);
+        if (name === ctx.level.turbine_name) {
+          who.buildableturbine = weapon;
+          calls.push(['deploy', name]);
+        }
+      });
     };
+    ctx.__wait = () => { if (pending.length) pending.shift()(); };
+    // Stock predicates from `C/_zm_utility.gsc:3429-3445`.
+    who.maps_mp_zombies__zm_utility__has_player_equipment = equipment =>
+      who.current_equipment === equipment || (who.deployed_equipment || []).includes(equipment);
     for (const name of names)
       ctx.level.zombie_equipment[name].place_fn = (origin, angles) => {
         if (input.fail_place) return undefined;
@@ -742,11 +754,36 @@ function execute(input) {
       };
     if (input.old_turbine) who.buildableturbine = {equipname: ctx.level.turbine_name,
                                                    origin: input.old_turbine, owner: who};
+    // Stock `equipment_give` (`C/_zm_equipment.gsc:247-277`): early return when
+    // the player already has the equipment, otherwise it sets current_equipment.
+    // It also calls equipment_take() with no argument, which drops whatever was
+    // current; the GSC refuses that case before calling, so reaching it here is
+    // a visible defect in the call order.
+    who.maps_mp_zombies__zm_equipment__equipment_give = equipment => {
+      calls.push(['equipment_give', equipment]);
+      if (who.maps_mp_zombies__zm_utility__has_player_equipment(equipment)) return;
+      if (who.current_equipment !== undefined) {
+        calls.push(['equipment_take', who.current_equipment]);
+        who.current_equipment = undefined;
+      }
+      who.current_equipment = equipment;
+      calls.push(['equipment_current', equipment]);
+    };
     // The stock composition order, transcribed from `_zm_equipment.gsc:628-658`
-    // plus the watcher at `_zm_equip_turbine.gsc:63-80`. A mismatch in the GSC
-    // call sites shows up as a different sequence here.
-    ctx.maps_mp_zombies__zm_equipment__equipment_drop_to_planted = (equipment, player) => {
+    // plus the watcher at `_zm_equip_turbine.gsc:63-80`. The conditional
+    // `equipment_to_deployed` is modelled from `:638-639`/`:769-786`: without a
+    // matching current equipment, the model is placed but the player does not
+    // own it, which the test must be able to see.
+    who.maps_mp_zombies__zm_equipment__equipment_drop_to_planted = (equipment, player) => {
       calls.push(['drop_to_planted', equipment]);
+      if (player.current_equipment === equipment) {
+        calls.push(['equipment_to_deployed', equipment]);
+        player.deployed_equipment = player.deployed_equipment || [];
+        player.deployed_equipment.push(equipment);
+        player.current_equipment = undefined;
+      } else {
+        calls.push(['equipment_to_deployed_skipped', equipment]);
+      }
       calls.push(['staged_origin', player.origin.slice()]);
       const entry = ctx.level.zombie_equipment[equipment];
       if (!entry || !entry.place_fn) return;
@@ -770,6 +807,10 @@ function execute(input) {
     result = {planned: !!planned, applied: !!applied, error: ctx.level.sq_error,
               report: plan.report, warning: ctx.level.sq_restore_warning, calls,
               player_origin: who.origin, player_angles: who.angles,
+              player_current: who.current_equipment ?? null,
+              player_deployed: (who.deployed_equipment || []).slice(),
+              has_player_equipment:
+                who.maps_mp_zombies__zm_utility__has_player_equipment(input.payload?.items?.[0]?.equipment ?? 'equip_turbine_zm'),
               buildableturbine: who.buildableturbine ? who.buildableturbine.equipname : null};
   }
   if (input.op === 'buildables_preflight') {
@@ -794,6 +835,9 @@ function execute(input) {
   ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
+    // Deployed replay waits for the stock watcher to resume; advance the same
+    // world clock a real frame would.
+    ctx.__wait = seconds => { if (world && world.advance) world.advance(seconds); };
     const spec = input.adapter;
     const adapter = spec ? {
       name: spec.name,
@@ -884,6 +928,7 @@ function execute(input) {
       if (action.op === 'write' || action.op === 'plan') value = call('store',action.op,tree(action.state),action.pending ? 1:0);
       if (action.op === 'promote') value = call('store','promote',tree(action.state));
       if (action.op === 'read') value = plain(call('store','read',action.map));
+      if (action.op === 'read_restore') value = plain(call('store','read_restore',action.map));
       if (action.op === 'destroy' || action.op === 'discard_pending') value = call('store',action.op,action.map);
       if (action.op === 'rebuild') value = call('store','rebuild');
       if (action.op === 'prune') value = call('store','prune',action.installed);
