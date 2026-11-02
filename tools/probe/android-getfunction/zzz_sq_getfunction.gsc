@@ -29,6 +29,37 @@ sq_gf_probe()
         value = getfunction("maps/mp/zm_transit_sq", "sq_missing_export_02044552");
         setdvar("sq_gf_missing_function", "" + isdefined(value));
     }
+    // One launch for the three non-fatal trials: a missing-path lookup that
+    // turns out fatal would otherwise lose the earlier answers with the crash.
+    else if (trial == "safe")
+    {
+        value = getfunction("maps/mp/zm_transit_sq", "builable_built_custom_func");
+        setdvar("sq_gf_stock", "" + isdefined(value));
+        setdvar("sq_gf_stage", "safe_stock");
+        first = getfunction("maps/mp/zm_transit_sq", "builable_built_custom_func");
+        setdvar("sq_gf_first", "" + isdefined(first));
+        second = getfunction("maps/mp/zm_transit_sq", "builable_built_custom_func");
+        setdvar("sq_gf_second", "" + isdefined(second));
+        if (isdefined(first) && isdefined(second))
+        {
+            setdvar("sq_gf_equal", "" + (first == second));
+            setdvar("sq_gf_unequal", "" + (first != second));
+        }
+        setdvar("sq_gf_stage", "safe_equal");
+        setdvar("sq_gf_hook", "" + isdefined(level.buildable_built_custom_func));
+        if (isdefined(level.buildable_built_custom_func))
+        {
+            value = getfunction("maps/mp/zm_transit_sq", "builable_built_custom_func");
+            setdvar("sq_gf_hook_resolved", "" + isdefined(value));
+            if (isdefined(value))
+            {
+                setdvar("sq_gf_hook_equal", "" + (value == level.buildable_built_custom_func));
+                setdvar("sq_gf_hook_unequal", "" + (value != level.buildable_built_custom_func));
+            }
+        }
+        setdvar("sq_gf_stage", "safe_returned");
+        return;
+    }
     else if (trial == "equal")
     {
         first = getfunction("maps/mp/zm_transit_sq", "builable_built_custom_func");
