@@ -262,7 +262,7 @@ function makeWorld(input) {
       buildable_slot: 0, built: 0,
     }));
     const zone = {pieces, buildable_slot: 0};
-    const stub = {equipname: 'powerswitch', buildablezone: zone};
+    const stub = {equipname: 'powerswitch', origin: [0, 0, 0], buildablezone: zone};
     out.level.buildable_stubs = [stub];
     out.level.buildables_built ||= {};
     out.level.flag ||= {power_on: 0};

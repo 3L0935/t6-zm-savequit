@@ -336,3 +336,8 @@ The v4 schema adds only `buildables:optional_buildables`. Historical registry
 hashes are frozen by assertions in `gsc_storage_tests.py`; v1/v2/v3 decode to
 null table data. Structural validation runs in Python and in the GSC codec.
 This first increment keeps live capture null until the next increment.
+
+Live capture is now connected to the v4 row. Carried records include the
+stock slot and buildable name; observed empty tables/inventory differ from
+legacy null. Sixteen targeted source-level capture/transaction tests pass.
+No runtime restoration is established by those fixtures.

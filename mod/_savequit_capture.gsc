@@ -52,7 +52,7 @@ capture_state(player)
     put(state, "debris", debris_ids());
     put(state, "power", power_flags());
     put(state, "craftables", craftable_flags());
-    put(state, "buildables", null_node()); // Capture is connected in the next increment.
+    put(state, "buildables", scripts\zm\_savequit_buildables_capture::snapshot(player));
     // Quest milestones are map-owned; v1 records none rather than guessing.
     put(state, "wonder_quest", obj());
     // Path-dependent spawn scalars: the driver updates both before the round

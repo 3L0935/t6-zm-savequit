@@ -306,6 +306,7 @@ class GSCRestoreTests(GSCRunner):
         self.assertEqual(saved, out['after'])
         expected = restore_state(timestamp=1000, spawn_delay=1.197, doors=['OnGasDoorGar@-483500_-749300_-1500', 'OnGasDoorGar@-483600_-749300_-1500'])
         expected['weapons'][0]['upgrade'] = 0
+        expected['buildables'] = {'tables': [{'id': 'powerswitch@0_0_0', 'state': 'none', 'counts': {}}], 'carried': []}
         self.assertEqual(saved, expected)
         trace = '\n'.join(out['trace'])
         for tag in ('reversible verified', 'irreversible entered', 'world verified',
@@ -714,9 +715,9 @@ class GSCBuildableCaptureTests(GSCRunner):
         tables = [{'equipname': 'table', 'origin': [-1.6, 2.4, 0],
                    'buildablezone': {'pieces': pieces}}]
         out = self.run_gsc(op='buildables_snapshot', tables=tables,
-                           carried=[{'modelname': 'b'}])
+                           carried={'default': {'modelname': 'b', 'buildablename': 'table'}})
         self.assertEqual(out['result'], {'tables': [{'id': 'table@-2_2_0',
-            'state': 'partial', 'counts': {'a': 2}}], 'carried': {'b': 1}})
+            'state': 'partial', 'counts': {'a': 2}}], 'carried': [{'slot': 'default', 'buildable': 'table', 'model': 'b'}]})
 
     def test_empty_complete_and_duplicate_identity(self):
         for built, expected in [(0, 'none'), (1, 'complete')]:
