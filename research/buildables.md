@@ -46,10 +46,31 @@ ignored generated artifacts, not shipped game code. Regenerate `T` with
   use stable identifiers for those references and restore the relevant
   listeners and branch; serializing the references themselves is invalid.
 
+## Implementation status
+
+The existing craftable flag restore now reports an unknown ID as
+`craftable:<id>` and continues planning known IDs. This only concerns the old
+boolean ledger. It does not capture or replay table pieces, carried pieces or
+deployed equipment. The save schema remains version 3 and no migration for
+buildable state has been implemented. In particular, old saves do not yet
+report the absence of this state. Do not treat this change as buildable
+restoration.
+
+The stock PC `player_build` entry consumes piece objects and calls
+`player_destroy_piece` before updating model parts and finishing the table
+(`C/_zm_buildables.gsc:1535-1585`). A replay must first resolve the saved
+identity to the correct live piece objects and account for their current
+location; this mapping has not been implemented or verified. The stock
+equipment placement path obtains its origin from a placement object and emits
+`equipment_placed` after the registered callback
+(`C/_zm_equipment.gsc:515-562`); calling the callback alone omits that path.
+The capture and replay ordering and persistence budget remain open engineering
+work, not evidence that these operations are impossible.
+
 ## Unverified
 
-No capture, restoration, version migration, or device validation has been
-implemented in this investigation. Identity collisions, deployed-equipment
+No buildable capture, restoration, version migration, or device validation has
+been implemented. Identity collisions, deployed-equipment
 lifetime and branch re-entry remain open. In particular, no generic method is
 established here for every custom map or for rebuilding quest listeners.
 
@@ -63,3 +84,9 @@ Next experiments:
    perform isolated PC and Android runs capturing, quitting and resuming with
    ground pieces, a partial table and an active deployed turbine. Verify power,
    inventory and quest listeners as well as visible objects.
+
+For the device run, use a disposable backed-up profile, record the map, build
+hash and each table and piece location, then save at the round boundary and
+quit. Relaunch the same save and compare ground pieces, carried slots, partial
+and complete tables, deployed turbine position and power, and the unsupported
+report. Repeat on PC and Android; offline tests do not establish either result.
