@@ -229,8 +229,8 @@ provider_open_choice( player, row )
     rows = choice_rows( row );
     if (isdefined( p.next_launch_choice ) && p.next_launch_choice)
     {
-        rows[1].label = "NEW GAME\n   REPLACE SAVE NEXT LAUNCH";
-        rows[2].label = "NEW GAME WITHOUT SAVING\n   APPLY NEXT LAUNCH";
+        rows[1].label = "NEW GAME\nREPLACE SAVE\nNEXT LAUNCH";
+        rows[2].label = "NEW GAME\nNO SAVING\nNEXT LAUNCH";
     }
     inv = inventory( state, rt.map );
     if (scripts\zm\_savequit_hud::open( player, "choice", rows,
@@ -352,7 +352,8 @@ save_state( map )
 // middle dot or other typographic glyphs (research/saved-games-panel.md).
 choice_header( row )
 {
-    return display_map( row.map ) + " - ROUND " + row.round;
+    suffix = " - ROUND " + row.round;
+    return shorten( display_map( row.map ), 40 - suffix.size ) + suffix;
 }
 
 choice_rows( row )
@@ -360,7 +361,7 @@ choice_rows( row )
     rows = [];
     r = spawnstruct();
     r.key = "resume";
-    r.label = "RESUME\nCONTINUE AT ROUND " + row.round;
+    r.label = "RESUME\nROUND " + row.round;
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_replace";
@@ -368,19 +369,19 @@ choice_rows( row )
     rows[rows.size] = r;
     r = spawnstruct();
     r.key = "new_nosave";
-    r.label = "NEW GAME WITHOUT SAVING\nNO SAVE WILL BE WRITTEN";
+    r.label = "NEW GAME\nNO SAVING";
     rows[rows.size] = r;
     return rows;
 }
 
-// Short inventory: weapons with clip/reserve first, then equipment only while it
-// fits, followed by perks. The HUD caps the text block at four lines and the
-// perk grid at eight entries. Long multi-word labels are cut at a word boundary.
+// Weapons and their counters occupy at most two lines each. Equipment shares
+// the heading element so three large weapon records still fit above the perks.
 inventory( state, map )
 {
     inv = spawnstruct();
     inv.rows = [];
     inv.perks = [];
+    inv.equipment = "";
     if (!isdefined( state )) return inv;
     weapons = scripts\zm\_savequit_json::at( state, "weapons" );
     if (isdefined( weapons ) && weapons.kind == "array")
@@ -394,10 +395,10 @@ inventory( state, map )
         }
     }
     equipment = scripts\zm\_savequit_json::at( state, "equipment" );
-    if (isdefined( equipment ) && equipment.kind == "array" && inv.rows.size < 4)
+    if (isdefined( equipment ) && equipment.kind == "array")
     {
         line = equipment_line( equipment );
-        if (line.size) inv.rows[inv.rows.size] = line;
+        inv.equipment = line;
     }
     perks = scripts\zm\_savequit_json::at( state, "perks" );
     if (isdefined( perks ) && perks.kind == "array")
@@ -419,9 +420,14 @@ weapon_line( w )
     clip = scripts\zm\_savequit_store::number( w, "clip" );
     reserve = scripts\zm\_savequit_store::number( w, "reserve" );
     upgrade = scripts\zm\_savequit_store::number( w, "upgrade" );
-    line = display_id( id ) + "  " + clip + "/" + reserve;
-    if (upgrade > 0) line = line + "  UP";
-    return line;
+    suffix = "  " + clip + "/" + reserve;
+    if (upgrade > 0) suffix = suffix + "  UP";
+    name = display_id( id );
+    if (name.size + suffix.size <= 25) return name + suffix;
+    // The two maximum 32-bit counters and UP fit together in 25 characters.
+    counters = "" + clip + "/" + reserve;
+    if (upgrade > 0) counters = counters + " UP";
+    return name + "\n" + counters;
 }
 
 equipment_line( equipment )
@@ -437,7 +443,7 @@ equipment_line( equipment )
         line = line + display_id( node.value );
         count = count + 1;
     }
-    return shorten( line, 32 );
+    return shorten( line, 25 );
 }
 
 // --- perk table -----------------------------------------------------------
@@ -485,12 +491,9 @@ equipment_line( equipment )
 // but no extracted script binds it to that perk id) and `specialty_flakjacket`
 // (absent from reset_vending_hint_string). Both decisions are in
 // research/hud-provider.md.
-// A perk label is drawn either nowhere (material icon) or in the text fallback
-// grid: four columns 150 units apart at fontscale 0.9. 14 characters is the
-// widest label that column budget allows; `shorten()` cuts on a word boundary
-// so the visible part is never half a word. Declared in research/hud-provider.md
-// ("Text fallback block").
-perk_text_max() { return 14; }
+// Perk fallback cells are 90 units apart. Eleven characters at the offline
+// eight-unit advance estimate fit that budget; actual glyph widths need a probe.
+perk_text_max() { return 11; }
 
 perk_table()
 {

@@ -62,7 +62,7 @@ def label_shown(label, texts):
     `...`; the budget is the provider's own, so the test cannot drift from it.
     """
     limit = perk_label_max()
-    for text in texts:
+    for text in '\n'.join(texts).split('\n'):
         if not text or len(text) > limit:
             continue
         if label == text or (text.endswith('...') and label.startswith(text[:-3])):
@@ -143,7 +143,7 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(labels[0].startswith('RESUME\n'))
         self.assertIn('ROUND 23', labels[0])
         self.assertIn('REPLACE THE SAVE', labels[1])
-        self.assertIn('NO SAVE WILL BE WRITTEN', labels[2])
+        self.assertIn('NO SAVING', labels[2])
 
     def test_no_save_or_another_map_does_not_open(self):
         for keys in ({'sq_ready': '1'}, self.seeded('zm_other')):
@@ -383,23 +383,20 @@ class ProviderTests(unittest.TestCase):
 
     # --- content ----------------------------------------------------------
 
-    def test_inventory_shows_weapons_ammo_equipment_and_perk_icons(self):
-        # zm_transit holds the Juggernog and Revive materials, so this is the
-        # zone where both perks are drawn as icons.
+    def test_inventory_shows_weapons_ammo_equipment_and_perk_text(self):
+        # Even maps with known materials show perk names as text.
         opened = self.provider(self.seeded('zm_transit'), ['arm', 'open'],
                                map_key='zm_transit')['steps'][-1]
         texts = ' | '.join(opened['texts'])
         self.assertIn('AK74U  20/120', texts)
         self.assertIn('FRAG GRENADE', texts)
-        self.assertIn('specialty_juggernaut_zombies', opened['materials'])
-        self.assertIn('specialty_quickrevive_zombies', opened['materials'])
+        self.assertIn('JUGGER-NOG', '\n'.join(opened['texts']))
+        self.assertIn('REVIVE', '\n'.join(opened['texts']))
         # the header and the choice rows are still text, never a bare icon square
         self.assertIn('TRANSIT - ROUND 23', opened['texts'])
 
-    def test_perk_material_follows_the_map_zone(self):
-        # Mule Kick's material exists in zm_tomb/buried/highrise only and
-        # Deadshot's in zm_prison/tomb only; drawing either on TranZit would be a
-        # white square, so the perk keeps its text label there.
+    def test_perk_text_is_used_for_each_map_zone(self):
+        # Perks are text on every map, regardless of material availability.
         for map_key, perk, material in (('zm_transit', 'specialty_additionalprimaryweapon', ''),
                                         ('zm_tomb', 'specialty_additionalprimaryweapon',
                                          'specialty_additionalprimaryweapon_zombies'),
@@ -409,12 +406,8 @@ class ProviderTests(unittest.TestCase):
                 opened = self.provider(self.seeded(map_key, perks=[perk]), ['arm', 'open'],
                                        map_key=map_key)['steps'][-1]
                 icons = [m for m in opened['materials'] if m != 'black']
-                if material:
-                    self.assertIn(material, icons)
-                else:
-                    self.assertEqual(icons, [])
-                    self.assertTrue(label_shown(perk_table()[perk], opened['texts']),
-                                    f'{perk} must fall back to its text label')
+                self.assertEqual(icons, [])
+                self.assertTrue(label_shown(perk_table()[perk], opened['texts']))
 
     def test_an_unknown_map_never_draws_a_material(self):
         # A modded map's zone content is unknown: every perk falls back to text
@@ -430,8 +423,7 @@ class ProviderTests(unittest.TestCase):
     def test_upgraded_perk_shares_its_base_row(self):
         opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest_upgrade']),
                                ['arm', 'open'], map_key='zm_transit')['steps'][-1]
-        self.assertIn('specialty_juggernaut_zombies', opened['materials'])
-        self.assertNotIn('JUGGER-NOG', ' | '.join(opened['texts']))
+        self.assertEqual('\n'.join(opened['texts']).split('\n').count('JUGGER-NOG'), 1)
 
     def test_unknown_perk_falls_back_to_its_name(self):
         opened = self.provider(self.seeded(perks=['specialty_finalstand', 'specialty_custom']),
@@ -499,7 +491,8 @@ class ProviderTests(unittest.TestCase):
             else:
                 w, h = e['width'], e['height']
             x, y = e['x'], e['y']
-            box = (x-w/2, y-h/2, x+w/2, y+h/2)
+            box = (x-w/2, y-LINE_HEIGHT*e['fontscale']/2, x+w/2,
+                   y+h-LINE_HEIGHT*e['fontscale']/2)
             self.assertGreaterEqual(box[0], -SAFE_X, text)
             self.assertLessEqual(box[2], SAFE_X, text)
             for previous, other in boxes:
@@ -517,7 +510,7 @@ class ProviderTests(unittest.TestCase):
         opened = self.provider(self.seeded(),
                                ['arm', 'hold', 'restored_fixture', 'startup'])['steps'][-1]
         rows = [e for e in opened['elements'] if e.get('text') and
-                ('NEXT LAUNCH' in e['text'] or 'CONTINUE AT ROUND' in e['text'])]
+                ('NEXT LAUNCH' in e['text'] or 'RESUME\nROUND ' in e['text'])]
         self.assertEqual(len(rows), 3)
         for e in rows:
             self.assertEqual(e['alignx'], 'center')
@@ -531,19 +524,68 @@ class ProviderTests(unittest.TestCase):
         opened, first, second, closed = steps[1:]
         self.assertEqual(first['count'], opened['count'])
         self.assertEqual(second['count'], opened['count'])
-        self.assertEqual(first['destroyed'] - opened['destroyed'], 3)
-        self.assertEqual(second['destroyed'] - first['destroyed'], 3)
+        self.assertEqual(first['destroyed'] - opened['destroyed'], 0)
+        self.assertEqual(second['destroyed'] - first['destroyed'], 0)
         self.assertTrue(all(alpha == 0 for alpha in closed['destroyedAlphas']))
         self.assertEqual(closed['count'], 0)
         self.assertEqual(sum(text.startswith('>  ') for text in first['texts']), 1)
+
+    def test_pool_stays_stable_across_repeated_open_close(self):
+        actions = ['arm'] + ['open', 'down', 'close'] * 20
+        steps = self.provider(self.seeded(), actions)['steps']
+        opened = [step for step in steps if step['open']]
+        self.assertTrue(opened)
+        self.assertEqual(len({step['allocations'] for step in opened}), 1)
+        closed = steps[3::3]
+        self.assertTrue(all(step['count'] == 0 for step in closed))
+        self.assertTrue(all(step['hidden'] and all(not e['text'] for e in step['hidden']) for step in closed))
+        self.assertTrue(all(step['destroyed'] == 0 for step in steps))
+
+    def test_rendered_choice_lines_fit_measured_canvas(self):
+        opened = self.provider(self.seeded('zm_modded_map',
+            perks=list(perk_table())[:8],
+            weapons=[{'id': 'x' * 60, 'clip': 2147483647, 'reserve': 2147483647, 'upgrade': 1}, None, None]),
+            ['arm', 'hold', 'restored_fixture', 'startup'], map_key='zm_modded_map')['steps'][-1]
+        elements = [e for e in opened['elements'] if e.get('text')]
+        self.assertGreaterEqual(len(elements), 10)
+        for e in elements:
+            lines = e['text'].split('\n')
+            scale = e['fontscale']
+            self.assertGreaterEqual(scale, 1.0)
+            width = max(map(len, lines)) * GLYPH_ADVANCE * scale
+            self.assertGreaterEqual(e['x'] - width / 2, -320, e['text'])
+            self.assertLessEqual(e['x'] + width / 2, 320, e['text'])
+            self.assertGreaterEqual(e['y'] - LINE_HEIGHT * scale / 2, -240, e['text'])
+            self.assertLessEqual(e['y'] + (len(lines) - 0.5) * LINE_HEIGHT * scale, 240, e['text'])
+            if abs(e['x']) == 105 and e['y'] >= -110:
+                self.assertLessEqual(width, 210, e['text'])
+            if e['x'] in (60, 150) and e['y'] >= 30:
+                self.assertLessEqual(width, 90, e['text'])
+
+    def test_extreme_round_and_upgraded_weapon_are_rendered_in_full(self):
+        maximum = 2147483647
+        weapon = {'id': 'ray_gun_zm', 'clip': maximum, 'reserve': maximum, 'upgrade': 1}
+        opened = self.provider(self.seeded('zm_modded_map', round=maximum,
+                                           weapons=[weapon, weapon, weapon]),
+                               ['arm', 'hold', 'restored_fixture', 'startup'],
+                               map_key='zm_modded_map')['steps'][-1]
+        lines = '\n'.join(opened['texts']).split('\n')
+        self.assertIn('ROUND 2147483647', lines)
+        self.assertTrue(any(line.endswith(' - ROUND 2147483647') for line in lines))
+        self.assertEqual(lines.count('RAY GUN'), 3)
+        self.assertEqual(lines.count('2147483647/2147483647 UP'), 3)
+        self.assertIn('FRAG GRENADE', lines)
+        inventory = next(e for e in opened['elements'] if '2147483647/2147483647 UP' in (e.get('text') or ''))
+        self.assertTrue(all(len(line) * GLYPH_ADVANCE <= 210 for line in inventory['text'].split('\n')))
+        self.assertLessEqual(inventory['y'] + (len(inventory['text'].split('\n')) - 0.5) * LINE_HEIGHT,
+                             30 - LINE_HEIGHT / 2)
 
     def test_mixed_perks_appear_once(self):
         opened = self.provider(self.seeded('zm_transit', perks=['specialty_armorvest',
                                'specialty_additionalprimaryweapon']), ['arm', 'open'],
                                map_key='zm_transit')['steps'][-1]
-        self.assertIn('specialty_juggernaut_zombies', opened['materials'])
-        self.assertNotIn('JUGGER-NOG', opened['texts'])
-        self.assertEqual(opened['texts'].count('MULE KICK'), 1)
+        self.assertEqual('\n'.join(opened['texts']).split('\n').count('JUGGER-NOG'), 1)
+        self.assertEqual('\n'.join(opened['texts']).split('\n').count('MULE KICK'), 1)
 
     # --- entry latch and HUD result ---------------------------------------
 

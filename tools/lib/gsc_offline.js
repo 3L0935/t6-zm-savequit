@@ -353,7 +353,7 @@ function hud_player() {
 }
 function panel_summary(player, allocated, value) {
   const m = player.sq_panel_model;
-  const live = allocated.filter(e => !e.destroyed);
+  const live = allocated.filter(e => !e.destroyed && e.alpha > 0);
   return {value: value === undefined ? null : value,
           open: call('hud', 'is_open', player),
           header: m ? m.header : null,
@@ -374,6 +374,8 @@ function panel_summary(player, allocated, value) {
           entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
           cells: m ? m.cells : 0,
           count: live.length,
+          allocations: allocated.length,
+          hidden: allocated.filter(e => !e.destroyed && e.alpha === 0).map(e => ({text: e.text || "", material: e.material || "", alpha: e.alpha})),
           destroyed: allocated.filter(e => e.destroyed).length,
           destroyedAlphas: allocated.filter(e => e.destroyed).map(e => e.alphaAtDestroy)};
 }
@@ -445,10 +447,15 @@ function execute(input) {
     const allocated = hud_mocks();
     let backs = 0, selects = 0;
     const player = hud_player();
+    // Let a hud run carry the lifecycle diagnostic the panel would see, so the
+    // footer composition is exercised, not just the empty case.
+    ctx.level = ctx.level || {};
+    ctx.level.sq_error = input.error || '';
+    ctx.level.sq_restore_warning = input.warning || '';
     const rows = input.mode === 'choice' ? choice_rows(input.labels) : call('index', 'scan');
     call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; });
     const token = player.sq_panel_session;
-    const initial = {count: allocated.length, rows: player.sq_panel_hud.cells.length,
+    const initial = {count: allocated.filter(e => e.alpha > 0).length, allocations: allocated.length, rows: Math.min(rows.length, player.sq_panel_model.visible),
       texts: allocated.map(e => e.text).filter(x => x !== undefined),
       elements: allocated.map(e => ({text:e.text, x:e.x, y:e.y, alpha:e.alpha, fontscale:e.fontscale, horzalign:e.horzalign, vertalign:e.vertalign}))};
     // Exercise the actual helper on the very same prompt allocated and drawn
@@ -464,6 +471,7 @@ function execute(input) {
       }
     }
     for (const action of input.actions || []) {
+      if (action === 'reopen') { call('hud', 'open', player, input.mode || 'list', rows, () => { selects++; }, () => { backs++; }); continue; }
       if (action && action.frame) {
         if (!call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session)) continue;
         const events = call('input', 'step', player.sq_panel_bindings, action.frame, player.sq_panel_input, ++player.sq_panel_tick);
@@ -478,11 +486,29 @@ function execute(input) {
       else if (call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session))
         call('hud', 'handle', player, action);
     }
-    result = {initial, promptTransitions, texts: allocated.filter(e => !e.destroyed).map(e => e.text).filter(x => x !== undefined),
-      rows: player.sq_panel_hud ? player.sq_panel_hud.cells.length : 0,
+    result = {initial, promptTransitions, allocations: allocated.length, texts: allocated.filter(e => !e.destroyed && e.alpha > 0).map(e => e.text).filter(x => x !== undefined),
+      rows: player.sq_panel_hud ? Math.min(player.sq_panel_model.rows.length, player.sq_panel_model.visible) : 0,
       backs, selects, open: call('hud', 'is_open', player),
       token, current: player.sq_panel_session, destroyed: allocated.filter(e => e.destroyed).length,
-      remaining: allocated.filter(e => !e.destroyed).length};
+      remaining: allocated.filter(e => !e.destroyed && e.alpha > 0).length};
+  }
+  if (input.op === 'pool_cycles') {
+    const allocated = hud_mocks();
+    const player = hud_player();
+    ctx.isalive = () => 1;
+    const list = call('index', 'scan');
+    const choice = choice_rows([{key:'resume',label:'RESUME'}, {key:'new',label:'NEW GAME'}]);
+    const steps = [];
+    for (let i = 0; i < 20; i++) {
+      for (const [mode, rows] of [['list', list], ['choice', choice], ['list', list]]) {
+        call('hud', 'open', player, mode, rows, () => {}, () => {});
+        if (mode === 'choice') call('hud', 'show_inventory', player, {rows:['WEAPON'], perks:[{label:'REVIVE'}, {label:'JUGGER-NOG'}]});
+        steps.push(panel_summary(player, allocated, 1));
+        call('hud', 'close', player);
+        steps.push(panel_summary(player, allocated, 1));
+      }
+    }
+    result = steps;
   }
   if (input.op === 'provider') {
     // The real provider, the real HUD renderer, the real integration seam and

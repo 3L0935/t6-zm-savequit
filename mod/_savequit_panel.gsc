@@ -267,6 +267,48 @@ status(m)
     return empty_text(m);
 }
 
+// Footer text. status() may carry a second line: the lifecycle diagnostic
+// (restore error, skipped-power warning, stale selection). List mode draws the
+// prompts on their own elements, so the message may spend both lines; bounding
+// it to one silently hid the diagnostic on any paginated list. Choice mode
+// draws the prompts in the message, after the caption alone is bounded.
+footer(m)
+{
+    if (m.mode == "choice")
+    {
+        prompts = scripts\zm\_savequit_panel::prompts();
+        text = bounded(status(m), 60, 1) + "\n" + prompts[0] + "\n" + prompts[1];
+        return bounded(text, 60, 3);
+    }
+    return bounded(status(m), 60, 2);
+}
+
+// Bound every rendered line without cutting its beginning. The estimate is
+// eight HUD units per glyph; the device probe must still measure real widths.
+bounded(text, width, maxlines)
+{
+    out = "";
+    column = 0;
+    lines = 1;
+    for (i = 0; i < text.size; i++)
+    {
+        c = getsubstr(text, i, i + 1);
+        if (c == "\n")
+        {
+            if (lines >= maxlines) break;
+            out = out + c;
+            lines++;
+            column = 0;
+        }
+        else if (column < width)
+        {
+            out = out + c;
+            column++;
+        }
+    }
+    return out;
+}
+
 // Boundary notice is separate from panel selection and never takes controls.
 confirmation(ok, round, now)
 {

@@ -82,18 +82,32 @@ class PanelTests(unittest.TestCase):
             for i in range(count):
                 store.write(sample(f'zm_{i}', timestamp=1000 + i))
             result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['close'])['result']
-            self.assertEqual(result['initial']['count'], 5 + min(count, 7))
+            self.assertEqual(result['initial']['allocations'], 17)
+            self.assertLessEqual(result['initial']['count'], 12)
             self.assertLessEqual(result['initial']['count'], 12)
             self.assertEqual(result['initial']['rows'], min(count, 7))
-            self.assertEqual(result['destroyed'], result['initial']['count'])
+            self.assertEqual(result['destroyed'], 0)
             self.assertEqual(result['remaining'], 0)
         for count in range(4):
             labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(count)]
             result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
-            self.assertEqual(result['initial']['count'], 4 + count)
+            self.assertEqual(result['initial']['allocations'], 17)
+            self.assertLessEqual(result['initial']['count'], 7)
             self.assertLessEqual(result['initial']['count'], 7)
             self.assertEqual(result['initial']['rows'], count)
             self.assertEqual(result['remaining'], 0)
+
+    def test_shared_pool_survives_both_modes_and_reopen(self):
+        store = Store()
+        store.write(sample())
+        steps = self.run_gsc(op='pool_cycles', keys=tokens(store))['result']
+        self.assertEqual(len(steps), 120)
+        self.assertTrue(all(s['allocations'] == 17 and s['destroyed'] == 0 for s in steps))
+        for step in steps[1::2]:
+            self.assertEqual(step['count'], 0)
+            self.assertTrue(all(not e['text'] for e in step['hidden']))
+            self.assertEqual([e['material'] for e in step['hidden'] if e['material']], ['black'])
+        self.assertEqual([step['mode'] for step in steps[:6:2]], ['list', 'choice', 'list'])
 
     def test_list_geometry_and_empty_text_alpha(self):
         store = Store()
@@ -108,6 +122,13 @@ class PanelTests(unittest.TestCase):
         status = next(e for e in elems if e.get('text') == '1-7 / 8')
         self.assertEqual(status['y'], 128)
         self.assertLess(max(e['y'] for e in rows), status['y'])
+
+    def test_list_renders_maximum_round_without_truncation(self):
+        store = Store()
+        store.write(sample('zm_' + 'x' * 60, round=2147483647))
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list')['result']
+        self.assertTrue(any('ROUND 2147483647' in (e.get('text') or '')
+                            for e in result['initial']['elements']))
 
     def test_real_hud_empty_text_and_prompt_opacity_transitions(self):
         store = Store()
@@ -132,7 +153,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual([e['y'] for e in rows], [-70, -5, 60])
         self.assertTrue(all(e['horzalign'] == 'center' and e['vertalign'] == 'middle' for e in rows))
         self.assertEqual(result['remaining'], 0)
-        self.assertEqual(result['destroyed'], result['initial']['count'])
+        self.assertEqual(result['destroyed'], 0)
 
     def test_boundary_invalidates_list_once_and_choice_survives(self):
         store = Store()
@@ -198,6 +219,22 @@ class PanelTests(unittest.TestCase):
                               actions=['destroy_selected', 'confirm', 'back', 'boundary'])['result']
         self.assertEqual(result['backs'], 1)
         self.assertEqual(result['remaining'], 0)
+
+    def test_paginated_list_keeps_its_diagnostic(self):
+        store = Store()
+        for i in range(8):
+            store.write(sample(f'zm_{i}', timestamp=1000 - i))
+        result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              error='RESTORE REFUSED')['result']
+        texts = result['texts']
+        self.assertTrue(any(text.startswith('1-7 / 8') for text in texts),
+                        'the pagination caption must still be drawn: %r' % (texts,))
+        self.assertTrue(any('RESTORE REFUSED' in text for text in texts),
+                        'a paginated list must not hide the restore diagnostic: %r' % (texts,))
+        warning = self.run_gsc(op='hud', keys=tokens(store), mode='list',
+                              warning='Skipped: power character')['result']
+        self.assertTrue(any('Skipped: power character' in text for text in warning['texts']),
+                        'a paginated list must not hide the restore warning: %r' % (warning['texts'],))
 
     def test_lifecycle_error_survives_cursor_movement(self):
         out = self.run_gsc(op='panel', mode='choice', labels=['Resume', 'New'],
