@@ -1144,3 +1144,13 @@ Added an opt-in `sq_skip_write` boundary diagnostic and ordered log markers.
 The simulated success notice does not indicate a published save. The protocol
 and interpretation are in `research/save-format-v1.md`; device timing and the
 source of the correction remain open. No game or device was touched.
+
+## 2026-11-02 — buildables stock-path investigation (forge)
+
+Recovered the PC TranZit script sources into ignored
+`artifacts/buildables-evidence` (97 scripts, zero extraction errors). Mapped
+stock table/piece state, stock construction, deployed turbine and quest
+references in `research/buildables.md`. No buildable restoration was added or
+validated. Next: trace deployment/quest replay and stable identities, then
+implement schema migration and test on PC and Android. Existing unrelated
+worktree edits were left intact.

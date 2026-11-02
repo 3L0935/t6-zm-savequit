@@ -1,0 +1,65 @@
+# Buildables: PC stock evidence and remaining work
+
+This is a static investigation of PC x86 scripts, not an implementation or an
+in-game result. Android behaviour has not been established.
+
+The core source root `C` is
+`/home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/`.
+The TranZit source root `T` is
+`artifacts/buildables-evidence/source/zm_transit_patch/maps/mp/`. Both are
+ignored generated artifacts, not shipped game code. Regenerate `T` with
+`tools/gsc_sources.py` and the two TranZit FFs as described in
+`research/stock-maps.md`; this run extracted 97 scripts with zero errors.
+
+## Stock representation
+
+- `C/_zm_buildables.gsc:129-156` registers definitions by name in
+  `level.zombie_buildables`. `:1342-1425` creates a stub with `equipname`,
+  origin, angles, targetname, and `buildablezone`, and appends it to
+  `level.buildable_stubs`. `:1250-1299` creates that zone and its piece
+  instances. Thus the name alone does not distinguish multiple tables.
+- `C/_zm_buildables.gsc:206-246` stores each definition's buildable name,
+  model name, spawn definitions, part name and slot. `:1439-1445` identifies
+  pieces by buildable and model names and sets their `built` flag;
+  `:1499-1507` tests every flag. Reused or multiple generated pieces require
+  additional identity handling (`:1274-1291`).
+- `C/_zm_buildables.gsc:1117-1200` spawns and removes a piece's model and
+  trigger. Spawn at an explicit origin applies `drop_offset` (`:1136-1141`),
+  which must be accounted for when preserving observed model coordinates.
+  `:561-595` stores carried pieces by slot.
+- `C/_zm_buildables.gsc:1535-1585` builds pieces, updates visible model
+  parts, completes the stub and invokes the map callback when complete.
+  `:1617-1629` sets both built flags, the ledger and notifications. Calling
+  only the flag setter skips those effects.
+- TranZit registers the turbine and its three model IDs in
+  `T/zm_transit_buildables.gsc:11-25,62-73`; its table also associates
+  `equip_turbine_zm` (`:215-217`). Its plant callback updates an extra model
+  part (`:295-318`), so the generic build call alone misses map behaviour.
+- Deployed equipment is separate from the table. `C/_zm_equipment.gsc:515-562`
+  calls the registered placement function and emits `equipment_placed`.
+  `C/_zm_equip_turbine.gsc:20-25,63-80` registers `placeturbine`; its watcher
+  assigns `player.buildableturbine`, starts deployment and emits
+  `turbine_deployed`. Calling a placement function without the associated
+  ownership and notification path cannot be assumed equivalent.
+- `T/zm_transit_sq.gsc:341-387,428-528` stores turbine and zone references
+  in quest state and waits on deployment/cleanup notifications. A save must
+  use stable identifiers for those references and restore the relevant
+  listeners and branch; serializing the references themselves is invalid.
+
+## Unverified
+
+No capture, restoration, version migration, or device validation has been
+implemented in this investigation. Identity collisions, deployed-equipment
+lifetime and branch re-entry remain open. In particular, no generic method is
+established here for every custom map or for rebuilding quest listeners.
+
+Next experiments:
+
+1. Trace all TranZit equipment placement callbacks and their owner, lifetime,
+   inventory and notification effects; identify a stock replay entry point.
+2. Inventory duplicate stubs and shared/generated piece instances, including
+   bus attachments, and test a stable table/piece identifier against map data.
+3. Implement schema migration and replay with offline regression tests; then
+   perform isolated PC and Android runs capturing, quitting and resuming with
+   ground pieces, a partial table and an active deployed turbine. Verify power,
+   inventory and quest listeners as well as visible objects.

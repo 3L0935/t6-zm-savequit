@@ -968,3 +968,9 @@ overlapping choice text. Its JPEG dimensions are 900 x 679; the reported source
 display is 2448 x 1848. The cause of the overlapping captions and the mapping
 from HUD coordinates to device pixels remain unverified. The next candidate and
 its capture protocol are in [saved-games-panel.md](saved-games-panel.md#2026-11-01-rejected-android-capture-and-next-candidate).
+
+### Buildable reconstruction investigation (2026-11-02)
+
+PC x86 stock construction and deployed-turbine paths are mapped in
+[buildables.md](buildables.md), with source lines and reproduction roots.
+Restoration and Android runtime behaviour remain unverified.
