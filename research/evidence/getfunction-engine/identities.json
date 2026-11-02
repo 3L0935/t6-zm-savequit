@@ -1,0 +1,33 @@
+{
+  "pc": {
+    "path": "/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe",
+    "sha256": "2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3",
+    "size": 13090072,
+    "image_base": "0x400000",
+    "exact_nul_terminated_strings_file_offsets": {
+      "getfunction": [],
+      "getfunctionname": []
+    }
+  },
+  "bootstrapper": {
+    "path": "/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe",
+    "sha256": "684e8844ec6a7451e13a68afcf12a23436404a63ed6f1b4099cf3329205c257c",
+    "size": 19154736,
+    "image_base": "0x400000",
+    "exact_nul_terminated_strings_file_offsets": {
+      "getfunction": [
+        "0x7df8c"
+      ],
+      "getfunctionname": [
+        "0x7df98"
+      ]
+    }
+  },
+  "guest": {
+    "path": "/tmp/owl-getfunction-guest.elf",
+    "sha256": "6addeabea61ded13dc3b33a82197f287d29288e0a39549886530a50876925c71",
+    "size": 32187732,
+    "source": "read-only adb pull installed com.t6requiem.bo2arm base.apk; local zip member assets/guest/t6zm_guest.elf",
+    "apk_sha256": "5f49507caf46e6f3e00c5cc03a62c5768cb0d2d33bb692e367e219ccb6e2f628"
+  }
+}

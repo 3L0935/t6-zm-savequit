@@ -1,0 +1,79 @@
+[
+  {
+    "symbol": "Scr_GetString(int, unsigned int)",
+    "va": "0x9229c0",
+    "file_offset": "0x9229c0",
+    "size": 108,
+    "body_sha256": "9a890366f3c6e19704861df4d13a5b1cfa08bc72c8b889d120a36899c72ad902"
+  },
+  {
+    "symbol": "Scr_AddUndefined(int)",
+    "va": "0x91fd4c",
+    "file_offset": "0x91fd4c",
+    "size": 356,
+    "body_sha256": "8d8c39b5ed56a1cdb8722f5bd029b66d9883331e3dfc42e81d6507468332eb36"
+  },
+  {
+    "symbol": "Scr_EvalEquality(int, VariableValue*, VariableValue*)",
+    "va": "0x9194f0",
+    "file_offset": "0x9194f0",
+    "size": 1604,
+    "body_sha256": "06168c5735a9e05be08efa0225f9455d607c967f6b5f6699ca31b20371468bcc"
+  },
+  {
+    "symbol": "Scr_GetConstString(int, unsigned int)",
+    "va": "0x921ab8",
+    "file_offset": "0x921ab8",
+    "size": 352,
+    "body_sha256": "15887a294375cfbf62aac72b3add4ce8dace687f58e9a6cbb25ba4e1e7abfb53"
+  },
+  {
+    "symbol": "scrcustom_cat(char*, int, char const*)",
+    "va": "0x90869c",
+    "file_offset": "0x90869c",
+    "size": 160,
+    "body_sha256": "a399ce9d7742d51cb197851c83da984afb5d51cf8e47e79ecc41776d3f38257f"
+  },
+  {
+    "symbol": "scrcustom_lower(char)",
+    "va": "0x9084f0",
+    "file_offset": "0x9084f0",
+    "size": 60,
+    "body_sha256": "4a228173d79b9f05f88f13cf5fcf05b71914c20a7e0b7b1d46abca1e13bc9bd8"
+  },
+  {
+    "symbol": "scrcustom_equals(char const*, char const*)",
+    "va": "0x9085e4",
+    "file_offset": "0x9085e4",
+    "size": 116,
+    "body_sha256": "0d086fb5c2eaf11417a80db9b6ed35293e5c7847ddeda7ca6819d6d7ec11edbd"
+  },
+  {
+    "symbol": "scrcustom_iequals(char const*, char const*)",
+    "va": "0x90852c",
+    "file_offset": "0x90852c",
+    "size": 184,
+    "body_sha256": "ea86d3110b1eea22058b890e639c6909690f209d8bde2ec7f53ac70afe5844d0"
+  },
+  {
+    "symbol": "scrpluto_addFunction(int, unsigned char*)",
+    "va": "0x90aec0",
+    "file_offset": "0x90aec0",
+    "size": 396,
+    "body_sha256": "2869c0254ca037991015fa350ac9873dbb276d5dd2c720f0bae4b64c1b385927"
+  },
+  {
+    "symbol": "scrpluto_getFunction(int)",
+    "va": "0x90b540",
+    "file_offset": "0x90b540",
+    "size": 468,
+    "body_sha256": "5ba920ee0bde20380f32b9c70d8e7bc2a5e16562b884323be4547cd9ef38d00a"
+  },
+  {
+    "symbol": "scrcustom_canonicalPath(char*, int, char const*)",
+    "va": "0x90873c",
+    "file_offset": "0x90873c",
+    "size": 368,
+    "body_sha256": "48af51dd2d00f2691fc471c71ad8030cc035b175a7d3b1ec2f26fb0aadf041be"
+  }
+]

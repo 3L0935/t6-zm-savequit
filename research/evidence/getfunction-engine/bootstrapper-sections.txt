@@ -1,0 +1,25 @@
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .payload      12000000  00401000  00401000  00000400  2**2
+                  CONTENTS, ALLOC
+  1 .cld          0005c200  12401000  12401000  00000400  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  2 .clr          002080a0  1272d000  1272d000  0005c600  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  3 .main         00624904  12936000  12936000  00264800  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  4 .rsrc         000083e0  12f5b000  12f5b000  00889200  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  5 .edata        00000800  12f64000  12f64000  00891600  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  6 .idata        00000600  12f65000  12f65000  00891e00  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  7 .tls          00014400  12f66000  12f66000  00892400  2**2
+                  CONTENTS
+  8 .themida      00000000  12f7b000  12f7b000  008a6800  2**2
+                  CONTENTS, ALLOC, LOAD, CODE, DATA
+  9 .boot         0099c000  1410f000  1410f000  008a6800  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE, DATA

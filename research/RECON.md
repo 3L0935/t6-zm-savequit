@@ -992,3 +992,26 @@ Jet Gun quest refusal. It specifies whole-plan preflight, terminal post-effect
 failure, readback and the required offline fixture matrix without new warning
 keys. Dynamic lookup semantics, fixture implementation and Android bench
 acceptance remain unverified; no mod, build or deployment was performed.
+
+## Dynamic function identity gate (2026-11-02)
+
+[getfunction-engine-semantics.md](getfunction-engine-semantics.md) records
+the binary identities and disassembly in `evidence/getfunction-engine/`
+(`SHA256.json`). On the Android guest, `scrpluto_getFunction` at `0x90b540`
+returns undefined on a valid-string missing module/export (call `0x90b708`),
+and successful function values carry type 10 and a 32-bit code address.
+Guest equality compares that address at `0x919ab8`; PC x86's type-10 branch
+at `0x5adf4c` compares the 32-bit payload at `0x5adf57`. These are static
+findings, not runtime acceptance.
+
+Lookup identifies the currently loaded export, without authenticating stock
+provenance: a same-path/export replacement can match its own resolved identity.
+The normative bench contract therefore still needs a provenance gate or an
+explicitly reviewed narrower trust boundary. Keep `callback-unsupported`.
+
+### Unverified
+
+PC extension lookup registration/handler and miss behavior, live runtime parity,
+and stock provenance remain open. The owning report specifies three ordered
+experiments: consume the existing Android probe, capture the PC loaded handler
+in a planned run, and test a same-path replacement before enabling the provider.
