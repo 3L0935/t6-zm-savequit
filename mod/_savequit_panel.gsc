@@ -55,7 +55,9 @@ diagnostic(m, error)
     if (isdefined(error) && error.size) return error;
     if (isdefined(level.sq_restore_warning) && level.sq_restore_warning.size)
     {
-        if (m.mode == "choice" || level.sq_restore_warning.size > 60) return "Restore warnings: see list";
+        // Both surfaces carry the VIEW WARNINGS row (with_warning), so the
+        // caption must name that action, never a list that may not exist.
+        if (m.mode == "choice" || level.sq_restore_warning.size > 60) return "Restore warnings: see VIEW WARNINGS";
         return level.sq_restore_warning;
     }
     return m.message;

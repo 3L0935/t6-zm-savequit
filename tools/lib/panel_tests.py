@@ -150,7 +150,7 @@ class PanelTests(unittest.TestCase):
         labels = [{'key': 'resume', 'label': 'RESUME'}, {'key': 'new', 'label': 'NEW'},
                   {'key': 'other', 'label': 'OTHER'}]
         first = self.run_gsc(op='hud', mode='choice', labels=labels, warning=warning)['result']
-        self.assertIn('Restore warnings: see list', first['texts'])
+        self.assertIn('Restore warnings: see VIEW WARNINGS', first['texts'])
         self.assertIn('VIEW WARNINGS', ' '.join(first['texts']))
         collected = set()
         for offset in range(15):
@@ -304,7 +304,7 @@ class PanelTests(unittest.TestCase):
         out = self.run_gsc(op='panel', mode='choice', labels=['Resume', 'New'],
                            message='hint', warning='Skipped: power character',
                            events=['down'])['result']
-        self.assertEqual(out['diagnostic'], 'Restore warnings: see list')
+        self.assertEqual(out['diagnostic'], 'Restore warnings: see VIEW WARNINGS')
         out = self.run_gsc(op='panel', mode='choice', labels=['Resume'],
                            warning='Skipped: power', error='refused')['result']
         self.assertEqual(out['diagnostic'], 'refused')
