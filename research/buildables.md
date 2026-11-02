@@ -984,6 +984,44 @@ prerequisite has meanwhile been measured on Android; see
    include unsafe complete/Jet Gun refusal and non-TranZit load isolation.
    PC static bodies do not establish Android parity or scheduler timing.
 
+### Review verdict and revert, 2026-11-02
+
+The turbine route written directly by the orchestrator (commit `29ff0d5`) was
+reviewed independently and **rejected** (`changes_requested`, mission
+`2c35dd3c`, reviewer on `gpt-6.1-sol`). Six blockers, all against this contract:
+
+1. The Maxis flag write was unconditional: it ran for empty and partial tables
+   too and destroyed a legitimate later dialogue. The stock checks the flag
+   before anything else (`zm_transit_buildables.gsc:320-348`).
+2. Hook identity was too weak: `stub.onuse` was accepted before the stock
+   equality check, begin/end hooks were unchecked, and `transit_piece()` took a
+   missing pickup as acceptable.
+3. The stock sequence was incomplete: the timed hook was resolved but never
+   called, and the plant path skipped `notify("bomb_planted")`
+   (`C:1876-1877,2555-2566`).
+4. Turbine preconditions were missing from `ready()`: the three models/tags,
+   the stub model, `level.turbine_buildable == stub`, pre-existing owners, bus
+   links and active build markers (`zm_transit_buildables.gsc:244-259,402-414`).
+5. The readback covered counts, state and complete flags only — no tag mutator
+   trace, no non-complete flags, no sentinels, no completion barrier.
+6. The four static guards were experience-proof only: removing the non-TranZit
+   refusal and the completion/pickup identity comparisons kept them green.
+
+The route was reverted (`9133955`); the phone build matches `main` again and the
+bench keeps `callback-unsupported`. What the review confirmed: the
+`stub [[fn]](player)` receiver syntax, the map check preceding resolution, the
+absence of static TranZit references, and the three distinct turbine models (so
+count checks do not refuse partial or complete cases outright).
+
+**Product consequence, unresolved.** A complete turbine bench on TranZit cannot
+be replayed under this contract while the power is off: the stock plant and
+pickup hooks start the one-shot Maxis dialogue exactly in that case
+(`build_counter >= 2 && piece_counter == 3 && !flag("power_on")`), so the
+contract refuses it with `quest-unsupported` before the first mutation. A
+halfway bench is not affected. Choosing between refusing the complete case,
+letting the dialogue play, or scoping the flag write to the replay and restoring
+it afterwards is a product decision, not an implementation detail.
+
 ### Contract amendment, 2026-11-02: tag visibility is not an assertion
 
 Implementation task 0a1b57d4 stopped on this contract's own rule that missing
