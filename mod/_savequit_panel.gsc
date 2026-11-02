@@ -39,6 +39,16 @@ replace(m, rows)
 
 set_message(m, text) { m.message = text; }
 
+with_warning(rows)
+{
+    if (!isdefined(level.sq_restore_warning) || !level.sq_restore_warning.size) return rows;
+    copy = [];
+    for (i = 0; i < rows.size; i++) copy[i] = rows[i];
+    row = spawnstruct(); row.key = "sq_warnings"; row.label = "VIEW WARNINGS";
+    copy[copy.size] = row;
+    return copy;
+}
+
 // Keep the lifecycle refusal visible even after a cursor movement.
 diagnostic(m, error)
 {
@@ -163,6 +173,12 @@ cell(m, position, column)
     if (index < 0 || index >= m.rows.size) return "";
     row = m.rows[index];
     selected_here = index == m.cursor;
+    if (m.mode == "list" && isdefined(row.key) && row.key == "sq_warnings")
+    {
+        if (column != 0) return "";
+        if (selected_here) return ">  " + row.label;
+        return "   " + row.label;
+    }
     if (m.mode == "warnings")
     {
         if (column != 0) return "";
@@ -260,6 +276,7 @@ pad2(n)
 line(m, position)
 {
     text = cell(m, position, 0);
+    if (text != "" && m.mode == "list" && isdefined(m.rows[m.top + position].key) && m.rows[m.top + position].key == "sq_warnings") return text;
     if (m.mode == "choice" || m.mode == "warnings" || text == "") return text;
     return text + " | " + cell(m, position, 1) + " | " + cell(m, position, 2) + " | SAVED";
 }

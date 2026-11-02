@@ -85,13 +85,7 @@ open(player, mode, rows, on_select, on_close)
     // scroll label is deliberately disabled.
     if (mode == "choice" && rows.size > 3) return 0;
     if (is_open(player)) close(player);
-    if (mode == "choice" && isdefined(level.sq_restore_warning) && level.sq_restore_warning.size)
-    {
-        copy = [];
-        for (i = 0; i < rows.size; i++) copy[i] = rows[i];
-        row = spawnstruct(); row.key = "sq_warnings"; row.label = "VIEW WARNINGS";
-        copy[copy.size] = row; rows = copy;
-    }
+    rows = scripts\zm\_savequit_panel::with_warning(rows);
     player.sq_panel_session = session(player) + 1;
     player.sq_panel_model = scripts\zm\_savequit_panel::model(rows, mode);
     player.sq_panel_select = on_select;
@@ -175,7 +169,7 @@ watch_boundary(token)
 boundary(player, token)
 {
     if (!scripts\zm\_savequit_panel::live(is_open(player), token, session(player))) return 0;
-    if (player.sq_panel_model.mode != "list") return 0;
+    if (player.sq_panel_model.mode != "list" && !(player.sq_panel_model.mode == "warnings" && player.sq_choice_model.mode == "list")) return 0;
     callback = player.sq_panel_back;
     close(player);
     if (isdefined(callback)) [[callback]](player);
@@ -219,7 +213,7 @@ handle(player, event)
     if (m.mode == "warnings" && event == "back")
     {
         player.sq_panel_model = player.sq_choice_model;
-        configure(player.sq_panel_hud, "choice");
+        configure(player.sq_panel_hud, player.sq_panel_model.mode);
         p = player.sq_panel_hud;
         if (p.inv_shown) { p.inv_heading.alpha = 1; p.inv.alpha = 1; for (i = 0; i < p.perks.size; i++) p.perks[i].alpha = 1; }
         draw(player);
@@ -248,16 +242,16 @@ select(player)
     row = scripts\zm\_savequit_panel::selected(m);
     if (!isdefined(row)) return;
     if (m.mode == "warnings") return;
+    if (isdefined(row.key) && row.key == "sq_warnings")
+    {
+        player.sq_choice_model = m;
+        player.sq_panel_model = scripts\zm\_savequit_panel::model(scripts\zm\_savequit_panel::warning_rows(level.sq_restore_warning), "warnings");
+        configure(player.sq_panel_hud, "list");
+        draw(player);
+        return;
+    }
     if (m.mode == "choice")
     {
-        if (row.key == "sq_warnings")
-        {
-            player.sq_choice_model = m;
-            player.sq_panel_model = scripts\zm\_savequit_panel::model(scripts\zm\_savequit_panel::warning_rows(level.sq_restore_warning), "warnings");
-            configure(player.sq_panel_hud, "list");
-            draw(player);
-            return;
-        }
         callback = player.sq_panel_select;
         key = row.key;
         close(player);
@@ -269,7 +263,7 @@ select(player)
     if (!scripts\zm\_savequit_index::recheck(row))
     {
         scripts\zm\_savequit_panel::set_message(m, "SAVE NO LONGER AVAILABLE");
-        scripts\zm\_savequit_panel::replace(m, scripts\zm\_savequit_index::scan());
+        scripts\zm\_savequit_panel::replace(m, scripts\zm\_savequit_panel::with_warning(scripts\zm\_savequit_index::scan()));
         draw(player);
         return;
     }

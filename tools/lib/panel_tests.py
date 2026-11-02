@@ -179,6 +179,27 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(self.run_gsc(op="warning_keep", active=1)["result"], 25000)
         self.assertEqual(self.run_gsc(op="warning_keep", active=0)["result"], 1)
 
+    def test_list_warning_navigation_preserves_empty_and_paginated_lists(self):
+        warning = ''.join(f'{i:02d}' + chr(65 + i) * 58 for i in range(14)) + 'THE END'
+        for count in (0, 10):
+            store = Store()
+            for i in range(count):
+                store.write(sample(f'zm_{i:02d}'))
+            args = dict(op='hud', mode='list', keys=tokens(store), warning=warning)
+            initial = self.run_gsc(**args, actions=['up'])['result']
+            self.assertIn('VIEW WARNINGS', ' '.join(initial['texts']))
+            seen = set()
+            for offset in range(15):
+                view = self.run_gsc(**args, actions=['up', 'confirm'] + ['down'] * offset)['result']
+                seen.update(t for t in view['texts'] if t and t in warning)
+            self.assertEqual(seen, {warning[i:i + 60] for i in range(0, len(warning), 60)})
+            back = self.run_gsc(**args, actions=['up', 'confirm', 'down', 'back'])['result']
+            self.assertEqual(back['texts'], initial['texts'])
+            self.assertEqual((back['backs'], back['selects'], back['allocations']), (0, 0, 17))
+            closed = self.run_gsc(**args, actions=['up', 'confirm', 'boundary'])['result']
+            self.assertFalse(closed['open'])
+            self.assertEqual(closed['backs'], 1)
+
     def test_choice_geometry_and_close_cleanup(self):
         labels = [{'key': str(i), 'label': f'CHOICE {i}'} for i in range(3)]
         result = self.run_gsc(op='hud', mode='choice', labels=labels, actions=['close'])['result']
