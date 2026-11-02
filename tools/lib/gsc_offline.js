@@ -638,6 +638,9 @@ function execute(input) {
     ctx.level.buildable_stubs = input.tables;
     result = plain(call('buildables_capture', 'snapshot', {current_buildable_pieces: input.carried}));
   }
+  if (input.op === 'buildables_preflight') {
+    result = call('buildables_preflight', 'check', input.table, tree(input.row));
+  }
   if (input.op === 'capture' || input.op === 'capture_write') {
     if (!world) throw new Error('capture requires a world');
     if (input.snapshot) call('capture','snapshot_debris');

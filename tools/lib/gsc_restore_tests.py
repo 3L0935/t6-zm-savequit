@@ -691,6 +691,23 @@ class GSCCaptureTests(GSCRunner):
 
 
 class GSCBuildableCaptureTests(GSCRunner):
+    def test_preflight_rejects_unrepresentable_counts_before_replay(self):
+        table = {'equipname': 'table', 'buildablezone': {'pieces': [
+            {'modelname': 'a', 'buildablename': 'table'},
+            {'modelname': 'a', 'buildablename': 'table'},
+            {'modelname': 'b', 'buildablename': 'table'}]}}
+        for counts, state_name, accepted in [
+            ({}, 'none', True), ({'a': 2}, 'partial', True),
+            ({'a': 2, 'b': 1}, 'complete', True),
+            ({'a': 1}, 'partial', False), ({'missing': 1}, 'partial', False),
+            ({'a': 2}, 'complete', False)]:
+            with self.subTest(counts=counts, state=state_name):
+                out = self.run_gsc(op='buildables_preflight', table=table,
+                                   row={'counts': counts, 'state': state_name})
+                self.assertEqual(out['result'] == 1, accepted)
+                if not accepted:
+                    self.assertTrue(out['error'])
+
     def test_counts_and_carried(self):
         pieces = [{'modelname': 'a', 'built': 1}, {'modelname': 'a', 'built': 1},
                   {'modelname': 'b', 'built': 0}]

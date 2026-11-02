@@ -55,6 +55,14 @@ The source-level offline harness exercises empty, partial, complete and carried
 examples. The helper is **not wired into the save format or restore**; schema
 migration, stock replay, shared-instance validation and device tests remain open.
 
+`mod/_savequit_buildables_preflight.gsc` adds an isolated, conservative check
+for a single live table. It refuses a model count between the live count and
+the full model count, and refuses piece buildable names different from the
+table name. The source-level test in `tools/lib/gsc_restore_tests.py` covers
+empty, partial, complete, impossible and inconsistent inputs. It does not
+establish feasibility across tables that share piece instances, and is not
+called by the restore path.
+
 
 ### Count-based replay constraints (PC x86)
 
