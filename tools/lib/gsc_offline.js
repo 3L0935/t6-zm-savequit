@@ -535,6 +535,28 @@ function execute(input) {
     if (input.map) worldDvars.mapname = input.map;
     // panel_loop polls isalive; the death op flips this to 0 for the run.
     ctx.isalive = () => 1;
+    const gateEvents = [];
+    let gateTicks = 0;
+    const replayRead = ctx.store__read_restore;
+    ctx.store__read_restore = (...args) => { gateEvents.push('read_restore'); return replayRead(...args); };
+    if (input.gate_fixture) {
+      call('adapters', 'register_adapter', {map: input.map,
+        validate: () => { gateEvents.push('validate'); return 1; },
+        capture: phase => { gateEvents.push(phase); return tree(input.gate_fixture); },
+        restore: () => { gateEvents.push('restore'); return 1; }});
+    }
+    ctx.__wait = () => {
+      providerTime += 50;
+      gateTicks++;
+      if (gateTicks === 1) {
+        gateEvents.push({open: call('hud','is_open',player), entered: ctx.level.sq_runtime.entered,
+          restored: ctx.level.sq_runtime.restored, writes: writes.slice()});
+        if (input.gate_answer) {
+          call('hud','close',player);
+          call('provider','choice_selected',player,input.gate_answer);
+        }
+      }
+    };
     const steps = [];
     for (const action of input.actions || []) {
       const name = typeof action === 'string' ? action : action.op;
@@ -632,7 +654,8 @@ function execute(input) {
       }
       steps.push(panel_summary(player, allocated, value));
     }
-    result = {steps,
+    ctx.store__read_restore = replayRead;
+    result = {steps, gateEvents, gateTicks,
               intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
               entered: ctx.level.sq_runtime ? ctx.level.sq_runtime.entered : null,
               entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
@@ -1125,6 +1148,22 @@ function execute(input) {
     }
   }
   if (input.op === 'transaction') {
+    // Restore transactions also cross the real pre-restore question. Supply
+    // idle HUD input and select RESUME at its first yield; provider tests own
+    // the other answers and the full deadline.
+    hud_mocks();
+    const idle = hud_player();
+    for (const [key, value] of Object.entries(idle))
+      if (typeof value === 'function' && key.endsWith('buttonpressed')) world.player[key] = value;
+    ctx.__wait = () => {
+      if (call('hud','is_open',world.player)) {
+        call('hud','close',world.player);
+        call('provider','choice_selected',world.player,'resume');
+        return;
+      }
+      // Preserve terminal restore-failure suspension after the question ends.
+      throw gateHeld;
+    };
     const trace = [];
     const originalNote = ctx.diag__note;
     ctx.diag__note = tag => { trace.push(tag); return originalNote(tag); };

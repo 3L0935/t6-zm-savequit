@@ -55,12 +55,10 @@ sq_map_start_hold()
 {
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
-    // This callback runs synchronously inside the round driver: it must return.
-    // Asking the player here and waiting for the answer made the engine abort
-    // the load and dump the player back to the lobby, whatever the timeout. So
-    // nobody is asked here: a committed save for this map resumes. The entry
-    // loop offers a deferred choice only after a successful restore.
+    // Select the default, ask before replay, then let map_start apply only the
+    // chosen intent. No restart is needed for either new-game choice.
     scripts\zm\_savequit_provider::resume_if_saved();
+    scripts\zm\_savequit_provider::hold_choice();
     return scripts\zm\_savequit_integration::map_start();
 }
 

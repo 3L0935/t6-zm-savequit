@@ -16,6 +16,11 @@ records the startup predicates, bounded-trace limitation and behavioural
 30-second/warnings tests. Neither Android incident has an established cause;
 no runtime patch or device deployment was made.
 
+Pre-restore startup choice (2026-11-03):
+[ask-before-restore.md](ask-before-restore.md) supersedes the deferred-choice
+control flow above. Source ordering and offline checks are separate from device
+acceptance; neither PC x86 nor Android aarch64 scheduling is established here.
+
 ## 1. Targets
 
 ### 1.1 PC — Plutonium T6 (comparison target)

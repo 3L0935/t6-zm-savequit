@@ -38,6 +38,15 @@ sq_initial_wait()
         return;
     }
 
+    scripts\zm\_savequit_provider::resume_if_saved();
+    scripts\zm\_savequit_provider::hold_choice();
+    rt = scripts\zm\_savequit_integration::install();
+    if (rt.intent != "resume")
+    {
+        scripts\zm\_savequit_integration::map_start();
+        return;
+    }
+
     map = getdvar("mapname");
     // Replay requires the current registry: an older revision is refused here,
     // before the first write, instead of loading with fields it never saved.
