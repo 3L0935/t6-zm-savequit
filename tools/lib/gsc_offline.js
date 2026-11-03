@@ -40,6 +40,10 @@ const probeSource = fs.readFileSync(path.join(root, 'tools/probe/panel/zzz_sq_pa
   .replace(/^sq_panel_probe\(\)[\s\S]*?^}\n/gm, '');
 modules.probe = {source: probeSource,
   names: [...probeSource.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
+// Execute the probe's actual polling decision without its VM-only watch loop.
+const restoreProbeSource = fs.readFileSync(path.join(root, 'tools/probe/restore-android/reader/zzz_sq_restore.gsc'), 'utf8')
+  .match(/^sq_restore_status\(\)[\s\S]*?^}/m)[0];
+modules.restore_probe = {source: restoreProbeSource, names: ['sq_restore_status']};
 function translate(name) {
   let {source, names} = modules[name];
   // Dynamic GSC methods retain their receiver. Threads run synchronously in
@@ -419,6 +423,29 @@ function execute(input) {
   // means its handler is missing (including a block lost during a merge).
   const unhandled = Symbol('unhandled operation');
   let result = unhandled;
+  if (input.op === 'restore_probe_gate') {
+    ctx.level = {sq_runtime: {entered: 0, restored: 0}};
+    const observed = [];
+    const resume = ctx.provider__resume_if_saved;
+    const mapStart = ctx.integration__map_start;
+    ctx.provider__resume_if_saved = () => 0;
+    ctx.integration__map_start = () => {
+      ctx.level.sq_runtime.entered = 1;
+      // Simulate the observer running while the replay callback has yielded.
+      observed.push(call('restore_probe', 'sq_restore_status'));
+      if (input.success) ctx.level.sq_runtime.restored = 1;
+      return input.success ? 1 : 0;
+    };
+    observed.push(call('restore_probe', 'sq_restore_status'));
+    try {
+      const value = call('main', 'sq_map_start_hold');
+      observed.push(call('restore_probe', 'sq_restore_status'));
+      result = {observed, value};
+    } finally {
+      ctx.provider__resume_if_saved = resume;
+      ctx.integration__map_start = mapStart;
+    }
+  }
   let state;
   if (input.op === 'probe_seed') {
     const engaged = call('probe', 'sq_engaged');

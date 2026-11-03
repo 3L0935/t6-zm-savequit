@@ -20,9 +20,10 @@ sq_watch()
 {
     for (i = 0; i < 600; i++)
     {
-        if (isdefined(level.sq_runtime) && level.sq_runtime.entered)
+        status = sq_restore_status();
+        if (status == "restored") break;
+        if (status == "refused")
         {
-            if (level.sq_runtime.restored) break;
             sq_say("SQ FAIL restore refused: " + level.sq_error);
             return;
         }
@@ -70,6 +71,15 @@ sq_watch()
         + " speed=" + level.zombie_move_speed
         + " delay=" + level.zombie_vars["zombie_spawn_delay"]
         + " moved2=" + moved);
+}
+
+// entered is set before replay and is not a completion signal: replay yields.
+sq_restore_status()
+{
+    status = "waiting";
+    if (isdefined(level.sq_runtime) && level.sq_runtime.restored) status = "restored";
+    else if (isdefined(level.sq_map_start_complete) && level.sq_map_start_complete) status = "refused";
+    return status;
 }
 
 sq_join(list)

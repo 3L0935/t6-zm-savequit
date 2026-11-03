@@ -275,12 +275,19 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('::set_intent( "resume" )', resume)
         self.assertLess(resume.index('::arm()'), resume.index('::set_intent('))
         self.assertIn('if (!scripts\\zm\\_savequit_resume::install("resume"))', reader)
-        self.assertIn('level.sq_runtime.entered', reader)
         self.assertIn('level.sq_runtime.restored', reader)
+        self.assertIn('level.sq_map_start_complete', reader)
         self.assertIn('SQ FAIL restore refused: ', reader)
         self.assertIn('level.sq_restore_report', reader)
         self.assertNotIn('level.sq_restored', reader)
         self.assertNotIn('level.sq_restore_error', reader)
+
+    def test_android_restore_probe_waits_for_gate_completion(self):
+        for success, final in ((True, 'restored'), (False, 'refused')):
+            with self.subTest(success=success):
+                result = self.run_gsc(op='restore_probe_gate', success=success)['result']
+                self.assertEqual(result['observed'], ['waiting', 'waiting', final])
+                self.assertEqual(result['value'], int(success))
 
     def test_warning_reading_refreshes_the_startup_timeout(self):
         out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',

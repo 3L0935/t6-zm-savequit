@@ -57,7 +57,11 @@ sq_map_start_hold()
     if (isdefined( previous )) [[previous]]();
     // Select the default and restore before the deferred startup question.
     scripts\zm\_savequit_provider::resume_if_saved();
-    return scripts\zm\_savequit_integration::map_start();
+    result = scripts\zm\_savequit_integration::map_start();
+    // Observers must not mistake an entered gate for a completed replay: the
+    // restore adapter may yield before map_start returns.
+    level.sq_map_start_complete = 1;
+    return result;
 }
 
 sq_on_round_boundary()
