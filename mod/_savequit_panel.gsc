@@ -194,8 +194,8 @@ cell(m, position, column)
     }
     if (column == 0)
     {
-        if (selected_here) return ">  " + map_text(row.map);
-        return "   " + map_text(row.map);
+        if (selected_here) return ">  " + map_text(row.key);
+        return "   " + map_text(row.key);
     }
     if (column == 1) return "ROUND " + row.round;
     if (column == 2) return date(row.timestamp);
