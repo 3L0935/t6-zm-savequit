@@ -1,5 +1,6 @@
 """Launch slot isolation using the actual GSC storage and index."""
 from gsc_testkit import GSCRunner, state
+from savequit_contract import Store, identity_key
 
 
 class LaunchStorageTests(GSCRunner):
@@ -36,3 +37,21 @@ class LaunchStorageTests(GSCRunner):
         reads = self.sequence([{'op': 'read', 'map': launch_key(item['launch'])} for item in states], saved['keys'])
         self.assertIsNone(reads['result'][0]['value'])
         self.assertEqual([row['value'] for row in reads['result'][1:]], states[1:])
+
+    def test_identity_key_capacity_boundary_and_exact_lookup(self):
+        # 40 ASCII characters plus prefixes and the two other components = 64.
+        fits = state('a' * 40)
+        too_long = state('a' * 41)
+        key = identity_key(fits['launch'])
+        self.assertEqual(len(key), 64)
+        with self.assertRaisesRegex(ValueError, 'launch identity exceeds slot key capacity'):
+            identity_key(too_long['launch'])
+        store = Store(); store.write(fits)
+        self.assertIsNone(store.locate(fits['map']))
+        self.assertIsNotNone(store.locate(key))
+        result = self.sequence([{'op': 'write', 'state': fits},
+                                {'op': 'write', 'state': too_long}])
+        self.assertEqual(result['result'][0]['value'], 1)
+        self.assertIsNone(result['result'][1]['value'])
+        self.assertIn('launch identity exceeds slot key capacity', result['result'][1]['error'])
+        self.assertEqual(self.sequence([{'op': 'write', 'state': too_long}])['writes'], [])

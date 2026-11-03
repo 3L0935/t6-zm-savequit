@@ -1,3 +1,18 @@
+## 2026-11-03 — Launch-identity slot test completion
+
+The offline model now derives the same length-prefixed launch identity as GSC;
+v6 fixtures and panel/index checks use the exact stored identity. Historical
+fixtures retain map-only identities and remain listable and inspectable. The
+v5 replay gate refuses before mutation. An unreadable occupied marker is buried
+by explicit repair. Identity keys are limited to 64 ASCII characters; 65 fails
+with a named error before writes. Evidence: `tools/lib/launch_storage_tests.py`,
+`tools/lib/gsc_storage_tests.py`, `tools/lib/clock_tests.py`, and `mod/README.md`.
+
+Verification: `tools/test_roundtrip` 309 tests passed; `tools/test_mod_builtins.py`
+27 tests passed; `tools/build_mod.sh --compile-gsc` compiled 37 sources with zero
+warnings/errors. Android in-game acceptance and survival-zone replay remain open;
+no deployment was performed.
+
 # MODLOG
 
 ## 2026-11-02 — deployed replay stages the stock equipment state (forge, iteration 2)

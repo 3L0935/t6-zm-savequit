@@ -53,7 +53,10 @@ entry(slot, id)
     m = at(meta, "" + bank);
     if (!isdefined(m) || m.kind != "object") return undefined;
     if (scripts\zm\_savequit_store::number(m, "generation") != generation) return undefined;
-    if (scripts\zm\_savequit_store::string(m, "key") != id) return undefined;
+    key = scripts\zm\_savequit_store::string(m, "key");
+    // Historical indexes predate the key field and use the map as their id.
+    if (version < scripts\zm\_savequit_schema::version() && !key.size) key = scripts\zm\_savequit_store::string(m, "map");
+    if (key != id) return undefined;
     round = scripts\zm\_savequit_store::number(m, "round");
     stamp = scripts\zm\_savequit_store::number(m, "timestamp");
     if (round < 1 || stamp < 0) return undefined;

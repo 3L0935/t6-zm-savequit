@@ -239,7 +239,8 @@ rebuild()
         }
         if (!reserved(slot)) { apply(clear_plan(slot)); continue; }
         h = marker(slot);
-        if (isdefined(h) && !live(h)) continue;
+        if (!isdefined(h)) { fail("unloadable slot buried: " + map); apply(clear_plan(slot)); continue; }
+        if (!live(h)) continue;
         // Preserve pre-v6 payloads; they cannot provide a launch key.
         if (number(h, "version") != scripts\zm\_savequit_schema::version()) continue;
         state = read_slot(slot, map);

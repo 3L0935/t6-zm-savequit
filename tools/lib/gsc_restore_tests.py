@@ -3,7 +3,7 @@
 The shared harness lives in gsc_testkit; the storage contract stays in
 gsc_storage_tests.
 """
-from savequit_contract import ROWS, declarations, decode_token
+from savequit_contract import ROWS, declarations, decode_token, identity_key
 from gsc_testkit import (GSCRunner, ROOT, expected_capture, restore_state,
                          restore_world, state, world)
 
@@ -566,7 +566,7 @@ class GSCCaptureTests(GSCRunner):
         for key, value in captured['writes']:
             self.assertIn(key, declarations())
             decode_token(value)
-        read = self.sequence([{'op': 'read', 'map': 'zm_transit'}], captured['keys'])
+        read = self.sequence([{'op': 'read', 'map': identity_key(expected_capture()['launch'])}], captured['keys'])
         self.assertEqual(read['result'][0]['value'], expected_capture())
 
     def test_capture_skips_duplicate_and_unidentifiable_entities(self):
@@ -798,8 +798,7 @@ class GSCLaunchIdentityTests(GSCRunner):
                     keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_transit'}, launch_dvars=live)
                 if not accepted:
                     self.assertEqual(out['steps'][0], ['map_start', 0], out)
-                    self.assertIn('launch-identity-mismatch', out['error'])
-                    self.assertIn('launch-identity-mismatch', out['warning'])
+                    self.assertIn('no committed save', out['error'])
                     self.assertEqual(out['calls'], [])
                     self.assertEqual(out['initial'], out['after'])
                     self.assertFalse(out['exits'])

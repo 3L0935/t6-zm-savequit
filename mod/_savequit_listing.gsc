@@ -25,7 +25,10 @@ saves()
         bank = scripts\zm\_savequit_store::number( head, "bank" );
         index = scripts\zm\_savequit_store::json( i, "meta" );
         entry = scripts\zm\_savequit_json::at( index, "" + bank );
-        if (scripts\zm\_savequit_store::string( entry, "key" ) != map) continue;
+        key = scripts\zm\_savequit_store::string( entry, "key" );
+        // Legacy metadata has only its map-only identity.
+        if (revision < scripts\zm\_savequit_schema::version() && !key.size) key = scripts\zm\_savequit_store::string( entry, "map" );
+        if (key != map) continue;
         if (scripts\zm\_savequit_store::number( entry, "generation" ) != scripts\zm\_savequit_store::number( head, "generation" )) continue;
         row = spawnstruct();
         row.slot = i;

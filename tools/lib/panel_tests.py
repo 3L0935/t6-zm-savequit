@@ -132,7 +132,7 @@ class PanelTests(unittest.TestCase):
 
     def test_list_renders_maximum_round_without_truncation(self):
         store = Store()
-        store.write(sample('zm_' + 'x' * 60, round=2147483647))
+        store.write(sample('zm_' + 'x' * 20, round=2147483647))
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list')['result']
         self.assertTrue(any('ROUND 2147483647' in (e.get('text') or '')
                             for e in result['initial']['elements']))
@@ -263,7 +263,7 @@ class PanelTests(unittest.TestCase):
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['down'] * 7)['result']
         self.assertEqual(result['remaining'], 12)
         self.assertIn('2-8 / 8', result['texts'])
-        self.assertTrue(any(text.startswith('>  zm_0 | ROUND 23') for text in result['texts']))
+        self.assertTrue(any(text.startswith('>  ' + fixture_key('zm_0')[:13] + '... | ROUND 23') for text in result['texts']))
         store = Store()
         store.write(sample())
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
@@ -323,7 +323,7 @@ class PanelTests(unittest.TestCase):
                          [f'zm_{i}' for i in range(11, -1, -1)])
         self.assertEqual({row['map']: (row['round'], row['timestamp']) for row in rows},
                          {key: (value['round'], value['timestamp'])
-                          for key, value in store.list_saves().items()})
+                          for value in store.list_saves().values() for key in [value['map']]})
         self.assertTrue(all(row['generation'] == 1 for row in rows))
 
     def test_index_skips_corrupt_and_incompatible_slots(self):
@@ -373,9 +373,9 @@ class PanelTests(unittest.TestCase):
         self.assertEqual((last['cursor'], last['top']), (7, 1))
         self.assertEqual(last['scroll'], '2-8 / 12')
         self.assertEqual(last['selected']['map'], 'zm_04')
-        self.assertTrue(last['cells'][6][0].startswith('>  zm_04'))
+        self.assertTrue(last['cells'][6][0].startswith('>  ' + fixture_key('zm_04')[:13] + '...'))
         self.assertEqual(last['cells'][6][1], 'ROUND 5')
-        self.assertEqual(last['cells'][0][0].strip(), 'zm_10')
+        self.assertEqual(last['cells'][0][0].strip(), fixture_key('zm_10')[:13] + '...')
         self.assertEqual(last['cells'][0][1], 'ROUND 11')
 
         wrapped = self.run_gsc(op='panel', keys=keys, mode='list',
@@ -383,7 +383,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual((wrapped['cursor'], wrapped['top']), (11, 5))
         self.assertEqual(wrapped['scroll'], '6-12 / 12')
         self.assertEqual(wrapped['selected']['map'], 'zm_00')
-        self.assertTrue(wrapped['cells'][6][0].endswith('zm_00'))
+        self.assertTrue(wrapped['cells'][6][0].endswith(fixture_key('zm_00')[:13] + '...'))
 
     def test_short_list_does_not_scroll(self):
         store = Store()
@@ -415,12 +415,12 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(scrolling['opacity'], {'scroll': 1, 'message': 0, 'empty': 0})
 
     def test_map_column_truncates_a_long_modded_key(self):
-        key = 'm' * 64
+        key = 'm' * 35
         store = Store()
         store.write(sample(key))
         shown = self.run_gsc(op='panel', keys=tokens(store), mode='list',
                              events=['down'])['result']['states'][-1]['cells'][0]
-        self.assertEqual(shown[0], '>  ' + 'm' * 13 + '...')
+        self.assertEqual(shown[0], '>  ' + fixture_key(key)[:13] + '...')
         self.assertEqual(len(shown[0]), 3 + 16)
         self.assertNotIn(key, ' '.join(shown))
         self.assertEqual(shown[1], 'ROUND 23')
@@ -448,7 +448,7 @@ class PanelTests(unittest.TestCase):
         store = Store()
         store.write(sample('zm_a'))
         found = self.run_gsc(op='sequence', keys=tokens(store), actions=[
-            {'op': 'find', 'map': 'zm_a'},
+            {'op': 'find', 'map': fixture_key('zm_a')},
             {'op': 'find', 'map': 'zm_missing'}])['result']
         self.assertEqual(found[0]['value']['map'], 'zm_a')
         self.assertEqual(found[0]['value']['generation'], 1)
@@ -489,7 +489,7 @@ class PanelTests(unittest.TestCase):
                               message='SAVE NO LONGER AVAILABLE',
                               events=['down'])['result']
         self.assertEqual(result['message'], 'SAVE NO LONGER AVAILABLE')
-        self.assertTrue(result['states'][-1]['cells'][0][0].endswith('zm_a'))
+        self.assertTrue(result['states'][-1]['cells'][0][0].endswith(fixture_key('zm_a')[:13] + '...'))
 
     def test_date_matches_utc_and_rejects_missing_clock(self):
         cases = {0: '--', 1: '1970-01-01 00:00', 1793300000: '2026-10-29 18:53',

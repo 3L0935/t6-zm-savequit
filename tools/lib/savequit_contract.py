@@ -180,7 +180,7 @@ def slot_key(slot, suffix):
     return f'sq_slot{slot:02d}_{suffix}'
 
 
-def launch_key(launch):
+def identity_key(launch):
     if not valid('launch', launch):
         raise ValueError('invalid launch identity')
     parts = [launch[k] for k in ('asset', 'mode', 'location')]
@@ -192,10 +192,14 @@ def launch_key(launch):
     return key
 
 
+# Kept for callers that mirror the GSC function name.
+launch_key = identity_key
+
+
 def state_key(state):
     if state['map'] != state['launch']['asset']:
         raise ValueError('payload identity mismatch')
-    return launch_key(state['launch'])
+    return identity_key(state['launch'])
 
 
 class Store:
@@ -313,7 +317,7 @@ class Store:
                 indexes = {}
         except (TypeError, json.JSONDecodeError):
             indexes = {}
-        indexes[str(bank)] = dict(meta, key=identity, generation=generation)
+        indexes[str(bank)] = dict(map=meta['map'], key=identity, round=meta['round'], timestamp=meta['timestamp'], character=meta['character'], generation=generation)
         writes = []
         if not same and self.keys.get(slot_key(slot, 'id')):
             writes.extend(self.clear_plan(slot))
@@ -412,8 +416,9 @@ class Store:
                 if not self.live(slot):
                     continue
                 meta = json.loads(self.keys.get(slot_key(slot, 'meta'), ''))[str(head['bank'])]
-                if (set(meta) != {'map', 'key', 'round', 'timestamp', 'character', 'generation'}
-                        or meta['generation'] != head['generation'] or meta['key'] != map_key
+                if ((set(meta) != {'map', 'key', 'round', 'timestamp', 'character', 'generation'}
+                         and not (head['version'] < VERSION and set(meta) == {'map', 'round', 'timestamp', 'character', 'generation'}))
+                        or meta['generation'] != head['generation'] or meta.get('key', meta['map']) != map_key
                         or not compatible(head['version'], head['schema'])):
                     raise ValueError('invalid index')
                 for key, source, kind, fallback in ROWS:
@@ -443,7 +448,7 @@ class Store:
                 state = self.read(map_key)
                 meta = {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}
                 self.keys[slot_key(slot, 'meta')] = dump({str(head['bank']):
-                    dict(meta, key=state_key(state), generation=head['generation'])})
+                    dict(map=meta['map'], key=state_key(state), round=meta['round'], timestamp=meta['timestamp'], character=meta['character'], generation=head['generation'])})
             except (ValueError, KeyError, TypeError):
                 self.diagnostics.append('unloadable slot buried: ' + map_key)
                 self.destroy(map_key)
