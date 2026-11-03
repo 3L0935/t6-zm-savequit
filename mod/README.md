@@ -19,6 +19,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
+| `_savequit_latency.gsc` | opt-in startup timeline, inert unless armed by the latency probe |
 | `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
 | `_savequit_deployed.gsc` | deployed-equipment capture and stock-path replay |
 | `_savequit_deployed_format.gsc` | structural validation of the `deployed` row |

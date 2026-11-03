@@ -10,8 +10,18 @@ nothing. Never rewrites or reorders the player's own lines.
 
 Usage:
   tools/install_save_keys.py --config players/config_zm.cfg [--dry-run]
+
+Every probe option below declares only its own lab keys, never the save pool.
+`--latency-reset` is different: it is not a declaration pass but the mandatory
+pre-run step of the startup latency probe (see
+tools/probe/android-latency/README.md). It runs with the app stopped and
+rewrites every latency result key to empty, then stamps a fresh UTC run token.
+The installer otherwise preserves existing values on purpose (idempotent
+declaration), so without this reset a run that dies early would leave the
+previous run's stamps in place and look valid.
 """
 import argparse
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import sys
@@ -19,7 +29,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (install_declarations, getfunction_probe_declarations,
                                restart_probe_declarations, panel_probe_declarations,
-                               zombie_probe_declarations)
+                               zombie_probe_declarations, latency_probe_declarations,
+                               LATENCY_PROBE_KEYS)
 
 MARKER = '// t6-zm-savequit: declared save keys, managed by install_save_keys.py'
 
@@ -47,6 +58,34 @@ def insert_block(text, keys, marker=MARKER):
     return '\n'.join(lines) + '\n'
 
 
+def reset_latency_values(text, run_token):
+    """Clear every latency result key and stamp the run token.
+
+    Returns `(text, present, missing)`: `present` keys were rewritten, `missing`
+    keys were not declared and the caller must refuse the whole reset rather
+    than start a run with half a key set. Rewriting is line by line, so order,
+    unrelated lines and the file's own line endings are preserved.
+    """
+    declared = set(LATENCY_PROBE_KEYS)
+    present = []
+    lines = []
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip('\r\n')
+        ending = line[len(body):]
+        match = re.fullmatch(r'seta[ \t]+([A-Za-z0-9_]+)[ \t]+"[^"]*"', body)
+        key = match[1] if match else None
+        if key in declared:
+            present.append(key)
+            value = run_token if key == 'sq_lat_run' else ''
+            lines.append(f'seta {key} "{value}"' + ending)
+        else:
+            lines.append(line)
+    missing = [key for key in LATENCY_PROBE_KEYS if key not in present]
+    if missing:
+        return text, present, missing
+    return ''.join(lines), present, missing
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
@@ -61,7 +100,34 @@ def main():
                         help='declare only the opt-in panel-input lab keys')
     parser.add_argument('--zombie-probe', action='store_true',
                         help='declare only the opt-in zombie lab keys')
+    parser.add_argument('--latency-probe', action='store_true',
+                        help='declare only the opt-in startup latency lab keys')
+    parser.add_argument('--latency-reset', action='store_true',
+                        help='clear every startup latency result key and stamp a '
+                             'fresh run token (app must be stopped)')
     args = parser.parse_args()
+
+    if args.latency_reset:
+        # Read and write without newline translation: a pulled config may be
+        # CRLF and the reset must not rewrite the whole file's line endings.
+        with args.config.open(newline='') as handle:
+            text = handle.read()
+        token = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        reset, present, missing = reset_latency_values(text, token)
+        if missing:
+            print('reset refused: ' + str(len(missing)) + ' latency keys are not '
+                  'declared (' + ', '.join(missing) + '); run --latency-probe first',
+                  file=sys.stderr)
+            return 1
+        if args.dry_run:
+            print(f'would clear {len(present)} latency keys and set '
+                  f'sq_lat_run "{token}" in {args.config}')
+            return 0
+        with args.config.open('w', newline='') as handle:
+            handle.write(reset)
+        print(f'cleared {len(present)} latency keys, run token {token}')
+        print('now set sq_latency_gate to "arm" before launching the match')
+        return 0
 
     text = args.config.read_text()
     if args.getfunction_probe:
@@ -72,6 +138,8 @@ def main():
         declared = panel_probe_declarations()
     elif args.zombie_probe:
         declared = zombie_probe_declarations()
+    elif args.latency_probe:
+        declared = latency_probe_declarations()
     else:
         declared = install_declarations()
     missing = {key: value for key, value in declared.items() if not key_present(text, key)}

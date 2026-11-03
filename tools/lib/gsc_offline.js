@@ -125,7 +125,7 @@ function translate(name) {
     // so a builder that mutates its argument fails here too.
     const copies = params.filter(x => x).map(x =>
       `${x} = Array.isArray(${x}) ? ${x}.slice() : ${x};`).join('\n');
-    return s + '\nvar ' + vars.join(',') + ';\n' + copies + '\n';
+    return s + '\n' + (vars.length ? 'var ' + vars.join(',') + ';\n' : '') + copies + '\n';
   });
 }
 let world = null;

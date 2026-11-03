@@ -6,6 +6,7 @@ module must stay readable; the harness lives in gsc_testkit.
 import copy
 import hashlib
 import json
+import re
 
 from savequit_contract import (MAX_CHUNKS, ROWS, SCHEMA, VERSION, SLOTS, Store, deserialize, decode_token,
                                declarations, dump, serialize, slot_key, write_call)
@@ -474,7 +475,7 @@ class GSCStorageTests(GSCRunner):
             self.assertEqual(result['result'][0]['value'],state())
 
     def test_gsc_key_pool_matches_installer_and_only_setdvar(self):
-        from savequit_contract import PROFILE_KEYS
+        from savequit_contract import LATENCY_MOD_POINTS, PROFILE_KEYS
         self.assertEqual(set(self.run_gsc(op='keyset')['result']),set(declarations()))
         actions = []
         for i in range(SLOTS+3):
@@ -482,10 +483,22 @@ class GSCStorageTests(GSCRunner):
                         {'op':'destroy','map':fixture_key('custom_'+str(i))}]
         result = self.sequence(actions)
         self.assertEqual(len(result['keys']),3+2*MAX_CHUNKS)
-        sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc'))
-        self.assertNotIn('println(',sources.lower())
         # Storage, two intent sites, and the explicitly declared diagnostics.
-        # One console command site, the PC flush.
+        # One console command site, the PC flush. The opt-in latency timeline is
+        # a separate diagnostic writer: every one of its keys is a lab dvar
+        # declared by install_save_keys.py --latency-probe, never a save key.
+        latency = (ROOT / 'mod/_savequit_latency.gsc').read_text()
+        # The helper stamps through one first-wins function: the point keys are
+        # the arguments of stamp(), and stamp() itself writes the value it is
+        # given, so no key is written anywhere else in the file.
+        latency_writes = re.findall(r'\bstamp\(\s*"([^"]+)"', latency)
+        self.assertEqual(sorted(latency_writes), sorted(LATENCY_MOD_POINTS))
+        self.assertEqual(latency.count('setdvar('), 1,
+                         'a latency point writes outside the first-wins helper')
+        self.assertNotIn('println(', latency.lower())
+        sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc')
+                            if p.name != '_savequit_latency.gsc')
+        self.assertNotIn('println(',sources.lower())
         self.assertEqual(sources.count('setdvar('), 3 + len(PROFILE_KEYS))
         profile = (ROOT / 'mod/_savequit_store.gsc').read_text()
         for key in PROFILE_KEYS:
@@ -555,8 +568,12 @@ class GSCStorageTests(GSCRunner):
         for banned in ('println(', 'printline', 'iprintln', 'printf(', 'bbprint('):
             self.assertNotIn(banned, lowered)
         # Storage writes share one site; diagnostics have declared dvars.
-        # Wiring owns the intent and the PC flush.
-        storage = '\n'.join(p.read_text() for p in (ROOT / 'mod').glob('_savequit_*.gsc'))
+        # Wiring owns the intent and the PC flush. The opt-in latency timeline
+        # is the only other writer, and its lab keys were pinned by
+        # test_gsc_key_pool_matches_installer_and_only_setdvar.
+        storage = '\n'.join(p.read_text() for p in (ROOT / 'mod').glob('_savequit_*.gsc')
+                            if p.name != '_savequit_latency.gsc')
+        self.assertNotIn('println(', (ROOT / 'mod/_savequit_latency.gsc').read_text().lower())
         from savequit_contract import PROFILE_KEYS
         self.assertEqual(storage.count('setdvar('), 3 + len(PROFILE_KEYS))
         self.assertIn('setdvar( "sq_intent", key )', (ROOT / 'mod/_savequit_provider.gsc').read_text())

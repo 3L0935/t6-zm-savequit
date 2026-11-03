@@ -23,6 +23,9 @@
 // Returns 1 when the hooks are in place.
 arm()
 {
+    // Opt-in latency timeline (tools/probe/android-latency): inert unless
+    // sq_latency_gate was armed before the level loaded.
+    scripts\zm\_savequit_latency::arm();
     if (isdefined( level.sq_armed )) return level.sq_armed;
     level.sq_armed = 0;
     scripts\zm\_savequit_integration::install();
@@ -53,6 +56,7 @@ arm()
 
 sq_map_start_hold()
 {
+    scripts\zm\_savequit_latency::gate_enter();
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
     player = scripts\zm\_savequit_players::sq_first_player();
@@ -70,6 +74,7 @@ sq_map_start_hold()
     }
     scripts\zm\_savequit_provider::hold_choice();
     result = scripts\zm\_savequit_integration::map_start();
+    scripts\zm\_savequit_latency::restore_end();
     // A resume replays into the world: keep the protection 20 s past the gate so
     // a restore onto the TranZit sleepers cannot kill the player before he can
     // move (round starts are not a place to die). A new game restores nothing:
@@ -90,6 +95,7 @@ sq_map_start_hold()
     // Observers must not mistake an entered gate for a completed replay: the
     // restore adapter may yield before map_start returns.
     level.sq_map_start_complete = 1;
+    scripts\zm\_savequit_latency::gate_exit();
     return result;
 }
 
