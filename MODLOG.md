@@ -1,3 +1,22 @@
+## 2026-11-03 — Saved Games labels name the launch zone (forge)
+
+The panel list and the choice header now derive the map label from the stored
+launch identity instead of the asset name: `zm_transit` + `zclassic` + `transit`
+is `TRANZIT`, `zstandard` + `transit` is `BUS DEPOT`, and `zstandard` with
+`town`, `farm` or `diner` is `TOWN`, `FARM` or `DINER`. One labelling site,
+`mod/_savequit_labels.gsc`, parses the same length-prefixed slot key the store
+writes; an unknown combination falls back to the previous asset display
+(uppercase, `zm_` removed, underscores as spaces) and never guesses a zone. The
+panel cell and the header both consume it, so they cannot disagree. No schema,
+payload, or new dvar read changed. Diner's launch identity is still unproven on
+the port (`research/zone-discriminant.md`): the table labels the combination the
+brief specifies, and any other value falls back rather than inventing an alias.
+
+Verification: `tools/test_roundtrip` 314 tests passed (panel and provider cover
+the five labels plus the unknown fallback); `tools/test_mod_builtins.py` 27 tests
+passed; `tools/build_mod.sh --compile-gsc` exit 0, 38 sources, 0 warnings and 0
+errors; `git diff --check` clean. No deployment was performed.
+
 ## 2026-11-03 — Interruption test index assertion
 
 The interruption test now looks up metadata by the actual launch identity and

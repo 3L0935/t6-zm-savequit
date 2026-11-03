@@ -130,8 +130,8 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(opened['value'], 1)                # panel(1) really opened
         self.assertEqual(opened['open'], 1)
         self.assertEqual(opened['mode'], 'choice')
-        self.assertEqual(opened['header'], 'TRANSIT - ROUND 23')
-        self.assertEqual(opened['title'], 'TRANSIT - ROUND 23')
+        self.assertEqual(opened['header'], 'TRANZIT - ROUND 23')
+        self.assertEqual(opened['title'], 'TRANZIT - ROUND 23')
         labels = [row['label'] for row in opened['rows']]
         self.assertEqual([row['key'] for row in opened['rows']],
                          ['resume', 'new_replace', 'new_nosave'])
@@ -139,6 +139,29 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('ROUND 23', labels[0])
         self.assertIn('REPLACE THE SAVE', labels[1])
         self.assertIn('NO SAVING', labels[2])
+
+    def test_choice_header_names_each_zone_from_the_stored_identity(self):
+        # The header reads the same stored identity as the list label: the asset
+        # is zm_transit in every case, only mode and location tell them apart.
+        # Unknown combinations fall back to the old asset display.
+        cases = [
+            ({'asset': 'zm_transit', 'mode': 'zclassic', 'location': 'transit'}, 'TRANZIT'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'transit'}, 'BUS DEPOT'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'town'}, 'TOWN'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'farm'}, 'FARM'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'diner'}, 'DINER'),
+            ({'asset': 'zm_transit', 'mode': 'zcustom', 'location': 'town'}, 'TRANSIT'),
+        ]
+        for launch, expected in cases:
+            with self.subTest(launch=launch):
+                keys = self.seeded(launch['asset'], launch=launch)
+                out = self.run_gsc(op='provider', keys=keys, actions=['arm', 'open'],
+                                   map=launch['asset'], round=1,
+                                   launch_dvars={'ui_gametype': launch['mode'],
+                                                 'ui_zm_mapstartlocation': launch['location']})['result']
+                opened = out['steps'][-1]
+                self.assertEqual(opened['open'], 1)
+                self.assertEqual(opened['header'], expected + ' - ROUND 23')
 
     def test_no_save_or_another_map_does_not_open(self):
         for keys in ({'sq_ready': '1'}, self.seeded('zm_other')):
@@ -217,7 +240,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(opened['value'], 1)
         self.assertEqual(opened['mode'], 'list')
         self.assertEqual(opened['title'], 'SAVED GAMES')
-        self.assertTrue(any('zm_transit' in text and 'ROUND 23' in text
+        self.assertTrue(any('TRANZIT' in text and 'ROUND 23' in text
                             for text in opened['texts']))
         closed = self.provider(self.seeded(), ['arm', 'gate', 'open', 'close'])
         self.assertEqual(closed['steps'][-1]['value'], 1)
@@ -355,7 +378,7 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('specialty_juggernaut_zombies', opened['materials'])
         self.assertIn('specialty_quickrevive_zombies', opened['materials'])
         # the header and the choice rows are still text, never a bare icon square
-        self.assertIn('TRANSIT - ROUND 23', opened['texts'])
+        self.assertIn('TRANZIT - ROUND 23', opened['texts'])
 
     def test_perk_text_is_used_for_each_map_zone(self):
         # The provider resolves materials only for maps that contain them.
