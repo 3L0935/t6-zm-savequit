@@ -1,4 +1,4 @@
-Integration seams — offline evidence, 2026-11-03T23:31:54Z
+Integration seams — offline evidence, 2026-11-03T23:38:34Z
 Host: Linux 7.3.0-2-cachyos-bore x86_64; no game launched, no install/profile written.
 GSC source runs through tools/lib/gsc_offline.js (source translation, not a
 T6 VM).
@@ -62,24 +62,24 @@ dc6ea84876d775e594a887e302faccd2bf96bf3fc54c6fd8825d51adf686fbc2  tools/install_
 7c44e0232f8df4cfe2556b40edce5a2f873277409c29ee3b34ec9d2dbbb1884d  research/RECON.md
 
 == tools/test_roundtrip ==
-Ran 336 tests in 128.636s
+Ran 336 tests in 131.023s
 OK
 
 == tools/test_mod_builtins.py (call-surface guard) ==
-Ran 27 tests in 0.596s
+Ran 27 tests in 0.608s
 OK
 
 == tools/build_mod.sh --compile-gsc (tail) ==
 Finished with 0 warnings, 0 errors
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/0d85e7d6-8e16-41b8-aeb0-0418fbc7aefe/build/mod/mod.ff
-70e9944136bc101c4070137d6d7d87ff55649fe948f299228dd29555fbae6e03  /home/elo/.timon/worktrees/0d85e7d6-8e16-41b8-aeb0-0418fbc7aefe/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/0d85e7d6-8e16-41b8-aeb0-0418fbc7aefe/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/b1062538-aca6-4bc1-8a46-d3ec462b06db/build/mod/mod.ff
+70e9944136bc101c4070137d6d7d87ff55649fe948f299228dd29555fbae6e03  /home/elo/.timon/worktrees/b1062538-aca6-4bc1-8a46-d3ec462b06db/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/b1062538-aca6-4bc1-8a46-d3ec462b06db/build/mod/mod.json
 
 == tools/test_build_mod.sh ==
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
 
 == python3 tools/test_install_savequit.py ==
-Ran 22 tests in 0.582s
+Ran 22 tests in 0.597s
 OK
 
 == Nothing installed: every seam through the actual GSC ==
@@ -95,7 +95,7 @@ available         : 0
 trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'keep: inert']
 
 == Installer readiness marker ==
-added 318 declarations to /tmp/sq-evidence.1D2cOC/players/config_zm.cfg (36 -> 6974 bytes)
+added 318 declarations to /tmp/sq-evidence.uTU7RS/players/config_zm.cfg (36 -> 6974 bytes)
 config grew from 36 to 6974 bytes
 308:seta sq_ready "1"
 all declarations present; nothing to do
