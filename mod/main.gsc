@@ -51,6 +51,7 @@ sq_watch_entry()
         scripts\zm\_savequit_entry::poll();
         scripts\zm\_savequit_provider::startup_timeout_tick();
         scripts\zm\_savequit_provider::startup_tick();
+        scripts\zm\_savequit_latency::entry_tick();
     }
 }
 

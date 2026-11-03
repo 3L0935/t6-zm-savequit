@@ -19,7 +19,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (install_declarations, getfunction_probe_declarations,
                                restart_probe_declarations, panel_probe_declarations,
-                               zombie_probe_declarations)
+                               zombie_probe_declarations, latency_probe_declarations)
 
 MARKER = '// t6-zm-savequit: declared save keys, managed by install_save_keys.py'
 
@@ -61,6 +61,8 @@ def main():
                         help='declare only the opt-in panel-input lab keys')
     parser.add_argument('--zombie-probe', action='store_true',
                         help='declare only the opt-in zombie lab keys')
+    parser.add_argument('--latency-probe', action='store_true',
+                        help='declare only the opt-in startup latency lab keys')
     args = parser.parse_args()
 
     text = args.config.read_text()
@@ -72,6 +74,8 @@ def main():
         declared = panel_probe_declarations()
     elif args.zombie_probe:
         declared = zombie_probe_declarations()
+    elif args.latency_probe:
+        declared = latency_probe_declarations()
     else:
         declared = install_declarations()
     missing = {key: value for key, value in declared.items() if not key_present(text, key)}

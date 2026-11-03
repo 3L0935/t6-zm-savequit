@@ -556,6 +556,23 @@ ZOMBIE_PROBE_KEYS = tuple('sq_zombie_' + name for name in (
     'gate', 'stage', 'class', 'target', 'actors', 'filter', 'selected', 'deleted', 'round', 'seconds'))
 
 
+# Startup latency timeline (tools/probe/android-latency). The arm key plus one
+# key per measured point and counter; every key stays out of the save pool.
+# The split is the writer contract: the mod helper emits one clock per point,
+# the standalone probe emits its own start and the sampled counters.
+LATENCY_MOD_POINTS = tuple('sq_lat_' + name for name in (
+    'mod_init', 'gate_enter', 'panel_request', 'panel_first_tick',
+    'panel_first_input', 'restore_end', 'gate_exit', 'entry_first_tick'))
+LATENCY_PROBE_POINTS = tuple('sq_lat_' + name for name in (
+    'probe_init', 'probe_mod', 'probe_ticks', 'probe_ms', 'probe_done',
+    'gate_ready', 'entry_ticks', 'panel_ticks'))
+LATENCY_PROBE_KEYS = ('sq_latency_gate',) + LATENCY_MOD_POINTS + LATENCY_PROBE_POINTS
+
+
+def latency_probe_declarations():
+    return {key: '' for key in LATENCY_PROBE_KEYS}
+
+
 def zombie_probe_declarations():
     return {key: '' for key in ZOMBIE_PROBE_KEYS}
 
