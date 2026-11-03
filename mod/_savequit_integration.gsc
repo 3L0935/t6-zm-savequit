@@ -276,8 +276,7 @@ active()
 // spawner: `_zm.gsc:3527-3528` (`round_over()` then `between_round_over`).
 // A `_zm.gsc` replacement adapter may call the same entry point synchronously
 // before 3527 to get the coherent hold described in resume-sequence.md.
-// The first boundary of a replacing run is the end of round 1, which is exactly
-// where the reference lifecycle promotes the pending save (promote == write).
+// The first confirmed boundary write promotes a replacing run's pending save.
 round_boundary()
 {
     rt = install();
@@ -523,7 +522,9 @@ keep_save()
             return fail( "keep: pending discard failed: " + level.sq_error );
         rt.pending = 0;
     }
-    // Refuse a successful confirmation if no complete boundary save is readable.
+    // A readable save may belong to the previous run under a pending marker.
+    // Normal entry is armed after a write; sq_skip_write diagnostics also arm it
+    // without writing, so their confirmation can refer to that previous save.
     // This acknowledges publication in the dvar store, not a durable disk flush.
     // Discarding pending data is not evidence that a committed save exists.
     saved = scripts\zm\_savequit_store::read( map );

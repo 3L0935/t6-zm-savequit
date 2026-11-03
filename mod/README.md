@@ -284,6 +284,9 @@ requesting the platform flush. This confirms publication in dvars, not durable
 disk acknowledgement. A failed entry confirmation leaves the panel open with
 `level.sq_error` for its provider to display. A successful `keep_save()` does not
 set a death-protection flag: a later real game over still destroys the save.
+Normally the entry is armed by this run's boundary write. The `sq_skip_write=1`
+diagnostic also arms it without writing; in a replacing run its confirmation can
+therefore acknowledge the previous run's readable save under the pending marker.
 `panel()` forwards to its provider. Per-map behaviour is registered, never branched:
 
 ```c

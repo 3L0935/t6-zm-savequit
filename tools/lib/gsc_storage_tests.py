@@ -772,6 +772,27 @@ class GSCStorageTests(GSCRunner):
         read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], promoted['keys'])
         self.assertEqual(read['result'][0]['value'], fresh)
 
+    def test_replacing_run_without_confirmation_keeps_previous_save(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
+        result = self.seams(keys, ['map_start', 'voluntary_quit'], round_number=5,
+                            adapters=[{'capture': 'ok'}])
+        self.assertEqual(result['result'], [0, 1])
+        self.assertEqual(result['captured'], ['map_start'])
+        self.assertEqual(result['exits'], ['exitlevel'])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
+        self.assertEqual(read['result'][0]['value'], state())
+
+    def test_diagnostic_skip_write_can_keep_previous_save(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace',
+                    sq_skip_write='1', mapname='zm_test')
+        result = self.seams(keys, ['map_start', 'round_boundary', 'keep_save'],
+                            round_number=5, adapters=[{'capture': 'ok'}], value=state(round=5))
+        self.assertEqual(result['result'], [0, 1, 1])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
+        self.assertEqual(read['result'][0]['value'], state())
+
     def test_gsc_integration_voluntary_quit_flushes_without_writing(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
@@ -841,6 +862,14 @@ class GSCStorageTests(GSCRunner):
                     mapname='zm_test')
         result = self.seams(keys, ['final_death'], round_number=5)
         self.assertEqual(result['result'], [1])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
+        self.assertIsNone(read['result'][0]['value'])
+
+    def test_fresh_run_game_over_destroys_its_written_save(self):
+        keys = {'sq_ready': '1', 'sq_intent': 'none', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['round_boundary', 'final_death'], round_number=5,
+                            adapters=[{'capture': 'ok'}], value=state(round=5))
+        self.assertEqual(result['result'], [1, 1])
         read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
         self.assertIsNone(read['result'][0]['value'])
 

@@ -188,8 +188,9 @@ The game asks which of three intents applies:
 
 1. **Resume the saved game** — load the save, continue at its round.
 2. **New game, replacing the save** — play a fresh run; the existing save is
-   only replaced **when round 1 is completed**. Quitting during round 1 leaves
-   the old save untouched and playable.
+   only replaced by the **first confirmed inter-round save** of the new run.
+   A run that never confirms a save leaves the old save alive and restorable
+   after a voluntary quit, even after round 1.
 3. **New game, without saving** — play a fresh run with no save for this map
    written at any point. An existing save for that map is left as is.
 
@@ -204,8 +205,8 @@ The game asks which of three intents applies:
 - The boundary **offers** the save, it does not write it. A non-blocking ten
   second window draws `AIM + MELEE TO SAVE` in the phase banner; a held aim plus
   a melee rising edge runs the write. Expiry, a death, a down, an open panel or
-  `end_game` drop the window and write nothing. The window is ticked by its own
-  50 ms loop, never by the round driver, so it cannot delay the spawner. A melee
+  `end_game` drop the window and write nothing. The shared entry loop ticks the
+  window every 50 ms, never the round driver, so it cannot delay the spawner. A melee
   already held when the window opens does not count as an edge.
 - Snapshot is taken at the confirmation, inside the inter-round boundary: the
   round number and the spawn scalars already describe the round in progress, and
@@ -296,13 +297,19 @@ States: `none` → `pending` → `committed` → destroyed.
 |---|---|
 | Inter-round boundary of an active run | offers a 10 s window; `AIM + MELEE` writes/refreshes the save for that map, silence writes nothing |
 | New run on a map that already has a `committed` save | writes `pending`; the old save is untouched |
-| End of round 1 of that new run | `pending` promoted to `committed`, old save dropped |
+| First confirmed inter-round save of that new run | `pending` promoted to `committed`, old save dropped |
+| Voluntary quit without a confirmed save in the new run, even after round 1 | old save remains readable and restorable |
 | Quit (Save & Quit or abandon) during round 1 of that new run | `pending` discarded, the old `committed` save survives: **that run never existed** |
 | **Game over** of the run (final death, match ended), any round | the save for that map is **destroyed** (see 4.1) |
 | Player downed, then revived (Quick Revive, self-revive) | nothing happens to the save |
 | Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
 | Voluntary end of the match (exfill-style exit), if T6 has one | treated exactly like a game over: save destroyed |
 | "New game without saving" | no write, no delete; an existing save stays as is |
+
+The normal in-world confirmation is armed by a boundary write. The
+`sq_skip_write=1` diagnostic arms it without writing, so `keep_save()` can
+acknowledge the previous readable save beneath a replacing run's pending marker;
+it does not claim that the current run has been saved.
 
 Consequences that must not be "fixed" later:
 

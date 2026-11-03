@@ -1,3 +1,14 @@
+## 2026-11-04 — Prompt review follow-up (forge)
+
+Clarified that a replacing run promotes its pending save at its first confirmed
+inter-round write; a voluntary quit without confirmation preserves the previous
+save even beyond round 1. The diagnostic `sq_skip_write` path can arm the entry
+without a write and acknowledge that previous readable save. Offline tests cover
+both cases and game over after a fresh run's first write. The prompt now checks
+eligibility at arm time instead of scanning save slots every 50 ms; confirmation
+still checks it before writing. Regenerated `research/evidence/integration-seams-offline.txt`.
+PC and Android in-game gesture and timing acceptance remain open.
+
 ## 2026-11-04 — Inter-round save is a prompted gesture, not an auto-save (forge)
 
 The boundary no longer writes on its own. `sq_watch_round_boundary()` arms a ten

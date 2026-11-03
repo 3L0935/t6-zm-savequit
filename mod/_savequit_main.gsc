@@ -189,8 +189,7 @@ sq_boundary_prompt_tick(player, now)
 {
     if (!isdefined(level.sq_boundary_until)) return 0;
     if (!isdefined(player) || !isalive(player) || sq_player_downed(player)
-        || scripts\zm\_savequit_hud::is_open(player)
-        || !scripts\zm\_savequit_integration::active())
+        || scripts\zm\_savequit_hud::is_open(player))
     {
         sq_boundary_prompt_disarm();
         return -1;
