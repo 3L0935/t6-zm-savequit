@@ -510,6 +510,14 @@ GETFUNCTION_PROBE_KEYS = tuple('sq_gf_' + name for name in (
     'hook_equal', 'hook_unequal'))
 
 
+RESTART_PROBE_KEYS = tuple('sq_restart_' + name for name in (
+    'gate', 'probe', 'marker', 'after', 'intent', 'round_before'))
+
+
+def restart_probe_declarations():
+    return {key: '' for key in RESTART_PROBE_KEYS}
+
+
 def getfunction_probe_declarations():
     return {key: '' for key in GETFUNCTION_PROBE_KEYS}
 
