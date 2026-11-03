@@ -21,6 +21,24 @@ Pre-restore startup choice (2026-11-03):
 control flow above. Source ordering and offline checks are separate from device
 acceptance; neither PC x86 nor Android aarch64 scheduling is established here.
 
+Startup gate instrumentation (2026-11-03): `mod/_savequit_main.gsc::sq_map_start_hold`
+records the initial player origin, angles and gate time; `mod/_savequit_transit.gsc::restore`
+records the same values at replay and `verify` reports position and angle mismatches
+separately. These are source-level observations for PC x86 and Android aarch64; no
+new device comparison has been performed.
+
+### Unverified
+
+The cause of the Android delayed replay failure and whether the restored buildable
+state survives the startup question remain unverified. On Android, run these
+experiments with the same committed save:
+
+1. Launch with explicit RESUME and record the gate and replay diagnostics.
+2. Launch without an intent, wait at the question, select RESUME and compare the
+   recorded gate and readback values with experiment 1.
+3. Launch without an intent, select NEW GAME and verify the run starts without
+   a map reload or any replay.
+
 ## 1. Targets
 
 ### 1.1 PC — Plutonium T6 (comparison target)

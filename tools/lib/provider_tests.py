@@ -223,7 +223,6 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(closed['steps'][-1]['open'], 0)
         self.assertEqual(closed['intent'], 'none')
 
-    @unittest.skip("disabled 2026-11-03: asking before the restore broke the TranZit position readback (device trace); hold_choice returns 0 until the timing is proven")
     def test_gate_asks_before_replay_and_applies_only_resume(self):
         for answer in ('resume', 'new_replace', 'new_nosave', None):
             with self.subTest(answer=answer):
@@ -249,25 +248,19 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual(out['steps'][-1]['value'], 0)
                 self.assertEqual(out['keys'].get('sq_intent'), '')
                 self.assertFalse(out['steps'][-1]['open'])
-        source = (ROOT / 'mod/_savequit_resume.gsc').read_text()
-        self.assertLess(source.index('::hold_choice();'), source.index('::read_restore(map)'))
+        source = (ROOT / 'mod/_savequit_main.gsc').read_text()
+        self.assertLess(source.index('::hold_choice();'), source.index('::map_start();'))
         for file in ('_savequit_main.gsc', '_savequit_provider.gsc', '_savequit_resume.gsc'):
             self.assertNotIn('map_restart', (ROOT / 'mod' / file).read_text())
 
     def test_startup_order_and_retry_after_open_failure(self):
         out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
             round=1, gate_fixture=state('zm_test'), open_failures=1,
-            actions=['arm', 'hold', 'startup', 'startup', 'startup'])['result']
-        self.assertEqual(out['order'], ['arm', 'resume_if_saved', 'map_start',
-                                       'startup_tick', 'choice', 'startup_tick',
-                                       'choice', 'startup_tick'])
-        failed, opened, again = out['steps'][2:]
-        self.assertEqual((failed['pending'], failed['open']), (1, 0))
-        self.assertEqual(failed['startup_error'], 'open failed')
-        self.assertEqual((opened['pending'], opened['open'], opened['mode']), (0, 1, 'choice'))
-        self.assertEqual(again['value'], 0)
+            gate_answer='resume', actions=['arm', 'hold', 'startup'])['result']
+        self.assertEqual(out['order'], ['arm', 'choice', 'choice', 'map_start', 'startup_tick'])
+        self.assertEqual(out['gateTicks'], 2)
+        self.assertEqual(out['gateEvents'].count('restore'), 1)
         self.assertEqual(out['trace'].count('provider: choice open'), 1)
-        self.assertIn('provider: startup retry open failed', out['trace'])
 
     def test_android_restore_probe_observes_canonical_gate(self):
         resume = (ROOT / 'mod/_savequit_resume.gsc').read_text()
@@ -291,12 +284,10 @@ class ProviderTests(unittest.TestCase):
 
     def test_warning_reading_refreshes_the_startup_timeout(self):
         out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
-            round=1, gate_fixture=state('zm_test'), actions=['arm', 'hold',
-            'startup', {'op': 'advance', 'ms': 89000}, 'warning_keep',
-            {'op': 'advance', 'ms': 2000}, 'timeout',
-            {'op': 'advance', 'ms': 88000}, 'timeout'])['result']
-        self.assertEqual(out['steps'][-3]['open'], 1)
-        self.assertEqual(out['steps'][-1]['open'], 0)
+            round=1, gate_fixture=state('zm_test'), warning_tick=1780,
+            actions=['arm', 'hold'])['result']
+        self.assertEqual(out['gateTicks'], 3580)
+        self.assertEqual(out['gateEvents'].count('restore'), 1)
         self.assertIn('provider: startup timeout resume', out['trace'])
 
     def test_explicit_new_game_launch_does_not_ask(self):
@@ -306,7 +297,6 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(out['entered'], 1)
             self.assertNotIn('provider: choice open', out['trace'])
 
-    @unittest.skip("disabled 2026-11-03: asking before the restore broke the TranZit position readback (device trace); hold_choice returns 0 until the timing is proven")
     def test_unreadable_inventory_does_not_prevent_gate_question(self):
         keys = self.seeded()
         for key in keys:

@@ -140,10 +140,36 @@ startup_tick()
     return 1;
 }
 
-// Disabled: delaying replay here broke TranZit position readback on device.
+// The round driver remains held until the player decides or the deadline expires.
 hold_choice()
 {
-    return 0;
+    rt = scripts\zm\_savequit_integration::install();
+    p = provider_state();
+    if (!rt.available || rt.disabled || rt.restore_failed || rt.intent != "none") return 0;
+    if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
+    row = save_row(rt.map);
+    if (!isdefined(row)) return 0;
+    p.startup_pending = 0;
+    p.startup_gate = 1;
+    p.startup_started = gettime();
+    while (rt.intent == "none" && gettime() - p.startup_started < startup_choice_timeout_ms())
+    {
+        if (!p.open)
+        {
+            player = sq_first_player();
+            if (isdefined(player)) provider_open_choice(player, row);
+        }
+        wait 0.05;
+    }
+    if (p.open) provider_panel(0);
+    p.startup_gate = 0;
+    if (rt.intent == "none")
+    {
+        scripts\zm\_savequit_integration::set_intent("resume");
+        note("provider: startup timeout resume");
+    }
+    note("provider: gate choice " + rt.intent);
+    return 1;
 }
 
 // Called from the entry loop: closes a deferred choice nobody answered.

@@ -55,9 +55,17 @@ sq_map_start_hold()
 {
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
-    // Select the default and restore before the deferred startup question.
-    scripts\zm\_savequit_provider::resume_if_saved();
+    player = scripts\zm\_savequit_players::sq_first_player();
+    if (isdefined(player))
+    {
+        level.sq_gate_origin = player.origin;
+        level.sq_gate_angles = player.angles;
+        level.sq_gate_started = gettime();
+    }
+    scripts\zm\_savequit_provider::hold_choice();
     result = scripts\zm\_savequit_integration::map_start();
+    rt = level.sq_runtime;
+    if (isdefined(rt.transit_gate_diagnostic)) note(rt.transit_gate_diagnostic);
     // Observers must not mistake an entered gate for a completed replay: the
     // restore adapter may yield before map_start returns.
     level.sq_map_start_complete = 1;
