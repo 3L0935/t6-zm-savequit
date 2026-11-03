@@ -156,6 +156,13 @@ sq_seed(map, round, stamp)
         key = rows[i].key;
         value = scripts\zm\_savequit_json::parse(rows[i].fallback);
         if (key == "map") value = scripts\zm\_savequit_json::str(map);
+        if (key == "launch")
+        {
+            value = scripts\zm\_savequit_json::obj();
+            scripts\zm\_savequit_json::put(value, "asset", scripts\zm\_savequit_json::str(map));
+            scripts\zm\_savequit_json::put(value, "mode", scripts\zm\_savequit_json::str("zclassic"));
+            scripts\zm\_savequit_json::put(value, "location", scripts\zm\_savequit_json::str("transit"));
+        }
         if (key == "round") value = scripts\zm\_savequit_json::num(round);
         if (key == "timestamp") value = scripts\zm\_savequit_json::num(stamp);
         scripts\zm\_savequit_json::put(state, key, value);

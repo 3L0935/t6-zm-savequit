@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def sample(map_key='zm_test', **changes):
     value = {key: json.loads(default) for key, source, kind, default in ROWS}
+    value.update(launch={'asset': map_key, 'mode': 'zclassic', 'location': 'transit'})
     value.update(map=map_key, round=23, timestamp=1793300000, character='test_character',
                  points=12540, perks=['p'], equipment=['e'],
                  weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None, None],

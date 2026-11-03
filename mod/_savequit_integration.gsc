@@ -348,17 +348,6 @@ map_start()
         note( "map_start: inert" );
         return 0;
     }
-    // Survival sublocations of TranZit (Town, Farm, Bus Depot, Diner) load the
-    // same asset, but this replay only knows the bus map. Refusing here keeps the
-    // player in game instead of ejecting him to the lobby after the irreversible
-    // phase (measured 2026-11-01: Town starts with power on and the restore then
-    // cannot unbuild it). The full launch identity is research/zone-discriminant.md.
-    location = getdvar("ui_zm_mapstartlocation");
-    if (isdefined(location) && location.size && location != "transit")
-    {
-        note("map_start: survival zone " + location + "; resume refused");
-        return 0;
-    }
     existing = scripts\zm\_savequit_store::read( rt.map );
     if (rt.intent == "new_replace")
     {
@@ -393,6 +382,16 @@ map_start()
     {
         note( "map_start: no replayable save: " + level.sq_error );
         return 0;
+    }
+    launch = scripts\zm\_savequit_json::at(replay, "launch");
+    asset = getdvar("mapname"); mode = getdvar("ui_gametype"); location = getdvar("ui_zm_mapstartlocation");
+    if (!scripts\zm\_savequit_codec::valid("launch", launch) || !known_launch(asset, mode, location)
+        || scripts\zm\_savequit_json::at(launch, "asset").value != asset
+        || scripts\zm\_savequit_json::at(launch, "mode").value != mode
+        || scripts\zm\_savequit_json::at(launch, "location").value != location)
+    {
+        level.sq_restore_warning = "launch-identity-mismatch: resume refused";
+        return fail("map_start: launch-identity-mismatch; resume refused");
     }
     if (!scripts\zm\_savequit_adapters::apply_restore( replay ))
     {
@@ -546,4 +545,12 @@ boundary_notice(ok, saved_round)
     round = round_number();
     if (ok) round = saved_round;
     level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round, gettime());
+}
+
+// Only combinations established by the stock TranZit dispatch are accepted.
+known_launch(asset, mode, location)
+{
+    if (asset != "zm_transit") return 0;
+    if (mode == "zclassic" && location == "transit") return 1;
+    return mode == "zstandard" && (location == "transit" || location == "town" || location == "farm");
 }

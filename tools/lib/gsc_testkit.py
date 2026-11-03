@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def state(map='zm_test', **changes):
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
+    result.update(launch={'asset': map, 'mode': 'zclassic', 'location': 'transit'})
     result.update(map=map, round=23, timestamp=1793300000, character='test_character',
                   points=12540, perks=['p'], equipment=['e'],
                   weapons=[{'id': 'w', 'clip': 17, 'reserve': 123, 'upgrade': 1}, None, None],
@@ -109,6 +110,7 @@ def expected_capture():
     result.update(deployed={"items": []})
     result.update(solo_lives=0, solo_lives_given=0)
     result.update(
+        launch={'asset': 'zm_transit', 'mode': 'zclassic', 'location': 'transit'},
         map='zm_transit', round=23, timestamp=1234567, character='2',
         points=12540, kills=313, downs=2, headshots=127,
         perks=['specialty_armorvest', 'specialty_fastreload'],
@@ -130,6 +132,7 @@ def expected_capture():
 def restore_state(**changes):
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
     result.update(
+        launch={'asset': 'zm_transit', 'mode': 'zclassic', 'location': 'transit'},
         map='zm_transit', round=10, timestamp=1234567, character='2',
         points=5400, kills=120, downs=1, headshots=30,
         perks=['specialty_armorvest'], equipment=['riotshield_zm'],

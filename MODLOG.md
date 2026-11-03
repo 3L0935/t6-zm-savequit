@@ -1213,3 +1213,7 @@ planning the known entries. The offline regression covers both in the same
 restore. This does not capture or reconstruct table pieces, carried pieces, or
 deployed equipment. The PC stock evidence and remaining device protocol are in
 `research/buildables.md`; the full bounded implementation remains open.
+
+## 2026-11-03 — launch identity gate (forge)
+
+Schema v6 records raw `mapname`, `ui_gametype`, and `ui_zm_mapstartlocation` in `launch`. The map-start gate compares the saved and live identity before restore and rejects unrecognized TranZit dispatch combinations. Older revisions remain inspectable but cannot be replayed. See `research/zone-discriminant.md` for the PC stock dispatch evidence and the remaining Android measurements. No deployment or game launch was performed.

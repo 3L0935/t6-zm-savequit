@@ -69,8 +69,9 @@ def label_shown(label, texts):
     return False
 
 
-def state(map_key='zm_test', **changes):
+def state(map_key='zm_transit', **changes):
     value = {key: json.loads(default) for key, source, kind, default in ROWS}
+    value.update(launch={'asset': map_key, 'mode': 'zclassic', 'location': 'transit'})
     value.update(map=map_key, round=23, timestamp=1793300000, character='test_character',
                  points=12540, perks=['specialty_armorvest', 'specialty_quickrevive'],
                  equipment=['frag_grenade_zm'],
@@ -110,12 +111,12 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(line, 'offline runner exited')
         return json.loads(line)
 
-    def provider(self, keys, actions, map_key='zm_test', round_number=1):
+    def provider(self, keys, actions, map_key='zm_transit', round_number=1):
         request = dict(op='provider', keys=keys, actions=actions, map=map_key,
                        round=round_number)
         return self.run_gsc(**request)['result']
 
-    def seeded(self, map_key='zm_test', **changes):
+    def seeded(self, map_key='zm_transit', **changes):
         store = Store()
         store.write(state(map_key, **changes))
         return dict(tokens(store), sq_ready='1')
@@ -129,8 +130,8 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(opened['value'], 1)                # panel(1) really opened
         self.assertEqual(opened['open'], 1)
         self.assertEqual(opened['mode'], 'choice')
-        self.assertEqual(opened['header'], 'TEST - ROUND 23')
-        self.assertEqual(opened['title'], 'TEST - ROUND 23')
+        self.assertEqual(opened['header'], 'TRANSIT - ROUND 23')
+        self.assertEqual(opened['title'], 'TRANSIT - ROUND 23')
         labels = [row['label'] for row in opened['rows']]
         self.assertEqual([row['key'] for row in opened['rows']],
                          ['resume', 'new_replace', 'new_nosave'])
@@ -216,7 +217,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(opened['value'], 1)
         self.assertEqual(opened['mode'], 'list')
         self.assertEqual(opened['title'], 'SAVED GAMES')
-        self.assertTrue(any('zm_test' in text and 'ROUND 23' in text
+        self.assertTrue(any('zm_transit' in text and 'ROUND 23' in text
                             for text in opened['texts']))
         closed = self.provider(self.seeded(), ['arm', 'gate', 'open', 'close'])
         self.assertEqual(closed['steps'][-1]['value'], 1)
@@ -226,8 +227,8 @@ class ProviderTests(unittest.TestCase):
     def test_gate_asks_before_replay_and_applies_only_resume(self):
         for answer in ('resume', 'new_replace', 'new_nosave', None):
             with self.subTest(answer=answer):
-                out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
-                    round=1, gate_fixture=state('zm_test'), gate_answer=answer,
+                out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_transit',
+                    round=1, gate_fixture=state('zm_transit'), gate_answer=answer,
                     actions=['arm', 'hold', 'startup', 'startup'])['result']
                 first = out['gateEvents'][0]
                 self.assertEqual(first['open'], 1)
@@ -254,8 +255,8 @@ class ProviderTests(unittest.TestCase):
             self.assertNotIn('map_restart', (ROOT / 'mod' / file).read_text())
 
     def test_startup_order_and_retry_after_open_failure(self):
-        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
-            round=1, gate_fixture=state('zm_test'), open_failures=1,
+        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_transit',
+            round=1, gate_fixture=state('zm_transit'), open_failures=1,
             gate_answer='resume', actions=['arm', 'hold', 'startup'])['result']
         self.assertEqual(out['order'], ['arm', 'choice', 'choice', 'map_start', 'startup_tick'])
         self.assertEqual(out['gateTicks'], 2)
@@ -283,8 +284,8 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual(result['value'], int(success))
 
     def test_warning_reading_refreshes_the_startup_timeout(self):
-        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
-            round=1, gate_fixture=state('zm_test'), warning_tick=1780,
+        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_transit',
+            round=1, gate_fixture=state('zm_transit'), warning_tick=1780,
             actions=['arm', 'hold'])['result']
         self.assertEqual(out['gateTicks'], 3580)
         self.assertEqual(out['gateEvents'].count('restore'), 1)
@@ -302,7 +303,7 @@ class ProviderTests(unittest.TestCase):
         for key in keys:
             if re.search(r'_c[0-9]+$', key):
                 keys[key] = 'corrupt'
-        out = self.run_gsc(op='provider', keys=keys, map='zm_test', round=1,
+        out = self.run_gsc(op='provider', keys=keys, map='zm_transit', round=1,
             gate_answer='new_nosave', actions=['arm', 'hold', 'startup'])['result']
         self.assertEqual(out['gateEvents'][0]['open'], 1)
         self.assertEqual(out['intent'], 'new_nosave')

@@ -104,6 +104,12 @@ bounded_decimal(s)
 valid(kind, n)
 {
     if (!isdefined(n)) return 0;
+    if (kind == "launch")
+    {
+        if (n.kind != "object" || n.keys.size != 3) return 0;
+        asset = at(n, "asset"); mode = at(n, "mode"); location = at(n, "location");
+        return text(asset) && asset.value.size && text(mode) && mode.value.size && text(location) && location.value.size;
+    }
     if (kind == "optional_buildables") return scripts\zm\_savequit_buildables_format::valid(n);
     if (kind == "optional_deployed") return scripts\zm\_savequit_deployed_format::valid(n);
     if (kind == "optional_natural") return n.kind == "null" || natural(n);
@@ -208,6 +214,7 @@ deserialize(payload)
     {
         pair = fields.items[i];
         if (pair.kind != "array" || pair.items.size != 2 || pair.items[0].kind != "string" || pair.items[0].value != rows[i].key) return fail("missing/duplicate/reordered field");
+        if (!valid(rows[i].type, pair.items[1])) return fail("invalid field: " + rows[i].key);
         put(state, rows[i].key, pair.items[1]);
     }
     if (int(version.value) == 1)
@@ -221,11 +228,12 @@ deserialize(payload)
     // inferred empty value.
     current = scripts\zm\_savequit_schema::fields();
     for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
+    if (int(version.value) < 6) return state;
     return validate(state);
 }
 
 compatible(revision, schema)
 {
-    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != 5 && revision != scripts\zm\_savequit_schema::version()) return 0;
     return schema == fingerprint(revision);
 }

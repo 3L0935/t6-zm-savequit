@@ -23,6 +23,11 @@ capture_state(player)
 
     state = obj();
     put(state, "map", str(map_key));
+    launch = obj();
+    put(launch, "asset", str(map_key));
+    put(launch, "mode", str(getdvar("ui_gametype")));
+    put(launch, "location", str(getdvar("ui_zm_mapstartlocation")));
+    put(state, "launch", launch);
     put(state, "round", natural_node(level.round_number));
     // Legacy v1 informational uptime. Store publication order drives recency.
     put(state, "timestamp", natural_node(gettime()));

@@ -420,7 +420,7 @@ function execute(input) {
   });
   calls.length = 0;
   ctx.__wait = () => { throw gateHeld; };
-  worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || ""} : {};
+  worldDvars = {ui_gametype: "zclassic", ui_zm_mapstartlocation: "transit", ...(input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || ""} : {}), ...(input.launch_dvars || {})};
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
   ctx.level.sq_error = '';
@@ -1256,6 +1256,9 @@ function execute(input) {
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
+    // Synthetic adapter fixtures use zm_test; real launch policy is exercised by transaction tests.
+    const realKnownLaunch = ctx.integration__known_launch;
+    ctx.integration__known_launch = (asset, mode, location) => asset === 'zm_test' ? mode === 'zclassic' && location === 'transit' : realKnownLaunch(asset, mode, location);
     ctx.level = {sq_error: input.stale_error || ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.script) ctx.level.script = input.script;

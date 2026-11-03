@@ -629,7 +629,7 @@ class GSCCaptureTests(GSCRunner):
         captured = self.capture(value)
         self.assertEqual(captured['error'], '')
         empty = expected_capture()
-        empty.update(map='zm_test', round=1, timestamp=1, character='0',
+        empty.update(launch={'asset': 'zm_test', 'mode': 'zclassic', 'location': 'transit'}, map='zm_test', round=1, timestamp=1, character='0',
                      points=0, kills=0, downs=0, headshots=0, perks=[], equipment=[],
                      weapons=[None, None, None], melee='', origin=[0, 0, 0], angles=[0, 0, 0],
                      doors=[], power={}, craftables={}, spawn_speed=1, spawn_delay=2)
@@ -781,3 +781,44 @@ class GSCSurvivalPowerTests(GSCRunner):
             self.assertEqual(out['steps'][0], ['map_start', 0], out)
             self.assertIn('power-conflict', out['error'])
             self.assertEqual(out['calls'], [])
+
+
+class GSCLaunchIdentityTests(GSCRunner):
+    def test_identity_gate_before_mutation(self):
+        base = {'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'transit'}
+        for live, accepted in [(base, True),
+                ({**base, 'ui_zm_mapstartlocation': 'town'}, False),
+                ({**base, 'ui_gametype': 'zstandard'}, False),
+                ({**base, 'ui_zm_mapstartlocation': 'diner'}, False)]:
+            with self.subTest(live=live):
+                value = restore_world()
+                value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+                value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+                out = self.run_gsc(op='transaction', world=value, state=restore_state(),
+                    keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_transit'}, launch_dvars=live)
+                if not accepted:
+                    self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                    self.assertIn('launch-identity-mismatch', out['error'])
+                    self.assertIn('launch-identity-mismatch', out['warning'])
+                    self.assertEqual(out['calls'], [])
+                    self.assertEqual(out['initial'], out['after'])
+                    self.assertFalse(out['exits'])
+                else:
+                    self.assertEqual(out['steps'][0], ['map_start', 1], out)
+
+    def test_equal_unknown_identity_is_refused(self):
+        saved = restore_state(launch={'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'diner'})
+        value = restore_world()
+        out = self.run_gsc(op='transaction', world=value, state=saved,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_transit'},
+            launch_dvars={'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'diner'})
+        self.assertEqual(out['steps'][0], ['map_start', 0])
+        self.assertIn('launch-identity-mismatch', out['error'])
+        self.assertEqual(out['calls'], [])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertFalse(out['exits'])
+
+    def test_missing_launch_rejected(self):
+        value = restore_state()
+        del value['launch']
+        self.assertIsNone(self.run_gsc(op='codec', state=value)['result'])

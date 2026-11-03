@@ -1,3 +1,5 @@
+> Update 2026-11-03: schema v6 supersedes the historical v5 replay gate described below; v5 saves are also refused for replay. See `research/zone-discriminant.md`.
+
 # Buildables: PC stock evidence and remaining work
 
 This document combines static PC x86 script evidence and offline implementation

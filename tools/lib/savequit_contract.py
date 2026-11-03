@@ -17,7 +17,9 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
-V4_ROWS = [r for r in ROWS if r[0] != "deployed"]
+V5_ROWS = [r for r in ROWS if r[0] != "launch"]
+V5_SCHEMA = hashlib.sha256(json.dumps(V5_ROWS, separators=(',', ':')).encode()).hexdigest()
+V4_ROWS = [r for r in V5_ROWS if r[0] != "deployed"]
 V4_SCHEMA = hashlib.sha256(json.dumps(V4_ROWS, separators=(',', ':')).encode()).hexdigest()
 V3_ROWS = [r for r in V4_ROWS if r[0] != "buildables"]
 V3_SCHEMA = hashlib.sha256(json.dumps(V3_ROWS, separators=(',', ':')).encode()).hexdigest()
@@ -30,6 +32,7 @@ LEGACY_SCHEMA = hashlib.sha256(json.dumps(LEGACY_ROWS, separators=(',', ':')).en
 
 def compatible(version, schema):
     return type(version) is int and ((version == VERSION and schema == SCHEMA)
+                                       or (version == 5 and schema == V5_SCHEMA)
                                        or (version == 4 and schema == V4_SCHEMA)
                                        or (version == 3 and schema == V3_SCHEMA)
                                        or (version == 2 and schema == V2_SCHEMA)
@@ -48,6 +51,8 @@ def dump(value):
 def valid(kind, value):
     natural = lambda x: type(x) is int and 0 <= x <= 2147483647
     text = lambda x: type(x) is str and len(x) <= 128 and all(32 <= ord(c) <= 126 for c in x)
+    if kind == 'launch':
+        return type(value) is dict and set(value) == {'asset', 'mode', 'location'} and all(text(v) and v for v in value.values())
     if kind == 'optional_buildables':
         if value is None:
             return True
@@ -144,12 +149,15 @@ def deserialize(payload):
         if set(envelope) != {'version', 'schema', 'fields'} or not compatible(envelope['version'], envelope['schema']):
             raise ValueError('incompatible version/schema')
         rows = ROWS if envelope['version'] == VERSION else (
+            V5_ROWS if envelope['version'] == 5 else
             V4_ROWS if envelope['version'] == 4 else
-            V3_ROWS if envelope['version'] == 3 else V2_ROWS)
+            V3_ROWS if envelope['version'] == 3 else V2_ROWS if envelope['version'] == 2 else LEGACY_ROWS)
         fields = envelope['fields']
         if type(fields) is not list or [x[0] for x in fields] != [r[0] for r in rows] or any(len(x) != 2 for x in fields):
             raise ValueError('missing, duplicate or reordered field')
         state = dict(fields)
+        if any(not valid(kind, state[key]) for key, source, kind, fallback in rows):
+            raise ValueError('invalid historical field')
         if envelope["version"] == 1:
             if not valid("weapons2", state["weapons"]):
                 raise ValueError("invalid v1 weapons")
@@ -158,7 +166,7 @@ def deserialize(payload):
         # later is unknown, never an inferred empty value.
         for key, source, kind, fallback in ROWS:
             state.setdefault(key, json.loads(fallback))
-        return validate(state)
+        return validate(state) if envelope["version"] == VERSION else state
     except (TypeError, KeyError, IndexError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError('malformed save') from exc
 
