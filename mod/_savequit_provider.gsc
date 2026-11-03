@@ -22,21 +22,6 @@ provider_state()
     return rt.provider;
 }
 
-// The question must not hold the gate forever: after the timeout the panel
-// closes, the intent stays "none" and the round starts untouched. 1 800 ticks
-// at the HUD's 20 Hz is 90 s, long enough to cover the intro cutscene (whose
-// gameplay input is ignored, research/input-probes.md) plus the reading time.
-// A lab run may override it through level.sq_provider_timeout before arming.
-provider_timeout_ticks()
-{
-    if (isdefined( level.sq_provider_timeout )) return int( level.sq_provider_timeout );
-    return 1800;
-}
-
-// The in-world question follows an already completed restore. Its deadline is
-// elapsed game time, independent of the legacy synchronous gate timeout.
-startup_choice_timeout_ms() { return 10000; }
-
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
 // the entry, the resume hook and the transit adapter, and it calls the builtin
 // `getplayers()` because the stock helper wrapping it is not registered on the
@@ -117,43 +102,6 @@ resume_if_saved()
     return 1;
 }
 
-// Legacy offline entry, never called from the synchronous round callback.
-map_start_choice()
-{
-    rt = scripts\zm\_savequit_integration::install();
-    p = provider_state();
-    if (!rt.available || rt.disabled || rt.restore_failed) return 0;
-    if (rt.intent != "none") return 0;
-    if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
-    player = sq_first_player();
-    if (!isdefined( player )) return 0;
-    row = save_row( rt.map );
-    if (!isdefined( row )) return 0;
-    if (provider_panel( 1 ) != 1) return 0;
-
-    ticks = 0;
-    limit = provider_timeout_ticks();
-    while (p.open && ticks < limit)
-    {
-        wait 0.05;
-        ticks = ticks + 1;
-    }
-    if (p.open)
-    {
-        // No decision arrived. This call holds the map start, so returning
-        // without an intent used to leave the round driver waiting until the
-        // engine gave up and dumped the player back to the lobby. Default to the
-        // safe answer instead: resume the save that is on screen. A player who
-        // wants something else presses it before the timeout; a port whose
-        // button reads do not reach GSC still ends up in the game.
-        provider_panel( 0 );
-        scripts\zm\_savequit_integration::set_intent( "resume" );
-        note( "provider: choice timed out, defaulted to resume" );
-    }
-    note( "provider: choice settled " + rt.intent );
-    return 1;
-}
-
 // Called by the asynchronous entry loop after the synchronous restore returns.
 // A pending question is consumed only once, including when another panel owns HUD.
 startup_tick()
@@ -185,26 +133,6 @@ startup_tick()
         p.next_launch_choice = 0;
         return 0;
     }
-    p.startup_started = gettime();
-    p.startup_session = scripts\zm\_savequit_hud::session( player );
-    return 1;
-}
-
-startup_timeout_tick()
-{
-    p = provider_state();
-    if (!isdefined( p.next_launch_choice ) || !p.next_launch_choice || !p.open) return 0;
-    player = p.player;
-    if (!isdefined( player ) || !scripts\zm\_savequit_hud::is_open( player ) ||
-        scripts\zm\_savequit_hud::session( player ) != p.startup_session)
-    {
-        p.next_launch_choice = 0;
-        return 0;
-    }
-    if (gettime() - p.startup_started < startup_choice_timeout_ms()) return 0;
-    p.next_launch_choice = 0;
-    provider_panel( 0 );
-    note( "provider: startup timeout resume" );
     return 1;
 }
 

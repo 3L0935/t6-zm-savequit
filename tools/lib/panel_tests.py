@@ -175,10 +175,6 @@ class PanelTests(unittest.TestCase):
                 self.assertLessEqual(e['y'], 212)
                 self.assertNotIn('\n', e['text'])
 
-    def test_warning_reading_keeps_only_the_active_startup_deadline(self):
-        self.assertEqual(self.run_gsc(op="warning_keep", active=1)["result"], 25000)
-        self.assertEqual(self.run_gsc(op="warning_keep", active=0)["result"], 1)
-
     def test_list_warning_navigation_preserves_empty_and_paginated_lists(self):
         warning = ''.join(f'{i:02d}' + chr(65 + i) * 58 for i in range(14)) + 'THE END'
         for count in (0, 10):

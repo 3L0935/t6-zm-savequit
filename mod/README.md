@@ -228,9 +228,12 @@ an archived dvar; verify persistence on the target device.
 
 With no launch intent and a committed save for the map, the synchronous round
 callback auto-resumes. After a successful restore and a live player exists, the
-entry loop opens the three-choice HUD in-world. Resume, back, death, and the
-90-second timeout leave the current resume unchanged. Either new-game choice
-writes `sq_intent` for the next launch, as its row states; no restart is issued.
+entry loop opens the three-choice HUD in-world without a timeout. Resume,
+FRAG (BACK), and death leave the current resume unchanged. The panel never
+waits inside the round callback; removing its deadline adds no round hold.
+From VIEW WARNINGS, BACK returns to the choice; BACK again closes it.
+The stock pause menu and Quit remain available if gameplay input fails.
+Either new-game choice writes `sq_intent` for the next launch, as its row states; no restart is issued.
 An already-open panel is preserved. A missing save or a refused restore opens no
 startup question. The restore gate and its late-intent refusal are unchanged.
 See `tools/probe/android-diag/README.md` for the required device validation.
@@ -259,7 +262,7 @@ The same provider serves the consultation list when the in-world entry calls
 That surface is read-only in this task: selecting a row closes the list and
 reports the identity, and the Save & Quit confirmation of the entry is not bound
 yet. Opening/closing is fully released, including on death (`panel_loop` tail),
-on `end_game` (`provider_shutdown()`) and on timeout; closing also clears the
+on `end_game` (`provider_shutdown()`); closing also clears the
 entry's own `rt.entry_open` latch, so the entry can reopen the list later in the
 same round. `panel(0)` returns what the HUD did, not what the provider assumed.
 

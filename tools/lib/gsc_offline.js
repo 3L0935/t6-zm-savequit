@@ -528,21 +528,10 @@ function execute(input) {
     const player = hud_player();
     let providerTime = 0;
     ctx.gettime = () => providerTime;
-    // The hold only yields; there is no frame clock offline. A no-op wait lets
-    // map_start_choice run its bounded loop to the timeout on its own; when the
-    // scenario names a key, the first yield plays the HUD thread's selection.
-    let chosen = null;
-    ctx.__wait = () => {
-      if (chosen || !input.select_on_wait) return;
-      chosen = input.select_on_wait;
-      call('hud', 'close', player);
-      call('provider', 'choice_selected', player, chosen);
-    };
     players = [player];
     ctx.getplayers = () => players;
     ctx.level = {sq_error: ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
-    if (input.timeout !== undefined) ctx.level.sq_provider_timeout = input.timeout;
     if (input.map) worldDvars.mapname = input.map;
     // panel_loop polls isalive; the death op flips this to 0 for the run.
     ctx.isalive = () => 1;
@@ -578,14 +567,12 @@ function execute(input) {
         ctx.level.sq_previous_round_wait = () => { previousCalls++; };
         value = call('main', 'sq_map_start_hold');
       }
-      if (name === 'map_start_choice') value = call('provider', 'map_start_choice');
       if (name === 'gate') value = call('integration', 'map_start');
       if (name === 'restored_fixture') { ctx.level.sq_runtime.restored = 1; value = 1; }
       if (name === 'restore_failed_fixture') { ctx.level.sq_runtime.restore_failed = 1; value = 1; }
       if (name === 'disabled_fixture') { ctx.level.sq_runtime.disabled = 1; value = 1; }
       if (name === 'clear_failure_fixture') { ctx.level.sq_runtime.restore_failed = 0; ctx.level.sq_runtime.disabled = 0; value = 1; }
       if (name === 'startup') value = call('provider', 'startup_tick');
-      if (name === 'startup_timeout') value = call('provider', 'startup_timeout_tick');
       if (name === 'advance') { providerTime += action.ms; value = providerTime; }
       if (name === 'shutdown') value = call('provider', 'provider_shutdown');
       if (name === 'status') value = plain(call('listing', 'status'));
@@ -597,6 +584,19 @@ function execute(input) {
       if (name === 'replace_hud') {
         const rows = call('index', 'scan');
         value = call('hud', 'open', player, 'list', rows, undefined, undefined);
+      }
+      if (name === 'buttons') {
+        const down = new Set(action.down || []);
+        for (const b of ['use', 'frag', 'melee', 'attack'])
+          player[b + 'buttonpressed'] = () => down.has(b) ? 1 : 0;
+        player.adsbuttonpressed = () => down.has('aim') ? 1 : 0;
+        ctx.self = player;
+        // Run the actual loop body for one frame, then suspend at its wait.
+        // No GSC scheduler or Android input delivery is claimed by this mock.
+        ctx.__wait = () => { throw gateHeld; };
+        try { call('hud', 'panel_loop', player.sq_panel_session); }
+        catch (e) { if (e !== gateHeld) throw e; }
+        value = call('hud', 'is_open', player);
       }
       if (name === 'confirm') {
         // The real HUD key handler: the selection stays where the model put it
@@ -1054,12 +1054,6 @@ function execute(input) {
     result = {rows: struct(call('index','scan')),
               corrupt: ctx.level.sq_index_corrupt || 0,
               diag: ctx.level.sq_index_diag || ''};
-  }
-  if (input.op === 'warning_keep') {
-    ctx.level.sq_runtime = {provider: {next_launch_choice: input.active, startup_started: 1}};
-    ctx.gettime = () => 25000;
-    call('panel', 'keep_warning_open');
-    result = ctx.level.sq_runtime.provider.startup_started;
   }
   if (input.op === 'panel') {
     ctx.level.sq_restore_warning = input.warning;

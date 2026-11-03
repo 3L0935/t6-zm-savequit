@@ -7,6 +7,10 @@ does not establish Android runtime behaviour.
 Verified on 2026-10-29. Every line below was produced by a command run on this
 host unless marked **Hypothesis**. Update this file, do not fork it.
 
+Startup panel input control-flow audit and timeout removal (2026-11-03):
+[startup-panel-input.md](startup-panel-input.md). The Android silent-input root
+cause remains unverified; offline raw-button tests do not reproduce it.
+
 ## 1. Targets
 
 ### 1.1 PC — Plutonium T6 (comparison target)

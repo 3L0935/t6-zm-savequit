@@ -4,8 +4,7 @@ The provider, the real HUD renderer (with mock elements), the integration seam
 and the storage reader all execute from their real sources through
 tools/lib/gsc_offline.js. Only the VM is absent: a selection is delivered by
 calling the same callback the HUD thread calls after it closed its elements,
-and the map-start hold runs with a no-op wait so its bounded timeout can be
-observed.
+and raw-button frames can execute the real polling loop up to its wait.
 """
 import json
 from pathlib import Path
@@ -111,14 +110,9 @@ class ProviderTests(unittest.TestCase):
         self.assertTrue(line, 'offline runner exited')
         return json.loads(line)
 
-    def provider(self, keys, actions, map_key='zm_test', round_number=1,
-                 timeout=None, select_on_wait=None):
+    def provider(self, keys, actions, map_key='zm_test', round_number=1):
         request = dict(op='provider', keys=keys, actions=actions, map=map_key,
                        round=round_number)
-        if timeout is not None:
-            request['timeout'] = timeout
-        if select_on_wait is not None:
-            request['select_on_wait'] = select_on_wait
         return self.run_gsc(**request)['result']
 
     def seeded(self, map_key='zm_test', **changes):
@@ -214,18 +208,6 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('provider: dismissed', ' '.join(out['trace']))
         self.assertNotIn('choice settled', ' '.join(out['trace']))
 
-    def test_timeout_defaults_to_resume_instead_of_stranding_the_player(self):
-        # The call holds the map start: returning without an intent left the
-        # round driver waiting until the engine dumped the player to the lobby.
-        # The safe answer is the save that is on screen.
-        out = self.provider(self.seeded(), ['arm', 'map_start_choice'], timeout=2)
-        settled = out['steps'][-1]
-        self.assertEqual(settled['value'], 1)                # the question was shown
-        self.assertEqual(settled['open'], 0)                 # then closed
-        self.assertEqual(settled['count'], 0)
-        self.assertEqual(out['intent'], 'resume')
-        self.assertIn('defaulted to resume', ' '.join(out['trace']))
-
     def test_mid_round_panel_opens_the_read_only_list(self):
         # After the gate the same provider serves the consultation list the
         # in-world entry reaches; the question is no longer offered.
@@ -241,27 +223,13 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(closed['steps'][-1]['open'], 0)
         self.assertEqual(closed['intent'], 'none')
 
-    def test_map_start_hold_applies_the_selection_before_the_gate(self):
-        # The HUD thread selects during the first yield of the hold. The intent
-        # must already be in force when map_start_choice returns, i.e. before
-        # integration::map_start() marks the gate as passed.
-        out = self.provider(self.seeded(), ['arm', 'map_start_choice'],
-                            timeout=5, select_on_wait='resume')
-        settled = out['steps'][-1]
-        self.assertEqual(settled['value'], 1)          # the question was shown
-        self.assertEqual(settled['open'], 0)           # and the HUD released
-        self.assertEqual(out['intent'], 'resume')
-        self.assertEqual(out['entered'], 0)            # nothing passed the gate yet
-        self.assertIn('choice settled resume', ' '.join(out['trace']))
-        self.assertIn('intent resume', ' '.join(out['trace']))
-
     def test_chained_hold_resumes_without_asking(self):
         # The engine calls main::sq_map_start_hold synchronously, inside the round
         # driver. Asking there and waiting made the port abort the load and drop
         # the player to the lobby, so the hold must answer without waiting: the
         # map's own callback first, then a silent resume when a save exists, then
         # integration::map_start().
-        out = self.provider(self.seeded(), ['arm', 'hold'], timeout=5)
+        out = self.provider(self.seeded(), ['arm', 'hold'])
         self.assertEqual(out['previous_calls'], 1)     # the map callback ran once
         self.assertEqual(out['intent'], 'resume')      # answered without a question
         self.assertEqual(out['entered'], 1)            # map_start() then closed the gate
@@ -272,13 +240,6 @@ class ProviderTests(unittest.TestCase):
                         'the intent must exist before map_start passes the gate')
         self.assertNotIn('provider: choice open', trace,
                          'the hold must never draw or wait for an answer')
-
-    def test_map_start_choice_is_skipped_when_an_intent_already_exists(self):
-        keys = dict(self.seeded(), sq_intent='resume')
-        out = self.provider(keys, ['arm', 'map_start_choice'], timeout=2)
-        self.assertEqual(out['steps'][-1]['value'], 0)
-        self.assertEqual(out['steps'][-1]['count'], 0)
-        self.assertEqual(out['intent'], 'resume')
 
     def test_startup_choices_are_deferred_after_auto_resume(self):
         for key in ('resume', 'new_replace', 'new_nosave'):
@@ -316,8 +277,8 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual(out['steps'][6]['value'], 0)
                 self.assertNotIn('provider: choice open', out['trace'])
 
-    def test_startup_dismiss_death_timeout_and_existing_panel(self):
-        for end in ('dismiss', 'die', 'startup_timeout'):
+    def test_startup_dismiss_death_and_existing_panel(self):
+        for end in ('dismiss', 'die'):
             out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
                                                 {'op': 'advance', 'ms': 10000}, end])
             self.assertEqual(out['steps'][-1]['open'], 0)
@@ -327,47 +288,42 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['steps'][-1]['value'], 0)
         self.assertEqual(out['steps'][-1]['mode'], 'list')
 
-    def test_startup_deadline_closes_once_without_changing_intent(self):
+    def test_startup_has_no_deadline_and_back_still_closes(self):
         out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                            {'op': 'advance', 'ms': 9999}, 'startup_timeout',
-                            {'op': 'advance', 'ms': 1}, 'startup_timeout',
-                            'startup_timeout', 'startup'])
+                            {'op': 'advance', 'ms': 86400000}, 'startup',
+                            {'op': 'buttons', 'down': []},
+                            {'op': 'buttons', 'down': ['frag']}])
         self.assertEqual(out['steps'][5]['open'], 1)
-        self.assertEqual(out['steps'][7]['value'], 1)
-        self.assertEqual(out['steps'][7]['count'], 0)
-        self.assertEqual(out['steps'][7]['entry_open'], 0)
-        self.assertEqual(out['steps'][8]['value'], 0)
-        self.assertEqual(out['steps'][9]['value'], 0)
+        self.assertEqual(out['steps'][-1]['open'], 0)
         self.assertEqual(out['intent'], 'resume')
         self.assertEqual(out['keys'].get('sq_intent'), '')
-        self.assertEqual(out['trace'].count('provider: closed'), 1)
+        for file in ('_savequit_provider.gsc', 'main.gsc', '_savequit_panel.gsc'):
+            source = (ROOT / 'mod' / file).read_text()
+            for removed in ('startup_timeout', 'startup_choice_timeout_ms',
+                            'provider_timeout_ticks', 'sq_provider_timeout',
+                            'startup_started', 'keep_warning_open', 'map_start_choice'):
+                self.assertNotIn(removed, source)
 
-    def test_startup_decision_or_death_cancels_deadline(self):
-        for end in ({'op': 'select', 'key': 'new_replace'}, 'die'):
-            with self.subTest(end=end):
-                out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                                    end, {'op': 'advance', 'ms': 10000}, 'startup_timeout'])
-                self.assertEqual(out['steps'][-1]['value'], 0)
-                self.assertEqual(out['steps'][-1]['count'], 0)
-                self.assertEqual(out['intent'], 'resume')
-                self.assertEqual(out['keys'].get('sq_intent'),
-                                 'new_replace' if isinstance(end, dict) else '')
-                self.assertNotIn('provider: startup timeout resume', out['trace'])
-
-    def test_old_startup_deadline_does_not_close_consultation(self):
-        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                            'dismiss', 'open', {'op': 'advance', 'ms': 10000},
-                            'startup_timeout'])
-        self.assertEqual(out['steps'][-1]['value'], 0)
-        self.assertEqual(out['steps'][-1]['mode'], 'list')
-        self.assertGreater(out['steps'][-1]['count'], 0)
-        # Also replace the HUD directly, before the provider sees a dismissal.
-        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                            'replace_hud', {'op': 'advance', 'ms': 10000},
-                            'startup_timeout'])
-        self.assertEqual(out['steps'][-1]['value'], 0)
-        self.assertEqual(out['steps'][-1]['mode'], 'list')
-        self.assertGreater(out['steps'][-1]['count'], 0)
+    def test_raw_input_works_before_gate_return(self):
+        # entered remains false: the panel loop must not depend on a round
+        # callback returning, elapsed time, or a boundary notification.
+        for button, intent in [('use', 'new_replace'), ('melee', 'new_replace'),
+                               ('frag', 'none')]:
+            with self.subTest(button=button):
+                out = self.provider(self.seeded(), ['arm', 'open',
+                    {'op': 'buttons', 'down': ['attack']},
+                    {'op': 'buttons', 'down': []},
+                    {'op': 'buttons', 'down': ['aim']},
+                    {'op': 'buttons', 'down': []},
+                    {'op': 'buttons', 'down': ['attack']},
+                    {'op': 'buttons', 'down': []},
+                    {'op': 'buttons', 'down': [button]}])
+                self.assertEqual(out['entered'], 0)
+                self.assertEqual(out['intent'], intent)
+                self.assertEqual(out['steps'][-1]['open'], 0)
+                self.assertIn('panel: polling 1', out['trace'])
+                self.assertIn('panel: input up', out['trace'])
+                self.assertIn('panel: input down', out['trace'])
 
     def test_startup_without_save_is_inert(self):
         out = self.provider({'sq_ready': '1'}, ['arm', 'hold', 'restored_fixture', 'startup'])

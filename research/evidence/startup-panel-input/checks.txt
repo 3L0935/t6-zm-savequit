@@ -1,0 +1,23 @@
+Validation 2026-11-03; local checkout, no phone deployment or push.
+Base at final validation: f1c9029 (concurrent restart-probe commit).
+
+timeout 600 tools/test_roundtrip: exit 0; 301 tests; 112.665 s; OK.
+PYTHONPATH=tools/lib python3 -m unittest provider_tests panel_tests: exit 0; 73 tests; OK.
+timeout 600 tools/test_mod_builtins.py: exit 0; 27 tests; OK.
+timeout 600 tools/build_mod.sh --compile-gsc: exit 0;
+  OpenAssetTools: 0 warnings, 0 errors; gsc-tool 1.6.2.364: 37 parsed sources.
+git diff --check: exit 0.
+
+Raw-button tests do not reproduce the Android bug or prove VM scheduling.
+Timeout removal and input diagnostics only; no runtime bug-fix claim.
+
+Full local log digests (logs are under /tmp, not durable evidence):
+2377fa765ff8715ee9f32f2c06f15651c620cd8dca163419063815746dd0e7ed  /tmp/t6-panel-tests.log
+cbc1e46029ed2a2a08e95c7b19878c2ae368d3c4c7c643683fd43ce7e9ae36e8  /tmp/t6-panel-focused.log
+d1e451cbef890c9cf12bf40b082b90a7a79a04c9981dee3700cee62d4f3e1d36  /tmp/t6-panel-builtins.log
+5a23490acc75d7c0a9ee43f5f27278b4b615e27cae274f9d9f52390295fdd8b9  /tmp/t6-panel-build.log
+
+Built package digests:
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  build/mod/mod.ff
+a3c1c021dfc2f4109eb2c98e55d4933d999975961ef49b75cc1762db7fdb36f4  build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  build/mod/mod.json

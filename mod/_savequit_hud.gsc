@@ -206,12 +206,13 @@ panel_loop(token)
     self endon("disconnect");
     while (scripts\zm\_savequit_panel::live(is_open(self), token, session(self)) && isalive(self))
     {
-        if (self.sq_panel_model.mode == "warnings") scripts\zm\_savequit_panel::keep_warning_open();
+        if (!self.sq_panel_tick) scripts\zm\_savequit_diag::note("panel: polling " + token);
         self.sq_panel_tick++;
         events = scripts\zm\_savequit_input::step(self.sq_panel_bindings, read_buttons(self), self.sq_panel_input, self.sq_panel_tick);
         for (i = 0; i < events.size; i++)
         {
             if (!scripts\zm\_savequit_panel::live(is_open(self), token, session(self))) break;
+            scripts\zm\_savequit_diag::note("panel: input " + events[i]);
             handle(self, events[i]);
         }
         wait 0.05;
