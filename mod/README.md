@@ -156,7 +156,7 @@ separately parses/compiles every script. Existing OAT/gsc-tool installations
 are discovered by the build; no dependency installation is necessary. The panel
 index, model, date formatting, empty-list rendering, session guard and input
 repeat run in that harness too (`tools/lib/panel_tests.py`); the provider, its
-pre-restore startup choice and the panel content run in `tools/lib/provider_tests.py`.
+deferred startup choice and the panel content run in `tools/lib/provider_tests.py`.
 `_savequit_hud.gsc`
 allocation/draw/close execute with mock HUD methods, while its VM loops remain
 excluded from the source runner. Its engine surface is
@@ -206,8 +206,8 @@ marker nothing is chained and no thread starts. Entry points:
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
 | `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
 | `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
-| `_savequit_provider::hold_choice()` | synchronous round gate, before replay | ask once, bounded to 90 seconds; timeout keeps RESUME |
-| `_savequit_provider::startup_tick()` | asynchronous entry loop | compatibility no-op; never opens a second choice |
+| `_savequit_provider::hold_choice()` | disabled | retained pending a proven pre-restore timing |
+| `_savequit_provider::startup_tick()` | asynchronous entry loop | retry the deferred choice until it opens; timeout keeps RESUME |
 | `_savequit_provider::provider_panel( open )` | registry and panel action | open/close the HUD, 1 only when it really did |
 | `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
 | `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
@@ -265,9 +265,9 @@ on `end_game` (`provider_shutdown()`); closing also clears the
 entry's own `rt.entry_open` latch, so the entry can reopen the list later in the
 same round. `panel(0)` returns what the HUD did, not what the provider assumed.
 
-**Unverified in game:** HUD/input availability while the pre-restore gate is
-held, dormant TranZit zombies remaining asleep when firing on the panel, and
-all three choices plus the 90-second default on PC and Android.
+**Unverified in game:** deferred choice opening and input, dormant TranZit
+zombies remaining asleep when firing on the panel, and all three choices plus
+the 90-second default on PC and Android.
 
 Without an intent, or with `new_nosave`, lifecycle seams are inert.
 `voluntary_quit()` refuses to leave if `keep_save()` fails; stock Quit stays
@@ -352,11 +352,11 @@ not the post-increment boundary; do not ship it as the hook.
 
 ## Restore (replay, not an engine snapshot)
 
-`_savequit_resume::install("resume")` chains `level.initial_round_wait_func`;
-the callback runs the map's own callback first, reads the save for
-`getdvar("mapname")`, restores, and returns so the stock driver releases the
-round. A refused plan applies nothing and sets `level.sq_restore_error`; the
-session then continues as a fresh round 1.
+`_savequit_main::arm()` chains `level.initial_round_wait_func`; the callback
+runs the map callback first, selects the default intent, and invokes the single
+restore gate. The historical `_savequit_resume::install()` delegates to this
+same hook. After a successful restore the entry loop opens the deferred choice;
+new-game selections apply on the next launch. Device acceptance remains open.
 
 `_savequit_restore::restore_state(state, player, adapter)` is plan/apply: every
 required field, saved door/debris id and adapter craftable is checked before the

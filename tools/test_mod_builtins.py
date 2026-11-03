@@ -225,7 +225,6 @@ class RepositoryTests(unittest.TestCase):
     def test_the_function_pointers_resolve_to_their_own_module(self):
         # The compiler accepts an unknown `::name`; only this guard checks it.
         self.assertEqual(self.report.resolved.get('::sq_round_change'), 'mod')
-        self.assertEqual(self.report.resolved.get('::sq_initial_wait'), 'mod')
 
     def test_a_relative_pointer_typo_fails(self):
         files = {path.name: path.read_text() for path in sorted(MOD.glob('*.gsc'))}

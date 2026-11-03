@@ -1,4 +1,4 @@
-// T6 Save & Quit — HUD provider and pre-restore map-start choice.
+// T6 Save & Quit — HUD provider and deferred map-start choice.
 // Diagnostics go to the trace ring, never to a developer print.
 
 #include scripts\zm\_savequit_diag;
@@ -109,45 +109,41 @@ resume_if_saved()
     return 1;
 }
 
-// Compatibility entry: the synchronous gate owns the startup question.
+// Retry until a real choice panel is open. A failed attempt remains pending.
 startup_tick()
 {
-    return 0;
-}
-
-// Called before any replay read or mutation. The fixed tick budget cannot be
-// extended by warning pages, HUD replacement, or a clock reset.
-hold_choice()
-{
-    // DISABLED 2026-11-03: asking before the restore moved the replay later in
-    // the gate and the TranZit adapter then failed its position readback
-    // ("transit: readback failed: position"), leaving a partial restore at
-    // round 1. The question goes back to the post-restore startup path until the
-    // transit timing is fixed and proven on device.
-    return 0;
-    rt = scripts\zm\_savequit_integration::install();
     p = provider_state();
-    p.startup_pending = 0;
-    if (isdefined(p.startup_asked) && p.startup_asked) return 0;
-    if (!rt.available || rt.disabled || rt.restore_failed || rt.intent != "resume") return 0;
-    if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
-    p.startup_asked = 1;
-    p.next_launch_choice = 0;
+    if (!isdefined(p.startup_pending) || !p.startup_pending) return 0;
+    rt = scripts\zm\_savequit_integration::install();
+    if (!rt.entered || !rt.restored || rt.disabled || rt.restore_failed) return 0;
+    if (p.open) return 0;
     player = sq_first_player();
     row = save_row(rt.map);
-    if (!isdefined(player) || !isdefined(row)) return 0;
-    if (!provider_open_choice(player, row)) return 0;
-    ticks = 0;
-    limit = int(startup_choice_timeout_ms() / 50);
-    while (p.open && ticks < limit)
+    if (!isdefined(player) || !isdefined(row))
     {
-        wait 0.05;
-        ticks = ticks + 1;
+        if (!isdefined(p.startup_error) || p.startup_error != "missing player or save")
+            note("provider: startup retry missing player or save");
+        p.startup_error = "missing player or save";
+        return 0;
     }
-    if (p.open) provider_panel(0);
-    // RESUME was selected before the question; timeout/back keep that default.
-    note("provider: gate choice " + rt.intent);
+    p.next_launch_choice = 1;
+    if (!provider_open_choice(player, row))
+    {
+        p.next_launch_choice = 0;
+        if (!isdefined(p.startup_error) || p.startup_error != "open failed")
+            note("provider: startup retry open failed");
+        p.startup_error = "open failed";
+        return 0;
+    }
+    p.startup_pending = 0;
+    p.startup_error = "";
     return 1;
+}
+
+// Disabled: delaying replay here broke TranZit position readback on device.
+hold_choice()
+{
+    return 0;
 }
 
 // Called from the entry loop: closes a deferred choice nobody answered.

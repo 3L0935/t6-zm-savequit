@@ -13,7 +13,8 @@ behaviour; it is not part of the restore run.
   (the values the start of round 10 carries in a naturally progressed game;
   research/resume-sequence.md §2).
 - `reader/zzz_sq_restore.gsc` installs the resume hook before the round driver
-  reads it, lets the restore run at the initial-round hold, then prints the
+  reads it and explicitly sets the canonical resume intent. It observes the
+  canonical gate's entered/restored result and reports refusals, then prints the
   restored state, the spawn observation, actor count/health and a one-second
   displacement sample.
 
@@ -81,4 +82,4 @@ The save decoded from the phone config with the offline contract. Evidence:
 Stop the app, remove every pushed script (`main.gsc`, `_savequit_*.gsc`, the
 probe), then restore the config backup. The probe leaves its 19 declarations and
 the save in `players/config_zm.cfg` until that restore; nothing auto-resumes
-without `sq_intent=resume`.
+unless the startup flow selects resume or a launcher supplies `sq_intent=resume`.

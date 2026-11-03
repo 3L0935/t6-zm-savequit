@@ -8,7 +8,11 @@ main() {}
 
 init()
 {
-    scripts\zm\_savequit_resume::install("resume");
+    if (!scripts\zm\_savequit_resume::install("resume"))
+    {
+        sq_say("SQ FAIL resume installation: " + level.sq_error);
+        return;
+    }
     level thread sq_watch();
 }
 
@@ -16,15 +20,16 @@ sq_watch()
 {
     for (i = 0; i < 600; i++)
     {
-        if (isdefined(level.sq_restored)) break;
-        if (isdefined(level.sq_restore_error))
+        status = sq_restore_status();
+        if (status == "restored") break;
+        if (status == "refused")
         {
-            sq_say("SQ FAIL " + level.sq_restore_error);
+            sq_say("SQ FAIL restore refused: " + level.sq_error);
             return;
         }
         wait 0.1;
     }
-    if (!isdefined(level.sq_restored))
+    if (!isdefined(level.sq_runtime) || !level.sq_runtime.restored)
     {
         sq_say("SQ TIMEOUT waiting for restore");
         return;
@@ -66,6 +71,15 @@ sq_watch()
         + " speed=" + level.zombie_move_speed
         + " delay=" + level.zombie_vars["zombie_spawn_delay"]
         + " moved2=" + moved);
+}
+
+// entered is set before replay and is not a completion signal: replay yields.
+sq_restore_status()
+{
+    status = "waiting";
+    if (isdefined(level.sq_runtime) && level.sq_runtime.restored) status = "restored";
+    else if (isdefined(level.sq_map_start_complete) && level.sq_map_start_complete) status = "refused";
+    return status;
 }
 
 sq_join(list)

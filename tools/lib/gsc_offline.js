@@ -40,6 +40,10 @@ const probeSource = fs.readFileSync(path.join(root, 'tools/probe/panel/zzz_sq_pa
   .replace(/^sq_panel_probe\(\)[\s\S]*?^}\n/gm, '');
 modules.probe = {source: probeSource,
   names: [...probeSource.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
+// Execute the probe's actual polling decision without its VM-only watch loop.
+const restoreProbeSource = fs.readFileSync(path.join(root, 'tools/probe/restore-android/reader/zzz_sq_restore.gsc'), 'utf8')
+  .match(/^sq_restore_status\(\)[\s\S]*?^}/m)[0];
+modules.restore_probe = {source: restoreProbeSource, names: ['sq_restore_status']};
 function translate(name) {
   let {source, names} = modules[name];
   // Dynamic GSC methods retain their receiver. Threads run synchronously in
@@ -419,6 +423,29 @@ function execute(input) {
   // means its handler is missing (including a block lost during a merge).
   const unhandled = Symbol('unhandled operation');
   let result = unhandled;
+  if (input.op === 'restore_probe_gate') {
+    ctx.level = {sq_runtime: {entered: 0, restored: 0}};
+    const observed = [];
+    const resume = ctx.provider__resume_if_saved;
+    const mapStart = ctx.integration__map_start;
+    ctx.provider__resume_if_saved = () => 0;
+    ctx.integration__map_start = () => {
+      ctx.level.sq_runtime.entered = 1;
+      // Simulate the observer running while the replay callback has yielded.
+      observed.push(call('restore_probe', 'sq_restore_status'));
+      if (input.success) ctx.level.sq_runtime.restored = 1;
+      return input.success ? 1 : 0;
+    };
+    observed.push(call('restore_probe', 'sq_restore_status'));
+    try {
+      const value = call('main', 'sq_map_start_hold');
+      observed.push(call('restore_probe', 'sq_restore_status'));
+      result = {observed, value};
+    } finally {
+      ctx.provider__resume_if_saved = resume;
+      ctx.integration__map_start = mapStart;
+    }
+  }
   let state;
   if (input.op === 'probe_seed') {
     const engaged = call('probe', 'sq_engaged');
@@ -536,6 +563,16 @@ function execute(input) {
     // panel_loop polls isalive; the death op flips this to 0 for the run.
     ctx.isalive = () => 1;
     const gateEvents = [];
+    const order = [];
+    const orderOriginals = {};
+    for (const [name, label] of [['main__arm','arm'], ['provider__resume_if_saved','resume_if_saved'], ['integration__map_start','map_start'], ['provider__startup_tick','startup_tick'], ['provider__provider_open_choice','choice']]) {
+      const original = ctx[name];
+      orderOriginals[name] = original;
+      ctx[name] = (...args) => { order.push(label); return original(...args); };
+    }
+    const hudOpen = ctx.hud__open;
+    let openFailures = input.open_failures || 0;
+    ctx.hud__open = (...args) => { if (openFailures > 0) { openFailures--; return 0; } return hudOpen(...args); };
     let gateTicks = 0;
     const replayRead = ctx.store__read_restore;
     ctx.store__read_restore = (...args) => { gateEvents.push('read_restore'); return replayRead(...args); };
@@ -597,6 +634,7 @@ function execute(input) {
       if (name === 'startup') value = call('provider', 'startup_tick');
       if (name === 'timeout') value = call('provider', 'startup_timeout_tick');
       if (name === 'warning_fixture') { ctx.level.sq_restore_warning = 'Test warning'; value = 1; }
+      if (name === 'warning_keep') value = call('panel', 'keep_warning_open');
       if (name === 'advance') { providerTime += action.ms; value = providerTime; }
       if (name === 'shutdown') value = call('provider', 'provider_shutdown');
       if (name === 'status') value = plain(call('listing', 'status'));
@@ -652,10 +690,15 @@ function execute(input) {
         player.use_down = 1;
         value = call('entry', 'poll');
       }
-      steps.push(panel_summary(player, allocated, value));
+      const summary = panel_summary(player, allocated, value);
+      summary.pending = ctx.level.sq_runtime?.provider?.startup_pending || 0;
+      summary.startup_error = ctx.level.sq_runtime?.provider?.startup_error || '';
+      steps.push(summary);
     }
+    ctx.hud__open = hudOpen;
+    for (const [name, original] of Object.entries(orderOriginals)) ctx[name] = original;
     ctx.store__read_restore = replayRead;
-    result = {steps, gateEvents, gateTicks,
+    result = {steps, gateEvents, gateTicks, order,
               intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
               entered: ctx.level.sq_runtime ? ctx.level.sq_runtime.entered : null,
               entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,

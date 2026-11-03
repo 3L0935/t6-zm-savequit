@@ -254,6 +254,51 @@ class ProviderTests(unittest.TestCase):
         for file in ('_savequit_main.gsc', '_savequit_provider.gsc', '_savequit_resume.gsc'):
             self.assertNotIn('map_restart', (ROOT / 'mod' / file).read_text())
 
+    def test_startup_order_and_retry_after_open_failure(self):
+        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
+            round=1, gate_fixture=state('zm_test'), open_failures=1,
+            actions=['arm', 'hold', 'startup', 'startup', 'startup'])['result']
+        self.assertEqual(out['order'], ['arm', 'resume_if_saved', 'map_start',
+                                       'startup_tick', 'choice', 'startup_tick',
+                                       'choice', 'startup_tick'])
+        failed, opened, again = out['steps'][2:]
+        self.assertEqual((failed['pending'], failed['open']), (1, 0))
+        self.assertEqual(failed['startup_error'], 'open failed')
+        self.assertEqual((opened['pending'], opened['open'], opened['mode']), (0, 1, 'choice'))
+        self.assertEqual(again['value'], 0)
+        self.assertEqual(out['trace'].count('provider: choice open'), 1)
+        self.assertIn('provider: startup retry open failed', out['trace'])
+
+    def test_android_restore_probe_observes_canonical_gate(self):
+        resume = (ROOT / 'mod/_savequit_resume.gsc').read_text()
+        reader = (ROOT / 'tools/probe/restore-android/reader/zzz_sq_restore.gsc').read_text()
+        self.assertIn('::set_intent( "resume" )', resume)
+        self.assertLess(resume.index('::arm()'), resume.index('::set_intent('))
+        self.assertIn('if (!scripts\\zm\\_savequit_resume::install("resume"))', reader)
+        self.assertIn('level.sq_runtime.restored', reader)
+        self.assertIn('level.sq_map_start_complete', reader)
+        self.assertIn('SQ FAIL restore refused: ', reader)
+        self.assertIn('level.sq_restore_report', reader)
+        self.assertNotIn('level.sq_restored', reader)
+        self.assertNotIn('level.sq_restore_error', reader)
+
+    def test_android_restore_probe_waits_for_gate_completion(self):
+        for success, final in ((True, 'restored'), (False, 'refused')):
+            with self.subTest(success=success):
+                result = self.run_gsc(op='restore_probe_gate', success=success)['result']
+                self.assertEqual(result['observed'], ['waiting', 'waiting', final])
+                self.assertEqual(result['value'], int(success))
+
+    def test_warning_reading_refreshes_the_startup_timeout(self):
+        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
+            round=1, gate_fixture=state('zm_test'), actions=['arm', 'hold',
+            'startup', {'op': 'advance', 'ms': 89000}, 'warning_keep',
+            {'op': 'advance', 'ms': 2000}, 'timeout',
+            {'op': 'advance', 'ms': 88000}, 'timeout'])['result']
+        self.assertEqual(out['steps'][-3]['open'], 1)
+        self.assertEqual(out['steps'][-1]['open'], 0)
+        self.assertIn('provider: startup timeout resume', out['trace'])
+
     def test_explicit_new_game_launch_does_not_ask(self):
         for intent in ('new_replace', 'new_nosave'):
             out = self.provider(dict(self.seeded(), sq_intent=intent), ['arm', 'hold', 'startup'])
