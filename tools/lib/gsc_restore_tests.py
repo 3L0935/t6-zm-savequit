@@ -817,6 +817,47 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(out['initial'], out['after'])
         self.assertFalse(out['exits'])
 
+    def survival_transaction(self, **changes):
+        saved = restore_state(launch={'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'town'},
+                              buildables={'tables': [], 'carried': []}, **changes)
+        value = restore_world()
+        saved['weapons'][0]['upgrade'] = 0
+        value['gametype'] = 'zstandard'
+        value['forbid_power_access'] = True
+        value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+        return self.run_gsc(op='transaction', world=value, state=saved,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_transit'},
+            launch_dvars={'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'town'})
+
+    def test_town_player_replay_without_power(self):
+        out = self.survival_transaction()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        expected = restore_state(); expected['weapons'][0]['upgrade'] = 0
+        for field in ('round', 'points', 'kills', 'downs', 'headshots', 'weapons', 'perks', 'equipment', 'origin', 'angles'):
+            self.assertEqual(out['after'][field], expected[field], field)
+        self.assertFalse([c for c in out['calls'] if 'power' in c[0]])
+        self.assertFalse(out['exits'])
+
+    def test_town_unrepresentable_refuses_before_mutation(self):
+        out = self.survival_transaction(craftables={'unknown': True})
+        self.assertIn('survival: unsupported craftable', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_v6_dlc_refusal_named(self):
+        for asset in ('zm_highrise', 'zm_buried', 'zm_prison', 'zm_tomb'):
+            with self.subTest(asset=asset):
+                launch = {'asset': asset, 'mode': 'zclassic', 'location': 'transit'}
+                saved = restore_state(map=asset, launch=launch)
+                value = restore_world(); value['map'] = asset
+                out = self.run_gsc(op='transaction', world=value, state=saved,
+                    keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': asset})
+                self.assertIn('v6-map-unsupported', out['error'])
+                self.assertEqual(out['calls'], [])
+                self.assertFalse(out['exits'])
+
     def test_missing_launch_rejected(self):
         value = restore_state()
         del value['launch']

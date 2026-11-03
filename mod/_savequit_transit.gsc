@@ -32,8 +32,11 @@ validate(state)
     if (map.value != "zm_transit") return 0;
     plan = scripts\zm\_savequit_restore::plan_restore(state, player(), undefined);
     if (!isdefined(plan)) return 0;
-    power = scripts\zm\_savequit_json::at(state, "power");
-    if (!validate_power(power)) return 0;
+    if (!is_survival())
+    {
+        power = scripts\zm\_savequit_json::at(state, "power");
+        if (!validate_power(power)) return 0;
+    }
     scripts\zm\_savequit_diag::note("transit: validated");
     return 1;
 }
@@ -97,9 +100,12 @@ restore(state)
     rt.restore_irreversible = 1;
     scripts\zm\_savequit_diag::note("transit: irreversible entered");
     // Power owns the powerswitch dependency. Finish it before world replay.
-    if (!scripts\zm\_savequit_transit_power::replay(plan.power, who)) return 0;
-    if (!scripts\zm\_savequit_buildables_power::verify(plan)) return 0;
-    report_power(plan);
+    if (!plan.survival)
+    {
+        if (!scripts\zm\_savequit_transit_power::replay(plan.power, who)) return 0;
+        if (!scripts\zm\_savequit_buildables_power::verify(plan)) return 0;
+        report_power(plan);
+    }
     planning_skips = plan.report.skipped.size;
     if (!isdefined(scripts\zm\_savequit_restore::apply_irreversible(plan, who, undefined))) return 0;
     // Only new skips indicate a failed attempted mutation. Planning skips
@@ -111,7 +117,7 @@ restore(state)
             return scripts\zm\_savequit_diag::fail("transit: door readback failed");
     if (!verify(plan, who)) return 0;
     level.sq_restore_report = plan.report;
-    if (scripts\zm\_savequit_ids::string_in(plan.report.unsupported, "power"))
+    if (!plan.survival && scripts\zm\_savequit_ids::string_in(plan.report.unsupported, "power"))
         rt.transit_skipped_power = plan.power;
     if (plan.report.unsupported.size || plan.report.skipped.size)
     {
@@ -198,8 +204,19 @@ power_adapter(map)
     return a;
 }
 
+is_survival()
+{
+    launch = scripts\zm\_savequit_integration::launch_identity();
+    if (!isdefined(launch)) return 0;
+    asset = scripts\zm\_savequit_store::string(launch, "asset");
+    mode = scripts\zm\_savequit_store::string(launch, "mode");
+    location = scripts\zm\_savequit_store::string(launch, "location");
+    return asset == "zm_transit" && mode == "zstandard" && (location == "town" || location == "farm" || location == "transit");
+}
+
 capture_power()
 {
+    if (is_survival()) return scripts\zm\_savequit_json::obj();
     if (isdefined(level.sq_runtime) && isdefined(level.sq_runtime.transit_skipped_power))
         return level.sq_runtime.transit_skipped_power;
     return live_power();

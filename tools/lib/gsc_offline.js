@@ -1225,6 +1225,10 @@ function execute(input) {
     const trace = [];
     const originalNote = ctx.diag__note;
     ctx.diag__note = tag => { trace.push(tag); return originalNote(tag); };
+    if (input.world.forbid_power_access) {
+      for (const name of ['transit__live_power', 'transit__validate_power', 'transit_power__replay', 'buildables_power__check', 'buildables_power__verify'])
+        ctx[name] = () => { throw new Error('forbidden power access: ' + name); };
+    }
     const initial = plain(call('capture','capture_state',world.player));
     call('store','write',tree(input.state),0);
     call('main','arm');

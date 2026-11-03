@@ -1267,3 +1267,13 @@ run after that correction still reported 4 failures and 3 errors. Remaining work
 includes updating map-only fixtures and panel expectations, checking long identity
 capacity, v5 refusal and all lifecycle consumers, then rerunning the complete
 suite and build. No Android or PC in-game acceptance is claimed.
+
+
+## 2026-11-03 — survival replay isolation
+
+Survival launch identities route player and door/debris replay around TranZit
+power and buildable planning. Unsupported progression refuses before mutation;
+the four dynamic-power DLC assets receive a named v6 refusal. Offline GSC tests
+exercise Town, forbidden power access, refusal and DLC routing. See
+`mod/README.md` for the Android device protocol. No deployment or in-game
+acceptance was performed.

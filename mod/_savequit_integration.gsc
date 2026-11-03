@@ -412,6 +412,11 @@ map_start()
     launch = scripts\zm\_savequit_json::at(replay, "launch");
     live = launch_identity();
     asset = scripts\zm\_savequit_store::string(live, "asset"); mode = scripts\zm\_savequit_store::string(live, "mode"); location = scripts\zm\_savequit_store::string(live, "location");
+    if (asset == "zm_highrise" || asset == "zm_buried" || asset == "zm_prison" || asset == "zm_tomb")
+    {
+        level.sq_restore_warning = "v6-map-unsupported: " + asset;
+        return fail("map_start: v6-map-unsupported: " + asset);
+    }
     if (!scripts\zm\_savequit_codec::valid("launch", launch) || !known_launch(asset, mode, location)
         || scripts\zm\_savequit_json::at(launch, "asset").value != asset
         || scripts\zm\_savequit_json::at(launch, "mode").value != mode
