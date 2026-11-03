@@ -214,15 +214,19 @@ class ContractTests(unittest.TestCase):
 
     def test_interruption_at_every_write(self):
         new = dict(self.state, round=24)
+        identity = launch_key(self.state['launch'])
         writes = self.store.plan(new)
         for cut in range(len(writes) + 1):
             interrupted = copy.deepcopy(self.store)
             for key, value in writes[:cut]:
                 interrupted.keys[key] = value
-            self.assertEqual(interrupted.read(fixture_key('zm_test')), new if cut == len(writes) else self.state)
+            self.assertEqual(interrupted.read(identity), new if cut == len(writes) else self.state)
             rows = interrupted.list_saves()
-            if 'zm_test' in rows:
-                self.assertEqual(rows['zm_test']['round'], new['round'] if cut == len(writes) else self.state['round'])
+            if cut in (0, len(writes)):
+                self.assertIn(identity, rows)
+            if identity in rows:
+                self.assertEqual(rows[identity]['round'],
+                                 new['round'] if cut == len(writes) else self.state['round'])
         fresh = Store()
         writes = fresh.plan(self.state)
         for cut in range(len(writes)):

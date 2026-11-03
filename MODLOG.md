@@ -1,3 +1,11 @@
+## 2026-11-03 — Interruption test index assertion
+
+The interruption test now looks up metadata by the actual launch identity and
+requires the index row to be visible before and after the complete write. It
+checks the round for every intermediate cut where the row is visible. Evidence:
+`tools/test_roundtrip`, `ContractTests.test_interruption_at_every_write`.
+Android in-game acceptance remains open; no deployment was performed.
+
 ## 2026-11-03 — Launch-identity slot test completion
 
 The offline model now derives the same length-prefixed launch identity as GSC;
