@@ -532,7 +532,7 @@ function execute(input) {
       }
       else if (action === 'death_tail') { ctx.isalive = () => 0; ctx.self = player; call('hud', 'panel_loop', token); ctx.isalive = () => 1; }
       else if (action === 'boundary') call('hud', 'boundary', player, token);
-      else if (action === 'destroy_selected') call('store', 'destroy', call('panel', 'selected', player.sq_panel_model).map);
+      else if (action === 'destroy_selected') call('store', 'destroy', call('panel', 'selected', player.sq_panel_model).key);
       else if (action === 'close') call('hud', 'close', player);
       else if (call('panel', 'live', call('hud', 'is_open', player), token, player.sq_panel_session))
         call('hud', 'handle', player, action);
@@ -1201,7 +1201,7 @@ function execute(input) {
       if (action.op === 'index') value = struct(call('index','scan'));
       if (action.op === 'find') value = struct(call('index','find', call('index','scan'), action.map));
       if (action.op === 'recheck') value = call('index','recheck',
-        {slot: action.slot, map: action.map, generation: action.generation});
+        {slot: action.slot, key: action.key, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
   }
@@ -1234,7 +1234,7 @@ function execute(input) {
       steps.push(['map_start',call('main','sq_map_start_hold')]);
       if (input.publish && steps[0][1]) {
         steps.push(['boundary',call('main','sq_on_round_boundary')]);
-        steps.push(['readback',plain(call('store','read','zm_transit'))]);
+        steps.push(['readback',plain(call('store','read',call('store','launch_key',tree(input.state.launch))))]);
       }
     } catch (error) {
       if (error !== gateHeld) throw error;

@@ -15,6 +15,7 @@ from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tok
 def frozen_v4_keys(value=None, revision=4):
     """Committed store keys holding a valid revision-4 payload.
 
+    Historical payloads have no launch block and retain the map-only slot key.
     Built from the frozen v4 registry so the load gate is tested against a real
     pre-v5 envelope, not a hand-written dict.
     """
@@ -38,6 +39,12 @@ def frozen_v4_keys(value=None, revision=4):
     for i in range(MAX_CHUNKS):
         keys[f'sq_slot00_c{i}'] = dump([1, chunks[i]]) if i < len(chunks) else ''
     return keys
+
+
+
+def fixture_key(name):
+    from savequit_contract import launch_key
+    return launch_key({'asset': name, 'mode': 'zclassic', 'location': 'transit'})
 
 
 class GSCStorageTests(GSCRunner):
@@ -101,7 +108,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['keys']['sq_diag_json_ms'], '0')
         self.assertGreater(int(result['keys']['sq_diag_keys']), 0)
         resumed = self.run_gsc(op='sequence', keys=result['keys'],
-                               actions=[{'op': 'read', 'map': 'zm_test'}])
+                               actions=[{'op': 'read', 'map': fixture_key('zm_test')}])
         self.assertEqual(resumed['result'][0]['value'], state())
 
     def test_boundary_log_profile_is_opt_in_and_preserves_publication(self):
@@ -122,7 +129,7 @@ class GSCStorageTests(GSCRunner):
         self.assertTrue(writes[-1].endswith('_gen'))
         self.assertEqual(profiled['result'], [1, 1])
         self.assertEqual(self.run_gsc(op='sequence', keys=profiled['keys'],
-                         actions=[{'op': 'read', 'map': 'zm_test'}])['result'][0]['value'], state())
+                         actions=[{'op': 'read', 'map': fixture_key('zm_test')}])['result'][0]['value'], state())
 
     def test_skip_write_captures_and_notices_without_touching_existing_save(self):
         store = Store()
@@ -139,7 +146,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['keys'], keys)
         self.assertEqual(result['confirmation']['text'], 'ROUND 9 SAVED')
         restored = self.run_gsc(op='sequence', keys=result['keys'],
-                                actions=[{'op': 'read', 'map': 'zm_test'}])
+                                actions=[{'op': 'read', 'map': fixture_key('zm_test')}])
         self.assertEqual(restored['result'][0]['value'], old)
         markers = [line.split()[0] for line in result['logs'] if line.startswith('sq_diag_')]
         self.assertEqual(markers, ['sq_diag_boundary', 'sq_diag_capture_done',
@@ -168,7 +175,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['result'], [1])
         self.assertEqual(result['confirmation']['text'], 'ROUND 9 SAVED')
         self.assertEqual(self.run_gsc(op='sequence', keys=result['keys'],
-                                      actions=[{'op': 'read', 'map': 'zm_test'}])['result'][0]['value']['round'], 9)
+                                      actions=[{'op': 'read', 'map': fixture_key('zm_test')}])['result'][0]['value']['round'], 9)
 
     def test_boundary_capture_refusal_names_the_missing_reason(self):
         # capture() leaves level.sq_error unset when no adapter is registered, so
@@ -258,7 +265,7 @@ class GSCStorageTests(GSCRunner):
             self.assertEqual(deserialize(payload), value)
             self.assertEqual(self.run_gsc(op='codec', state=value)['result'], payload)
             self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], value)
-            result = self.sequence([{'op': 'write', 'state': value}, {'op': 'read', 'map': 'zm_test'}])
+            result = self.sequence([{'op': 'write', 'state': value}, {'op': 'read', 'map': fixture_key('zm_test')}])
             self.assertEqual(result['result'][-1]['value'], value)
 
     def seams(self, keys, actions, round_number=2, adapters=None, panel=None,
@@ -311,7 +318,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(model.keys, before)
         out = self.sequence([{'op': 'write', 'state': original},
                              {'op': 'write', 'state': oversized},
-                             {'op': 'read', 'map': original['map']}])
+                             {'op': 'read', 'map': fixture_key(original['map'])}])
         self.assertIsNone(out['result'][1]['value'])
         self.assertEqual(out['result'][2]['value'], original)
 
@@ -326,7 +333,7 @@ class GSCStorageTests(GSCRunner):
             value = state(weapons=weapons, character='quote" slash\\ ;',
                           wonder_quest={'z': False, 'a': True})
             self.assertEqual(self.run_gsc(op='codec', state=value)['result'], serialize(value).decode())
-            result = self.sequence([{'op': 'write', 'state': value}, {'op': 'read', 'map': value['map']}])
+            result = self.sequence([{'op': 'write', 'state': value}, {'op': 'read', 'map': fixture_key(value['map'])}])
             self.assertEqual(result['result'][-1]['value'], value)
             model = Store(); model.write(value)
             self.assertEqual(result['keys'], tokens(model.keys))
@@ -361,21 +368,21 @@ class GSCStorageTests(GSCRunner):
                    ('promote', state(round=2), None), ('destroy', None, None),
                    ('write', state(round=3), False)]
         for op, value, pending in actions:
-            action = dict(op=op, map='zm_test')
+            action = dict(op=op, map=fixture_key('zm_test'))
             if value: action.update(state=value, pending=pending)
             if op == 'write': model.write(value, pending)
             elif op == 'promote': model.promote(value)
-            else: getattr(model, op)('zm_test')
+            else: getattr(model, op)(fixture_key('zm_test'))
             result = self.sequence([action], keys)
             self.assertIsNotNone(result['result'][0]['value'], result['error'])
             keys = result['keys']
             self.assertEqual(keys, tokens(model.keys))
         # A pending-only new run disappears without publishing a committed head.
         result = self.sequence([{'op':'write','state':state(),'pending':True},
-                                {'op':'read','map':'zm_test'},
-                                {'op':'discard_pending','map':'zm_test'}])
+                                {'op':'read','map':fixture_key('zm_test')},
+                                {'op':'discard_pending','map':fixture_key('zm_test')}])
         self.assertIsNone(result['result'][1]['value'])
-        model = Store(); model.write(state(), True); model.discard_pending('zm_test')
+        model = Store(); model.write(state(), True); model.discard_pending(fixture_key('zm_test'))
         self.assertEqual(result['keys'], tokens(model.keys))
 
     def test_gsc_publication_and_destruction_cuts(self):
@@ -387,17 +394,17 @@ class GSCStorageTests(GSCRunner):
             self.assertEqual(plan, [(k,write_call(k,v)[2]) for k,v in model.plan(new,pending)])
             for cut in range(len(plan)+1):
                 keys = tokens(model.keys); keys.update(plan[:cut])
-                read = self.sequence([{'op':'read','map':'zm_test'}], keys)
+                read = self.sequence([{'op':'read','map':fixture_key('zm_test')}], keys)
                 self.assertEqual(read['result'][0]['value'], new if cut == len(plan) and not pending else state())
-        destroyed = self.sequence([{'op':'destroy','map':'zm_test'}],tokens(model.keys))
+        destroyed = self.sequence([{'op':'destroy','map':fixture_key('zm_test')}],tokens(model.keys))
         for cut in range(len(destroyed['writes'])+1):
             keys = tokens(model.keys); keys.update(destroyed['writes'][:cut])
-            read = self.sequence([{'op':'read','map':'zm_test'}],keys)
+            read = self.sequence([{'op':'read','map':fixture_key('zm_test')}],keys)
             self.assertEqual(read['result'][0]['value'], None if cut else state())
         # Reuse after an interrupted burial must not leak a slot.
         keys = tokens(model.keys); keys.update(destroyed['writes'][:1])
         result = self.sequence([{'op':'write','state':state('replacement')}], keys)
-        self.assertEqual(decode_token(result['keys'][slot_key(0,'id')]), 'replacement')
+        self.assertEqual(decode_token(result['keys'][slot_key(0,'id')]), fixture_key('replacement'))
 
     def test_gsc_marker_chunk_digest_and_transport_corruption(self):
         model = Store(); model.write(state())
@@ -405,13 +412,13 @@ class GSCStorageTests(GSCRunner):
                              ('generation',True), ('bank',2), ('count',9), ('digest','bad')]:
             keys = dict(model.keys); h = json.loads(keys[slot_key(0,'gen')]); h[field] = value
             keys[slot_key(0,'gen')] = dump(h)
-            self.assertIsNone(self.sequence([{'op':'read','map':'zm_test'}],tokens(keys))['result'][0]['value'])
+            self.assertIsNone(self.sequence([{'op':'read','map':fixture_key('zm_test')}],tokens(keys))['result'][0]['value'])
         for value in ('', '[0,"00"]', '[1,"xx"]', '[1,"20"]'):
             keys = dict(model.keys); keys[slot_key(0,'c0')] = value
-            self.assertIsNone(self.sequence([{'op':'read','map':'zm_test'}],tokens(keys))['result'][0]['value'])
+            self.assertIsNone(self.sequence([{'op':'read','map':fixture_key('zm_test')}],tokens(keys))['result'][0]['value'])
         for token in ('!', 'a', 'A'*1025, 'Zh'):
             keys = tokens(model.keys); keys[slot_key(0,'gen')] = token
-            self.assertIsNone(self.sequence([{'op':'read','map':'zm_test'}], keys)['result'][0]['value'])
+            self.assertIsNone(self.sequence([{'op':'read','map':fixture_key('zm_test')}], keys)['result'][0]['value'])
 
     def test_gsc_full_pool_repair_oldest_and_prune(self):
         model = Store()
@@ -439,7 +446,7 @@ class GSCStorageTests(GSCRunner):
             result = self.sequence([{'op':'write','state':state(origin=[value,0,0])}])
             self.assertFalse(result['writes'])
         model = Store(); model.write(state())
-        h = model.head('zm_test'); h['generation'] = 2147483647
+        h = model.head(fixture_key('zm_test')); h['generation'] = 2147483647
         model.keys[slot_key(0,'gen')] = dump(h)
         original = tokens(model.keys)
         result = self.sequence([{'op':'write','state':state(round=24)}],original)
@@ -463,7 +470,7 @@ class GSCStorageTests(GSCRunner):
         plan = [(x['key'],x['value']) for x in result['result'][0]['value']]
         for cut in range(len(plan)+1):
             keys = tokens(model.keys); keys.update(plan[:cut])
-            result = self.sequence([{'op':'read','map':'zm_test'}],keys)
+            result = self.sequence([{'op':'read','map':fixture_key('zm_test')}],keys)
             self.assertEqual(result['result'][0]['value'],state())
 
     def test_gsc_key_pool_matches_installer_and_only_setdvar(self):
@@ -472,7 +479,7 @@ class GSCStorageTests(GSCRunner):
         actions = []
         for i in range(SLOTS+3):
             actions += [{'op':'write','state':state('custom_'+str(i))},
-                        {'op':'destroy','map':'custom_'+str(i)}]
+                        {'op':'destroy','map':fixture_key('custom_'+str(i))}]
         result = self.sequence(actions)
         self.assertEqual(len(result['keys']),3+2*MAX_CHUNKS)
         sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc'))
@@ -610,7 +617,7 @@ class GSCStorageTests(GSCRunner):
         result = self.seams(keys, ['map_start', 'round_boundary', 'final_death'])
         self.assertEqual(result['result'], [0, 0, 0])
         self.assertEqual(result['writes'], [])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], keys)
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], keys)
         self.assertEqual(read['result'][0]['value'], state())
 
     def test_gsc_integration_resume_restore_save_destroy(self):
@@ -621,11 +628,11 @@ class GSCStorageTests(GSCRunner):
                             adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'][0], 1)
         self.assertEqual(result['restored'], [state()])
-        self.assertEqual(result['result'][2][0]['map'], 'zm_test')
+        self.assertEqual(result['result'][2][0]['map'], fixture_key('zm_test'))
         self.assertEqual(result['result'][2][0]['round'], 23)
         self.assertTrue(result['status']['restored'])
         self.assertEqual(result['result'][3], 1)
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
         self.assertIsNone(read['result'][0]['value'])
 
     def test_gsc_integration_resume_without_save_does_not_restore(self):
@@ -644,7 +651,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['result'], [0, 1])
         self.assertTrue(result['writes'])
         self.assertEqual(result['restored'], [])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
         self.assertEqual(read['result'][0]['value'], state())
 
     def test_gsc_integration_replacing_run_promotes_after_round_one(self):
@@ -656,7 +663,7 @@ class GSCStorageTests(GSCRunner):
         promoted = self.seams(pending['keys'], ['round_boundary'], round_number=2,
                               adapters=[{'capture': 'ok'}], value=fresh)
         self.assertEqual(promoted['result'], [1])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], promoted['keys'])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], promoted['keys'])
         self.assertEqual(read['result'][0]['value'], fresh)
 
     def test_gsc_integration_voluntary_quit_flushes_without_writing(self):
@@ -669,7 +676,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['captured'], [])
         self.assertEqual(result['flushes'], ['flush'])
         self.assertEqual(result['exits'], ['exitlevel'])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], keys)
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], keys)
         self.assertEqual(read['result'][0]['value'], state())
 
     def test_gsc_integration_panel_provider_receives_state(self):
@@ -718,7 +725,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['result'], [0])
         self.assertEqual(result['keys'], keys)
         self.assertEqual(result['error'], '')
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], keys)
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], keys)
         self.assertEqual(read['result'][0]['value'], state())
         self.assertIn('voluntary end', ' '.join(result['trace']))
 
@@ -728,7 +735,7 @@ class GSCStorageTests(GSCRunner):
                     mapname='zm_test')
         result = self.seams(keys, ['final_death'], round_number=5)
         self.assertEqual(result['result'], [1])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
         self.assertIsNone(read['result'][0]['value'])
 
     def test_lifecycle_down_revive_and_process_kill_have_no_storage_hook(self):
@@ -762,7 +769,7 @@ class GSCStorageTests(GSCRunner):
                                (['on_end_game'], {'host_ended': 1})):
             result = self.seams(keys, actions, **extra)
             self.assertEqual(result['writes'], [])
-            restarted = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+            restarted = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
             self.assertEqual(restarted['result'][0]['value'], state())
 
     def test_lifecycle_failed_quit_does_not_protect_subsequent_game_over(self):
@@ -805,7 +812,7 @@ class GSCStorageTests(GSCRunner):
                 self.assertEqual(bool(result['status']['entry_open']), not allowed)
                 self.assertEqual(result['panel'], [1, 0] if allowed else [1])
                 if allowed:
-                    read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+                    read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
                     self.assertEqual(read['result'][0]['value'], state())
                 else:
                     self.assertIn('boundary save unreadable', result['error'])
@@ -898,7 +905,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['status']['intent'], 'resume')
         self.assertFalse(result['status']['disabled'])
         self.assertFalse(result['status']['late'])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
         self.assertIsNone(read['result'][0]['value'])
 
     def test_gsc_restore_rolls_back_world_mutation(self):
@@ -1046,7 +1053,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['exits'], [])
         self.assertEqual(result['panel'], [0])
         self.assertFalse(result['status']['entry_open'])
-        read = self.sequence([{'op': 'read', 'map': 'zm_test'}], result['keys'])
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
         self.assertEqual(read['result'][0]['value']['map'], 'zm_test')
 
     def test_gsc_status_exposes_the_trace_and_the_intent_window(self):
@@ -1062,7 +1069,7 @@ class GSCStorageTests(GSCRunner):
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
         # The committed marker points at bank 0; index it under bank 1 instead.
         keys['sq_slot00_meta'] = write_call('sq_slot00_meta', json.dumps({
-            '1': {'map': 'zm_test', 'round': 23, 'timestamp': 0, 'character': '',
+            '1': {'map': fixture_key('zm_test'), 'round': 23, 'timestamp': 0, 'character': '',
                   'generation': 1}}))[2]
         result = self.seams(keys, ['saves'])
         self.assertEqual(result['result'], [[]])
@@ -1071,7 +1078,7 @@ class GSCStorageTests(GSCRunner):
         store = Store()
         store.write(state())
         meta = json.loads(store.keys['sq_slot00_meta'])
-        meta['0']['map'] = 'zm_other'
+        meta['0']['key'] = 'zm_other'
         meta['0']['round'] = 23
         store.keys['sq_slot00_meta'] = dump(meta)
         result = self.seams(dict(tokens(store.keys), sq_ready='1'), ['saves'])
@@ -1094,8 +1101,7 @@ class GSCStorageTests(GSCRunner):
         before = restore_world()
         out = self.run_gsc(op='seams', keys=keys, actions=['map_start'], restore_world=before)
         self.assertEqual(out['result'][0], 0)
-        self.assertIn('revision 4', out['error'])
-        self.assertIn('schema v6', out['error'])
+        self.assertIn('no committed save', out['error'])
         self.assertEqual(out['writes'], [])
         self.assertEqual(out['calls'], [])
         self.assertEqual(out['world'], before)

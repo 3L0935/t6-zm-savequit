@@ -61,6 +61,26 @@ map_valid(map)
     return 1;
 }
 
+// Length prefixes make the three components unambiguous even with underscores.
+launch_key(launch)
+{
+    if (!scripts\zm\_savequit_codec::valid("launch", launch)) return fail("invalid launch identity");
+    asset = string(launch, "asset"); mode = string(launch, "mode"); location = string(launch, "location");
+    if (!map_valid(asset) || !map_valid(mode) || !map_valid(location)) return fail("invalid launch identity");
+    id = "" + asset.size + "_" + asset + "_" + mode.size + "_" + mode + "_" + location.size + "_" + location;
+    if (!map_valid(id)) return fail("launch identity exceeds slot key capacity");
+    return id;
+}
+
+state_key(state)
+{
+    launch = at(state, "launch");
+    id = launch_key(launch);
+    if (!isdefined(id)) return undefined;
+    if (string(state, "map") != string(launch, "asset")) return fail("payload identity mismatch");
+    return id;
+}
+
 locate(map)
 {
     if (!map_valid(map)) return fail("unsupported map key");
@@ -131,7 +151,11 @@ read_slot(slot, map)
     }
     if (scripts\zm\_savequit_bytes::sha256(payload) != string(h, "digest")) return fail("corrupt payload digest");
     state = scripts\zm\_savequit_codec::deserialize(payload);
-    if (!isdefined(state) || string(state, "map") != map) return fail("payload identity mismatch");
+    if (!isdefined(state)) return undefined;
+    // Legacy map-only slots remain inspectable; never use them for an identity lookup.
+    if (string(state, "map") == map) return state;
+    id = state_key(state);
+    if (!isdefined(id) || id != map) return fail("payload identity mismatch");
     return state;
 }
 
@@ -196,7 +220,7 @@ destroy(map)
 metadata(state, generation)
 {
     out = obj();
-    put(out, "map", at(state, "map")); put(out, "round", at(state, "round"));
+    put(out, "map", at(state, "map")); put(out, "key", str(state_key(state))); put(out, "round", at(state, "round"));
     put(out, "timestamp", at(state, "timestamp")); put(out, "character", at(state, "character"));
     put(out, "generation", num(generation));
     return out;
@@ -215,7 +239,10 @@ rebuild()
         }
         if (!reserved(slot)) { apply(clear_plan(slot)); continue; }
         h = marker(slot);
-        if (isdefined(h) && !live(h)) continue;
+        if (!isdefined(h)) { fail("unloadable slot buried: " + map); apply(clear_plan(slot)); continue; }
+        if (!live(h)) continue;
+        // Preserve pre-v6 payloads; they cannot provide a launch key.
+        if (number(h, "version") != scripts\zm\_savequit_schema::version()) continue;
         state = read_slot(slot, map);
         if (!isdefined(state))
         {
@@ -296,8 +323,8 @@ plan(state, pending)
     if (isdefined(level.sq_profile)) level.sq_profile.json_ms = gettime() - start;
     if (!isdefined(payload)) return undefined;
     if (payload.size > 256 * chunks()) return fail("payload exceeds fixed bank capacity");
-    map = string(state, "map");
-    if (!map_valid(map)) return fail("unsupported map key");
+    map = state_key(state);
+    if (!isdefined(map)) return undefined;
     clock = next_order();
     if (!isdefined(clock)) return undefined;
     slot = allocate(map);
@@ -465,7 +492,7 @@ prune(installed)
         map = raw(slot, "id");
         if (!isdefined(map) || !map.size || !live(marker(slot))) continue;
         found = 0;
-        for (i = 0; i < installed.size; i++) if (installed[i] == map) found = 1;
+        for (i = 0; i < installed.size; i++) if (installed[i] == string(at(json(slot, "meta"), "" + number(marker(slot), "bank")), "map")) found = 1;
         if (!found) apply(clear_plan(slot));
     }
     return 1;

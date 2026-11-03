@@ -5,6 +5,12 @@ from gsc_testkit import GSCRunner, state, tokens
 from savequit_contract import SLOTS, Store, decode_token, dump, slot_key
 
 
+
+def fixture_key(name):
+    from savequit_contract import launch_key
+    return launch_key({'asset': name, 'mode': 'zclassic', 'location': 'transit'})
+
+
 class ClockTests(GSCRunner):
     def rows(self, keys):
         result = self.run_gsc(op='index', keys=keys)
@@ -36,7 +42,7 @@ class ClockTests(GSCRunner):
             head = json.loads(store.keys[key]); head.pop('order')
             store.keys[key] = dump(head)
         keys = tokens(store.keys)
-        read = self.sequence([{'op': 'read', 'map': 'legacy_0'}], keys)
+        read = self.sequence([{'op': 'read', 'map': fixture_key('legacy_0')}], keys)
         self.assertEqual(read['result'][0]['value'], state('legacy_0', timestamp=1000000))
         for i in range(SLOTS + 2):
             keys = self.sequence([{'op': 'write', 'state': state(f'new_{i}', timestamp=0)}], keys)['keys']
@@ -59,7 +65,7 @@ class ClockTests(GSCRunner):
         self.assertEqual(head['order'], 3)
         self.assertEqual([r['map'] for r in self.rows(result['keys'])], ['fresh', 'old'])
         for value in (2147483647, -1, 'bad'):
-            head = store.head('old'); head['order'] = value
+            head = store.head(fixture_key('old')); head['order'] = value
             store.keys[slot_key(0, 'gen')] = dump(head)
             keys = tokens(store.keys)
             refused = self.sequence([{'op': 'write', 'state': state('fresh')}], keys)
@@ -78,8 +84,8 @@ class ClockTests(GSCRunner):
                 self.assertEqual(result['result'][0]['value'], 1, result['error'])
                 self.assertEqual(result['error'], '')
                 self.assertEqual([r['map'] for r in self.rows(result['keys'])], ['new', 'old'])
-                read = self.sequence([{'op': 'read', 'map': 'old'},
-                                      {'op': 'read', 'map': 'new'}], result['keys'])
+                read = self.sequence([{'op': 'read', 'map': fixture_key('old')},
+                                      {'op': 'read', 'map': fixture_key('new')}], result['keys'])
                 self.assertEqual([r['value'] for r in read['result']],
                                  [state('old'), state('new', timestamp=0)])
 

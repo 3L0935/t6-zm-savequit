@@ -10,7 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
                                serialize, deserialize, dump, replay_ids, console_command,
                                decode_token, declarations, write_call, install_declarations,
-                               READY_KEY, READY_VALUE, INTENT_KEY, PROFILE_KEYS, SKIP_WRITE_KEY)
+                               READY_KEY, READY_VALUE, INTENT_KEY, PROFILE_KEYS, SKIP_WRITE_KEY, launch_key)
+
+
+def fixture_key(name):
+    return launch_key({'asset': name, 'mode': 'zclassic', 'location': 'transit'})
 
 
 def synthetic(map_key='zm_test'):
@@ -35,7 +39,7 @@ class ContractTests(unittest.TestCase):
 
     def test_every_field_roundtrips(self):
         self.assertEqual(deserialize(serialize(self.state)), self.state)
-        self.assertEqual(self.store.read('zm_test'), self.state)
+        self.assertEqual(self.store.read(fixture_key('zm_test')), self.state)
         self.assertEqual(set(self.state), {r[0] for r in ROWS})
         for key in self.state:
             missing = dict(self.state)
@@ -49,7 +53,7 @@ class ContractTests(unittest.TestCase):
             state = dict(self.state, weapons=slots)
             self.assertEqual(deserialize(serialize(state)), state)
             self.store.write(state)
-            self.assertEqual(self.store.read('zm_test'), state)
+            self.assertEqual(self.store.read(fixture_key('zm_test')), state)
         for slot in ({}, '', {'id': '', 'clip': 0, 'reserve': 0, 'upgrade': 0},
                      dict(weapon, clip=-1), dict(weapon, extra=True)):
             with self.subTest(slot=slot), self.assertRaises(ValueError):
@@ -62,15 +66,15 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(store.rebuild(), {})
         self.assertEqual(store.keys, {})
         store.write(self.state)
-        self.assertEqual(store.read('zm_test'), self.state)
+        self.assertEqual(store.read(fixture_key('zm_test')), self.state)
 
     def test_9000_identities_constant_total_keys(self):
-        self.store.destroy('zm_test')
+        self.store.destroy(fixture_key('zm_test'))
         names = set(self.store.keys)
         for i in range(9000):
             name = f'custom_{i}'
             self.store.write(synthetic(name))
-            self.store.destroy(name)
+            self.store.destroy(fixture_key(name))
             self.assertEqual(set(self.store.keys), names)
         self.assertEqual(len(names), 3 + 2 * MAX_CHUNKS)
         self.assertLessEqual(len(self.store.keys), SLOTS * (3 + 2 * MAX_CHUNKS))
@@ -84,8 +88,8 @@ class ContractTests(unittest.TestCase):
         store.write(dict(synthetic('extra'), timestamp=100))
         self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
         self.assertEqual(len(store.list_saves()), SLOTS)
-        self.assertEqual(store.head('m_0')['state'], 'dead')
-        self.assertEqual(store.read('m_1')['map'], 'm_1')
+        self.assertEqual(store.head(fixture_key('m_0'))['state'], 'dead')
+        self.assertEqual(store.read(fixture_key('m_1'))['map'], 'm_1')
 
     def test_full_pool_unreadable_payload_buried(self):
         store = Store()
@@ -95,32 +99,32 @@ class ContractTests(unittest.TestCase):
         store.keys[slot_key(1, 'c0')] = ''
         store.write(synthetic('extra'))
         self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
-        self.assertEqual(store.head('m_1')['state'], 'dead')
-        self.assertEqual(store.read('m_0')['map'], 'm_0')
+        self.assertEqual(store.head(fixture_key('m_1'))['state'], 'dead')
+        self.assertEqual(store.read(fixture_key('m_0'))['map'], 'm_0')
 
     def test_reuse_interruptions(self):
         self.store.write(synthetic('dead'))
-        self.store.destroy('dead')
+        self.store.destroy(fixture_key('dead'))
         new = synthetic('replacement')
         writes = self.store.plan(new)
         for cut in range(len(writes) + 1):
             store = copy.deepcopy(self.store)
             store.keys.update(writes[:cut])
-            self.assertEqual(store.read('zm_test'), self.state)
+            self.assertEqual(store.read(fixture_key('zm_test')), self.state)
             if cut < len(writes):
                 with self.assertRaises(ValueError):
-                    store.read('replacement')
+                    store.read(fixture_key('replacement'))
             else:
-                self.assertEqual(store.read('replacement'), new)
+                self.assertEqual(store.read(fixture_key('replacement')), new)
 
     def test_pending_reserves_slot(self):
         store = Store()
         store.write(synthetic('pending'), pending=True)
         store.write(synthetic('other'))
-        self.assertNotEqual(store.locate('pending'), store.locate('other'))
-        store.event('pending', 'new', 1, 'quit')
+        self.assertNotEqual(store.locate(fixture_key('pending')), store.locate(fixture_key('other')))
+        store.event(fixture_key('pending'), 'new', 1, 'quit')
         store.write(synthetic('replacement'))
-        self.assertEqual(store.locate('replacement'), 0)
+        self.assertEqual(store.locate(fixture_key('replacement')), 0)
 
     def test_destroy_interruptions(self):
         writes = self.store.clear_plan(0)
@@ -129,9 +133,9 @@ class ContractTests(unittest.TestCase):
             store.keys.update(writes[:cut])
             if cut:
                 with self.assertRaises(ValueError):
-                    store.read('zm_test')
+                    store.read(fixture_key('zm_test'))
             else:
-                self.assertEqual(store.read('zm_test'), self.state)
+                self.assertEqual(store.read(fixture_key('zm_test')), self.state)
 
     def test_all_slot_names_bounded(self):
         store = Store()
@@ -158,9 +162,9 @@ class ContractTests(unittest.TestCase):
 
         restarted = Store()
         restarted.keys = NoChunks(self.store.keys)
-        self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_other'})
-        head = restarted.head('zm_other')
-        index_key = slot_key(restarted.locate('zm_other'), 'meta')
+        self.assertEqual(set(restarted.list_saves()), {fixture_key('zm_test'), fixture_key('zm_other')})
+        head = restarted.head(fixture_key('zm_other'))
+        index_key = slot_key(restarted.locate(fixture_key('zm_other')), 'meta')
         original = dict(restarted.keys)
         for bad in (None, '{', 'null', dump(dict(head, generation=999)),
                     dump(dict(head, meta={'map': 'wrong'}))):
@@ -169,13 +173,13 @@ class ContractTests(unittest.TestCase):
                 del restarted.keys[index_key]
             else:
                 restarted.keys[index_key] = bad
-            self.assertEqual(set(restarted.list_saves()), {'zm_test'})
+            self.assertEqual(set(restarted.list_saves()), {fixture_key('zm_test')})
         restarted.keys = dict(restarted.keys)
-        self.assertEqual(set(restarted.rebuild()), {'zm_test', 'zm_other'})
+        self.assertEqual(set(restarted.rebuild()), {fixture_key('zm_test'), fixture_key('zm_other')})
         restarted.keys = NoChunks(restarted.keys)
-        self.assertEqual(set(restarted.list_saves()), {'zm_test', 'zm_other'})
-        restarted.keys[slot_key(restarted.locate('zm_other'), 'gen')] = '{'
-        self.assertEqual(set(restarted.list_saves()), {'zm_test'})
+        self.assertEqual(set(restarted.list_saves()), {fixture_key('zm_test'), fixture_key('zm_other')})
+        restarted.keys[slot_key(restarted.locate(fixture_key('zm_other')), 'gen')] = '{'
+        self.assertEqual(set(restarted.list_saves()), {fixture_key('zm_test')})
 
     def test_incompatible_and_malformed(self):
         envelope = json.loads(serialize(self.state))
@@ -210,15 +214,19 @@ class ContractTests(unittest.TestCase):
 
     def test_interruption_at_every_write(self):
         new = dict(self.state, round=24)
+        identity = launch_key(self.state['launch'])
         writes = self.store.plan(new)
         for cut in range(len(writes) + 1):
             interrupted = copy.deepcopy(self.store)
             for key, value in writes[:cut]:
                 interrupted.keys[key] = value
-            self.assertEqual(interrupted.read('zm_test'), new if cut == len(writes) else self.state)
+            self.assertEqual(interrupted.read(identity), new if cut == len(writes) else self.state)
             rows = interrupted.list_saves()
-            if 'zm_test' in rows:
-                self.assertEqual(rows['zm_test']['round'], new['round'] if cut == len(writes) else self.state['round'])
+            if cut in (0, len(writes)):
+                self.assertIn(identity, rows)
+            if identity in rows:
+                self.assertEqual(rows[identity]['round'],
+                                 new['round'] if cut == len(writes) else self.state['round'])
         fresh = Store()
         writes = fresh.plan(self.state)
         for cut in range(len(writes)):
@@ -226,102 +234,102 @@ class ContractTests(unittest.TestCase):
             for key, value in writes[:cut]:
                 interrupted.keys[key] = value
             with self.assertRaises(ValueError):
-                interrupted.read('zm_test')
+                interrupted.read(fixture_key('zm_test'))
 
     def test_malformed_marker(self):
-        key = slot_key(self.store.locate('zm_test'), 'gen')
+        key = slot_key(self.store.locate(fixture_key('zm_test')), 'gen')
         for raw in ('{', 'null', '[]', '{"state":"committed","generation":1}'):
             self.store.keys[key] = raw
             with self.assertRaises(ValueError):
-                self.store.read('zm_test')
+                self.store.read(fixture_key('zm_test'))
 
     def test_mixed_generations_and_corruption_rejected(self):
-        head = self.store.head('zm_test')
-        key = slot_key(self.store.locate('zm_test'), f'c{head["bank"] * MAX_CHUNKS}')
+        head = self.store.head(fixture_key('zm_test'))
+        key = slot_key(self.store.locate(fixture_key('zm_test')), f'c{head["bank"] * MAX_CHUNKS}')
         original = self.store.keys[key]
         generation, chunk = json.loads(original)
         self.store.keys[key] = dump([generation - 1, chunk])
         with self.assertRaisesRegex(ValueError, 'generation'):
-            self.store.read('zm_test')
+            self.store.read(fixture_key('zm_test'))
         self.store.keys[key] = dump([generation, '00' + chunk[2:]])
         with self.assertRaisesRegex(ValueError, 'corrupt'):
-            self.store.read('zm_test')
+            self.store.read(fixture_key('zm_test'))
         self.store.keys[key] = ''
         with self.assertRaises(ValueError):
-            self.store.read('zm_test')
+            self.store.read(fixture_key('zm_test'))
 
     def test_pending_quit_or_death_preserves_old(self):
         for event in ('quit', 'game_over', 'exfill'):
             store = copy.deepcopy(self.store)
             store.write(dict(self.state, round=1), pending=True)
-            self.assertEqual(store.read('zm_test'), self.state)
-            store.event('zm_test', 'new', 1, event)
-            self.assertEqual(store.read('zm_test'), self.state)
-            self.assertNotIn('pending', store.head('zm_test'))
+            self.assertEqual(store.read(fixture_key('zm_test')), self.state)
+            store.event(fixture_key('zm_test'), 'new', 1, event)
+            self.assertEqual(store.read(fixture_key('zm_test')), self.state)
+            self.assertNotIn('pending', store.head(fixture_key('zm_test')))
 
     def test_first_run_pending_is_not_loadable(self):
         store = Store()
         state = dict(self.state, round=1)
         store.write(state, pending=True)
         with self.assertRaises(ValueError):
-            store.read('zm_test')
+            store.read(fixture_key('zm_test'))
         self.assertFalse(store.index)
-        store.event('zm_test', 'new', 1, 'game_over')
+        store.event(fixture_key('zm_test'), 'new', 1, 'game_over')
         self.assertFalse(store.index)
         store.promote(dict(state, round=2))
-        self.assertEqual(store.read('zm_test')['round'], 2)
+        self.assertEqual(store.read(fixture_key('zm_test'))['round'], 2)
 
     def test_pending_promotes_after_first_round(self):
         self.store.write(dict(self.state, round=1), pending=True)
         new = dict(self.state, round=2, points=500)
         self.store.promote(new)
-        self.assertEqual(self.store.read('zm_test'), new)
-        self.store.event('zm_test', 'new', 2, 'game_over')
+        self.assertEqual(self.store.read(fixture_key('zm_test')), new)
+        self.store.event(fixture_key('zm_test'), 'new', 2, 'game_over')
         with self.assertRaises(ValueError):
-            self.store.read('zm_test')
+            self.store.read(fixture_key('zm_test'))
 
     def test_game_over_including_loaded_round_destroys(self):
         for intent, round_number, event in [('resume', 23, 'game_over'), ('active', 2, 'game_over'), ('active', 24, 'exfill'), ('resume', 1, 'game_over')]:
             store = copy.deepcopy(self.store)
-            store.event('zm_test', intent, round_number, event)
-            self.assertEqual(store.head('zm_test')['state'], 'dead')
+            store.event(fixture_key('zm_test'), intent, round_number, event)
+            self.assertEqual(store.head(fixture_key('zm_test'))['state'], 'dead')
             self.assertFalse(store.index)
             with self.assertRaises(ValueError):
-                store.read('zm_test')
+                store.read(fixture_key('zm_test'))
 
     def test_down_revive_quit_kill_and_without_saving_do_not_write(self):
         for intent, event in [('active', 'down'), ('active', 'revive'), ('active', 'quit'), ('active', 'app_killed'), ('without_saving', 'game_over'), ('without_saving', 'quit')]:
             before = dict(self.store.keys)
-            self.store.event('zm_test', intent, 23, event)
+            self.store.event(fixture_key('zm_test'), intent, 23, event)
             self.assertEqual(before, self.store.keys)
 
     def test_fixed_key_names_100_writes_and_reusable_tombstone(self):
         # Warm both banks; no later save creates another name.
         self.store.write(self.state)
-        self.store.destroy('zm_test')
+        self.store.destroy(fixture_key('zm_test'))
         names = set(self.store.keys)
         tombstone_size = sum(len(k) + len(v) for k, v in self.store.keys.items())
         for i in range(100):
             self.store.write(dict(self.state, round=i+1))
             self.assertEqual(set(self.store.keys), names)
             self.assertEqual(len(self.store.rebuild()), 1)
-            self.store.destroy('zm_test')
+            self.store.destroy(fixture_key('zm_test'))
             self.assertEqual(set(self.store.keys), names)
             self.assertLessEqual(sum(len(k) + len(v) for k, v in self.store.keys.items()), tombstone_size + 2)
             self.assertTrue(all(v == '' for k, v in self.store.keys.items() if not k.endswith('_gen')))
         self.store.write(self.state)
-        self.assertEqual(self.store.read('zm_test'), self.state)
+        self.assertEqual(self.store.read(fixture_key('zm_test')), self.state)
 
     def test_unknown_map_ids_skip_individually(self):
         log = []
         for namespace in ('doors', 'craftables', 'zones'):
             self.assertEqual(replay_ids(['known', 'unknown', 'known2'], {'known', 'known2'}, log), ['known', 'known2'])
         self.assertEqual(len(log), 3)
-        self.assertEqual(self.store.read('zm_test'), self.state)
+        self.assertEqual(self.store.read(fixture_key('zm_test')), self.state)
 
     def test_rebuild_index_and_prune(self):
         for i in range(SLOTS + 2):
-            self.store.write(dict(self.state, map=f'custom_{i}', timestamp=i))
+            self.store.write(dict(synthetic(f'custom_{i}'), timestamp=i))
         restarted = Store()
         restarted.keys = dict(self.store.keys)
         self.assertEqual(restarted.rebuild(), self.store.index)
@@ -329,9 +337,9 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(len(self.store.rebuild()), SLOTS)
         self.store.prune()
         self.assertEqual(len(self.store.index), SLOTS)
-        self.assertEqual(self.store.head('custom_0')['state'], 'dead')
+        self.assertEqual(self.store.head(fixture_key('custom_0'))['state'], 'dead')
         self.store.prune(installed={'custom_2'})
-        self.assertEqual(set(self.store.index), {'custom_2'})
+        self.assertEqual(set(self.store.index), {fixture_key('custom_2')})
 
     def test_interrupted_burial_does_not_leak_the_pool(self):
         store = Store()
@@ -356,11 +364,11 @@ class ContractTests(unittest.TestCase):
                 store = copy.deepcopy(base)
                 store.keys.update(store.clear_plan(5)[:cut])
                 store.write(dict(synthetic('extra'), timestamp=100))
-                self.assertEqual(store.locate('extra'), 5)
+                self.assertEqual(store.locate(fixture_key('extra')), 5)
                 self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
 
     def test_command_budget_and_safe_alphabet(self):
-        maximal = dict(self.state, map='m' * 64, character='c' * 128)
+        maximal = dict(synthetic('m' * 32), character='c' * 128)
         for key, value in self.store.plan(maximal):
             # The adapter hex-encodes marker JSON too; no shell/console quoting.
             self.assertLessEqual(len(console_command(key, value).encode('ascii')), 1022)
@@ -378,7 +386,7 @@ class ContractTests(unittest.TestCase):
         for i in range(3):
             store.write(dict(synthetic(f'm_{i}'), timestamp=i))
             touched |= set(store.keys)
-        store.destroy('m_0')
+        store.destroy(fixture_key('m_0'))
         touched |= set(store.keys)
         self.assertTrue(touched)
         self.assertEqual(touched - declared, set())
@@ -406,6 +414,7 @@ class ContractTests(unittest.TestCase):
 from buildables_tests import BuildablesReplayTests, TransitTurbineTests
 from deployed_tests import DeployedCaptureTests, DeployedReplayTests, DeployedSchemaTests
 from clock_tests import ClockTests
+from launch_storage_tests import LaunchStorageTests
 from gsc_storage_tests import GSCStorageTests
 from gsc_restore_tests import (GSCRestoreTests, GSCCaptureTests, GSCBuildableCaptureTests,
                                  GSCSurvivalPowerTests, GSCLaunchIdentityTests)

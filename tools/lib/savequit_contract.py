@@ -180,6 +180,28 @@ def slot_key(slot, suffix):
     return f'sq_slot{slot:02d}_{suffix}'
 
 
+def identity_key(launch):
+    if not valid('launch', launch):
+        raise ValueError('invalid launch identity')
+    parts = [launch[k] for k in ('asset', 'mode', 'location')]
+    if any(not re.fullmatch(r'[a-zA-Z0-9_]{1,64}', part) for part in parts):
+        raise ValueError('invalid launch identity')
+    key = '_'.join(f'{len(part)}_{part}' for part in parts)
+    if len(key) > 64:
+        raise ValueError('launch identity exceeds slot key capacity')
+    return key
+
+
+# Kept for callers that mirror the GSC function name.
+launch_key = identity_key
+
+
+def state_key(state):
+    if state['map'] != state['launch']['asset']:
+        raise ValueError('payload identity mismatch')
+    return identity_key(state['launch'])
+
+
 class Store:
     """Fixed physical pool; decoded dvar values, serialized writers only."""
     def __init__(self):
@@ -271,14 +293,15 @@ class Store:
 
     def plan(self, state, pending=False):
         payload = serialize(state)
-        self.locate(state['map'])
+        identity = state_key(state)
+        self.locate(identity)
         chunks = [payload[i:i+CHUNK_SIZE].hex() for i in range(0, len(payload), CHUNK_SIZE)]
         if len(chunks) > MAX_CHUNKS:
             raise ValueError('payload exceeds fixed bank capacity')
         clock = self.next_order()
-        slot = self.allocate(state['map'])
+        slot = self.allocate(identity)
         old = self.marker(slot) if self.keys.get(slot_key(slot, 'id')) else {}
-        same = self.keys.get(slot_key(slot, 'id')) == state['map']
+        same = self.keys.get(slot_key(slot, 'id')) == identity
         generation = max(old.get('generation', 0), old.get('pending_generation', 0)) + 1
         if generation > 2147483647:
             raise ValueError('generation exhausted')
@@ -294,14 +317,14 @@ class Store:
                 indexes = {}
         except (TypeError, json.JSONDecodeError):
             indexes = {}
-        indexes[str(bank)] = dict(meta, generation=generation)
+        indexes[str(bank)] = dict(map=meta['map'], key=identity, round=meta['round'], timestamp=meta['timestamp'], character=meta['character'], generation=generation)
         writes = []
         if not same and self.keys.get(slot_key(slot, 'id')):
             writes.extend(self.clear_plan(slot))
         writes += [(slot_key(slot, f'c{bank * MAX_CHUNKS + i}'),
                     dump([generation, chunks[i]]) if i < len(chunks) else '')
                    for i in range(MAX_CHUNKS)]
-        writes += [(slot_key(slot, 'id'), state['map']),
+        writes += [(slot_key(slot, 'id'), identity),
                    (slot_key(slot, 'meta'), dump(indexes))]
         if pending:
             marker = dict(old if same else {}, pending=marker,
@@ -339,7 +362,7 @@ class Store:
         if hashlib.sha256(payload).hexdigest() != head.get('digest'):
             raise ValueError('corrupt payload')
         state = deserialize(payload)
-        if state['map'] != map_key:
+        if state['map'] != map_key and state_key(state) != map_key:
             raise ValueError('marker identity mismatch')
         return state
 
@@ -393,8 +416,9 @@ class Store:
                 if not self.live(slot):
                     continue
                 meta = json.loads(self.keys.get(slot_key(slot, 'meta'), ''))[str(head['bank'])]
-                if (set(meta) != {'map', 'round', 'timestamp', 'character', 'generation'}
-                        or meta['generation'] != head['generation'] or meta['map'] != map_key
+                if ((set(meta) != {'map', 'key', 'round', 'timestamp', 'character', 'generation'}
+                         and not (head['version'] < VERSION and set(meta) == {'map', 'round', 'timestamp', 'character', 'generation'}))
+                        or meta['generation'] != head['generation'] or meta.get('key', meta['map']) != map_key
                         or not compatible(head['version'], head['schema'])):
                     raise ValueError('invalid index')
                 for key, source, kind, fallback in ROWS:
@@ -418,11 +442,13 @@ class Store:
             try:
                 if not self.live(slot):
                     continue
-                state = self.read(map_key)
                 head = self.marker(slot)
+                if head.get('version') != VERSION:
+                    continue
+                state = self.read(map_key)
                 meta = {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}
                 self.keys[slot_key(slot, 'meta')] = dump({str(head['bank']):
-                    dict(meta, generation=head['generation'])})
+                    dict(map=meta['map'], key=state_key(state), round=meta['round'], timestamp=meta['timestamp'], character=meta['character'], generation=head['generation'])})
             except (ValueError, KeyError, TypeError):
                 self.diagnostics.append('unloadable slot buried: ' + map_key)
                 self.destroy(map_key)
@@ -432,7 +458,7 @@ class Store:
         self.rebuild()
         if installed is not None:
             for map_key in list(self.index):
-                if map_key not in installed:
+                if self.index[map_key]['map'] not in installed:
                     self.destroy(map_key)
         self.list_saves()
 

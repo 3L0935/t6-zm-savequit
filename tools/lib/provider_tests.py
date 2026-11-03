@@ -426,7 +426,7 @@ class ProviderTests(unittest.TestCase):
     def test_single_long_token_has_no_boundary_and_is_cut_at_the_limit(self):
         # One unbroken token offers no word boundary; the cut is the only option
         # and still respects the 24-character budget before the suffix.
-        key = 'zm_' + 'm' * 60
+        key = 'zm_' + 'm' * 30
         opened = self.provider(self.seeded(key), ['arm', 'open'],
                                map_key=key)['steps'][-1]
         header = opened['header']

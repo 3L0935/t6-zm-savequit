@@ -84,7 +84,7 @@ provider_panel( open )
     }
     if (scripts\zm\_savequit_integration::intent_decidable() && rt.intent == "none")
     {
-        row = save_row( map );
+        row = save_row( scripts\zm\_savequit_integration::slot_key() );
         if (!isdefined( row )) return 0;
         return provider_open_choice( player, row );
     }
@@ -100,7 +100,7 @@ resume_if_saved()
     if (!rt.available || rt.disabled || rt.restore_failed) return 0;
     if (rt.intent != "none") return 0;
     if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
-    row = save_row( rt.map );
+    row = save_row( scripts\zm\_savequit_integration::slot_key() );
     if (!isdefined( row )) return 0;
     scripts\zm\_savequit_integration::set_intent( "resume" );
     p = provider_state();
@@ -118,7 +118,7 @@ startup_tick()
     if (!rt.entered || !rt.restored || rt.disabled || rt.restore_failed) return 0;
     if (p.open) return 0;
     player = sq_first_player();
-    row = save_row(rt.map);
+    row = save_row(scripts\zm\_savequit_integration::slot_key());
     if (!isdefined(player) || !isdefined(row))
     {
         if (!isdefined(p.startup_error) || p.startup_error != "missing player or save")
@@ -147,7 +147,7 @@ hold_choice()
     p = provider_state();
     if (!rt.available || rt.disabled || rt.restore_failed || rt.intent != "none") return 0;
     if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
-    row = save_row(rt.map);
+    row = save_row(scripts\zm\_savequit_integration::slot_key());
     if (!isdefined(row)) return 0;
     p.startup_pending = 0;
     p.startup_gate = 1;
@@ -208,7 +208,7 @@ provider_open_choice( player, row )
 {
     rt = scripts\zm\_savequit_integration::install();
     p = provider_state();
-    state = save_state( rt.map );
+    state = save_state( scripts\zm\_savequit_integration::slot_key() );
     rows = choice_rows( row );
     if (isdefined( p.next_launch_choice ) && p.next_launch_choice)
     {

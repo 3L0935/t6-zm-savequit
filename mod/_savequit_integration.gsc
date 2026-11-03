@@ -206,6 +206,31 @@ map_key()
     return name;
 }
 
+// Capture the launch once; storage, capture and the restore gate share this node.
+launch_identity()
+{
+    rt = install();
+    if (isdefined(rt.launch)) return rt.launch;
+    asset = map_key(); mode = getdvar("ui_gametype"); location = getdvar("ui_zm_mapstartlocation");
+    if (!isdefined(mode) || !isdefined(location)) return undefined;
+    launch = scripts\zm\_savequit_json::obj();
+    scripts\zm\_savequit_json::put(launch, "asset", scripts\zm\_savequit_json::str(asset));
+    scripts\zm\_savequit_json::put(launch, "mode", scripts\zm\_savequit_json::str(mode));
+    scripts\zm\_savequit_json::put(launch, "location", scripts\zm\_savequit_json::str(location));
+    if (!isdefined(scripts\zm\_savequit_store::launch_key(launch))) return undefined;
+    rt.launch = launch;
+    return launch;
+}
+
+slot_key()
+{
+    launch = launch_identity();
+    if (!isdefined(launch)) return "";
+    key = scripts\zm\_savequit_store::launch_key(launch);
+    if (!isdefined(key)) return "";
+    return key;
+}
+
 // level.round_number is set by init_levelvars before any seam can run, but a
 // panel call from the lobby must not fault on a field that does not exist yet.
 round_number()
@@ -236,7 +261,7 @@ active()
     if (rt.restore_failed) return 0;
     if (rt.disabled) return 0;
     if (!rt.map.size) return 0;
-    if (rt.intent == "none" && has_readable_save( rt.map )) return 0;
+    if (rt.intent == "none" && has_readable_save( slot_key() )) return 0;
     return 1;
 }
 
@@ -348,7 +373,7 @@ map_start()
         note( "map_start: inert" );
         return 0;
     }
-    existing = scripts\zm\_savequit_store::read( rt.map );
+    existing = scripts\zm\_savequit_store::read( slot_key() );
     if (rt.intent == "new_replace")
     {
         if (!isdefined( existing ))
@@ -377,14 +402,16 @@ map_start()
     // for the replace branch; loading it would apply a save whose missing fields
     // are unknown, so the gate refuses before the pre_restore snapshot and every
     // mutation.
-    replay = scripts\zm\_savequit_store::read_restore( rt.map );
+    replay = scripts\zm\_savequit_store::read_restore( slot_key() );
     if (!isdefined( replay ))
     {
+        level.sq_restore_warning = "no-save-for-launch: " + slot_key();
         note( "map_start: no replayable save: " + level.sq_error );
         return 0;
     }
     launch = scripts\zm\_savequit_json::at(replay, "launch");
-    asset = getdvar("mapname"); mode = getdvar("ui_gametype"); location = getdvar("ui_zm_mapstartlocation");
+    live = launch_identity();
+    asset = scripts\zm\_savequit_store::string(live, "asset"); mode = scripts\zm\_savequit_store::string(live, "mode"); location = scripts\zm\_savequit_store::string(live, "location");
     if (!scripts\zm\_savequit_codec::valid("launch", launch) || !known_launch(asset, mode, location)
         || scripts\zm\_savequit_json::at(launch, "asset").value != asset
         || scripts\zm\_savequit_json::at(launch, "mode").value != mode
@@ -425,7 +452,7 @@ final_death()
         note( "death: inert" );
         return 0;
     }
-    map = map_key();
+    map = slot_key();
     if (!map.size) return 0;
     if (host_ended() || rt.quitting)
     {
@@ -478,8 +505,8 @@ keep_save()
         note( "keep: inert" );
         return 0;
     }
-    map = map_key();
-    if (!map.size) return fail( "keep: map unresolved" );
+    map = slot_key();
+    if (!map.size) return fail( "keep: launch identity unresolved" );
     if (rt.intent == "new_replace" && round_number() <= 1)
     {
         if (!isdefined( scripts\zm\_savequit_store::discard_pending( map ) ))

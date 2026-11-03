@@ -1,3 +1,26 @@
+## 2026-11-03 — Interruption test index assertion
+
+The interruption test now looks up metadata by the actual launch identity and
+requires the index row to be visible before and after the complete write. It
+checks the round for every intermediate cut where the row is visible. Evidence:
+`tools/test_roundtrip`, `ContractTests.test_interruption_at_every_write`.
+Android in-game acceptance remains open; no deployment was performed.
+
+## 2026-11-03 — Launch-identity slot test completion
+
+The offline model now derives the same length-prefixed launch identity as GSC;
+v6 fixtures and panel/index checks use the exact stored identity. Historical
+fixtures retain map-only identities and remain listable and inspectable. The
+v5 replay gate refuses before mutation. An unreadable occupied marker is buried
+by explicit repair. Identity keys are limited to 64 ASCII characters; 65 fails
+with a named error before writes. Evidence: `tools/lib/launch_storage_tests.py`,
+`tools/lib/gsc_storage_tests.py`, `tools/lib/clock_tests.py`, and `mod/README.md`.
+
+Verification: `tools/test_roundtrip` 309 tests passed; `tools/test_mod_builtins.py`
+27 tests passed; `tools/build_mod.sh --compile-gsc` compiled 37 sources with zero
+warnings/errors. Android in-game acceptance and survival-zone replay remain open;
+no deployment was performed.
+
 # MODLOG
 
 ## 2026-11-02 — deployed replay stages the stock equipment state (forge, iteration 2)
@@ -1217,3 +1240,30 @@ deployed equipment. The PC stock evidence and remaining device protocol are in
 ## 2026-11-03 — launch identity gate (forge)
 
 Schema v6 records raw `mapname`, `ui_gametype`, and `ui_zm_mapstartlocation` in `launch`. The map-start gate compares the saved and live identity before restore and rejects unrecognized TranZit dispatch combinations. Older revisions remain inspectable but cannot be replayed. See `research/zone-discriminant.md` for the PC stock dispatch evidence and the remaining Android measurements. No deployment or game launch was performed.
+
+## 2026-11-03 — launch identity storage (in progress)
+
+GSC store keys now derive from the captured launch identity; the existing 16-slot
+publication order remains the eviction clock. No installation or game launch.
+`tools/test_mod_builtins.py` passes and `tools/build_mod.sh --compile-gsc`
+compiled 37 sources before the final small edits. `tools/test_roundtrip` is not
+passing: existing GSC/storage tests and Python reference model assume map-only
+keys. Adapt the reference and all callers/tests, then verify legacy v5 refusal,
+coexistence, eviction, lifecycle and panel before deployment. Survival replay
+remains out of scope and unvalidated.
+
+### Offline continuation (unfinished)
+
+The Python store now derives length-prefixed launch keys, and the GSC offline
+harness carries the selected index key through recheck. Three targeted tests in
+`tools/lib/launch_storage_tests.py` pass: coexistence and listing, isolated
+removal and missing lookup, and eviction after 17 publications. The Python
+`ContractTests` pass (29 tests). With stock sources linked, the builtin checks
+pass (27 tests) and `tools/build_mod.sh` compiles 37 GSC sources. No deployment.
+
+The full round-trip suite remains failing: the latest complete run reported
+34 failures and 39 errors before the recheck harness correction; a focused panel
+run after that correction still reported 4 failures and 3 errors. Remaining work
+includes updating map-only fixtures and panel expectations, checking long identity
+capacity, v5 refusal and all lifecycle consumers, then rerunning the complete
+suite and build. No Android or PC in-game acceptance is claimed.

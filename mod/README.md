@@ -635,3 +635,15 @@ No allowance is inferred from downs, perks or revive statistics. Undefined
 values remain null, including the distinction between absent and defined-zero
 free grants. See [v3 evidence and runtime checks](../research/quick-revive-restore-v3.md).
 Offline checks and compilation do not prove machine FX or Android acceptance.
+
+### Launch identity storage
+
+New saves use a length-prefixed asset, UI mode and location as their slot key.
+The 16 slots share a publication clock: the oldest order is evicted first,
+with timestamp and physical slot as deterministic tie breakers. Legacy
+map-only saves remain listed and inspectable but are not automatically migrated
+or selected for a v6 launch. Older schemas are refused for replay. The encoded
+identity is limited to 64 ASCII characters including length prefixes and
+separators; longer identities fail with `launch identity exceeds slot key
+capacity` before any storage write. Survival-zone restoration is not validated;
+its power replay is outside this change. No in-game acceptance has been performed.
