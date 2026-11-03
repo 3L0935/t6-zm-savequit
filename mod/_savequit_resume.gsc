@@ -60,4 +60,7 @@ sq_initial_wait()
 
     level.sq_restore_report = report;
     level.sq_restored = 1;
+    // The round gate has not released yet: ask here, so the question runs
+    // over a restored but not-yet-started round (spawner still idle).
+    scripts\zm\_savequit_provider::hold_choice();
 }
