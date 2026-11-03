@@ -12,9 +12,49 @@
 
 main() {}
 
+// True only when no timeline of an earlier run survived in the archived dvars.
+// The installer preserves existing values on purpose, so a run that forgot the
+// mandatory `--latency-reset` would otherwise inherit the previous run's
+// probe_init / probe_ticks / probe_done. Only probe-owned keys are tested:
+// mod stamps may legitimately precede this init (script load order), so
+// clearing or rejecting on those would be wrong.
+fresh()
+{
+    return getdvar("sq_lat_probe_run") == ""
+        && getdvar("sq_lat_probe_init") == ""
+        && getdvar("sq_lat_probe_mod") == ""
+        && getdvar("sq_lat_probe_ticks") == ""
+        && getdvar("sq_lat_probe_ms") == ""
+        && getdvar("sq_lat_probe_done") == ""
+        && getdvar("sq_lat_probe_repeat") == ""
+        && getdvar("sq_lat_gate_ready") == ""
+        && getdvar("sq_lat_entry_ticks") == ""
+        && getdvar("sq_lat_panel_ticks") == "";
+}
+
 init()
 {
     if (getdvar("sq_latency_gate") != "arm") return;
+
+    // A repeated init in the same level must not read its own timeline as the
+    // residue of an older run.
+    if (isdefined(level.sq_lat_started)) return;
+    level.sq_lat_started = 1;
+
+    // A non-empty probe key, or a missing run token, means this level did not
+    // start from a reset config: refuse to sample and never overwrite the older
+    // timeline (it may be the first level of this very launch, e.g. a second
+    // map load). The reader reports this flag instead of pretending the values
+    // are fresh.
+    if (!fresh() || getdvar("sq_lat_run") == "")
+    {
+        setdvar("sq_lat_probe_repeat", "1");
+        return;
+    }
+
+    // Copy the token written by `--latency-reset`: the reader compares it with
+    // sq_lat_run and prints its UTC date, which dates the measurement.
+    setdvar("sq_lat_probe_run", getdvar("sq_lat_run"));
     setdvar("sq_lat_probe_init", "" + gettime());
     level thread sq_latency_sample();
 }

@@ -563,9 +563,12 @@ ZOMBIE_PROBE_KEYS = tuple('sq_zombie_' + name for name in (
 LATENCY_MOD_POINTS = tuple('sq_lat_' + name for name in (
     'mod_init', 'gate_enter', 'panel_request', 'panel_first_tick',
     'panel_first_input', 'restore_end', 'gate_exit', 'entry_first_tick'))
+# `run` is the token written by `--latency-reset`; the probe copies it into
+# `probe_run`. `repeat` marks a probe instance that found an older timeline and
+# refused to overwrite it (see the README protocol).
 LATENCY_PROBE_POINTS = tuple('sq_lat_' + name for name in (
-    'probe_init', 'probe_mod', 'probe_ticks', 'probe_ms', 'probe_done',
-    'gate_ready', 'entry_ticks', 'panel_ticks'))
+    'run', 'probe_run', 'probe_init', 'probe_mod', 'probe_ticks', 'probe_ms',
+    'probe_done', 'probe_repeat', 'gate_ready', 'entry_ticks', 'panel_ticks'))
 LATENCY_PROBE_KEYS = ('sq_latency_gate',) + LATENCY_MOD_POINTS + LATENCY_PROBE_POINTS
 
 
