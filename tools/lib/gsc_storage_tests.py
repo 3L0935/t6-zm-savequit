@@ -40,6 +40,12 @@ def frozen_v4_keys(value=None, revision=4):
     return keys
 
 
+
+def fixture_key(name):
+    from savequit_contract import launch_key
+    return launch_key({'asset': name, 'mode': 'zclassic', 'location': 'transit'})
+
+
 class GSCStorageTests(GSCRunner):
     def notice(self, count, destroyed, text='', shown=False):
         """State of the boundary-notice HUD after one poll, as the harness reports it."""
@@ -225,7 +231,7 @@ class GSCStorageTests(GSCRunner):
         expected['weapons'].append(None)
         expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed', 'launch')})
         model = Store(); model.keys = fixture['keys']
-        self.assertEqual(model.read('zm_test'), expected)
+        self.assertEqual(model.read(fixture_key('zm_test')), expected)
         self.assertIn('zm_test', model.list_saves())
         result = self.sequence([{'op': 'index'}, {'op': 'read', 'map': 'zm_test'},
                                 {'op': 'write', 'state': expected},
@@ -375,7 +381,7 @@ class GSCStorageTests(GSCRunner):
                                 {'op':'read','map':'zm_test'},
                                 {'op':'discard_pending','map':'zm_test'}])
         self.assertIsNone(result['result'][1]['value'])
-        model = Store(); model.write(state(), True); model.discard_pending('zm_test')
+        model = Store(); model.write(state(), True); model.discard_pending(fixture_key('zm_test'))
         self.assertEqual(result['keys'], tokens(model.keys))
 
     def test_gsc_publication_and_destruction_cuts(self):
@@ -439,7 +445,7 @@ class GSCStorageTests(GSCRunner):
             result = self.sequence([{'op':'write','state':state(origin=[value,0,0])}])
             self.assertFalse(result['writes'])
         model = Store(); model.write(state())
-        h = model.head('zm_test'); h['generation'] = 2147483647
+        h = model.head(fixture_key('zm_test')); h['generation'] = 2147483647
         model.keys[slot_key(0,'gen')] = dump(h)
         original = tokens(model.keys)
         result = self.sequence([{'op':'write','state':state(round=24)}],original)

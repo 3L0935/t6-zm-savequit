@@ -1228,3 +1228,19 @@ passing: existing GSC/storage tests and Python reference model assume map-only
 keys. Adapt the reference and all callers/tests, then verify legacy v5 refusal,
 coexistence, eviction, lifecycle and panel before deployment. Survival replay
 remains out of scope and unvalidated.
+
+### Offline continuation (unfinished)
+
+The Python store now derives length-prefixed launch keys, and the GSC offline
+harness carries the selected index key through recheck. Three targeted tests in
+`tools/lib/launch_storage_tests.py` pass: coexistence and listing, isolated
+removal and missing lookup, and eviction after 17 publications. The Python
+`ContractTests` pass (29 tests). With stock sources linked, the builtin checks
+pass (27 tests) and `tools/build_mod.sh` compiles 37 GSC sources. No deployment.
+
+The full round-trip suite remains failing: the latest complete run reported
+34 failures and 39 errors before the recheck harness correction; a focused panel
+run after that correction still reported 4 failures and 3 errors. Remaining work
+includes updating map-only fixtures and panel expectations, checking long identity
+capacity, v5 refusal and all lifecycle consumers, then rerunning the complete
+suite and build. No Android or PC in-game acceptance is claimed.

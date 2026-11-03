@@ -1201,7 +1201,7 @@ function execute(input) {
       if (action.op === 'index') value = struct(call('index','scan'));
       if (action.op === 'find') value = struct(call('index','find', call('index','scan'), action.map));
       if (action.op === 'recheck') value = call('index','recheck',
-        {slot: action.slot, map: action.map, generation: action.generation});
+        {slot: action.slot, key: action.key, map: action.map, generation: action.generation});
       result.push({value: value === undefined ? null : value, error:ctx.level.sq_error});
     }
   }

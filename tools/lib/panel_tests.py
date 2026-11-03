@@ -33,6 +33,12 @@ def tokens(store):
     return {key: write_call(key, value)[2] for key, value in store.keys.items()}
 
 
+
+def fixture_key(name):
+    from savequit_contract import launch_key
+    return launch_key({'asset': name, 'mode': 'zclassic', 'location': 'transit'})
+
+
 class PanelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -326,7 +332,7 @@ class PanelTests(unittest.TestCase):
         store.write(dict(sample('zm_b'), timestamp=2))
         store.write(dict(sample('zm_c'), timestamp=3))
         keys = tokens(store)
-        slot_b = store.locate('zm_b')
+        slot_b = store.locate(fixture_key('zm_b'))
         keys[slot_key(slot_b, 'meta')] = '{'
         result = self.index(keys)
         self.assertEqual([row['map'] for row in result['rows']], ['zm_c', 'zm_a'])
@@ -336,7 +342,7 @@ class PanelTests(unittest.TestCase):
         store = Store()
         store.write(sample('zm_a'))
         keys = tokens(store)
-        marker_key = slot_key(store.locate('zm_a'), 'gen')
+        marker_key = slot_key(store.locate(fixture_key('zm_a')), 'gen')
         marker = json.loads(decode_token(keys[marker_key]))
         marker['version'] = 99
         keys[marker_key] = write_call(marker_key, json.dumps(marker))[2]
@@ -531,13 +537,13 @@ class PanelTests(unittest.TestCase):
         store.write(sample('zm_a'))
         row = self.index(tokens(store))['rows'][0]
         check = self.run_gsc(op='sequence', keys=tokens(store), actions=[
-            {'op': 'recheck', 'slot': row['slot'], 'map': row['map'],
+            {'op': 'recheck', 'slot': row['slot'], 'key': row['key'], 'map': row['map'],
              'generation': row['generation']}])
         self.assertEqual(check['result'][0]['value'], 1)
 
         store.write(dict(sample('zm_a'), round=24))
         stale = self.run_gsc(op='sequence', keys=tokens(store), actions=[
-            {'op': 'recheck', 'slot': row['slot'], 'map': row['map'],
+            {'op': 'recheck', 'slot': row['slot'], 'key': row['key'], 'map': row['map'],
              'generation': row['generation']},
             {'op': 'index'}])
         self.assertEqual(stale['result'][0]['value'], 0)
@@ -550,10 +556,10 @@ class PanelTests(unittest.TestCase):
         store = Store()
         store.write(sample('zm_a'))
         row = self.index(tokens(store))['rows'][0]
-        store.destroy('zm_a')
+        store.destroy(fixture_key('zm_a'))
         result = self.run_gsc(op='sequence', keys=tokens(store), actions=[
             {'op': 'index'},
-            {'op': 'recheck', 'slot': row['slot'], 'map': row['map'],
+            {'op': 'recheck', 'slot': row['slot'], 'key': row['key'], 'map': row['map'],
              'generation': row['generation']}])
         self.assertEqual(result['result'][0]['value'], [])
         self.assertEqual(result['result'][1]['value'], 0)
