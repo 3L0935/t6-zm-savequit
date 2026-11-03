@@ -88,6 +88,57 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result[1], self.notice(0, 0))
         self.assertEqual(result[2], self.notice(0, 0))
 
+    def test_loading_banner_survives_the_freeze_and_yields_to_the_first_input(self):
+        def shown(value, text='LOADING...', until=6000):
+            return {'shown': value, 'text': text if value else '',
+                    'sort': 1006 if value else None, 'y': -70 if value else None,
+                    'kind': 'loading' if value else None,
+                    'until': until if value else None}
+        result = self.run_gsc(op='status', events=[
+            {'text': 'LOADING...', 'kind': 'loading', 'until': 6000, 'now': 0},
+            # The engine is frozen: game time does not advance, the banner stays.
+            {'now': 0}, {'now': 5999},
+            # The deadline is game time, so six seconds after the freeze ends.
+            {'now': 6000}])['result']
+        self.assertEqual(result[0], shown(True))
+        self.assertEqual(result[1], shown(True))
+        self.assertEqual(result[2], shown(True))
+        self.assertEqual(result[3], shown(False))
+        pressed = self.run_gsc(op='status', events=[
+            {'text': 'LOADING...', 'kind': 'loading', 'until': 60000, 'now': 0},
+            {'now': 500, 'press': 1}])['result']
+        self.assertEqual(pressed[1], shown(False))
+        self.assertNotIn('LOADING', pressed[1]['text'])
+
+    def test_saving_banner_ignores_input_and_expires_on_its_deadline(self):
+        def shown(value, text='SAVING...', until=3000):
+            return {'shown': value, 'text': text if value else '',
+                    'sort': 1006 if value else None, 'y': -70 if value else None,
+                    'kind': 'saving' if value else None,
+                    'until': until if value else None}
+        result = self.run_gsc(op='status', events=[
+            {'text': 'SAVING...', 'kind': 'saving', 'until': 3000, 'now': 0},
+            # Gameplay input during the write must not drop the phase banner.
+            {'now': 500, 'press': 1},
+            {'now': 2999}, {'now': 3000}])['result']
+        self.assertEqual(result[0], shown(True))
+        self.assertEqual(result[1], shown(True))
+        self.assertEqual(result[2], shown(True))
+        self.assertEqual(result[3], shown(False))
+
+    def test_status_never_draws_over_an_open_panel(self):
+        result = self.run_gsc(op='status', events=[
+            {'text': 'SAVING...', 'kind': 'saving', 'until': 9000, 'now': 0, 'panel': 1},
+            {'now': 100, 'panel': 0}])['result']
+        self.assertEqual(result[0], {'shown': False, 'text': '', 'sort': None,
+                                     'y': None, 'kind': None, 'until': None})
+        self.assertFalse(result[1]['shown'])
+        live = self.run_gsc(op='status', events=[
+            {'text': 'LOADING...', 'kind': 'loading', 'until': 9000, 'now': 0},
+            {'now': 100, 'panel': 1}])['result']
+        self.assertTrue(live[0]['shown'])
+        self.assertFalse(live[1]['shown'])
+
     def test_boundary_confirmation_requires_capture_and_publication(self):
         keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
         for adapters, flush, ok in [([], 1, 0), ([{'capture': 'ok'}], 0, 1),

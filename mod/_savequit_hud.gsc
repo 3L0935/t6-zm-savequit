@@ -36,6 +36,10 @@ layer_back() { return 1002; }
 layer_body() { return 1003; }
 layer_front() { return 1004; }
 layer_notice() { return 1005; }
+// The phase banner outranks the boundary notice: "SAVING…" and "ROUND N SAVED"
+// are live together (the notice is published right after the write), and two
+// elements at the same sort have no defined order.
+layer_status() { return 1006; }
 // Layout inside the 640x480 HUD space (-320..320 horizontally, -240..240
 // vertically). Anchors follow the stock pattern rather than absolute x values:
 // left/right columns are pinned to the safe-area edge, the footer stays 26
@@ -69,6 +73,9 @@ perk_slots() { n = ICON_BUDGET() + 2; if (n > perk_max()) n = perk_max(); return
 // the notice is suppressed while the panel is open so the save-list rows
 // (row0_y() -80 plus n * row_step() 30, seventh row at 100) are never under it.
 notice_y() { return 90; }
+// Phase banner: centred, 30 units above the centre. It must not sit on the
+// boundary notice (90) nor on the stock match-start banner (-40 and 0).
+status_y() { return -70; }
 is_open(player)
 {
     return isdefined(player) && isdefined(player.sq_panel_open) && player.sq_panel_open;
@@ -516,4 +523,71 @@ confirmation_clear(player)
     if (!isdefined(player)) return;
     discard_elem(player.sq_confirmation_hud);
     player.sq_confirmation_hud = undefined;
+}
+
+// Phase banner: "LOADING…" while the restore/streaming phase runs, "SAVING…"
+// across the save write. Both phases freeze the engine, and a frozen engine
+// still draws its last frame; a plain HUD element therefore outlives the
+// stall, while a script loop would simply stop updating. The banner is drawn
+// here, at the call site, so it exists before the freeze starts; the 50 ms
+// entry poll only decides when it goes away.
+//
+// `until` is a game-time deadline. Game time does not advance while the engine
+// is frozen, so the banner never expires behind the freeze: it stays for the
+// whole stall and only then counts its last seconds.
+status(player, text, kind, until)
+{
+    if (!isdefined(player)) return 0;
+    if (is_open(player)) return 0;
+    if (!isdefined(player.sq_status_hud))
+        player.sq_status_hud = make(player, "center", 0, status_y(), 1.5, 1, layer_status());
+    e = player.sq_status_hud;
+    text_elem(e, text, 1);
+    e.color = (1, 0.82, 0.35);
+    level.sq_status_kind = kind;
+    level.sq_status_until = until;
+    return 1;
+}
+
+status_tick(player, now)
+{
+    if (!isdefined(player) || !isdefined(player.sq_status_hud)) return 0;
+    if (is_open(player))
+    {
+        status_clear(player);
+        return 1;
+    }
+    if (isdefined(level.sq_status_until) && now >= level.sq_status_until)
+    {
+        status_clear(player);
+        return 1;
+    }
+    // A loading banner stops being true the moment the player controls the
+    // game again: the first gameplay input is the only cross-build signal we
+    // have for that (there is no "weapons mounted" hook).
+    if (isdefined(level.sq_status_kind) && level.sq_status_kind == "loading" && interacted(player))
+    {
+        status_clear(player);
+        return 1;
+    }
+    return 0;
+}
+
+status_clear(player)
+{
+    if (!isdefined(player)) return;
+    discard_elem(player.sq_status_hud);
+    player.sq_status_hud = undefined;
+    level.sq_status_kind = undefined;
+    level.sq_status_until = undefined;
+}
+
+interacted(player)
+{
+    if (pressed(player, "attack")) return 1;
+    if (pressed(player, "aim")) return 1;
+    if (pressed(player, "use")) return 1;
+    if (pressed(player, "frag")) return 1;
+    if (pressed(player, "melee")) return 1;
+    return 0;
 }

@@ -494,6 +494,29 @@ function execute(input) {
         y: player.sq_confirmation_hud?.y ?? null});
     }
   }
+  if (input.op === 'status') {
+    const allocated = [];
+    ctx.newclienthudelem = () => {
+      const e = {settext(t) { this.text = t; }, destroy() { this.destroyed = true; }};
+      allocated.push(e); return e;
+    };
+    const player = hud_player();
+    ctx.isalive = () => true;
+    result = [];
+    for (const event of input.events) {
+      if (event.text !== undefined)
+        call('hud', 'status', player, event.text, event.kind, event.until);
+      if (event.panel !== undefined) player.sq_panel_open = event.panel;
+      player.attackbuttonpressed = () => (event.press ? 1 : 0);
+      call('hud', 'status_tick', player, event.now);
+      result.push({shown: !!player.sq_status_hud,
+        text: player.sq_status_hud?.text || '',
+        sort: player.sq_status_hud?.sort ?? null,
+        y: player.sq_status_hud?.y ?? null,
+        kind: ctx.level.sq_status_kind ?? null,
+        until: ctx.level.sq_status_until ?? null});
+    }
+  }
   if (input.op === 'hud') {
     const allocated = hud_mocks();
     let backs = 0, selects = 0;

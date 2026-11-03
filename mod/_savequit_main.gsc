@@ -149,9 +149,14 @@ sq_on_round_boundary()
         level.sq_boundary_protected = 1;
         protected_now = 1;
     }
+    // A far deadline while the write runs: the banner must not vanish behind the
+    // freeze, and game time does not advance there anyway. The real deadline is
+    // set once the write returns.
+    scripts\zm\_savequit_hud::status(player, "SAVING...", "saving", gettime() + 600000);
     result = scripts\zm\_savequit_integration::round_boundary();
     // Hold it past the write: the freeze that follows is when a lava death lands.
     if (protected_now) level.sq_boundary_protected_until = gettime() + 10000;
+    if (isdefined(level.sq_status_until)) level.sq_status_until = gettime() + 3000;
     return result;
 }
 

@@ -511,8 +511,9 @@ frame), `0` (`_zm_gametype.gsc:950` fade-to-black), `1` (`_zm_utility.gsc:329`
 banner (`_hostmigration.gsc:232/239`, `_hud_message.gsc:1229`) that can coincide
 with the map-start choice. The panel therefore uses `sort = 1002` for the
 full-screen `black` backdrop (shape from `_zm_gametype.gsc:946/950`), `1003` for
-body text and `1004` for the status lines, and `1005` for the boundary notice;
-two elements at the same sort have no defined order, so layers never share one.
+body text and `1004` for the status lines, `1005` for the boundary notice and
+`1006` for the phase banner ("SAVING…"/"LOADING…"); two elements at the same
+sort have no defined order, so layers never share one.
 Map labels are truncated to 16
 characters (`...` suffix) because modded map names are in scope and a
 64-character asset would exceed the composed row's width. The shared status drops its alpha when
@@ -629,6 +630,23 @@ without a diagnostic reports `capture failed: unspecified` rather than echoing
 an earlier seam's message. No controls are taken. The line has its own sort
 (1005) and is dropped while the Saved Games panel is open, so it never covers
 the save list; it returns on the next poll if its window is still live.
+
+### Phase banner
+
+Both phases the engine freezes get a line of their own: `SAVING…` from just
+before the write until three seconds of game time after it returns, and
+`LOADING…` from the moment the startup panel closes until the first gameplay
+input or six seconds of game time. The element is drawn at the call site, not
+by a loop, because a frozen engine keeps drawing its last frame while a script
+loop stops updating; the 50 ms entry poll only decides when it goes away.
+
+Game time does not advance during a freeze, so a deadline never expires behind
+it: the banner covers the whole stall and only then counts its last seconds.
+This deliberately accepts a line that appears a little before and disappears a
+little after the real freeze. `SAVING…` ignores gameplay input (the write can
+freeze mid-round); `LOADING…` yields to the first attack/aim/use/frag/melee
+press, which is the only cross-build signal that the player controls the game
+again. Neither line is drawn while the panel is open.
 Previous-bank recovery requires a complete readable bank to survive the config
 rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
 limited to one round is guaranteed. The first save has no previous snapshot. The

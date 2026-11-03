@@ -219,6 +219,36 @@ class HudLintTests(unittest.TestCase):
         helper = re.search(r'\ntext_elem\(e, text, alpha\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
         self.assertIn('::opacity(text)', helper)
 
+    def test_phase_banner_has_its_own_layer_and_yields_to_the_panel(self):
+        layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
+                                      self.source).group(1))
+                  for name in ('back', 'body', 'front', 'notice', 'status')}
+        # "SAVING…" and "ROUND N SAVED" are live at the same time, and two
+        # elements at the same sort have no defined order.
+        self.assertEqual(len(set(layers.values())), len(layers),
+                         'no two layers may share a sort value')
+        self.assertLess(layers['notice'], layers['status'])
+        status = re.search(r'\nstatus\(player, text, kind, until\)\s*\{(.*?)\n\}',
+                           self.source, re.S)
+        self.assertIsNotNone(status, 'status() not found in _savequit_hud.gsc')
+        body = status.group(1)
+        self.assertIn('layer_status()', body)
+        self.assertIn('status_y()', body)
+        self.assertIn('is_open(player)', body,
+                      'the banner must not be drawn over an open panel')
+        self.assertLess(body.index('is_open(player)'), body.index('make(player'),
+                        'the panel check must run before the element is allocated')
+        entry = (ROOT / 'mod/main.gsc').read_text()
+        self.assertIn('_savequit_hud::status_tick', entry,
+                      'the entry poll must drop the banner')
+        for relative, text in (('mod/_savequit_main.gsc', 'SAVING...'),
+                               ('mod/_savequit_provider.gsc', 'LOADING...')):
+            source = (ROOT / relative).read_text()
+            self.assertIn('_savequit_hud::status(', source,
+                          f'{relative} does not raise the phase banner')
+            self.assertIn('"' + text + '"', source,
+                          f'{relative} does not carry its banner text')
+
 
 
 if __name__ == '__main__':
