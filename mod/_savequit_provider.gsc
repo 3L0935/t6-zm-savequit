@@ -3,6 +3,7 @@
 
 #include scripts\zm\_savequit_diag;
 #include scripts\zm\_savequit_players;
+#include scripts\zm\_savequit_labels;
 
 // --- provider state -------------------------------------------------------
 
@@ -338,7 +339,7 @@ save_state( map )
 choice_header( row )
 {
     suffix = " - ROUND " + row.round;
-    return shorten( display_map( row.map ), 40 - suffix.size ) + suffix;
+    return shorten( display_map( row ), 40 - suffix.size ) + suffix;
 }
 
 choice_rows( row )
@@ -600,12 +601,12 @@ perk_fallback( id )
     return shorten( text, perk_text_max() );
 }
 
-// Map keys are asset names; a leading "zm_" adds nothing on screen.
-display_map( id )
+// The save's name: its zone from the stored identity ("TRANZIT", "TOWN"...),
+// or the old asset display when the combination is unknown. The 24-character
+// budget keeps the header readable before the round suffix is appended.
+display_map( row )
 {
-    text = toupper( id );
-    if (text.size > 3 && getsubstr( text, 0, 3 ) == "ZM_") text = getsubstr( text, 3, text.size );
-    return shorten( spaces( text ), 24 );
+    return shorten( scripts\zm\_savequit_labels::map_label( row.key, row.map ), 24 );
 }
 
 // Weapon ids are asset names such as `ak74u_zm`; the suffix is noise on a TV.

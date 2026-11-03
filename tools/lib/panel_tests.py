@@ -253,7 +253,7 @@ class PanelTests(unittest.TestCase):
         store.write(sample())
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list')['result']
         text = ' '.join(result['initial']['texts'])
-        for part in ('zm_test', 'ROUND 23', '2026-10-29 18:53', 'SAVED'):
+        for part in ('TEST', 'ROUND 23', '2026-10-29 18:53', 'SAVED'):
             self.assertIn(part, text)
 
     def test_real_hud_scroll_and_stale_error_resize(self):
@@ -263,7 +263,7 @@ class PanelTests(unittest.TestCase):
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list', actions=['down'] * 7)['result']
         self.assertEqual(result['remaining'], 12)
         self.assertIn('2-8 / 8', result['texts'])
-        self.assertTrue(any(text.startswith('>  ' + fixture_key('zm_0')[:13] + '... | ROUND 23') for text in result['texts']))
+        self.assertTrue(any(text.startswith('>  0 | ROUND 23') for text in result['texts']))
         store = Store()
         store.write(sample())
         result = self.run_gsc(op='hud', keys=tokens(store), mode='list',
@@ -373,9 +373,9 @@ class PanelTests(unittest.TestCase):
         self.assertEqual((last['cursor'], last['top']), (7, 1))
         self.assertEqual(last['scroll'], '2-8 / 12')
         self.assertEqual(last['selected']['map'], 'zm_04')
-        self.assertTrue(last['cells'][6][0].startswith('>  ' + fixture_key('zm_04')[:13] + '...'))
+        self.assertEqual(last['cells'][6][0], '>  04')
         self.assertEqual(last['cells'][6][1], 'ROUND 5')
-        self.assertEqual(last['cells'][0][0].strip(), fixture_key('zm_10')[:13] + '...')
+        self.assertEqual(last['cells'][0][0].strip(), '10')
         self.assertEqual(last['cells'][0][1], 'ROUND 11')
 
         wrapped = self.run_gsc(op='panel', keys=keys, mode='list',
@@ -383,7 +383,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual((wrapped['cursor'], wrapped['top']), (11, 5))
         self.assertEqual(wrapped['scroll'], '6-12 / 12')
         self.assertEqual(wrapped['selected']['map'], 'zm_00')
-        self.assertTrue(wrapped['cells'][6][0].endswith(fixture_key('zm_00')[:13] + '...'))
+        self.assertEqual(wrapped['cells'][6][0], '>  00')
 
     def test_short_list_does_not_scroll(self):
         store = Store()
@@ -420,10 +420,31 @@ class PanelTests(unittest.TestCase):
         store.write(sample(key))
         shown = self.run_gsc(op='panel', keys=tokens(store), mode='list',
                              events=['down'])['result']['states'][-1]['cells'][0]
-        self.assertEqual(shown[0], '>  ' + fixture_key(key)[:13] + '...')
+        self.assertEqual(shown[0], '>  ' + 'M' * 13 + '...')
         self.assertEqual(len(shown[0]), 3 + 16)
-        self.assertNotIn(key, ' '.join(shown))
+        self.assertNotIn(key.upper(), ' '.join(shown))
         self.assertEqual(shown[1], 'ROUND 23')
+
+    def test_map_column_names_each_zone_from_the_stored_identity(self):
+        # Same asset, five distinct identities: the label must come from the
+        # stored key, never from the asset alone. Unknown combinations keep the
+        # old asset display instead of an invented zone name.
+        cases = [
+            ({'asset': 'zm_transit', 'mode': 'zclassic', 'location': 'transit'}, 'TRANZIT'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'transit'}, 'BUS DEPOT'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'town'}, 'TOWN'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'farm'}, 'FARM'),
+            ({'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'diner'}, 'DINER'),
+            ({'asset': 'zm_transit', 'mode': 'zcustom', 'location': 'town'}, 'TRANSIT'),
+            ({'asset': 'zm_modded_map', 'mode': 'zclassic', 'location': 'transit'}, 'MODDED MAP'),
+        ]
+        for launch, expected in cases:
+            with self.subTest(launch=launch):
+                store = Store()
+                store.write(sample(launch['asset'], launch=launch))
+                shown = self.run_gsc(op='panel', keys=tokens(store), mode='list',
+                                     events=['down'])['result']['states'][-1]['cells'][0]
+                self.assertEqual(shown[0], '>  ' + expected)
 
     def test_guard_rejects_closed_panel_or_new_session(self):
         cases = [{'open': 1, 'token': 3, 'current': 3},
@@ -489,7 +510,7 @@ class PanelTests(unittest.TestCase):
                               message='SAVE NO LONGER AVAILABLE',
                               events=['down'])['result']
         self.assertEqual(result['message'], 'SAVE NO LONGER AVAILABLE')
-        self.assertTrue(result['states'][-1]['cells'][0][0].endswith(fixture_key('zm_a')[:13] + '...'))
+        self.assertEqual(result['states'][-1]['cells'][0][0], '>  A')
 
     def test_date_matches_utc_and_rejects_missing_clock(self):
         cases = {0: '--', 1: '1970-01-01 00:00', 1793300000: '2026-10-29 18:53',

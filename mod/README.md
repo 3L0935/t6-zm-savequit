@@ -444,12 +444,12 @@ identities belongs to the future replay adapter before applying game state.
 
 ## Saved Games panel
 
-Four modules, one responsibility each:
+Five modules, one responsibility each:
 
 - `_savequit_index.gsc` — metadata-only index. `scan()` reads `_id`, `_gen` and
   `_meta` for the 16 slots, validates committed state, version/schema, live
   generation and bank-indexed metadata, sorts newest first and returns rows
-  (`slot`, `map`, `round`, `timestamp`, `character`, `generation`). It never
+  (`slot`, `key`, `map`, `round`, `timestamp`, `character`, `generation`). It never
   reads a payload chunk, never repairs and never writes; an inconsistent slot is
   skipped, counted in `level.sq_index_corrupt` and explained in
   `level.sq_index_diag`. `recheck(row)` re-reads one slot and fails if its
@@ -458,8 +458,17 @@ Four modules, one responsibility each:
   store again.
 - `_savequit_panel.gsc` — pure model and view: cursor, window of 7 rows (3 for
   the short choice), selection marker, scroll label, columns, footer prompts,
-  UTC date formatting, map-key truncation and the text-opacity rule. No HUD call
-  and no IO, so the offline harness runs it.
+  UTC date formatting, map-label truncation and the text-opacity rule. No HUD
+  call and no IO, so the offline harness runs it.
+- `_savequit_labels.gsc` — the only map-labelling site. It parses the stored
+  launch identity key (`<len>_<asset>_<len>_<mode>_<len>_<location>`, the same
+  encoding `_savequit_store::launch_key` writes) and names the save from that
+  identity, never from the asset alone: `zm_transit` + `zclassic` + `transit` is
+  `TRANZIT`, `zstandard` + `transit` is `BUS DEPOT`, and `zstandard` with `town`,
+  `farm` or `diner` is `TOWN`, `FARM` or `DINER`. Any other combination falls
+  back to the pre-identity asset display (uppercase, `zm_` removed, underscores
+  as spaces); no zone is guessed. The panel list and the choice header both call
+  `map_label(key, asset)`.
 - `_savequit_input.gsc` — the single button-to-event table (`bindings()`) plus
   press/repeat/debounce (`step()`), driven by a frame counter so it does not
   depend on an unpaused game clock. `state(rows, down)` seeds the debounce with
@@ -469,8 +478,8 @@ Four modules, one responsibility each:
   colours, button polling and the 20 Hz think loop. Element names and calls are
   copied from PC stock scripts; there is no PrintLine.
 
-The list uses one composed text element per visible save (map truncated to 16
-characters, round, UTC timestamp, `SAVED` committed status), left anchored at
+The list uses one composed text element per visible save (map label truncated to
+16 characters, round, UTC timestamp, `SAVED` committed status), left anchored at
 `x = 40` in the 640x480 HUD space. Scale 1.1 leaves more horizontal space than
 the old three-cell layout; actual glyph width/readability still needs capture.
 The footer ends at y = 212. The status element combines scroll range, error or
@@ -502,9 +511,9 @@ with the map-start choice. The panel therefore uses `sort = 1002` for the
 full-screen `black` backdrop (shape from `_zm_gametype.gsc:946/950`), `1003` for
 body text and `1004` for the status lines, and `1005` for the boundary notice;
 two elements at the same sort have no defined order, so layers never share one.
-Map keys are truncated to 16 characters
-(`...` suffix) because modded map names are in scope and a 64-character key
-would exceed the composed row's width. The shared status drops its alpha when
+Map labels are truncated to 16
+characters (`...` suffix) because modded map names are in scope and a
+64-character asset would exceed the composed row's width. The shared status drops its alpha when
 empty, so an empty caption does not retain the previous text.
 
 ```c
