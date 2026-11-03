@@ -147,45 +147,6 @@ startup_tick()
     return 1;
 }
 
-// Called from the synchronous round gate, right after a successful restore and
-// before the round starts. The question must not run over a live round: a shot
-// on the panel would wake the dormant spawner, which is exactly what the device
-// runs showed. Holding the gate keeps the world restored and the spawner idle.
-// The player answers, or the deadline closes the panel and the round starts
-// with the save kept.
-hold_choice()
-{
-    rt = scripts\zm\_savequit_integration::install();
-    p = provider_state();
-    if (!rt.available || rt.disabled || rt.restore_failed || !rt.restored) return 0;
-    if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
-    player = sq_first_player();
-    if (!isdefined( player )) return 0;
-    row = save_row( rt.map );
-    if (!isdefined( row )) return 0;
-    p.next_launch_choice = 1;
-    if (!provider_open_choice( player, row ))
-    {
-        p.next_launch_choice = 0;
-        return 0;
-    }
-    p.startup_pending = 0;
-    ticks = 0;
-    limit = int( startup_choice_timeout_ms() / 50 );
-    while (p.open && ticks < limit)
-    {
-        wait 0.05;
-        ticks = ticks + 1;
-    }
-    if (p.open)
-    {
-        provider_panel( 0 );
-        note( "provider: gate choice timed out, save kept" );
-    }
-    p.next_launch_choice = 0;
-    return 1;
-}
-
 // Called from the entry loop: closes a deferred choice nobody answered.
 startup_timeout_tick()
 {
