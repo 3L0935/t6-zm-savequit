@@ -46,6 +46,7 @@ sq_watch_entry()
     for (;;)
     {
         wait 0.05;
+        scripts\zm\_savequit_main::sq_gate_release_tick();
         scripts\zm\_savequit_hud::confirmation_tick(scripts\zm\_savequit_players::sq_first_player(), gettime());
         scripts\zm\_savequit_entry::poll();
         scripts\zm\_savequit_provider::startup_timeout_tick();

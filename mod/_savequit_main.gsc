@@ -61,9 +61,30 @@ sq_map_start_hold()
         level.sq_gate_origin = player.origin;
         level.sq_gate_angles = player.angles;
         level.sq_gate_started = gettime();
+        // The gate holds the player's controls but not the TranZit sleepers that
+        // stand in the bus-depot spawn: without this, a restore into that spot
+        // dies while the panel is open. Stock builtins, used the same way by
+        // _zm_chugabud.gsc. Cleared below, before the gate returns.
+        player enableinvulnerability();
+        level.sq_gate_protected = 1;
     }
     scripts\zm\_savequit_provider::hold_choice();
     result = scripts\zm\_savequit_integration::map_start();
+    // A resume replays into the world: keep the protection 20 s past the gate so
+    // a restore onto the TranZit sleepers cannot kill the player before he can
+    // move (round starts are not a place to die). A new game restores nothing:
+    // release at once. sq_gate_release_tick() ends the window.
+    if (isdefined(level.sq_gate_protected))
+    {
+        rt = scripts\zm\_savequit_integration::install();
+        if (rt.intent == "resume") level.sq_gate_protected_until = gettime() + 20000;
+        else
+        {
+            guard = scripts\zm\_savequit_players::sq_first_player();
+            if (isdefined(guard)) guard disableinvulnerability();
+            level.sq_gate_protected = undefined;
+        }
+    }
     rt = level.sq_runtime;
     if (isdefined(rt.transit_gate_diagnostic)) note(rt.transit_gate_diagnostic);
     // Observers must not mistake an entered gate for a completed replay: the
@@ -72,9 +93,33 @@ sq_map_start_hold()
     return result;
 }
 
+// Called every tick from the entry loop: ends the post-resume protection.
+sq_gate_release_tick()
+{
+    if (!isdefined(level.sq_gate_protected) || !isdefined(level.sq_gate_protected_until)) return 0;
+    if (gettime() < level.sq_gate_protected_until) return 0;
+    guard = scripts\zm\_savequit_players::sq_first_player();
+    if (isdefined(guard)) guard disableinvulnerability();
+    level.sq_gate_protected = undefined;
+    level.sq_gate_protected_until = undefined;
+    return 1;
+}
+
 sq_on_round_boundary()
 {
-    return scripts\zm\_savequit_integration::round_boundary();
+    // Writing a save must not be a death sentence: on a lava map the player can
+    // die inside the write/flush window, and the pending save is what protects
+    // him. Protection is only added when the gate does not already hold one.
+    player = scripts\zm\_savequit_players::sq_first_player();
+    protected_now = 0;
+    if (isdefined(player) && !isdefined(level.sq_gate_protected))
+    {
+        player enableinvulnerability();
+        protected_now = 1;
+    }
+    result = scripts\zm\_savequit_integration::round_boundary();
+    if (protected_now && isdefined(player)) player disableinvulnerability();
+    return result;
 }
 
 sq_on_end_game()

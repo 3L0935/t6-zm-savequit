@@ -202,7 +202,7 @@ function plain(x) { return x === undefined ? null : JSON.parse(call('json','enco
 function makeWorld(input) {
   const w = input;
   const log = calls;
-  const player = {
+  const player = addInvulnerability({
     lives: w.player.lives,
     current_melee_weapon: w.player.current_melee_weapon,
     kills: w.player.kills, downs: w.player.downs,
@@ -234,7 +234,7 @@ function makeWorld(input) {
       }
     },
     maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move: perk => log.push(['stock_quickrevive_triggers', perk, out.level.solo_lives_given]),
-  };
+  });
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
     get: () => scoreValue,
@@ -356,7 +356,7 @@ function hud_player() {
   // `origin` and a settable Use button: the provider ops drive the real
   // _savequit_entry::poll(), which measures the distance to the armed volume and
   // reads the press edge.
-  const player = {origin: [0, 0, 0], use_down: 0, endon: () => 1};
+  const player = addInvulnerability({origin: [0, 0, 0], use_down: 0, endon: () => 1});
   for (const b of ['use', 'frag', 'melee', 'actionslotone', 'actionslotthree'])
     player[b + 'buttonpressed'] = () => (b === 'use' ? player.use_down : 0);
   // The panel binds aim and fire on the port, where the d-pad reads only
@@ -393,17 +393,31 @@ function panel_summary(player, allocated, value) {
           destroyed: allocated.filter(e => e.destroyed).length,
           destroyedAlphas: allocated.filter(e => e.destroyed).map(e => e.alphaAtDestroy)};
 }
+function addInvulnerability(player) {
+  if (!player.enableinvulnerability)
+    player.enableinvulnerability = () => { player.invulnerable = 1; };
+  if (!player.disableinvulnerability)
+    player.disableinvulnerability = () => { player.invulnerable = 0; };
+  return player;
+}
+
 function execute(input) {
   keys = {...(input.keys || {})}; writes = []; reads = []; logs = []; exits = []; flushes = [];
   spawned = []; deleted = 0; previousCalls = 0;
   undefinedKeys = new Set(input.undefined_keys || []);
   buttons = [...(input.buttons || [])];
-  players = (input.players || []).map(p => ({
-    origin: p.origin,
-    usebuttonpressed: () => buttons.length ? buttons.shift() : false,
-    adsbuttonpressed: () => 0,
-    attackbuttonpressed: () => 0,
-  }));
+  players = (input.players || []).map(p => {
+    const player = {
+      origin: p.origin,
+      invulnerable: 0,
+      usebuttonpressed: () => buttons.length ? buttons.shift() : false,
+      adsbuttonpressed: () => 0,
+      attackbuttonpressed: () => 0,
+      enableinvulnerability: () => { player.invulnerable = 1; },
+      disableinvulnerability: () => { player.invulnerable = 0; },
+    };
+    return player;
+  });
   calls.length = 0;
   ctx.__wait = () => { throw gateHeld; };
   worldDvars = input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || ""} : {};
@@ -466,7 +480,7 @@ function execute(input) {
       const e = {settext(t) { this.text = t; }, destroy() { this.destroyed = true; }};
       allocated.push(e); return e;
     };
-    const player = {};
+    const player = addInvulnerability({});
     ctx.isalive = () => true;
     result = [];
     for (const event of input.events) {
