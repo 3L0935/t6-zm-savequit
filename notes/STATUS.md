@@ -181,3 +181,9 @@ device reports `isKeyguardShowing=true`, `mCurrentFocus=…Bouncer`,
 `deviceLocked=1`, i.e. a credential lock, not a swipe. The phone must be unlocked
 by hand before E3/E2 on the port; task `e7a3f5fd` is parked on that (§ input
 probes above). `stay_on_while_plugged_in` is 0, so the screen sleeps as well.
+
+**Update 2026-11-03: the phone is gone from the host.** `adb devices` lists no
+device at all (`adb: no devices/emulators found`), so the earlier lock is no
+longer the only obstacle — the lab has to be reconnected (USB or `adb connect`)
+before the port can be probed. Same task `e7a3f5fd` resumes; nothing else in the
+repo depends on the phone.
