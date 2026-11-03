@@ -348,6 +348,17 @@ map_start()
         note( "map_start: inert" );
         return 0;
     }
+    // Survival sublocations of TranZit (Town, Farm, Bus Depot, Diner) load the
+    // same asset, but this replay only knows the bus map. Refusing here keeps the
+    // player in game instead of ejecting him to the lobby after the irreversible
+    // phase (measured 2026-11-01: Town starts with power on and the restore then
+    // cannot unbuild it). The full launch identity is research/zone-discriminant.md.
+    location = getdvar("ui_zm_mapstartlocation");
+    if (isdefined(location) && location.size && location != "transit")
+    {
+        note("map_start: survival zone " + location + "; resume refused");
+        return 0;
+    }
     existing = scripts\zm\_savequit_store::read( rt.map );
     if (rt.intent == "new_replace")
     {
