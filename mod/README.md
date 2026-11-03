@@ -206,8 +206,8 @@ marker nothing is chained and no thread starts. Entry points:
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
 | `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
 | `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
-| `_savequit_provider::hold_choice()` | disabled | retained pending a proven pre-restore timing |
-| `_savequit_provider::startup_tick()` | asynchronous entry loop | retry the deferred choice until it opens; timeout keeps RESUME |
+| `_savequit_provider::hold_choice()` | synchronous round gate before `map_start()` | ask for an intent; timeout defaults to RESUME |
+| `_savequit_provider::startup_tick()` | asynchronous entry loop | legacy deferred-choice compatibility; the startup gate does not schedule it |
 | `_savequit_provider::provider_panel( open )` | registry and panel action | open/close the HUD, 1 only when it really did |
 | `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
 | `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |

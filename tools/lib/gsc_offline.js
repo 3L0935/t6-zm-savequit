@@ -426,9 +426,9 @@ function execute(input) {
   if (input.op === 'restore_probe_gate') {
     ctx.level = {sq_runtime: {entered: 0, restored: 0}};
     const observed = [];
-    const resume = ctx.provider__resume_if_saved;
+    const resume = ctx.provider__hold_choice;
     const mapStart = ctx.integration__map_start;
-    ctx.provider__resume_if_saved = () => 0;
+    ctx.provider__hold_choice = () => 0;
     ctx.integration__map_start = () => {
       ctx.level.sq_runtime.entered = 1;
       // Simulate the observer running while the replay callback has yielded.
@@ -442,7 +442,7 @@ function execute(input) {
       observed.push(call('restore_probe', 'sq_restore_status'));
       result = {observed, value};
     } finally {
-      ctx.provider__resume_if_saved = resume;
+      ctx.provider__hold_choice = resume;
       ctx.integration__map_start = mapStart;
     }
   }
@@ -588,10 +588,11 @@ function execute(input) {
       if (gateTicks === 1) {
         gateEvents.push({open: call('hud','is_open',player), entered: ctx.level.sq_runtime.entered,
           restored: ctx.level.sq_runtime.restored, writes: writes.slice()});
-        if (input.gate_answer) {
-          call('hud','close',player);
-          call('provider','choice_selected',player,input.gate_answer);
-        }
+      }
+      if (input.warning_tick === gateTicks) call('panel', 'keep_warning_open');
+      if (input.gate_answer && call('hud','is_open',player)) {
+        call('hud','close',player);
+        call('provider','choice_selected',player,input.gate_answer);
       }
     };
     const steps = [];

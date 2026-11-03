@@ -62,6 +62,11 @@ restore(state)
 {
     rt = scripts\zm\_savequit_integration::install();
     who = player();
+    if (isdefined(who) && isdefined(level.sq_gate_origin) && !isdefined(rt.transit_gate_diagnostic))
+    {
+        rt.transit_gate_diagnostic = "transit: gate elapsed=" + (gettime() - level.sq_gate_started) + " origin=" + level.sq_gate_origin + " -> " + who.origin + " angles=" + level.sq_gate_angles + " -> " + who.angles;
+        scripts\zm\_savequit_diag::note(rt.transit_gate_diagnostic);
+    }
     plan = scripts\zm\_savequit_restore::plan_restore(state, who, undefined);
     if (!isdefined(plan)) return 0;
     keep = [];
@@ -137,8 +142,10 @@ verify(plan, who)
     // so a perfect match is impossible: restore_position() already accepts up to
     // 2 units, and this readback must use the same allowance or every resume
     // rolls back on a healthy restore.
-    if (distancesquared(who.origin, plan.origin) > 4 || distancesquared(who.angles, plan.angles) > 0.01)
-        return refused("position");
+    position_error = distancesquared(who.origin, plan.origin);
+    angle_error = distancesquared(who.angles, plan.angles);
+    if (position_error > 4 || angle_error > 0.01)
+        return refused("position actual=" + who.origin + " expected=" + plan.origin + " delta2=" + position_error + " angles actual=" + who.angles + " expected=" + plan.angles + " delta2=" + angle_error);
     if (scripts\zm\_savequit_ids::string_in(plan.report.skipped, "position")) return refused("clamped position");
     if (who.lives != plan.solo_lives || level.solo_lives_given != plan.solo_lives_given)
         return refused("Quick Revive counters");
@@ -176,6 +183,8 @@ verify(plan, who)
 
 refused(field)
 {
+    if (isdefined(level.sq_gate_started))
+        field = field + " gate_ms=" + (gettime() - level.sq_gate_started) + " gate_origin=" + level.sq_gate_origin + " gate_angles=" + level.sq_gate_angles;
     return scripts\zm\_savequit_diag::fail("transit: readback failed: " + field);
 }
 
