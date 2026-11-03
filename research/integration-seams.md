@@ -196,7 +196,11 @@ the native pause is up, so the save entry is an in-world interaction instead.
 ## 3. Lifecycle mapping
 
 The seams reproduce the reference lifecycle in
-`tools/lib/savequit_contract.py::Store.event` rather than inventing a second one:
+`tools/lib/savequit_contract.py::Store.event` rather than inventing a second one.
+The rows describe what `round_boundary()` does once a write is requested; since
+2026-11-04 the trigger is the inter-round gesture (held aim + melee edge, SPEC
+§3.3), and only the diagnostic dvars keep the eager call. The store effects below
+are unchanged:
 
 | Situation | Intent | Round | Effect on the save |
 |---|---|---|---|

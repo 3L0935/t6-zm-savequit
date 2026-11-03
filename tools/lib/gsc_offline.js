@@ -494,6 +494,62 @@ function execute(input) {
         y: player.sq_confirmation_hud?.y ?? null});
     }
   }
+  if (input.op === 'boundary_prompt') {
+    // The inter-round window: the real arm/tick seams, a mocked one-bit pad and
+    // the real write path, so a confirmed gesture publishes through the store.
+    const allocated = hud_mocks();
+    const flags = {time: 0, aim: 0, melee: 0, alive: 1};
+    const player = hud_player();
+    player.sq_panel_open = 0;
+    player.adsbuttonpressed = () => (flags.aim ? 1 : 0);
+    player.meleebuttonpressed = () => (flags.melee ? 1 : 0);
+    ctx.isalive = () => flags.alive;
+    ctx.getplayers = () => [player];
+    ctx.gettime = () => flags.time;
+    ctx.level = {sq_error: ''};
+    players = [player];
+    call('adapters','register_flusher', () => { flushes.push('flush'); return input.flush_result ?? 1; });
+    for (const spec of input.adapters || []) {
+      const adapter = {};
+      if (spec.capture === 'ok') adapter.capture = () => tree(input.state);
+      if (spec.capture === 'fail') adapter.capture = () => undefined;
+      call('adapters','register_adapter', adapter);
+    }
+    const observed = [];
+    for (const event of input.events || []) {
+      if (event.now !== undefined) flags.time = event.now;
+      if (event.aim !== undefined) flags.aim = event.aim;
+      if (event.melee !== undefined) flags.melee = event.melee;
+      if (event.alive !== undefined) flags.alive = event.alive;
+      if (event.downed !== undefined) player.laststand = event.downed ? 1 : undefined;
+      if (event.panel !== undefined) player.sq_panel_open = event.panel;
+      let arm = null, tick = null, saved = null, auto = null;
+      if (event.auto) auto = call('main','sq_boundary_auto');
+      if (event.disarm) call('main','sq_boundary_prompt_disarm');
+      if (event.arm) arm = call('main','sq_boundary_prompt_arm');
+      if (event.tick) {
+        tick = call('main','sq_boundary_prompt_tick', player, flags.time);
+        // The entry loop's confirm branch, unchanged: begin, one frame, write.
+        if (event.write && tick === 1) {
+          const held = call('main','sq_on_round_boundary_begin');
+          saved = call('main','sq_on_round_boundary_write', held);
+        }
+      }
+      observed.push({
+        arm, tick, saved, auto,
+        window: ctx.level.sq_boundary_until !== undefined,
+        until: ctx.level.sq_boundary_until ?? null,
+        status: ctx.level.sq_status_kind ?? null,
+        text: player.sq_status_hud ? player.sq_status_hud.text : '',
+        writes: writes.filter(row => String(row[0]).startsWith('sq_slot')).length,
+        armed: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_armed : 0,
+        invulnerable: player.invulnerable || 0,
+        panel: !!player.sq_panel_open,
+        allocations: allocated.length});
+    }
+    return {steps: observed, keys, writes, error: ctx.level.sq_error,
+            confirmation: struct(ctx.level.sq_confirmation), flushes};
+  }
   if (input.op === 'status') {
     const allocated = [];
     ctx.newclienthudelem = () => {

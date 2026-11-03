@@ -107,11 +107,23 @@ layout as PC" hypothesis.
 
 ## 2. Slot model
 
-**A map with no save starts saving on its own.** The three intents are only
-asked when a loadable save already exists for the map, because there is nothing
-to protect otherwise: a first run writes its save at the first round boundary
-without asking anything. (Found the hard way: gating the very first write behind
-an answer the panel only offers when a save exists deadlocked the feature.)
+**The first save is written by the player, not by the round.** The three intents
+are only asked when a loadable save already exists for the map, because there is
+nothing to protect otherwise. A map with no save does **not** start saving on its
+own: at every inter-round boundary (§3.3) the game offers a ten second window,
+and a round the player does not confirm writes nothing. This replaces the earlier
+rule "a map with no save starts saving on its own" (2026-11-04): the automatic
+write put the save freeze into every inter-round for players who only wanted to
+keep playing. (The old rule itself came from a deadlock: gating the very first
+write behind an answer the panel only offers when a save exists.)
+
+Consequence, accepted with the rule: a brand-new run with no confirmed gesture
+has no save, so the menu lists nothing for that map and there is nothing to
+resume. The gesture needs no save, only a live round (`_savequit_integration::active()`).
+A run that wrote its own first save keeps refreshing it at every later boundary
+without asking; the unanswered-intent guard only protects a save that pre-existed
+the level (`active()` tests `rt.writes`). Without that distinction a first run
+would stop saving at round 2.
 
 **One save per map**, keyed by the map's asset name, modded maps included
 (the DLC5 add-on maps that ship BO1 maps into T6 are explicitly in scope).
@@ -176,20 +188,30 @@ The game asks which of three intents applies:
 
 1. **Resume the saved game** — load the save, continue at its round.
 2. **New game, replacing the save** — play a fresh run; the existing save is
-   only replaced **when round 1 is completed**. Quitting during round 1 leaves
-   the old save untouched and playable.
+   only replaced by the **first confirmed inter-round save** of the new run.
+   A run that never confirms a save leaves the old save alive and restorable
+   after a voluntary quit, even after round 1.
 3. **New game, without saving** — play a fresh run with no save for this map
    written at any point. An existing save for that map is left as is.
 
 ### 3.3 Saving
 
-- The entry is an **in-world interaction at the inter-round boundary**, not the
-  pause menu (arbitration 2026-10-29, §3.5): a `trigger_use` volume placed by the
-  mod, read with `usebuttonpressed()`, opens the Save & Quit confirmation. Both
+- The **Save & Quit confirmation** is an in-world interaction at the inter-round
+  boundary, not the pause menu (arbitration 2026-10-29, §3.5): a `trigger_use`
+  volume placed by the mod, read with `usebuttonpressed()`, opens it. Both
   primitives are stock zombies ones (`common_scripts/utility.gsc:1099`,
-  `_zm_equipment.gsc:149`, `_load.gsc:147`).
-- Snapshot is taken at the **inter-round boundary** (state is consistent there,
-  see the round-lifecycle research).
+  `_zm_equipment.gsc:149`, `_load.gsc:147`). The boundary write itself no longer
+  goes through a panel: it is the gesture below.
+- The boundary **offers** the save, it does not write it. A non-blocking ten
+  second window draws `AIM + MELEE TO SAVE` in the phase banner; a held aim plus
+  a melee rising edge runs the write. Expiry, a death, a down, an open panel or
+  `end_game` drop the window and write nothing. The shared entry loop ticks the
+  window every 50 ms, never the round driver, so it cannot delay the spawner. A melee
+  already held when the window opens does not count as an edge.
+- Snapshot is taken at the confirmation, inside the inter-round boundary: the
+  round number and the spawn scalars already describe the round in progress, and
+  the state holds no zombie, so the capture stays coherent (see the
+  round-lifecycle research).
 - The native pause menu is a compiled LUI/`.menu` surface with **no script hook**,
   and **no script runs at all while the server is paused** (`SV_RunFrame` skips
   `G_RunFrame`, measured). So the pause menu cannot gain an entry, cannot be
@@ -273,15 +295,21 @@ States: `none` → `pending` → `committed` → destroyed.
 
 | Situation | Effect on the save |
 |---|---|
-| Inter-round boundary of an active run | writes/refreshes the save for that map |
+| Inter-round boundary of an active run | offers a 10 s window; `AIM + MELEE` writes/refreshes the save for that map, silence writes nothing |
 | New run on a map that already has a `committed` save | writes `pending`; the old save is untouched |
-| End of round 1 of that new run | `pending` promoted to `committed`, old save dropped |
+| First confirmed inter-round save of that new run | `pending` promoted to `committed`, old save dropped |
+| Voluntary quit without a confirmed save in the new run, even after round 1 | old save remains readable and restorable |
 | Quit (Save & Quit or abandon) during round 1 of that new run | `pending` discarded, the old `committed` save survives: **that run never existed** |
 | **Game over** of the run (final death, match ended), any round | the save for that map is **destroyed** (see 4.1) |
 | Player downed, then revived (Quick Revive, self-revive) | nothing happens to the save |
 | Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
 | Voluntary end of the match (exfill-style exit), if T6 has one | treated exactly like a game over: save destroyed |
 | "New game without saving" | no write, no delete; an existing save stays as is |
+
+The normal in-world confirmation is armed by a boundary write. The
+`sq_skip_write=1` diagnostic arms it without writing, so `keep_save()` can
+acknowledge the previous readable save beneath a replacing run's pending marker;
+it does not claim that the current run has been saved.
 
 Consequences that must not be "fixed" later:
 

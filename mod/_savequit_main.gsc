@@ -136,6 +136,104 @@ sq_gate_release_tick()
     return released;
 }
 
+// --- inter-round save prompt (SPEC §3.3) ---------------------------------
+//
+// The boundary no longer writes by itself: it arms a ten second window that
+// shows "AIM + MELEE TO SAVE". A held aim plus a melee rising edge runs the
+// existing write; letting the window expire writes nothing and arms nothing.
+// Both reads are the HUD's one-bit bindings (adsbuttonpressed,
+// meleebuttonpressed), present on the guest table (research/gsc-input-and-pause.md),
+// so the gesture is available on the port as well.
+//
+// The window is ticked by the 50 ms entry loop, never by the round driver:
+// `between_round_over` is a notification and the spawning round already runs,
+// so nothing here can delay it. The capture happens at the confirmation, which
+// stays coherent because `level.round_number` and the spawn scalars describe the
+// round in progress (the state carries no zombie).
+sq_prompt_ms() { return 10000; }
+
+// Diagnostic builds keep the eager boundary. Their probes measure the boundary
+// write itself (sq_skip_write captures then skips it, sq_diag_keys logs the
+// phases), so an opt-in window would make them depend on a gesture. The
+// exception is deliberate and documented in mod/README.md.
+sq_boundary_auto()
+{
+    return getdvar( "sq_skip_write" ) == "1" || getdvar( "sq_diag_keys" ) == "-1";
+}
+
+// Arm (or replace) the window. Returns 1 when one is live. A new boundary
+// replaces a live window; an ineligible one (no player, down, panel open, inert
+// level) arms nothing, so the round simply keeps no save.
+sq_boundary_prompt_arm()
+{
+    sq_boundary_prompt_disarm();
+    if (!scripts\zm\_savequit_integration::active()) return 0;
+    player = scripts\zm\_savequit_players::sq_first_player();
+    if (!isdefined(player) || !isalive(player)) return 0;
+    if (sq_player_downed(player)) return 0;
+    // The panel owns the screen and the buttons: no banner over its rows.
+    if (scripts\zm\_savequit_hud::is_open(player)) return 0;
+    level.sq_boundary_until = gettime() + sq_prompt_ms();
+    // A melee already held when the window opens is not an edge: the player must
+    // release it and press again, otherwise entering the inter-round with the
+    // button down would save by itself.
+    level.sq_boundary_melee = scripts\zm\_savequit_hud::pressed(player, "melee");
+    scripts\zm\_savequit_hud::status(player, "AIM + MELEE TO SAVE", "prompt", level.sq_boundary_until);
+    return 1;
+}
+
+// One tick of the window. 1 = confirmed, -1 = expired or cancelled, 0 = waiting.
+// Cancelling is not an error: not saving is a legitimate choice for the round,
+// so the banner is dropped and nothing is logged.
+sq_boundary_prompt_tick(player, now)
+{
+    if (!isdefined(level.sq_boundary_until)) return 0;
+    if (!isdefined(player) || !isalive(player) || sq_player_downed(player)
+        || scripts\zm\_savequit_hud::is_open(player))
+    {
+        sq_boundary_prompt_disarm();
+        return -1;
+    }
+    if (now >= level.sq_boundary_until)
+    {
+        sq_boundary_prompt_disarm();
+        return -1;
+    }
+    if (!scripts\zm\_savequit_hud::pressed(player, "melee"))
+    {
+        level.sq_boundary_melee = 0;
+        return 0;
+    }
+    if (level.sq_boundary_melee) return 0;
+    level.sq_boundary_melee = 1;
+    // The edge only counts while aiming: the gesture is deliberate, not a stray
+    // knife swing while the player was doing something else.
+    if (!scripts\zm\_savequit_hud::pressed(player, "aim")) return 0;
+    sq_boundary_prompt_disarm();
+    return 1;
+}
+
+sq_boundary_prompt_disarm()
+{
+    level.sq_boundary_until = undefined;
+    level.sq_boundary_melee = undefined;
+    // Only this window's banner: a "SAVING..." line raised by the confirmed
+    // path, or a notice from another seam, must survive.
+    kind = level.sq_status_kind;
+    if (isdefined(kind) && kind == "prompt")
+        scripts\zm\_savequit_hud::status_clear(scripts\zm\_savequit_players::sq_first_player());
+    return 0;
+}
+
+// A reviveable down is not a death (SPEC §4): the window is dropped and nothing
+// is destroyed. `laststand` is the stock flag the player carries from the down
+// (_zm_laststand.gsc:172) until the getup, revive or undo (:985).
+sq_player_downed(player)
+{
+    if (!isdefined(player) || !isdefined(player.laststand)) return 0;
+    return player.laststand;
+}
+
 sq_on_round_boundary()
 {
     return sq_on_round_boundary_write( sq_on_round_boundary_begin() );

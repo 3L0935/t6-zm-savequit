@@ -415,7 +415,7 @@ from buildables_tests import BuildablesReplayTests, TransitTurbineTests
 from deployed_tests import DeployedCaptureTests, DeployedReplayTests, DeployedSchemaTests
 from clock_tests import ClockTests
 from launch_storage_tests import LaunchStorageTests
-from gsc_storage_tests import GSCStorageTests
+from gsc_storage_tests import GSCStorageTests, InterRoundPromptTests
 from gsc_restore_tests import (GSCRestoreTests, GSCCaptureTests, GSCBuildableCaptureTests,
                                  GSCSurvivalPowerTests, GSCLaunchIdentityTests)
 

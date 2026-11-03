@@ -201,7 +201,8 @@ marker nothing is chained and no thread starts. Entry points:
 
 | Call | When the engine reaches it | Effect |
 |---|---|---|
-| `_savequit_integration::round_boundary()` | `between_round_over`, after `round_number++` and before the next spawner | capture, write, flush, arm the entry |
+| `_savequit_main::sq_boundary_prompt_arm/tick()` | `between_round_over`, then every 50 ms of the entry loop | arm the 10 s window, confirm on held aim + melee edge, expire silently |
+| `_savequit_integration::round_boundary()` | confirmed gesture inside the inter-round window (or the diagnostic branch) | capture, write, flush, arm the entry |
 | `_savequit_integration::map_start()` | chained `level.initial_round_wait_func`, before the first spawner | read a save and restore it, or write the pending marker |
 | `_savequit_integration::final_death()` | `end_game` **without** `level.host_ended_game` | destroy the save (a real game over) |
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
@@ -235,6 +236,12 @@ keeps the default RESUME. Warning pages cannot extend the fixed gate budget.
 The inventory is a read-only preview of the save; an unreadable payload leaves
 it empty and does not suppress the question. A subsequent RESUME still passes
 through the strict replay validation. No save means no startup question.
+
+A run started with no save keeps a `"none"` intent, so nothing asks and the
+inter-round gesture is free to write the first save. `active()` blocks only while
+the run has not written and a save already exists for the map: that protects a
+save the player did not agree to replace, without gagging the run's own refresh
+on later boundaries (`rt.writes`).
 
 See `research/ask-before-restore.md` for source evidence and device checks.
 
@@ -277,6 +284,9 @@ requesting the platform flush. This confirms publication in dvars, not durable
 disk acknowledgement. A failed entry confirmation leaves the panel open with
 `level.sq_error` for its provider to display. A successful `keep_save()` does not
 set a death-protection flag: a later real game over still destroys the save.
+Normally the entry is armed by this run's boundary write. The `sq_skip_write=1`
+diagnostic also arms it without writing; in a replacing run its confirmation can
+therefore acknowledge the previous run's readable save under the pending marker.
 `panel()` forwards to its provider. Per-map behaviour is registered, never branched:
 
 ```c
@@ -618,6 +628,30 @@ keep their existing unsupported warnings. The opaque power schema is unchanged.
 Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
 above only for a planned test. Offline proof and the pending PC/Android runtime
 recipe: [transit-power-replay.md](../research/transit-power-replay.md).
+
+## Inter-round save window
+
+The boundary no longer writes by itself. `sq_watch_round_boundary()` arms a ten
+second window (`_savequit_main::sq_boundary_prompt_arm()`); the 50 ms entry loop
+ticks it (`sq_boundary_prompt_tick()`) and the phase banner shows
+`AIM + MELEE TO SAVE` (kind `prompt`, orange, deadline in game time). A held aim
+plus a melee rising edge runs the unchanged write path: `SAVING…` banner, one
+frame, capture, write, flush, notice, arm the entry. The capture happens at the
+confirmation and stays coherent (`level.round_number` and the spawn scalars
+already describe the round in progress; the state holds no zombie).
+
+Nothing else writes: expiry, a death (`isalive` false), a down
+(`player.laststand`, set at `_zm_laststand.gsc:172`, cleared at `:985`), an open
+panel or `end_game` drop the window and arm nothing. Not saving is a legitimate
+round, so it is not an error and nothing is logged. A melee already held when
+the window opens is not an edge, and a new boundary replaces a live window. No
+`wait` is added to the round driver: `between_round_over` is only a
+notification, so the spawning round keeps running.
+
+**Diagnostic exception, deliberate:** `sq_skip_write=1` and `sq_diag_keys=-1`
+runs keep the eager boundary (`sq_boundary_auto()` in `main.gsc`). Those probes
+measure the boundary write itself, so an opt-in window would make them depend on
+a gesture. The invitation is untested against those probes on device.
 
 ## Boundary notice
 
