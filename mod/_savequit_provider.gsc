@@ -119,6 +119,12 @@ startup_tick()
 // extended by warning pages, HUD replacement, or a clock reset.
 hold_choice()
 {
+    // DISABLED 2026-11-03: asking before the restore moved the replay later in
+    // the gate and the TranZit adapter then failed its position readback
+    // ("transit: readback failed: position"), leaving a partial restore at
+    // round 1. The question goes back to the post-restore startup path until the
+    // transit timing is fixed and proven on device.
+    return 0;
     rt = scripts\zm\_savequit_integration::install();
     p = provider_state();
     p.startup_pending = 0;
