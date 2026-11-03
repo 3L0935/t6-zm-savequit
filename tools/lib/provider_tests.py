@@ -223,88 +223,58 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(closed['steps'][-1]['open'], 0)
         self.assertEqual(closed['intent'], 'none')
 
-    def test_chained_hold_resumes_without_asking(self):
-        # The engine calls main::sq_map_start_hold synchronously, inside the round
-        # driver. Asking there and waiting made the port abort the load and drop
-        # the player to the lobby, so the hold must answer without waiting: the
-        # map's own callback first, then a silent resume when a save exists, then
-        # integration::map_start().
-        out = self.provider(self.seeded(), ['arm', 'hold'])
-        self.assertEqual(out['previous_calls'], 1)     # the map callback ran once
-        self.assertEqual(out['intent'], 'resume')      # answered without a question
-        self.assertEqual(out['entered'], 1)            # map_start() then closed the gate
-        trace = out['trace']
-        resumed = next(i for i, tag in enumerate(trace) if tag.startswith('provider: auto resume'))
-        entered = next(i for i, tag in enumerate(trace) if tag.startswith('map_start'))
-        self.assertLess(resumed, entered,
-                        'the intent must exist before map_start passes the gate')
-        self.assertNotIn('provider: choice open', trace,
-                         'the hold must never draw or wait for an answer')
+    def test_gate_asks_before_replay_and_applies_only_resume(self):
+        for answer in ('resume', 'new_replace', 'new_nosave', None):
+            with self.subTest(answer=answer):
+                out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
+                    round=1, gate_fixture=state('zm_test'), gate_answer=answer,
+                    actions=['arm', 'hold', 'startup', 'startup'])['result']
+                first = out['gateEvents'][0]
+                self.assertEqual(first['open'], 1)
+                self.assertEqual(first['entered'], 0)
+                self.assertEqual(first['restored'], 0)
+                self.assertEqual(first['writes'], [['sq_intent', '']])
+                self.assertEqual(out['intent'], answer or 'resume')
+                self.assertEqual(out['entered'], 1)
+                self.assertEqual(out['previous_calls'], 1)
+                self.assertEqual(out['gateEvents'].count('read_restore'),
+                                 int(answer in ('resume', None)))
+                self.assertEqual(out['gateEvents'].count('restore'),
+                                 int(answer in ('resume', None)))
+                self.assertEqual(out['gateTicks'], 1800 if answer is None else 1)
+                self.assertEqual(out['gateEvents'].count('map_start'), int(answer == 'new_replace'))
+                self.assertEqual(out['gateEvents'].count('pre_restore'), int(answer in ('resume', None)))
+                self.assertEqual(out['trace'].count('provider: choice open'), 1)
+                self.assertEqual(out['steps'][-1]['value'], 0)
+                self.assertEqual(out['keys'].get('sq_intent'), '')
+                self.assertFalse(out['steps'][-1]['open'])
+        source = (ROOT / 'mod/_savequit_resume.gsc').read_text()
+        self.assertLess(source.index('::hold_choice();'), source.index('::read_restore(map)'))
+        for file in ('_savequit_main.gsc', '_savequit_provider.gsc', '_savequit_resume.gsc'):
+            self.assertNotIn('map_restart', (ROOT / 'mod' / file).read_text())
 
-    def test_startup_choices_are_deferred_after_auto_resume(self):
-        for key in ('resume', 'new_replace', 'new_nosave'):
-            with self.subTest(key=key):
-                out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                                    {'op': 'select', 'key': key}])
-                self.assertEqual(out['steps'][3]['mode'], 'choice')
-                self.assertEqual(out['intent'], 'resume')
-                self.assertEqual(out['keys'].get('sq_intent'), '' if key == 'resume' else key)
-                self.assertEqual(out['steps'][-1]['open'], 0)
+    def test_explicit_new_game_launch_does_not_ask(self):
+        for intent in ('new_replace', 'new_nosave'):
+            out = self.provider(dict(self.seeded(), sq_intent=intent), ['arm', 'hold', 'startup'])
+            self.assertEqual(out['intent'], intent)
+            self.assertEqual(out['entered'], 1)
+            self.assertNotIn('provider: choice open', out['trace'])
 
-    def test_startup_only_after_success_and_not_with_launch_intent(self):
-        out = self.provider(self.seeded(), ['arm', 'hold', 'startup'])
+    def test_unreadable_inventory_does_not_prevent_gate_question(self):
+        keys = self.seeded()
+        for key in keys:
+            if re.search(r'_c[0-9]+$', key):
+                keys[key] = 'corrupt'
+        out = self.run_gsc(op='provider', keys=keys, map='zm_test', round=1,
+            gate_answer='new_nosave', actions=['arm', 'hold', 'startup'])['result']
+        self.assertEqual(out['gateEvents'][0]['open'], 1)
+        self.assertEqual(out['intent'], 'new_nosave')
+        self.assertTrue(any('save unreadable' in tag for tag in out['trace']))
+
+    def test_startup_without_save_is_inert(self):
+        out = self.provider({'sq_ready': '1'}, ['arm', 'hold', 'startup'])
         self.assertEqual(out['steps'][-1]['value'], 0)
-        for key in ('resume', 'new_replace', 'new_nosave'):
-            out = self.provider(dict(self.seeded(), sq_intent=key),
-                                ['arm', 'hold', 'restored_fixture', 'startup'])
-            self.assertEqual(out['steps'][-1]['value'], 0)
-
-    def test_startup_waits_for_restore_and_opens_once(self):
-        out = self.provider(self.seeded(), ['arm', 'hold', 'startup',
-                            'restored_fixture', 'startup', 'startup'])
-        self.assertEqual(out['steps'][2]['value'], 0)
-        self.assertEqual(out['steps'][4]['value'], 1)
-        self.assertEqual(out['steps'][4]['mode'], 'choice')
-        self.assertEqual(out['steps'][5]['value'], 0)
-        self.assertEqual(out['trace'].count('provider: choice open'), 1)
-
-    def test_startup_discards_request_on_definitive_failure(self):
-        for failure in ('restore_failed_fixture', 'disabled_fixture'):
-            with self.subTest(failure=failure):
-                out = self.provider(self.seeded(), ['arm', 'hold', failure, 'startup',
-                                    'clear_failure_fixture', 'restored_fixture', 'startup'])
-                self.assertEqual(out['steps'][3]['value'], 0)
-                self.assertEqual(out['steps'][6]['value'], 0)
-                self.assertNotIn('provider: choice open', out['trace'])
-
-    def test_startup_dismiss_death_and_existing_panel(self):
-        for end in ('dismiss', 'die'):
-            out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                                                {'op': 'advance', 'ms': 10000}, end])
-            self.assertEqual(out['steps'][-1]['open'], 0)
-            self.assertEqual(out['intent'], 'resume')
-            self.assertEqual(out['keys'].get('sq_intent'), '')
-        out = self.provider(self.seeded(), ['arm', 'hold', 'open', 'restored_fixture', 'startup'])
-        self.assertEqual(out['steps'][-1]['value'], 0)
-        self.assertEqual(out['steps'][-1]['mode'], 'list')
-
-    def test_startup_deadline_is_thirty_seconds_and_back_still_closes(self):
-        # The deferred choice holds the round gate, so it must not hold it
-        # forever: 30 s, refreshed while the warning page is read, and BACK
-        # closes it long before that.
-        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                            {'op': 'buttons', 'down': []},
-                            {'op': 'buttons', 'down': ['frag']}])
-        self.assertEqual(out['steps'][-1]['open'], 0)
-        self.assertEqual(out['intent'], 'resume')
-        provider = (ROOT / 'mod' / '_savequit_provider.gsc').read_text()
-        self.assertIn('startup_choice_timeout_ms()', provider)
-        self.assertIn('return 30000;', provider)
-        self.assertIn('startup_timeout_tick()', provider)
-        self.assertNotIn('map_start_choice', provider)
-        self.assertIn('startup_timeout_tick();', (ROOT / 'mod' / 'main.gsc').read_text())
-        self.assertIn('keep_warning_open', (ROOT / 'mod' / '_savequit_panel.gsc').read_text())
-        self.assertIn('keep_warning_open()', (ROOT / 'mod' / '_savequit_hud.gsc').read_text())
+        self.assertNotIn('provider: choice open', out['trace'])
 
     def test_raw_input_works_before_gate_return(self):
         # entered remains false: the panel loop must not depend on a round
@@ -326,10 +296,6 @@ class ProviderTests(unittest.TestCase):
                 self.assertIn('panel: polling 1', out['trace'])
                 self.assertIn('panel: input up', out['trace'])
                 self.assertIn('panel: input down', out['trace'])
-
-    def test_startup_without_save_is_inert(self):
-        out = self.provider({'sq_ready': '1'}, ['arm', 'hold', 'restored_fixture', 'startup'])
-        self.assertEqual(out['steps'][-1]['value'], 0)
 
     def test_shutdown_releases_an_open_panel(self):
         out = self.provider(self.seeded(), ['arm', 'open', 'shutdown'])
@@ -467,9 +433,9 @@ class ProviderTests(unittest.TestCase):
 
     def test_startup_choice_uses_centered_bounded_columns(self):
         opened = self.provider(self.seeded(),
-                               ['arm', 'hold', 'restored_fixture', 'startup'])['steps'][-1]
+                               ['arm', 'open'])['steps'][-1]
         rows = [e for e in opened['elements'] if e.get('text') and
-                ('NEXT LAUNCH' in e['text'] or 'RESUME\nROUND ' in e['text'])]
+                ('NEW GAME' in e['text'] or 'RESUME\nROUND ' in e['text'])]
         self.assertEqual(len(rows), 3)
         for e in rows:
             self.assertEqual(e['alignx'], 'center')
@@ -504,7 +470,7 @@ class ProviderTests(unittest.TestCase):
         opened = self.provider(self.seeded('zm_modded_map',
             perks=list(perk_table())[:8],
             weapons=[{'id': 'x' * 60, 'clip': 2147483647, 'reserve': 2147483647, 'upgrade': 1}, None, None]),
-            ['arm', 'hold', 'restored_fixture', 'startup'], map_key='zm_modded_map')['steps'][-1]
+            ['arm', 'open'], map_key='zm_modded_map')['steps'][-1]
         elements = [e for e in opened['elements'] if e.get('text')]
         self.assertGreaterEqual(len(elements), 10)
         for e in elements:
@@ -526,7 +492,7 @@ class ProviderTests(unittest.TestCase):
         weapon = {'id': 'ray_gun_zm', 'clip': maximum, 'reserve': maximum, 'upgrade': 1}
         opened = self.provider(self.seeded('zm_modded_map', round=maximum,
                                            weapons=[weapon, weapon, weapon]),
-                               ['arm', 'hold', 'restored_fixture', 'startup'],
+                               ['arm', 'open'],
                                map_key='zm_modded_map')['steps'][-1]
         lines = '\n'.join(opened['texts']).split('\n')
         self.assertIn('ROUND 2147483647', lines)

@@ -514,6 +514,15 @@ RESTART_PROBE_KEYS = tuple('sq_restart_' + name for name in (
     'gate', 'probe', 'marker', 'after', 'intent', 'round_before'))
 
 
+PANEL_PROBE_KEYS = tuple('sq_panelprobe_' + name for name in (
+    'gate', 'open', 'tick', 'session', 'alive', 'use', 'melee', 'aim',
+    'attack', 'frag', 'samples'))
+
+
+def panel_probe_declarations():
+    return {key: '' for key in PANEL_PROBE_KEYS}
+
+
 def restart_probe_declarations():
     return {key: '' for key in RESTART_PROBE_KEYS}
 

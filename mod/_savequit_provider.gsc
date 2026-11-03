@@ -1,6 +1,4 @@
-// T6 Save & Quit — HUD provider and deferred map-start choice.
-// The round callback auto-resumes without waiting. After a successful restore,
-// the entry loop offers a choice for the next launch; no seam is moved.
+// T6 Save & Quit — HUD provider and pre-restore map-start choice.
 // Diagnostics go to the trace ring, never to a developer print.
 
 #include scripts\zm\_savequit_diag;
@@ -23,14 +21,12 @@ provider_state()
 }
 
 // The question must not hold the gate forever: after the deadline the panel
-// closes, the intent stays untouched and the round starts. 30 s covers the
-// intro and one reading pass of the warning page (its own refresh keeps the
-// deadline alive while the page is open). A lab run may override it through
-// level.sq_provider_timeout.
+// closes and the default RESUME is kept. The gate uses a fixed 90 s budget;
+// a lab run may override it through level.sq_choice_timeout_ms.
 startup_choice_timeout_ms()
 {
     if (isdefined( level.sq_choice_timeout_ms )) return int( level.sq_choice_timeout_ms );
-    return 30000;
+    return 90000;
 }
 
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
@@ -113,37 +109,38 @@ resume_if_saved()
     return 1;
 }
 
-// Called by the asynchronous entry loop after the synchronous restore returns.
-// A pending question is consumed only once, including when another panel owns HUD.
+// Compatibility entry: the synchronous gate owns the startup question.
 startup_tick()
+{
+    return 0;
+}
+
+// Called before any replay read or mutation. The fixed tick budget cannot be
+// extended by warning pages, HUD replacement, or a clock reset.
+hold_choice()
 {
     rt = scripts\zm\_savequit_integration::install();
     p = provider_state();
-    if (!isdefined( p.startup_pending ) || !p.startup_pending) return 0;
-    if (!rt.entered) return 0;
-    if (rt.restore_failed || rt.disabled)
-    {
-        p.startup_pending = 0;
-        note( "provider: startup skipped restore" );
-        return 0;
-    }
-    if (!rt.restored) return 0;
-    player = sq_first_player();
-    if (!isdefined( player ) || !isalive( player )) return 0;
     p.startup_pending = 0;
-    if (p.open || scripts\zm\_savequit_hud::is_open( player ))
+    if (isdefined(p.startup_asked) && p.startup_asked) return 0;
+    if (!rt.available || rt.disabled || rt.restore_failed || rt.intent != "resume") return 0;
+    if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
+    p.startup_asked = 1;
+    p.next_launch_choice = 0;
+    player = sq_first_player();
+    row = save_row(rt.map);
+    if (!isdefined(player) || !isdefined(row)) return 0;
+    if (!provider_open_choice(player, row)) return 0;
+    ticks = 0;
+    limit = int(startup_choice_timeout_ms() / 50);
+    while (p.open && ticks < limit)
     {
-        note( "provider: startup skipped open panel" );
-        return 0;
+        wait 0.05;
+        ticks = ticks + 1;
     }
-    row = save_row( rt.map );
-    if (!isdefined( row )) return 0;
-    p.next_launch_choice = 1;
-    if (!provider_open_choice( player, row ))
-    {
-        p.next_launch_choice = 0;
-        return 0;
-    }
+    if (p.open) provider_panel(0);
+    // RESUME was selected before the question; timeout/back keep that default.
+    note("provider: gate choice " + rt.intent);
     return 1;
 }
 

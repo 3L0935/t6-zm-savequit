@@ -156,7 +156,7 @@ separately parses/compiles every script. Existing OAT/gsc-tool installations
 are discovered by the build; no dependency installation is necessary. The panel
 index, model, date formatting, empty-list rendering, session guard and input
 repeat run in that harness too (`tools/lib/panel_tests.py`); the provider, its
-deferred startup choice and the panel content run in `tools/lib/provider_tests.py`.
+pre-restore startup choice and the panel content run in `tools/lib/provider_tests.py`.
 `_savequit_hud.gsc`
 allocation/draw/close execute with mock HUD methods, while its VM loops remain
 excluded from the source runner. Its engine surface is
@@ -206,7 +206,8 @@ marker nothing is chained and no thread starts. Entry points:
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
 | `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
 | `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
-| `_savequit_provider::startup_tick()` | asynchronous entry loop | open the deferred choice after successful auto-resume |
+| `_savequit_provider::hold_choice()` | synchronous round gate, before replay | ask once, bounded to 90 seconds; timeout keeps RESUME |
+| `_savequit_provider::startup_tick()` | asynchronous entry loop | compatibility no-op; never opens a second choice |
 | `_savequit_provider::provider_panel( open )` | registry and panel action | open/close the HUD, 1 only when it really did |
 | `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
 | `_savequit_listing::saves()` / `status()` | panel | read-only listing and snapshot, including the trace |
@@ -218,25 +219,23 @@ is untouched: the
 save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
 at the inter-round boundary (SPEC §3.3), never a menu asset.
 
-### Intent at launch and after resume
+### Intent at launch and before restore
 
 A launcher can set `sq_intent` to `resume`, `new_replace`, or `new_nosave`
 before loading a map (for example, a supported launcher's `+set sq_intent
-new_replace`). `install()` reads it once and `arm()` clears it. An explicit
-launch intent suppresses the question. The installer declares `sq_intent` as
-an archived dvar; verify persistence on the target device.
+new_replace`). `install()` reads it once and `arm()` clears it. New-game launch intents suppress the question.
 
-With no launch intent and a committed save for the map, the synchronous round
-callback auto-resumes. After a successful restore and a live player exists, the
-entry loop opens the three-choice HUD in-world without a timeout. Resume,
-FRAG (BACK), and death leave the current resume unchanged. The panel never
-waits inside the round callback; removing its deadline adds no round hold.
-From VIEW WARNINGS, BACK returns to the choice; BACK again closes it.
-The stock pause menu and Quit remain available if gameplay input fails.
-Either new-game choice writes `sq_intent` for the next launch, as its row states; no restart is issued.
-An already-open panel is preserved. A missing save or a refused restore opens no
-startup question. The restore gate and its late-intent refusal are unchanged.
-See `tools/probe/android-diag/README.md` for the required device validation.
+With a committed save and RESUME (explicit or the automatic default), the
+synchronous round callback opens the three-choice HUD BEFORE replay. The
+player can resume, start a replacing game, or start without saving. New-game
+choices apply to this launch without restoring or restarting. The existing
+pending-save lifecycle is preserved. Timeout after 90 seconds, BACK, or death
+keeps the default RESUME. Warning pages cannot extend the fixed gate budget.
+The inventory is a read-only preview of the save; an unreadable payload leaves
+it empty and does not suppress the question. A subsequent RESUME still passes
+through the strict replay validation. No save means no startup question.
+
+See `research/ask-before-restore.md` for source evidence and device checks.
 
 ### HUD provider (`_savequit_provider.gsc`)
 
@@ -266,13 +265,9 @@ on `end_game` (`provider_shutdown()`); closing also clears the
 entry's own `rt.entry_open` latch, so the entry can reopen the list later in the
 same round. `panel(0)` returns what the HUD did, not what the provider assumed.
 
-**Unverified in game:** that the deferred HUD draws after spawn, that gameplay
-buttons reach it, that its next-launch intent survives relaunch, and that the
-machine shaders resolve as perk icons on both builds. The offline tests prove the wiring, the intent, the
-release and the content, not the rendering. **No runtime acceptance has been
-performed for this task**; `research/hud-provider.md` carries the exact PC
-procedure that produces the panel frame, the RESUME selection and the re-read
-save, and it is not claimed until that run exists.
+**Unverified in game:** HUD/input availability while the pre-restore gate is
+held, dormant TranZit zombies remaining asleep when firing on the panel, and
+all three choices plus the 90-second default on PC and Android.
 
 Without an intent, or with `new_nosave`, lifecycle seams are inert.
 `voluntary_quit()` refuses to leave if `keep_save()` fails; stock Quit stays
