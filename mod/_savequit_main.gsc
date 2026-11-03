@@ -96,13 +96,29 @@ sq_map_start_hold()
 // Called every tick from the entry loop: ends the post-resume protection.
 sq_gate_release_tick()
 {
-    if (!isdefined(level.sq_gate_protected) || !isdefined(level.sq_gate_protected_until)) return 0;
-    if (gettime() < level.sq_gate_protected_until) return 0;
-    guard = scripts\zm\_savequit_players::sq_first_player();
-    if (isdefined(guard)) guard disableinvulnerability();
-    level.sq_gate_protected = undefined;
-    level.sq_gate_protected_until = undefined;
-    return 1;
+    released = 0;
+    if (isdefined(level.sq_gate_protected) && isdefined(level.sq_gate_protected_until)
+        && gettime() >= level.sq_gate_protected_until)
+    {
+        guard = scripts\zm\_savequit_players::sq_first_player();
+        if (isdefined(guard)) guard disableinvulnerability();
+        level.sq_gate_protected = undefined;
+        level.sq_gate_protected_until = undefined;
+        released = 1;
+    }
+    // The boundary window outlives the write: the game freezes for a while after
+    // the save is published, and a death on lava inside that freeze is exactly
+    // what the protection has to cover.
+    if (isdefined(level.sq_boundary_protected) && isdefined(level.sq_boundary_protected_until)
+        && gettime() >= level.sq_boundary_protected_until)
+    {
+        who = scripts\zm\_savequit_players::sq_first_player();
+        if (isdefined(who)) who disableinvulnerability();
+        level.sq_boundary_protected = undefined;
+        level.sq_boundary_protected_until = undefined;
+        released = 1;
+    }
+    return released;
 }
 
 sq_on_round_boundary()
@@ -112,13 +128,15 @@ sq_on_round_boundary()
     // him. Protection is only added when the gate does not already hold one.
     player = scripts\zm\_savequit_players::sq_first_player();
     protected_now = 0;
-    if (isdefined(player) && !isdefined(level.sq_gate_protected))
+    if (isdefined(player) && !isdefined(level.sq_gate_protected) && !isdefined(level.sq_boundary_protected))
     {
         player enableinvulnerability();
+        level.sq_boundary_protected = 1;
         protected_now = 1;
     }
     result = scripts\zm\_savequit_integration::round_boundary();
-    if (protected_now && isdefined(player)) player disableinvulnerability();
+    // Hold it past the write: the freeze that follows is when a lava death lands.
+    if (protected_now) level.sq_boundary_protected_until = gettime() + 10000;
     return result;
 }
 
