@@ -55,10 +55,8 @@ sq_map_start_hold()
 {
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
-    // Select the default, ask before replay, then let map_start apply only the
-    // chosen intent. No restart is needed for either new-game choice.
+    // Select the default and restore before the deferred startup question.
     scripts\zm\_savequit_provider::resume_if_saved();
-    scripts\zm\_savequit_provider::hold_choice();
     return scripts\zm\_savequit_integration::map_start();
 }
 

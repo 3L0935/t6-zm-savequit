@@ -536,6 +536,16 @@ function execute(input) {
     // panel_loop polls isalive; the death op flips this to 0 for the run.
     ctx.isalive = () => 1;
     const gateEvents = [];
+    const order = [];
+    const orderOriginals = {};
+    for (const [name, label] of [['main__arm','arm'], ['provider__resume_if_saved','resume_if_saved'], ['integration__map_start','map_start'], ['provider__startup_tick','startup_tick'], ['provider__provider_open_choice','choice']]) {
+      const original = ctx[name];
+      orderOriginals[name] = original;
+      ctx[name] = (...args) => { order.push(label); return original(...args); };
+    }
+    const hudOpen = ctx.hud__open;
+    let openFailures = input.open_failures || 0;
+    ctx.hud__open = (...args) => { if (openFailures > 0) { openFailures--; return 0; } return hudOpen(...args); };
     let gateTicks = 0;
     const replayRead = ctx.store__read_restore;
     ctx.store__read_restore = (...args) => { gateEvents.push('read_restore'); return replayRead(...args); };
@@ -597,6 +607,7 @@ function execute(input) {
       if (name === 'startup') value = call('provider', 'startup_tick');
       if (name === 'timeout') value = call('provider', 'startup_timeout_tick');
       if (name === 'warning_fixture') { ctx.level.sq_restore_warning = 'Test warning'; value = 1; }
+      if (name === 'warning_keep') value = call('panel', 'keep_warning_open');
       if (name === 'advance') { providerTime += action.ms; value = providerTime; }
       if (name === 'shutdown') value = call('provider', 'provider_shutdown');
       if (name === 'status') value = plain(call('listing', 'status'));
@@ -652,10 +663,15 @@ function execute(input) {
         player.use_down = 1;
         value = call('entry', 'poll');
       }
-      steps.push(panel_summary(player, allocated, value));
+      const summary = panel_summary(player, allocated, value);
+      summary.pending = ctx.level.sq_runtime?.provider?.startup_pending || 0;
+      summary.startup_error = ctx.level.sq_runtime?.provider?.startup_error || '';
+      steps.push(summary);
     }
+    ctx.hud__open = hudOpen;
+    for (const [name, original] of Object.entries(orderOriginals)) ctx[name] = original;
     ctx.store__read_restore = replayRead;
-    result = {steps, gateEvents, gateTicks,
+    result = {steps, gateEvents, gateTicks, order,
               intent: ctx.level.sq_runtime ? ctx.level.sq_runtime.intent : null,
               entered: ctx.level.sq_runtime ? ctx.level.sq_runtime.entered : null,
               entry_open: ctx.level.sq_runtime ? ctx.level.sq_runtime.entry_open : null,
