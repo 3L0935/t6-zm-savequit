@@ -1047,3 +1047,16 @@ PC extension lookup registration/handler and miss behavior, live runtime parity,
 and stock provenance remain open. The owning report specifies three ordered
 experiments: consume the existing Android probe, capture the PC loaded handler
 in a planned run, and test a same-path replacement before enabling the provider.
+
+## TranZit versus survival launch identity (2026-11-03)
+
+[zone-discriminant.md](zone-discriminant.md) inventories twelve startup signal
+families with extracted PC script file/line evidence, read cost, timing limits,
+and three ordered device experiments. Stock dispatch registers TranZit as
+`zclassic/transit`, Bus Depot as `zstandard/transit`, Town as
+`zstandard/town`, and Farm as `zstandard/farm`: **location alone also collides**.
+Proposed identity is asset + mode + location, checked before any restore writes
+or irreversible entry. Preserve the save on mismatch; absent custom signals
+require a declared identity provider, not an inferred TranZit default.
+Diner dispatch, Android gate availability/default behavior and runtime parity
+remain **Unverified** in that report. Research only, no mod or deployment.
