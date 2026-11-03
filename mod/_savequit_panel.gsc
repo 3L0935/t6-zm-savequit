@@ -339,12 +339,15 @@ bounded(text, width, maxlines)
 }
 
 // Boundary notice is separate from panel selection and never takes controls.
-confirmation(ok, round, now)
+// `delay` is how long the success notice waits before showing: the save phase
+// banner owns the screen until the write/flush stalls are over.
+confirmation(ok, round, now, delay)
 {
+    if (!isdefined(delay)) delay = 1000;
     m = spawnstruct();
     m.ok = ok;
     m.starts = now;
-    if (ok) m.starts = now + 1000;
+    if (ok) m.starts = now + delay;
     m.expires = m.starts + 2500;
     m.text = "ROUND " + round + " NOT SAVED";
     if (ok) m.text = "ROUND " + round + " SAVED";

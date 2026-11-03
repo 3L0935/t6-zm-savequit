@@ -342,7 +342,7 @@ round_boundary()
     scripts\zm\_savequit_store::publish_profile();
     scripts\zm\_savequit_store::profile("diag_after");
     scripts\zm\_savequit_store::profile("notice_before");
-    boundary_notice(1, rt.saved_round);
+    boundary_notice(1, rt.saved_round, save_hold_ms());
     scripts\zm\_savequit_store::profile("notice_after");
     scripts\zm\_savequit_store::profile("arm_before");
     scripts\zm\_savequit_entry::arm( rt.map );
@@ -570,14 +570,21 @@ panel( open )
     return [[fn]]( open );
 }
 
-// Publication starts a bounded one-second game-time flush window.
-// This notice deliberately does not promise durability or immediate quit safety.
-boundary_notice(ok, saved_round)
+// Publication starts a bounded flush window. This notice deliberately does not
+// promise durability or immediate quit safety. A successful save waits for the
+// phase banner (`save_hold_ms`), so "ROUND N SAVED" arrives once the write and
+// the stall that follows it are over.
+boundary_notice(ok, saved_round, delay)
 {
     round = round_number();
     if (ok) round = saved_round;
-    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round, gettime());
+    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round, gettime(), delay);
 }
+
+// How long the save phase banner owns the screen, in game time. The engine
+// freezes around the write and the flush, so the visible wall-clock duration is
+// longer than this; the notice is delayed by the same value.
+save_hold_ms() { return 10000; }
 
 // Only combinations established by the stock TranZit dispatch are accepted.
 known_launch(asset, mode, location)

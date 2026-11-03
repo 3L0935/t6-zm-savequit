@@ -170,9 +170,10 @@ hold_choice()
         note("provider: startup timeout resume");
     }
     note("provider: gate choice " + rt.intent);
-    // The menu is gone but the restore and the engine's streaming are not: the
-    // banner says so until the first gameplay input or six seconds of game time.
-    scripts\zm\_savequit_hud::status(sq_first_player(), "LOADING...", "loading", gettime() + 6000);
+    // The menu is gone but the restore and the engine's streaming are not. The
+    // deadline is sixteen seconds of game time; the first gameplay input still
+    // ends it earlier. Both hand over to a short green "LOADED" confirmation.
+    scripts\zm\_savequit_hud::status(sq_first_player(), "LOADING...", "loading", gettime() + 16000);
     return 1;
 }
 

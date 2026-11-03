@@ -88,50 +88,56 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result[1], self.notice(0, 0))
         self.assertEqual(result[2], self.notice(0, 0))
 
-    def test_loading_banner_survives_the_freeze_and_yields_to_the_first_input(self):
-        def shown(value, text='LOADING...', until=6000):
-            return {'shown': value, 'text': text if value else '',
-                    'sort': 1006 if value else None, 'y': -70 if value else None,
-                    'kind': 'loading' if value else None,
-                    'until': until if value else None}
+    def status_line(self, kind, text, until):
+        # The mock's GSC tuple literal collapses to its last component, so the
+        # colour is asserted on the source by hud_lint, not here.
+        return {'shown': True, 'text': text, 'sort': 1006, 'y': -70,
+                'kind': kind, 'until': until}
+
+    def status_hidden(self):
+        return {'shown': False, 'text': '', 'sort': None, 'y': None,
+                'kind': None, 'until': None}
+
+    def test_loading_banner_survives_the_freeze_and_ends_with_loaded(self):
         result = self.run_gsc(op='status', events=[
-            {'text': 'LOADING...', 'kind': 'loading', 'until': 6000, 'now': 0},
+            {'text': 'LOADING...', 'kind': 'loading', 'until': 16000, 'now': 0},
             # The engine is frozen: game time does not advance, the banner stays.
-            {'now': 0}, {'now': 5999},
-            # The deadline is game time, so six seconds after the freeze ends.
-            {'now': 6000}])['result']
-        self.assertEqual(result[0], shown(True))
-        self.assertEqual(result[1], shown(True))
-        self.assertEqual(result[2], shown(True))
-        self.assertEqual(result[3], shown(False))
-        pressed = self.run_gsc(op='status', events=[
+            {'now': 0}, {'now': 15999},
+            # The deadline is game time, so sixteen seconds after the freeze ends.
+            {'now': 16000}, {'now': 17999}, {'now': 18000}])['result']
+        self.assertEqual(result[0], self.status_line('loading', 'LOADING...', 16000))
+        self.assertEqual(result[1], self.status_line('loading', 'LOADING...', 16000))
+        self.assertEqual(result[2], self.status_line('loading', 'LOADING...', 16000))
+        self.assertEqual(result[3], self.status_line('loaded', 'LOADED', 18000))
+        self.assertEqual(result[4], self.status_line('loaded', 'LOADED', 18000))
+        self.assertEqual(result[5], self.status_hidden())
+
+    def test_loading_banner_yields_to_the_first_input_before_its_deadline(self):
+        result = self.run_gsc(op='status', events=[
             {'text': 'LOADING...', 'kind': 'loading', 'until': 60000, 'now': 0},
-            {'now': 500, 'press': 1}])['result']
-        self.assertEqual(pressed[1], shown(False))
-        self.assertNotIn('LOADING', pressed[1]['text'])
+            {'now': 500, 'press': 1},
+            {'now': 2499}, {'now': 2500}])['result']
+        self.assertEqual(result[1], self.status_line('loaded', 'LOADED', 2500))
+        self.assertEqual(result[2], self.status_line('loaded', 'LOADED', 2500))
+        self.assertEqual(result[3], self.status_hidden())
 
     def test_saving_banner_ignores_input_and_expires_on_its_deadline(self):
-        def shown(value, text='SAVING...', until=3000):
-            return {'shown': value, 'text': text if value else '',
-                    'sort': 1006 if value else None, 'y': -70 if value else None,
-                    'kind': 'saving' if value else None,
-                    'until': until if value else None}
         result = self.run_gsc(op='status', events=[
             {'text': 'SAVING...', 'kind': 'saving', 'until': 3000, 'now': 0},
-            # Gameplay input during the write must not drop the phase banner.
+            # Gameplay input during the write must not drop the phase banner, and
+            # a save does not turn into the green confirmation.
             {'now': 500, 'press': 1},
             {'now': 2999}, {'now': 3000}])['result']
-        self.assertEqual(result[0], shown(True))
-        self.assertEqual(result[1], shown(True))
-        self.assertEqual(result[2], shown(True))
-        self.assertEqual(result[3], shown(False))
+        self.assertEqual(result[0], self.status_line('saving', 'SAVING...', 3000))
+        self.assertEqual(result[1], self.status_line('saving', 'SAVING...', 3000))
+        self.assertEqual(result[2], self.status_line('saving', 'SAVING...', 3000))
+        self.assertEqual(result[3], self.status_hidden())
 
     def test_status_never_draws_over_an_open_panel(self):
         result = self.run_gsc(op='status', events=[
             {'text': 'SAVING...', 'kind': 'saving', 'until': 9000, 'now': 0, 'panel': 1},
             {'now': 100, 'panel': 0}])['result']
-        self.assertEqual(result[0], {'shown': False, 'text': '', 'sort': None,
-                                     'y': None, 'kind': None, 'until': None})
+        self.assertEqual(result[0], self.status_hidden())
         self.assertFalse(result[1]['shown'])
         live = self.run_gsc(op='status', events=[
             {'text': 'LOADING...', 'kind': 'loading', 'until': 9000, 'now': 0},
@@ -146,7 +152,8 @@ class GSCStorageTests(GSCRunner):
             result = self.seams(keys, ['round_boundary'], adapters=adapters, flush_result=flush)
             notice = result['confirmation']
             self.assertEqual(notice['ok'], ok)
-            self.assertEqual(notice['starts'], 1000 if ok else 0)
+            # A success waits for the phase banner to finish; a refusal shows now.
+            self.assertEqual(notice['starts'], 10000 if ok else 0)
             self.assertEqual(notice['expires'] - notice['starts'], 2500)
             if not ok:
                 self.assertTrue(result['error'])

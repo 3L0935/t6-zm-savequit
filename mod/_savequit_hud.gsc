@@ -515,7 +515,8 @@ confirmation_tick(player, now)
         player.sq_confirmation_hud = make(player, "center", 0, notice_y(), 1.2, 1, layer_notice());
     e = player.sq_confirmation_hud;
     text_elem(e, m.text, 1);
-    e.color = (1, 0.82, 0.35);
+    // A completed save is the green end-of-phase line; a refusal stays red.
+    e.color = (0.35, 1, 0.45);
     if (!m.ok) e.color = (1, 0.3, 0.3);
 }
 confirmation_clear(player)
@@ -544,6 +545,8 @@ status(player, text, kind, until)
     e = player.sq_status_hud;
     text_elem(e, text, 1);
     e.color = (1, 0.82, 0.35);
+    // The confirmation is the only green state: the phase is over, not running.
+    if (kind == "loaded") e.color = (0.35, 1, 0.45);
     level.sq_status_kind = kind;
     level.sq_status_until = until;
     return 1;
@@ -557,15 +560,18 @@ status_tick(player, now)
         status_clear(player);
         return 1;
     }
-    if (isdefined(level.sq_status_until) && now >= level.sq_status_until)
+    kind = level.sq_status_kind;
+    expired = isdefined(level.sq_status_until) && now >= level.sq_status_until;
+    // The loading line ends the moment the player controls the game again: the
+    // first gameplay input is the only cross-build signal we have for that
+    // (there is no "weapons mounted" hook), and the deadline is the fallback.
+    // Both end with a short green confirmation instead of a silent drop.
+    if (isdefined(kind) && kind == "loading" && (expired || interacted(player)))
     {
-        status_clear(player);
+        status(player, "LOADED", "loaded", now + 2000);
         return 1;
     }
-    // A loading banner stops being true the moment the player controls the
-    // game again: the first gameplay input is the only cross-build signal we
-    // have for that (there is no "weapons mounted" hook).
-    if (isdefined(level.sq_status_kind) && level.sq_status_kind == "loading" && interacted(player))
+    if (expired)
     {
         status_clear(player);
         return 1;

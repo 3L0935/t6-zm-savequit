@@ -622,8 +622,10 @@ recipe: [transit-power-replay.md](../research/transit-power-replay.md).
 ## Boundary notice
 
 An active inter-round save publishes its committed marker, requests a platform
-flush where available, then waits one second of game time before showing
-`ROUND N SAVED` for 2.5 seconds. This bounded window is not a disk acknowledgement.
+flush where available, then waits `save_hold_ms()` (ten seconds of game time,
+the same window as the `SAVING…` banner) before showing the green
+`ROUND N SAVED` for 2.5 seconds. This bounded window is not a disk
+acknowledgement.
 Capture/publication refusal shows `ROUND N NOT SAVED` immediately and retains
 failure details in `level.sq_error` and the existing trace; a capture that fails
 without a diagnostic reports `capture failed: unspecified` rather than echoing
@@ -634,19 +636,24 @@ the save list; it returns on the next poll if its window is still live.
 ### Phase banner
 
 Both phases the engine freezes get a line of their own: `SAVING…` from just
-before the write until three seconds of game time after it returns, and
-`LOADING…` from the moment the startup panel closes until the first gameplay
-input or six seconds of game time. The element is drawn at the call site, not
-by a loop, because a frozen engine keeps drawing its last frame while a script
-loop stops updating; the 50 ms entry poll only decides when it goes away.
+before the write until `save_hold_ms()` (ten seconds of game time) after it
+returns, and `LOADING…` from the moment the startup panel closes until the
+first gameplay input or sixteen seconds of game time. The save line is raised
+one frame (`wait 0.1` in `main.gsc`) before the write starts, so it is drawn
+before the engine freezes. The element is drawn at the call site, not by a
+loop, because a frozen engine keeps drawing its last frame while a script loop
+stops updating; the 50 ms entry poll only decides when it goes away.
 
+Both ends are green: `LOADING…` hands over to `LOADED` for two more seconds and
+`SAVING…` is followed by the green `ROUND N SAVED` notice, delayed by the same
+`save_hold_ms()` so it arrives after the write and the stall that follows it.
 Game time does not advance during a freeze, so a deadline never expires behind
 it: the banner covers the whole stall and only then counts its last seconds.
 This deliberately accepts a line that appears a little before and disappears a
 little after the real freeze. `SAVING…` ignores gameplay input (the write can
-freeze mid-round); `LOADING…` yields to the first attack/aim/use/frag/melee
-press, which is the only cross-build signal that the player controls the game
-again. Neither line is drawn while the panel is open.
+freeze mid-round); `LOADING…` also yields to the first attack/aim/use/frag/
+melee press, which is the only cross-build signal that the player controls the
+game again. Neither line is drawn while the panel is open.
 Previous-bank recovery requires a complete readable bank to survive the config
 rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
 limited to one round is guaranteed. The first save has no previous snapshot. The

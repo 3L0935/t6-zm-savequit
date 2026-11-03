@@ -27,7 +27,10 @@ sq_watch_round_boundary()
     for (;;)
     {
         level waittill( "between_round_over" );
-        scripts\zm\_savequit_main::sq_on_round_boundary();
+        held = scripts\zm\_savequit_main::sq_on_round_boundary_begin();
+        // One frame draws "SAVING..." before the write freezes the engine.
+        wait 0.1;
+        scripts\zm\_savequit_main::sq_on_round_boundary_write( held );
     }
 }
 

@@ -238,9 +238,25 @@ class HudLintTests(unittest.TestCase):
                       'the banner must not be drawn over an open panel')
         self.assertLess(body.index('is_open(player)'), body.index('make(player'),
                         'the panel check must run before the element is allocated')
+        # The confirmation is green; the running phases stay orange.
+        self.assertIn('e.color = (0.35, 1, 0.45)', body)
+        self.assertIn('if (kind == "loaded")', body)
+        tick = re.search(r'\nstatus_tick\(player, now\)\s*\{(.*?)\n\}',
+                         self.source, re.S).group(1)
+        self.assertIn('kind == "loading"', tick)
+        self.assertIn('"LOADED"', tick, 'the loading phase must hand over to LOADED')
+        self.assertIn('now + 2000', tick, 'the LOADED confirmation lasts two seconds')
         entry = (ROOT / 'mod/main.gsc').read_text()
         self.assertIn('_savequit_hud::status_tick', entry,
                       'the entry poll must drop the banner')
+        # The save banner must be on screen before the write freezes the engine.
+        self.assertLess(entry.index('sq_on_round_boundary_begin'),
+                        entry.index('wait 0.1'))
+        self.assertLess(entry.index('wait 0.1'),
+                        entry.index('sq_on_round_boundary_write'))
+        integration = (ROOT / 'mod/_savequit_integration.gsc').read_text()
+        self.assertIn('save_hold_ms() { return 10000; }', integration,
+                      'the save banner holds ten seconds of game time')
         for relative, text in (('mod/_savequit_main.gsc', 'SAVING...'),
                                ('mod/_savequit_provider.gsc', 'LOADING...')):
             source = (ROOT / relative).read_text()

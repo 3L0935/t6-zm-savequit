@@ -138,6 +138,14 @@ sq_gate_release_tick()
 
 sq_on_round_boundary()
 {
+    return sq_on_round_boundary_write( sq_on_round_boundary_begin() );
+}
+
+// First half: raise the phase banner and the protection. main.gsc draws the
+// banner for one frame, then calls the second half, so the line is on screen
+// before the write freezes the engine instead of appearing behind the stall.
+sq_on_round_boundary_begin()
+{
     // Writing a save must not be a death sentence: on a lava map the player can
     // die inside the write/flush window, and the pending save is what protects
     // him. Protection is only added when the gate does not already hold one.
@@ -153,10 +161,20 @@ sq_on_round_boundary()
     // freeze, and game time does not advance there anyway. The real deadline is
     // set once the write returns.
     scripts\zm\_savequit_hud::status(player, "SAVING...", "saving", gettime() + 600000);
+    return protected_now;
+}
+
+sq_on_round_boundary_write(protected_now)
+{
     result = scripts\zm\_savequit_integration::round_boundary();
-    // Hold it past the write: the freeze that follows is when a lava death lands.
+    // Hold the protection past the write: the freeze that follows is when a
+    // lava death lands.
     if (protected_now) level.sq_boundary_protected_until = gettime() + 10000;
-    if (isdefined(level.sq_status_until)) level.sq_status_until = gettime() + 3000;
+    if (isdefined(level.sq_status_until))
+        level.sq_status_until = gettime() + scripts\zm\_savequit_integration::save_hold_ms();
+    // A refused save publishes its red notice immediately; the banner must not
+    // stay above it.
+    if (!result) scripts\zm\_savequit_hud::status_clear(scripts\zm\_savequit_players::sq_first_player());
     return result;
 }
 
