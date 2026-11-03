@@ -1,95 +1,135 @@
-# Startup choice before restoration
+# Startup choice before restoration — review and device handoff
 
-This document supersedes the deferred startup-choice control flow described in
-startup-panel-input.md and panel-input-blocker.md. It does not supersede their
-runtime observations. Baseline: main 9bb91da; branch: feat/ask-before-restore.
+This document supersedes the earlier version of this report. The candidate is `4fda1b7513d66a049ef39f326fa701a6f1066a79`, merged
+into main at `cfb847b`. Its `mod/` and `tools/` match the independently built
+candidate `6170ba3a812a68ab60de3b1d995344d5de8fd983`; the two commits differ
+only in `research/RECON.md`. The earlier main baseline `2b1d7d0` disables
+`hold_choice` and must not be used for this experiment.
+The candidate changes the shared GSC source for PC x86 and Android aarch64;
+this is source evidence, not a finding about either engine binary.
 
-## Cause and source evidence
+`_savequit_main::sq_map_start_hold` snapshots the initial player transform,
+invokes `provider::hold_choice`, then `integration::map_start`.
+`hold_choice` bypasses the question when a launch intent is already set; with
+an existing save and no intent it waits for a choice or 90-second timeout.
+`_savequit_transit::restore` records gate elapsed time and transforms; its
+readback refusal includes actual and expected position and angles. Diagnostics
+are held in the eight-entry `level.sq_runtime.trace` ring and `level.sq_error`
+(`mod/_savequit_diag.gsc`), not automatically printed to logcat.
 
-These are project-source findings shared by PC x86 and Android aarch64, not
-new findings about either engine binary.
+## Build to deploy in a later authorized experiment
 
-- `_savequit_main.gsc::sq_map_start_hold` is the active hook installed by
-  `arm`. Previously `resume_if_saved` chose RESUME, `integration::map_start`
-  restored, and `provider::startup_tick` opened a next-launch question only
-  after restoration. Thus a new-game choice could not prevent that restoration.
-- The hook now chains the map callback, selects the default with
-  `resume_if_saved`, calls `provider::hold_choice`, then calls `map_start`.
-  `integration::set_intent` accepts the HUD answer because `rt.entered` is
-  still zero. `map_start` sets it only after the question returns.
-- The legacy `_savequit_resume.gsc::sq_initial_wait` also calls `hold_choice`
-  before `store::read_restore` and `restore::restore_state`. Its new-game
-  branch delegates the intention to `integration::map_start` without replay.
-- `hold_choice` reuses the loop skeleton from commit 1858723, with
-  `next_launch_choice = 0` and no requirement for a restored state. The
-  `startup_asked` latch prevents another gate question; `startup_pending` is
-  consumed and `startup_tick` is inert.
-- The loop yields 50 ms at most `int(startup_choice_timeout_ms()/50)` times
-  (1800 by default), then closes. Warning-page clock refreshes cannot extend
-  this budget. Timeout, BACK, or HUD dismissal keep the preselected RESUME.
-- `provider_open_choice` reads `save_state` through `store::read`, not
-  `read_restore`. It builds a display-only inventory and opens the question
-  even when the payload cannot decode. The eventual replay still uses the
-  strict current-schema gate. No save key is written by this preview.
-- NEW GAME choices use `integration::set_intent` for this launch. Replace
-  follows the existing fresh `map_start` capture/pending write lifecycle;
-  nosave disables save activity and preserves the existing save. Pending
-  promotion/discard logic remains in the existing lifecycle seams. Neither
-  choice restores or calls `map_restart`.
-- With no committed save, or an explicit new-game launch intention, the
-  startup question is absent. This preserves the existing fresh-game route.
+From a clean checkout of the exact candidate, with the repository's extracted
+stock `artifacts/` available, run:
 
-## Verification
+```sh
+git rev-parse HEAD
+tools/build_mod.sh --compile-gsc
+sha256sum build/mod/mod.ff build/mod/mod.iwd build/mod/mod.json
+```
 
-`tools/lib/provider_tests.py` executes the real provider, HUD, store and
-integration functions through `tools/lib/gsc_offline.js`. The harness supplies
-only HUD elements, player buttons, yields and a synthetic map adapter. Its
-first-yield observation requires an open question, `entered == 0`,
-`restored == 0`, and only the launch-dvar clear in the write log. Instrumented
-real `read_restore` calls and adapter phases prove:
+On 2026-11-03 this candidate compiled with GSC Tool 1.6.2.364 and OAT with
+zero warnings/errors. The resulting hashes were `mod.ff`
+`c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`,
+`mod.iwd` `edf9d8a5f7d5629bd7fbf8330cd12d6f77e856920088d02cce9ce19eafdae3f2`,
+and `mod.json` `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da`.
+Record actual hashes again; use the compiled scripts from that package. Follow
+`mod/README.md` and `tools/probe/restore-android/README.md` for the existing
+Android lab installation and backup procedure. Do not use the reader probe: it
+forces resume and changes the experiment. No deployment was performed here.
 
-- RESUME and timeout: question first, then replay read, pre-restore snapshot,
-  adapter restoration, gate release;
-- both NEW GAME answers: no replay read or restoration, no restart, same-launch
-  intent accepted; only replace captures the fresh pending state;
-- timeout: exactly 1800 yields, closed HUD and default RESUME;
-- repeated asynchronous startup ticks: no second question;
-- corrupted payload: unreadable-preview diagnostic, but the question still
-  accepts NEW GAME without restoring;
-- explicit new-game launch and no save: no startup question.
+## Controlled Android replay protocol
 
-Restore transaction fixtures now provide idle HUD button methods and select
-RESUME at the first gate yield, instead of assuming no HUD could open there.
-The legacy resume hook's ordering is checked statically; it is compiled but
-not executed by this source-level oracle.
+Use an isolated offline lab profile with one known committed TranZit save. Back
+up the complete `players/config_zm.cfg`, loose scripts and installer state
+before deployment; record the device identity, candidate SHA, package hashes,
+save map/round and the saved origin/angles decoded from the backup. Preserve a
+read-only master copy outside the device. Run each case from an identical copy
+of that config and the same compiled scripts. Stop the app before restoring the
+config between cases; do not overwrite the master. Avoid finishing a round,
+game-over, Save & Quit, or any action that can publish or destroy the save;
+stop the app after observations and restore the backup after all cases. Verify
+backup hashes before and after. Do not mistake a destructive NEW GAME replace
+or later round boundary for a read-only action.
 
-Validation on 2026-11-03 (no deployment):
+For each case, start a fresh app process from that same baseline, record the
+screen and times, and collect a separate logcat and config copy. For example,
+with the device selected via `ANDROID_SERIAL` and the actual game root checked
+first:
 
-- `timeout 600 ./tools/test_roundtrip`: exit 0, 297 tests, OK.
-- `python3 tools/test_mod_builtins.py`: exit 0, 27 tests, OK.
-- `timeout 600 tools/build_mod.sh --compile-gsc`: exit 0, all 37 GSC
-  sources parsed/compiled by GSC Tool 1.6.2.364; OAT reports zero warnings and
-  zero errors. Packages stay under `build/mod`.
-- `git diff --check`: exit 0.
+```sh
+out=artifacts/ask-before-restore
+mkdir -p "$out"
+adb devices -l > "$out/device.txt"
+adb logcat -d -v threadtime > "$out/before.log"
+adb pull /sdcard/Emu/pluto_t6_full_game/players/config_zm.cfg "$out/master-config.cfg"
+sha256sum "$out/master-config.cfg" > "$out/master-config.sha256"
+# After each case, substitute direct-resume, delayed-resume, or new-game:
+adb logcat -d -v threadtime > "$out/CASE-logcat.txt"
+adb pull /sdcard/Emu/pluto_t6_full_game/players/config_zm.cfg "$out/CASE-config.cfg"
+```
 
-The old deferred-choice assertions were replaced by the pre-restore scenarios;
-the lower test count is not a skipped suite. Build output and test summaries:
-[evidence/ask-before-restore-validation.txt](evidence/ask-before-restore-validation.txt).
+Logcat is supplementary: the diagnostic ring is not a logcat stream. For
+actual ring observations, build a separate diagnostic package from the same
+candidate plus `tools/probe/android-diag/zzz_sq_diag.gsc` using the throwaway
+source-root recipe in `tools/probe/restore-android/README.md`. Record its
+package hash separately. The probe samples `sq_diag_entered`,
+`sq_diag_restored`, `sq_diag_intent`, `sq_diag_open`, `sq_diag_error`,
+`sq_diag_count`, and `sq_diag_trace0` through `sq_diag_trace7` every 50 ms for
+120 seconds. Capture their live values at each checkpoint through an available
+device dvar inspection method, with timestamp, into `CASE-dvars.txt`; the probe
+does not itself print them or guarantee config persistence. If no live dvar
+reader exists, explicitly record that gap: neither logcat nor a pulled config
+alone proves the ring values. Capture the screen to `CASE.mp4` with the lab's
+recording method and note any lobby return or loss of input.
+
+1. **Direct resume control:** set the declared `sq_intent` to `resume` in the
+   restored lab config before process launch. Launch solo TranZit and record
+   gate and restore observations. The explicit intent bypasses the choice;
+   expect restored state if replay succeeds.
+2. **Delayed RESUME:** restore the same master config, set `sq_intent` empty,
+   relaunch the app and map, leave the startup choice open for a measured
+   interval shorter than 90 seconds, then choose RESUME. Before the choice,
+   expect `entered=0`, `restored=0`; after successful replay expect both 1.
+   Compare gate duration and both transforms with the control and saved values.
+3. **NEW GAME without restart:** restore the same master config, clear intent,
+   relaunch, wait the same interval, then select NEW GAME **without saving**.
+   Observe round 1 and continued play in the same launch, with no replay and
+   `restored=0`; record whether the process/map restarts. This choice preserves
+   the existing save by design. Pull the post-case config and compare the save
+   fields with the master; do not claim preservation solely from the HUD.
+
+Expected ring strings on a successful TranZit replay are
+`provider: gate choice resume` for the choice path and
+`transit: gate elapsed=<ms> origin=<initial> -> <before replay> angles=<initial> -> <before replay>`.
+The direct intent bypasses `hold_choice`, so it need not emit the choice line.
+Position refusal produces `transit: readback failed: position actual=<vector>
+expected=<vector> delta2=<number> angles actual=<vector> expected=<vector>
+delta2=<number> gate_ms=<ms> gate_origin=<vector> gate_angles=<vector>`;
+other failures carry the relevant refusal field. Position squared error must
+be at most 4 and angle squared error at most 0.01 for that readback
+(`mod/_savequit_transit.gsc::verify` at the candidate). Success does not emit
+actual-versus-expected position/angle values: absence of a refusal is not a
+numeric measurement. The gate line is conditional on an initial player and
+may be evicted from the eight-entry ring; sample promptly. NEW GAME does not
+run the Transit replay and therefore should not emit its replay diagnostic.
+Archive the three videos, timestamped dvar captures, logcats, configs, master
+hash, build hashes and a short observation table under the output directory.
+
+## Offline verification
+
+On 2026-11-03, candidate `6170ba3` passed `tools/test_roundtrip` (301 tests),
+`python3 tools/test_mod_builtins.py` (27 tests), and
+`tools/build_mod.sh --compile-gsc` (zero OAT warnings/errors). The integrated
+`4fda1b7` has identical `mod/` and `tools/` trees. These checks exercise
+source-level behavior and compilation, not a T6 VM or Android acceptance.
 
 ## Unverified
 
-No game launch, phone deployment, or runtime acceptance was performed. Existing
-reports of a lobby return while holding startup callbacks remain relevant;
-this source change alone cannot establish that the engine accepts the wait.
-
-Next three device experiments (PC development target, then Android acceptance):
-
-1. Load a TranZit save and leave the question open. Verify no restoration or
-   spawner progress in logs; shoot/navigate the panel and confirm dormant
-   zombies stay asleep. Observe HUD/input readiness and any lobby return.
-2. Repeat from the same save for RESUME, NEW GAME replace and NEW GAME nosave.
-   Verify restore starts only after RESUME, new games start at round 1 without
-   restarting, and pending promotion/discard retains the existing lifecycle.
-3. Leave the question unanswered for 90 seconds, including a warning-page
-   visit. Verify one bounded default restoration, round start, and no second
-   startup panel after release.
+The cause of the reported Android position readback failure is unverified; no
+new device trace was supplied. Whether the wait, player movement, a transform,
+or another factor accounts for it remains open. Device HUD/input readiness,
+full replay and non-destructive same-launch NEW GAME also remain unverified.
+The three controlled experiments above are the next evidence needed. Offline
+checks do not establish Android acceptance and missing device traces do not
+block code review.
