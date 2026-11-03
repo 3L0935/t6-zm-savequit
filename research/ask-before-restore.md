@@ -126,6 +126,42 @@ source-level behavior and compilation, not a T6 VM or Android acceptance.
 An additional run on the integrated tree at `c96667d` completed
 `tools/test_roundtrip` with 301 tests passing in 108.851 seconds (exit 0).
 
+## Result: question before the map callback (2026-11-03)
+
+`04134a7` moves `hold_choice()` ahead of the chained
+`level.initial_round_wait_func`. TranZit's own callback is only
+`flag_wait("initial_blackscreen_passed")` (`zm_transit.gsc:2035`), so the
+question used to open after the intro blackscreen.
+
+One armed Android run on the SM-F971B (T6Requiem, token `20261103T222251Z`,
+mod stamps read from `config_zm.cfg` with `read_latency.py` unable to validate
+the run, see below):
+
+| Stamp | Before `04134a7` | After |
+|---|---|---|
+| gate entry | 2050 | 2050 |
+| panel requested | 7450 | **2050** |
+| first panel tick | 7450 | 2050 |
+| first accepted input | 17550 | 8000 |
+| `map_start()` returned | 19900 | **8200** |
+| gate exit | 19900 | 8200 |
+
+The panel opens 5.4 s earlier and the replay behind it costs 200 ms: the map
+callback had already returned while the player read the question. Input time is
+human and not comparable between runs.
+
+Two limits are recorded, not resolved:
+
+- `sq_lat_entry_ticks` stayed at 0 and `sq_lat_probe_mod` stayed empty, so
+  `read_latency.py` refuses the run (`INCOMPLETE RUN`). The eight mod stamps are
+  complete and internally ordered; the table above is read from the raw keys,
+  not from the reader.
+- The 5-10 s after the teleport before the weapons are usable remains outside
+  the script window: the gate has returned at 8200 ms. A first-`start_of_round`
+  stamp and a first-usable-weapon stamp are the next measurement; the round
+  driver is held by the gate, so its post-callback setup is included in what
+  the change moved earlier, not what it shortened.
+
 ## Unverified
 
 The cause of the reported Android position readback failure is unverified; no
