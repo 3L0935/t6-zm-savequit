@@ -123,6 +123,8 @@ On 2026-11-03, candidate `6170ba3` passed `tools/test_roundtrip` (301 tests),
 `tools/build_mod.sh --compile-gsc` (zero OAT warnings/errors). The integrated
 `4fda1b7` has identical `mod/` and `tools/` trees. These checks exercise
 source-level behavior and compilation, not a T6 VM or Android acceptance.
+An additional run on the integrated tree at `c96667d` completed
+`tools/test_roundtrip` with 301 tests passing in 108.851 seconds (exit 0).
 
 ## Unverified
 
