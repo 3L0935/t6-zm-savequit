@@ -288,7 +288,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['steps'][-1]['value'], 0)
         self.assertEqual(out['steps'][-1]['mode'], 'list')
 
-    def test_startup_deadline_is_thirty_seconds_and_back_still_closes(self):
+    def test_startup_deadline_is_ninety_seconds_and_back_still_closes(self):
         # The deferred choice is asynchronous. BACK must close it immediately.
         out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
                             {'op': 'buttons', 'down': []},
@@ -297,16 +297,16 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['intent'], 'resume')
         provider = (ROOT / 'mod' / '_savequit_provider.gsc').read_text()
         self.assertIn('startup_choice_timeout_ms()', provider)
-        self.assertIn('return 30000;', provider)
+        self.assertIn('return 90000;', provider)
         self.assertIn('startup_timeout_tick()', provider)
         self.assertNotIn('map_start_choice', provider)
         self.assertIn('startup_timeout_tick();', (ROOT / 'mod' / 'main.gsc').read_text())
         self.assertIn('keep_warning_open', (ROOT / 'mod' / '_savequit_panel.gsc').read_text())
         self.assertIn('keep_warning_open()', (ROOT / 'mod' / '_savequit_hud.gsc').read_text())
 
-    def test_startup_timeout_closes_at_thirty_seconds_without_changing_intent(self):
+    def test_startup_timeout_closes_at_ninety_seconds_without_changing_intent(self):
         out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                            {'op': 'advance', 'ms': 29999}, 'timeout',
+                            {'op': 'advance', 'ms': 89999}, 'timeout',
                             {'op': 'advance', 'ms': 1}, 'timeout'])
         self.assertEqual(out['steps'][5]['value'], 0)
         self.assertEqual(out['steps'][5]['open'], 1)
@@ -318,11 +318,11 @@ class ProviderTests(unittest.TestCase):
     def test_warning_poll_refreshes_startup_timeout(self):
         out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture',
                             'warning_fixture', 'startup', 'down', 'down', 'down', 'confirm',
-                            {'op': 'advance', 'ms': 29000},
+                            {'op': 'advance', 'ms': 89000},
                             {'op': 'buttons', 'down': []},
-                            {'op': 'advance', 'ms': 29999}, 'timeout',
+                            {'op': 'advance', 'ms': 89999}, 'timeout',
                             {'op': 'buttons', 'down': ['frag']},
-                            {'op': 'advance', 'ms': 30000}, 'timeout'])
+                            {'op': 'advance', 'ms': 90000}, 'timeout'])
         self.assertEqual(out['steps'][8]['mode'], 'warnings')
         self.assertEqual(out['steps'][12]['open'], 1)
         self.assertEqual(out['steps'][13]['mode'], 'choice')

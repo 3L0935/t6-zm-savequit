@@ -30,7 +30,7 @@ provider_state()
 startup_choice_timeout_ms()
 {
     if (isdefined( level.sq_choice_timeout_ms )) return int( level.sq_choice_timeout_ms );
-    return 30000;
+    return 90000;
 }
 
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
