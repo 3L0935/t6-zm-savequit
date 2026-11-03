@@ -1,4 +1,4 @@
-Integration seams — offline evidence, 2026-11-03T20:07:42Z
+Integration seams — offline evidence, 2026-11-03T21:22:27Z
 Host: Linux 7.3.0-2-cachyos-bore x86_64; no game launched, no install/profile written.
 GSC source runs through tools/lib/gsc_offline.js (source translation, not a
 T6 VM).
@@ -29,11 +29,12 @@ b888d059edfa37da59dc463f9e320d43b9f77e784a56d643e1b51acdf193d024  mod/_savequit_
 dca3b1f9074dc60c012b1a9728f672c7bda6289f963b4ae00af0f70a0772e81a  mod/_savequit_input.gsc
 6e3f2501acf49c982801a395b4910514cf898d01e26f9a184fa8db797d2587ca  mod/_savequit_integration.gsc
 f9859d2f918894c7808f55967c558817e35ee90f73c96c58c7ee01dc600d582b  mod/_savequit_json.gsc
+9dcb436ce6d109b2602e7029e098af51981351e355d174addc37192c39ec123b  mod/_savequit_labels.gsc
 a40611022b6ce1e91abe87e966e998a6f54f3553de7ca7c62fadd5fab3bef501  mod/_savequit_listing.gsc
 84e12cd95279363a1169aab872a26b89424d349fd94a3bbfae2b88e745202773  mod/_savequit_main.gsc
-f01e88b0535137cbfe7b4c3313dde7cd67057726149a9ca6206046cb836fd214  mod/_savequit_panel.gsc
+09c8551d4ed41bab25255735cba9bee159eef55a1b48a8afb62a82cb070d4cd4  mod/_savequit_panel.gsc
 1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
-6478b1f1c46e980c55fb87fa8523c09e39209ad9bc40bf7bc8877eaa36d8d2fa  mod/_savequit_provider.gsc
+08845de51762835b5f713fc35d6257f619a7e0ea1969e569f5ff8a67d0e03f25  mod/_savequit_provider.gsc
 67ae28470a9b55e93b9ed4e3a05817e8a77a1993edf18b9f265959195dd607c9  mod/_savequit_restore.gsc
 0d27f9606e3512de70fc16a910b30961720733730b3b79b5993edc2aa3809ec1  mod/_savequit_restore_doors.gsc
 90769b5e108dc8244b77d937343e24fec6ff46bbdca7640640c0aa8c616e4770  mod/_savequit_resume.gsc
@@ -43,7 +44,7 @@ bcc549c50e006cb4e0d6d2ca1650265bd42625f9233b787dfb2a720b35f9c35d  mod/_savequit_
 91c67f4fd949ae63e2bf685d5a7e9d57295dcf037f428228a678ddb6b509112d  mod/_savequit_transit_power.gsc
 a43dfe46dfda41a15caaa490e97efd19378d271b0c1c92cc8cf3203fba21e0e2  mod/main.gsc
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  mod/mod.json
-9439688b34544d1c1604502f6fee0f8b74731ad09729f166cbd32150225a3d5a  mod/README.md
+c11a846e96760ec6768c4fe19592b9dc9a9d9342e7185c4596210b5aa408c846  mod/README.md
 10d0f8457399b30f8a7424cf177d1a245b5fe609f44004b71e839ff89f2beeff  tools/lib/gsc_offline.js
 2bfa9b85d7191c59a9420e2494e6817f0245fff2619f14c642b7015ddac05c0f  tools/lib/gsc_storage_tests.py
 e22c04f1f0edc5fe7ff0b95dadbc13b9d75aef49c667e705bc16a58b3b05ec5b  tools/lib/gsc_restore_tests.py
@@ -60,24 +61,24 @@ dc6ea84876d775e594a887e302faccd2bf96bf3fc54c6fd8825d51adf686fbc2  tools/install_
 7c44e0232f8df4cfe2556b40edce5a2f873277409c29ee3b34ec9d2dbbb1884d  research/RECON.md
 
 == tools/test_roundtrip ==
-Ran 312 tests in 128.250s
+Ran 314 tests in 134.569s
 OK
 
 == tools/test_mod_builtins.py (call-surface guard) ==
-Ran 27 tests in 0.538s
+Ran 27 tests in 0.546s
 OK
 
 == tools/build_mod.sh --compile-gsc (tail) ==
 Finished with 0 warnings, 0 errors
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/f339d839-2a14-4667-a3f5-4f7576468f74/build/mod/mod.ff
-bc088e16572aed0ace9f716ccb111fd73a40696174ce7870a4c855a8a22b420c  /home/elo/.timon/worktrees/f339d839-2a14-4667-a3f5-4f7576468f74/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/f339d839-2a14-4667-a3f5-4f7576468f74/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/ca50fa3d-3d23-4d72-b35e-8db24f371aec/build/mod/mod.ff
+1b2114736b79cb04d45a250b5b6961132ee27a97e2e410502032c9ef039e06bb  /home/elo/.timon/worktrees/ca50fa3d-3d23-4d72-b35e-8db24f371aec/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/ca50fa3d-3d23-4d72-b35e-8db24f371aec/build/mod/mod.json
 
 == tools/test_build_mod.sh ==
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
 
 == python3 tools/test_install_savequit.py ==
-Ran 22 tests in 0.589s
+Ran 22 tests in 0.636s
 OK
 
 == Nothing installed: every seam through the actual GSC ==
@@ -93,13 +94,13 @@ available         : 0
 trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'keep: inert']
 
 == Installer readiness marker ==
-added 318 declarations to /tmp/sq-evidence.eL16U7/players/config_zm.cfg (36 -> 6974 bytes)
+added 318 declarations to /tmp/sq-evidence.mm85Ub/players/config_zm.cfg (36 -> 6974 bytes)
 config grew from 36 to 6974 bytes
 308:seta sq_ready "1"
 all declarations present; nothing to do
 
 == Compiled package ==
-bc088e16572aed0ace9f716ccb111fd73a40696174ce7870a4c855a8a22b420c  build/mod/mod.iwd
+1b2114736b79cb04d45a250b5b6961132ee27a97e2e410502032c9ef039e06bb  build/mod/mod.iwd
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  build/mod/mod.ff
 scripts/zm/_savequit_adapters.gsc                2609 B  804753430d0a0006
 scripts/zm/_savequit_boundary.gsc                1134 B  804753430d0a0006
@@ -125,11 +126,12 @@ scripts/zm/_savequit_index.gsc                   2477 B  804753430d0a0006
 scripts/zm/_savequit_input.gsc                   1446 B  804753430d0a0006
 scripts/zm/_savequit_integration.gsc            10228 B  804753430d0a0006
 scripts/zm/_savequit_json.gsc                    5505 B  804753430d0a0006
+scripts/zm/_savequit_labels.gsc                  1917 B  804753430d0a0006
 scripts/zm/_savequit_listing.gsc                 2210 B  804753430d0a0006
 scripts/zm/_savequit_main.gsc                    2440 B  804753430d0a0006
-scripts/zm/_savequit_panel.gsc                   7006 B  804753430d0a0006
+scripts/zm/_savequit_panel.gsc                   7070 B  804753430d0a0006
 scripts/zm/_savequit_players.gsc                  269 B  804753430d0a0006
-scripts/zm/_savequit_provider.gsc               11942 B  804753430d0a0006
+scripts/zm/_savequit_provider.gsc               11910 B  804753430d0a0006
 scripts/zm/_savequit_restore.gsc                12737 B  804753430d0a0006
 scripts/zm/_savequit_restore_doors.gsc           3667 B  804753430d0a0006
 scripts/zm/_savequit_resume.gsc                   289 B  804753430d0a0006
@@ -138,7 +140,7 @@ scripts/zm/_savequit_store.gsc                  13807 B  804753430d0a0006
 scripts/zm/_savequit_transit.gsc                10204 B  804753430d0a0006
 scripts/zm/_savequit_transit_power.gsc           3377 B  804753430d0a0006
 scripts/zm/main.gsc                              1311 B  804753430d0a0006
-files: 37
+files: 38
 
 == Function pointers and waits in the compiled entry scripts ==
 -- main.gsc --
