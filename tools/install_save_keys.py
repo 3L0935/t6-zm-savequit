@@ -107,7 +107,6 @@ def main():
                              'fresh run token (app must be stopped)')
     args = parser.parse_args()
 
-    text = args.config.read_text()
     if args.latency_reset:
         # Read and write without newline translation: a pulled config may be
         # CRLF and the reset must not rewrite the whole file's line endings.
@@ -130,6 +129,7 @@ def main():
         print('now set sq_latency_gate to "arm" before launching the match')
         return 0
 
+    text = args.config.read_text()
     if args.getfunction_probe:
         declared = getfunction_probe_declarations()
     elif args.restart_probe:

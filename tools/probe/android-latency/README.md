@@ -9,16 +9,16 @@ never claims more than the counters it actually read (see "One snapshot is not
 a time series").
 
 It is instrumentation only. It never waits on the game, never reorders a seam,
-never touches the player, the save or the godmode window, and it writes nothing
+never touches the player, the save or the godmode window, and it writes no dvar
 unless `sq_latency_gate` is `arm` before the level loads. It uses no
 `PrintLine` / `println` / `iprintln` (reported to crash the port): every value is
 an archived dvar read from `players/config_zm.cfg` after the run.
 
 ## What is measured, and where it lives
 
-Eight points are requested. Five of them are inside the mod and need a one-line
-insertion each; three are observable from a second script. Both halves are in
-the tree:
+Eight points are requested. All eight are stamped by the mod helper, one
+qualified call per seam; a second script adds the clocks that decompose the
+gate and samples the two tick counters. Both halves are in the tree:
 
 | # | Point | Clock writer | Location |
 |---|---|---|---|
@@ -41,8 +41,9 @@ loading screen apart from the map callback.
 
 The insertion is one qualified call per point, all of it in
 `mod/_savequit_latency.gsc` (new) plus eight call sites in `_savequit_main.gsc`,
-`_savequit_hud.gsc` and `main.gsc`. Nothing else in the mod changes; the shipped
-build is inert without the arm dvar.
+`_savequit_hud.gsc` and `main.gsc`. Nothing else in the mod changes; without the
+arm dvar the helper is inert and creates only one level field, the cached
+verdict (see Limits).
 
 ## Keys
 
@@ -92,7 +93,7 @@ seta sq_lat_panel_ticks ""
 | `sq_lat_probe_ticks` | probe sampler iterations, flushed once a second |
 | `sq_lat_probe_ms` | sampler elapsed game time, flushed once a second |
 | `sq_lat_probe_done` | `1` when the 10-minute sampling window ended |
-| `sq_lat_probe_repeat` | `1` when this probe instance found an older timeline and refused to overwrite it |
+| `sq_lat_probe_repeat` | `1` when this probe instance found an older timeline and refused to overwrite it; the mod helper is inert for that level |
 | `sq_lat_probe_mod` | `1` when the mod-side helper was armed in this level |
 
 `sq_lat_probe_mod` empty while `sq_lat_gate_enter` is also empty means the run
@@ -154,9 +155,9 @@ mandatory, not housekeeping.
 5. Cold start the app (not a warm resume), then Zombies → Solo → the map, and
    **press immediately** when the intent panel appears, so
    `sq_lat_panel_first_input` is dominated by the game and not by human
-   reaction time. Load one map only: a second level in the same process is
-   flagged `sq_lat_probe_repeat = 1` and does not overwrite the first level's
-   timeline. Play about a minute after the first round starts.
+   reaction time. Load one map only: a second level in the same process
+   invalidates the run (see "A second level invalidates the run"). Play about a
+   minute after the first round starts.
 
 6. Quit the app, pull the profile and read it:
 
@@ -170,6 +171,18 @@ mandatory, not housekeeping.
    ```sh
    adb shell rm /sdcard/Emu/pluto_t6_full_game/scripts/zm/zzz_sq_latency.gsc
    ```
+
+## A second level invalidates the run
+
+Level fields are per level, so both writers initialise again on every map load
+of the same process. Both therefore refuse the second level instead of mixing
+it with the first: the probe sees its own keys already populated and sets
+`sq_lat_probe_repeat = 1`; the mod helper finds `sq_lat_mod_init` non-empty and
+stays inert for the whole level (its `stamp()` is also one-shot per key, so no
+point can be rewritten). The archive keeps the first level's values, and a point
+the first level never reached stays empty rather than being filled by the
+second. The reader rejects such a run with `PROBE REFUSED`: run
+`--latency-reset` and measure again. A second level is not a second measurement.
 
 ## Reading the result
 
@@ -284,9 +297,12 @@ counter had advanced to N and the panel counter to M.
   edge that does not correspond to a deliberate press. A panel that closes
   without any input (timeout) leaves it empty, and the reader then reports an
   incomplete run.
-- The probe adds a 20 Hz sampling thread and one `getdvar` per measured point.
-  That is the cost of the measurement; compare rates, not absolute playability,
-  against an unarmed build.
+- The probe adds a 20 Hz sampling thread. While armed, each measured point costs
+  one `getdvar` per stamp attempt (a point already stamped returns at once).
+  An **unarmed** build reads `sq_latency_gate` once per level, caches the verdict
+  in `level.sq_lat_armed`, and then pays one `isdefined()` per seam call with no
+  dvar read — the 20 Hz entry loop included. That is the cost of the measurement;
+  compare rates, not absolute playability, against an unarmed build.
 
 ## Evidence run for this source
 
@@ -300,6 +316,8 @@ tools/test_roundtrip                               # offline suite unchanged
 
 `test_declarations.py` next to this file checks the lab keys stay outside the
 save pool, that this README declares them, that the probe is inert without
-`sq_latency_gate`, that it refuses to overwrite an older timeline, and that the
-reset and the reader reject a stale or incomplete run (including the exact
-sequence "populated prior results → reset → run that dies at the gate").
+`sq_latency_gate`, that it refuses to overwrite an older timeline, that the mod
+helper writes no level field before its armed() guard, that every point is
+stamped once per launch, and that the reset and the reader reject a stale or
+incomplete run (including the exact sequence "populated prior results → reset →
+run that dies at the gate").

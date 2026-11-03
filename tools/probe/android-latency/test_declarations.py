@@ -33,7 +33,7 @@ READER = HERE / 'read_latency.py'
 def function_bodies(source):
     """Map function name -> body, for the flat GSC files used here."""
     return {match.group(1): match.group(2) for match in
-            re.finditer(r'^([a-z_]\w*)\(\)\s*\n\{(.*?)^\}', source, re.S | re.M)}
+            re.finditer(r'^([a-z_]\w*)\([^)]*\)\s*\n\{(.*?)^\}', source, re.S | re.M)}
 
 
 def config_text(values, extra='seta unrelated "1"\n'):
@@ -95,19 +95,70 @@ class LatencyProbeDeclarationTests(unittest.TestCase):
 
     def test_the_two_writers_split_the_keys_exactly(self):
         probe_names = set(re.findall(r'\b(?:setdvar|getdvar)\s*\(\s*"([^"]+)"', self.probe))
-        helper_names = set(re.findall(r'\bsetdvar\s*\(\s*"([^"]+)"', self.helper))
+        # The mod half goes through the first-wins helper: the key is the
+        # argument of stamp(), and stamp() writes the value it is given.
+        helper_names = set(re.findall(r'\bstamp\s*\(\s*"([^"]+)"', self.helper))
         self.assertEqual(probe_names, PROBE_ONLY | {'sq_latency_gate'})
         self.assertEqual(helper_names, MOD_POINTS)
         self.assertEqual(probe_names | helper_names, set(contract.LATENCY_PROBE_KEYS))
 
     def test_every_mod_stamp_is_armed_by_the_probe_gate(self):
         bodies = function_bodies(self.helper)
-        self.assertTrue(any('setdvar' in body for body in bodies.values()))
+        writers = sorted(name for name, body in bodies.items() if 'setdvar(' in body)
+        self.assertEqual(writers, ['stamp'],
+                         'a measured point writes outside the armed stamp helper')
+        stamp = bodies['stamp']
+        self.assertIn('!armed()', stamp,
+                      'stamp() writes a dvar without the armed() guard')
+        self.assertLess(stamp.index('!armed()'), stamp.index('setdvar('),
+                        'the arm verdict must be tested before the write')
+        armed = bodies['armed']
+        self.assertIn('getdvar("sq_latency_gate")', armed)
+        self.assertIn('!= "arm"', armed)
+
+    def test_no_level_field_is_written_while_unarmed(self):
+        """The claim next to armed() is asserted, not just commented.
+
+        The cached verdict is the one level field an unarmed build may create,
+        and it is written only after the arm key was read. Every other level
+        field of the helper sits behind the armed() guard.
+        """
+        bodies = function_bodies(self.helper)
+        verdict = bodies['armed']
+        read = verdict.index('getdvar("sq_latency_gate")')
+        assignments = list(re.finditer(
+            r'level\.sq_lat_\w+\s*(?:=(?!=)|\+\+)', verdict))
+        self.assertTrue(assignments, 'armed() no longer caches its verdict')
+        for match in assignments:
+            self.assertLess(read, match.start(),
+                            'the cached verdict is written before the arm key '
+                            'is read')
         for name, body in bodies.items():
-            if 'setdvar(' in body:
-                self.assertIn('!armed()', body,
-                              f'{name} writes a dvar without the armed() guard')
-        self.assertIn('getdvar("sq_latency_gate") != "arm"', bodies['armed'])
+            if name == 'armed':
+                continue
+            for match in re.finditer(
+                    r'level\.sq_lat_\w+\s*(?:=(?!=)|\+\+)', body):
+                self.assertIn('!armed()', body[:match.start()],
+                              f'{name} writes a level field before the '
+                              'armed() guard')
+
+    def test_every_mod_stamp_is_first_wins_across_a_launch(self):
+        """A second map load in the same process must not rewrite the timeline.
+
+        The probe keeps its own level-1 stamps and refuses the second level, so
+        a mod stamp written again there would leave the run half-updated and the
+        reader misdiagnosing it. `stamp()` refuses a non-empty key, and the
+        helper never arms at all once the first level stamped its init point.
+        """
+        bodies = function_bodies(self.helper)
+        stamp = bodies['stamp']
+        self.assertRegex(stamp, r'getdvar\s*\(\s*key\s*\)\s*!=\s*""',
+                         'stamp() can rewrite an existing value')
+        for key in sorted(MOD_POINTS):
+            self.assertIn(f'stamp("{key}")', self.helper,
+                          f'{key} is not stamped through the first-wins helper')
+        self.assertIn('getdvar("sq_lat_mod_init") != ""', bodies['armed'],
+                      'the helper must refuse a second level of the same launch')
 
     def test_the_probe_is_inert_without_the_gate(self):
         init = function_bodies(self.probe)['init']

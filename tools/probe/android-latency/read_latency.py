@@ -87,7 +87,8 @@ def report(values):
         print('PROBE REFUSED: the probe found a non-empty timeline at init and did '
               'not overwrite it. Either --latency-reset was skipped (these stamps '
               'predate the launch) or a second level loaded in the same launch '
-              '(the stamps are the first level). Check sq_lat_run below.',
+              '(the probe refused it and the mod helper stayed inert, so these '
+              'stamps are the first level\'s). Check sq_lat_run below.',
               file=sys.stderr)
         print(f"sq_lat_run = {values.get('sq_lat_run')!r}", file=sys.stderr)
         return 1

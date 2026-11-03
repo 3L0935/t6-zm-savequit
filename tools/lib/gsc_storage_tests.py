@@ -488,8 +488,13 @@ class GSCStorageTests(GSCRunner):
         # a separate diagnostic writer: every one of its keys is a lab dvar
         # declared by install_save_keys.py --latency-probe, never a save key.
         latency = (ROOT / 'mod/_savequit_latency.gsc').read_text()
-        latency_writes = re.findall(r'setdvar\(\s*"([^"]+)"', latency)
+        # The helper stamps through one first-wins function: the point keys are
+        # the arguments of stamp(), and stamp() itself writes the value it is
+        # given, so no key is written anywhere else in the file.
+        latency_writes = re.findall(r'\bstamp\(\s*"([^"]+)"', latency)
         self.assertEqual(sorted(latency_writes), sorted(LATENCY_MOD_POINTS))
+        self.assertEqual(latency.count('setdvar('), 1,
+                         'a latency point writes outside the first-wins helper')
         self.assertNotIn('println(', latency.lower())
         sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc')
                             if p.name != '_savequit_latency.gsc')
