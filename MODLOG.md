@@ -1217,3 +1217,14 @@ deployed equipment. The PC stock evidence and remaining device protocol are in
 ## 2026-11-03 — launch identity gate (forge)
 
 Schema v6 records raw `mapname`, `ui_gametype`, and `ui_zm_mapstartlocation` in `launch`. The map-start gate compares the saved and live identity before restore and rejects unrecognized TranZit dispatch combinations. Older revisions remain inspectable but cannot be replayed. See `research/zone-discriminant.md` for the PC stock dispatch evidence and the remaining Android measurements. No deployment or game launch was performed.
+
+## 2026-11-03 — launch identity storage (in progress)
+
+GSC store keys now derive from the captured launch identity; the existing 16-slot
+publication order remains the eviction clock. No installation or game launch.
+`tools/test_mod_builtins.py` passes and `tools/build_mod.sh --compile-gsc`
+compiled 37 sources before the final small edits. `tools/test_roundtrip` is not
+passing: existing GSC/storage tests and Python reference model assume map-only
+keys. Adapt the reference and all callers/tests, then verify legacy v5 refusal,
+coexistence, eviction, lifecycle and panel before deployment. Survival replay
+remains out of scope and unvalidated.

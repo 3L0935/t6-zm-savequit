@@ -15,18 +15,14 @@
 capture_state(player)
 {
     if (!isdefined(player)) return fail("capture: no player");
-    map_key = getdvar("mapname");
-    if (!isdefined(map_key) || !map_key.size) return fail("capture: no map name");
-    if (!scripts\zm\_savequit_store::map_valid(map_key)) return fail("capture: unsupported map name");
+    launch = scripts\zm\_savequit_integration::launch_identity();
+    if (!isdefined(launch)) return fail("capture: launch identity unavailable");
+    map_key = scripts\zm\_savequit_store::string(launch, "asset");
     if (!isdefined(level.round_number)) return fail("capture: no round number");
     if (!isdefined(player.characterindex)) return fail("capture: no character index");
 
     state = obj();
     put(state, "map", str(map_key));
-    launch = obj();
-    put(launch, "asset", str(map_key));
-    put(launch, "mode", str(getdvar("ui_gametype")));
-    put(launch, "location", str(getdvar("ui_zm_mapstartlocation")));
     put(state, "launch", launch);
     put(state, "round", natural_node(level.round_number));
     // Legacy v1 informational uptime. Store publication order drives recency.

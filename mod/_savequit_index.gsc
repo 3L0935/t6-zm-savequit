@@ -53,13 +53,14 @@ entry(slot, id)
     m = at(meta, "" + bank);
     if (!isdefined(m) || m.kind != "object") return undefined;
     if (scripts\zm\_savequit_store::number(m, "generation") != generation) return undefined;
-    if (scripts\zm\_savequit_store::string(m, "map") != id) return undefined;
+    if (scripts\zm\_savequit_store::string(m, "key") != id) return undefined;
     round = scripts\zm\_savequit_store::number(m, "round");
     stamp = scripts\zm\_savequit_store::number(m, "timestamp");
     if (round < 1 || stamp < 0) return undefined;
     row = spawnstruct();
     row.slot = slot;
-    row.map = id;
+    row.key = id;
+    row.map = scripts\zm\_savequit_store::string(m, "map");
     row.round = round;
     row.timestamp = stamp;
     row.order = scripts\zm\_savequit_store::order(h);
@@ -106,7 +107,7 @@ after(a, b)
 // returned row before resuming.
 find(rows, map)
 {
-    for (i = 0; i < rows.size; i++) if (rows[i].map == map) return rows[i];
+    for (i = 0; i < rows.size; i++) if (rows[i].key == map) return rows[i];
     return undefined;
 }
 
@@ -117,7 +118,7 @@ recheck(row)
     if (!isdefined(row)) return 0;
     saved = level.sq_error;
     level.sq_error = "";
-    fresh = entry(row.slot, row.map);
+    fresh = entry(row.slot, row.key);
     level.sq_error = saved;
     if (!isdefined(fresh)) return 0;
     if (fresh.generation != row.generation) return 0;

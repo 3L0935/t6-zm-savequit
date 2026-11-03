@@ -635,3 +635,13 @@ No allowance is inferred from downs, perks or revive statistics. Undefined
 values remain null, including the distinction between absent and defined-zero
 free grants. See [v3 evidence and runtime checks](../research/quick-revive-restore-v3.md).
 Offline checks and compilation do not prove machine FX or Android acceptance.
+
+### Launch identity storage (work in progress)
+
+New saves use a length-prefixed asset, UI mode and location as their slot key.
+The 16 slots share a publication clock: the oldest order is evicted first,
+with timestamp and physical slot as deterministic tie breakers. Legacy
+map-only saves are not automatically migrated. The offline storage and lifecycle
+test suite still assumes map-only keys and must be adapted before this change
+can be deployed. Survival-zone restoration is not validated; its power replay
+is outside this change. No in-game acceptance has been performed.
