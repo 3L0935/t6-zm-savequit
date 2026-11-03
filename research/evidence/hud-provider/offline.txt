@@ -1,35 +1,35 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-03T13:54:47Z on the host.
-git: bfafe6a-dirty
+Generated 2026-11-03T19:21:45Z on the host.
+git: ebb3f7f-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
 ## Digests of the files touched
-0e15548a4a4ac23309babe5534a4d2fddb391f8fe0d3f0ca424fb763788f5b1d  mod/_savequit_provider.gsc
+2236dc718788e801cc17bf5c63c546caf146743e03e19aa664f4765b76ad8104  mod/_savequit_provider.gsc
 5fe0686e5d8c6067921aeb0fe9e649cd9b215440c1d7dad1dc2bf10f775ef97c  mod/_savequit_hud.gsc
-f9c55d3d4f1e8d87e759d17b9c14440cf86a2091a0ce88d8319b563c0a928064  mod/_savequit_panel.gsc
+76e379c2b3b647dd38537ee573858d94f2a4b71557e4bcaa313445864951613f  mod/_savequit_panel.gsc
 1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
-e8e05226d0a31d33e424c462ba011162b345c5d685afd5ce675ecd48e7d16414  mod/_savequit_main.gsc
-32aecf5f3b14d5891971d0d39d60d0c82419eec07dd48a0deeaa9eb50f650add  tools/lib/provider_tests.py
+84e12cd95279363a1169aab872a26b89424d349fd94a3bbfae2b88e745202773  mod/_savequit_main.gsc
+70982757f47bc7bd1aa15b130e140d4e6956d194468e3ed7328eca3f4584bd86  tools/lib/provider_tests.py
 aedad755559671bfbdc67da275666e3e81b01be18e897d27e483f22ab169adfa  tools/lib/hud_lint.py
-707afdfb8a4439068b8e1dd32cea7395a2cd719cd80fb2f6edc59aa02e3b474c  tools/lib/gsc_offline.js
+6c77a4f9784fe934235b8fcaa06a48beb6525c8697bcecca7f858847626a8d7f  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 301 tests in 111.635s
-OK (skipped=2)
+Ran 305 tests in 119.305s
+OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-81014a56941973f05c3c016c55fad3707c0c7c930c054abb239eee20235321c4    mod.iwd
+f2f0805128f49e1b0e37ea2b030c87d5bc21ec19409438dfd6a28abb21a27b37    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.606s
+Ran 22 tests in 0.598s
 OK
 
 ## Provider cases
@@ -49,6 +49,7 @@ test_each_choice_sets_its_intent_and_closes (provider_tests.ProviderTests.test_e
 test_equipment_is_shown_with_three_weapons (provider_tests.ProviderTests.test_equipment_is_shown_with_three_weapons) ... ok
 test_explicit_new_game_launch_does_not_ask (provider_tests.ProviderTests.test_explicit_new_game_launch_does_not_ask) ... ok
 test_extreme_round_and_upgraded_weapon_are_rendered_in_full (provider_tests.ProviderTests.test_extreme_round_and_upgraded_weapon_are_rendered_in_full) ... ok
+test_gate_asks_before_replay_and_applies_only_resume (provider_tests.ProviderTests.test_gate_asks_before_replay_and_applies_only_resume) ... ok
 test_installed_marker_is_required (provider_tests.ProviderTests.test_installed_marker_is_required) ... ok
 test_inventory_shows_weapons_ammo_equipment_and_perk_text (provider_tests.ProviderTests.test_inventory_shows_weapons_ammo_equipment_and_perk_text) ... ok
 test_long_multi_word_key_is_cut_on_a_word_boundary (provider_tests.ProviderTests.test_long_multi_word_key_is_cut_on_a_word_boundary) ... ok
@@ -67,10 +68,11 @@ test_startup_choice_uses_centered_bounded_columns (provider_tests.ProviderTests.
 test_startup_order_and_retry_after_open_failure (provider_tests.ProviderTests.test_startup_order_and_retry_after_open_failure) ... ok
 test_startup_without_save_is_inert (provider_tests.ProviderTests.test_startup_without_save_is_inert) ... ok
 test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unknown_perk_falls_back_to_its_name) ... ok
+test_unreadable_inventory_does_not_prevent_gate_question (provider_tests.ProviderTests.test_unreadable_inventory_does_not_prevent_gate_question) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
 test_warning_reading_refreshes_the_startup_timeout (provider_tests.ProviderTests.test_warning_reading_refreshes_the_startup_timeout) ... ok
-Ran 38 tests in 4.624s
-OK (skipped=2)
+Ran 38 tests in 5.531s
+OK
 
 ## HUD and provider lint
 test_boundary_notice_yields_to_the_open_panel (hud_lint.HudLintTests.test_boundary_notice_yields_to_the_open_panel) ... ok
