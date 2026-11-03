@@ -43,11 +43,11 @@ with individual panel warnings. The powerswitch craftable belongs to power;
 it does not trigger a separate generic refusal or warning. Power is an opaque,
 versioned `{model,version,data}` envelope. TranZit's `transit.switch` v1 data is
 `{state:"unbuilt"|"built_off"|"built_on"}`; the core never interprets it.
-zstandard survival uses `transit.always_on/1` with `{state:"on"}` and only
-accepts conforming power without switch operations. A saved built_off reconstructs the switch without activating it; built_on
+Survival ignores the saved power envelope and does not read live power.
+In TranZit, a saved built_off reconstructs the switch without activating it; built_on
 reconstructs then activates through stock interactions. Listener readiness is
 checked before construction. Missing prerequisites refuse before mutation.
-A foreign power model/version refuses the resume before mutation. Parsing and
+For TranZit, a foreign power model/version refuses the resume before mutation. Parsing and
 indexing still preserve opaque envelopes. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
 [the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). Other maps without
@@ -645,5 +645,24 @@ map-only saves remain listed and inspectable but are not automatically migrated
 or selected for a v6 launch. Older schemas are refused for replay. The encoded
 identity is limited to 64 ASCII characters including length prefixes and
 separators; longer identities fail with `launch identity exceeds slot key
-capacity` before any storage write. Survival-zone restoration is not validated;
-its power replay is outside this change. No in-game acceptance has been performed.
+capacity` before any storage write. Survival-zone restoration has offline coverage only; see the device protocol below.
+
+
+## Survival-zone replay (offline; device validation pending)
+
+The cached launch identity selects `zstandard` Town, Farm, or Transit (Bus
+Depot). The survival plan never reads or replays live power, bus or buildables.
+It restores the player, round and resolvable doors/debris. Nonempty quest,
+crafted, carried or deployed progression and unresolved doors/debris refuse
+before mutation; v6 refuses Die Rise, Buried, Mob of the Dead and Origins.
+The saved power envelope is ignored in survival. Character identity is reported
+as unsupported. These guarantees have only been exercised in the offline GSC VM.
+
+Android verification (orchestrator deployment only): start a solo Town run,
+change points, weapons/ammunition, perks and equipment, open a door, then save
+at a round boundary. Restart Town and resume its slot; compare those fields,
+position and round. Check diagnostics for an absence of power replay or refusal.
+Repeat with an unsupported saved progression fixture and confirm a named refusal
+leaves the session and save intact without an exit to lobby. Repeat for Farm and
+Bus Depot, and verify each excluded DLC map refuses before replay. Record device,
+build, logs and results; no device acceptance is claimed yet.

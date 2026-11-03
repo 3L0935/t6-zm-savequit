@@ -85,6 +85,9 @@ plan_restore(state, player, adapter)
     if (!isdefined(saved_debris)) return restore_fail("restore: bad debris");
     plan.debris = resolve_debris(saved_debris, plan);
 
+    plan.survival = scripts\zm\_savequit_transit::is_survival();
+    if (plan.survival) return survival_plan(state, plan);
+
     // The core only carries the envelope. Only the map provider interprets it.
     plan.power = at(state, "power");
     if (!scripts\zm\_savequit_codec::valid("map_state", plan.power)) return restore_fail("restore: bad power");
@@ -134,6 +137,31 @@ plan_restore(state, player, adapter)
     if (!isdefined(scripts\zm\_savequit_buildables_plan::prepare(plan, at(state, "buildables"), player))) return undefined;
     if (!isdefined(scripts\zm\_savequit_deployed::prepare(plan, at(state, "deployed"), player))) return undefined;
     // Character identity is map-owned; v1 records it but cannot re-apply it.
+    plan.report.unsupported[plan.report.unsupported.size] = "character";
+    return plan;
+}
+
+// Survival has no replayable TranZit machinery. Refuse unsupported saved
+// progression before touching the player or entering the irreversible phase.
+survival_plan(state, plan)
+{
+    craftables = at(state, "craftables");
+    quest = at(state, "wonder_quest");
+    builds = at(state, "buildables");
+    deployed = at(state, "deployed");
+    if (!isdefined(craftables) || craftables.kind != "object" || !isdefined(quest) || quest.kind != "object" || quest.keys.size)
+        return restore_fail("survival: unsupported progression");
+    for (i = 0; i < craftables.keys.size; i++)
+        if (craftables.items[i].value == "true") return restore_fail("survival: unsupported craftable");
+    if (!scripts\zm\_savequit_codec::valid("optional_buildables", builds) || builds.kind == "null")
+        return restore_fail("survival: unavailable buildables");
+    tables = at(builds, "tables"); carried = at(builds, "carried");
+    if (carried.items.size) return restore_fail("survival: unsupported carried piece");
+    for (i = 0; i < tables.items.size; i++)
+        if (at(tables.items[i], "state").value != "none") return restore_fail("survival: unsupported buildable");
+    if (!scripts\zm\_savequit_codec::valid("optional_deployed", deployed) || deployed.kind == "null" || at(deployed, "items").items.size)
+        return restore_fail("survival: unsupported deployed equipment");
+    if (plan.report.skipped.size) return restore_fail("survival: unresolved door or debris");
     plan.report.unsupported[plan.report.unsupported.size] = "character";
     return plan;
 }
@@ -188,8 +216,11 @@ apply_irreversible(plan, player, adapter)
         if (plan.has_craftables) report_entry(report, "craftables");
     }
 
-    if (!scripts\zm\_savequit_buildables_plan::apply(plan, player)) return undefined;
-    if (!scripts\zm\_savequit_deployed::apply(plan, player)) return undefined;
+    if (!isdefined(plan.survival) || !plan.survival)
+    {
+        if (!scripts\zm\_savequit_buildables_plan::apply(plan, player)) return undefined;
+        if (!scripts\zm\_savequit_deployed::apply(plan, player)) return undefined;
+    }
     if (report.unsupported.size || report.skipped.size) scripts\zm\_savequit_buildables_report::warning(report);
     // Power replay may call stock reenable_quickrevive; saved counters win.
     restore_solo_counters(plan, player);
