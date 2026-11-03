@@ -8,7 +8,11 @@ main() {}
 
 init()
 {
-    scripts\zm\_savequit_resume::install("resume");
+    if (!scripts\zm\_savequit_resume::install("resume"))
+    {
+        sq_say("SQ FAIL resume installation: " + level.sq_error);
+        return;
+    }
     level thread sq_watch();
 }
 
@@ -16,15 +20,15 @@ sq_watch()
 {
     for (i = 0; i < 600; i++)
     {
-        if (isdefined(level.sq_restored)) break;
-        if (isdefined(level.sq_restore_error))
+        if (isdefined(level.sq_runtime) && level.sq_runtime.entered)
         {
-            sq_say("SQ FAIL " + level.sq_restore_error);
+            if (level.sq_runtime.restored) break;
+            sq_say("SQ FAIL restore refused: " + level.sq_error);
             return;
         }
         wait 0.1;
     }
-    if (!isdefined(level.sq_restored))
+    if (!isdefined(level.sq_runtime) || !level.sq_runtime.restored)
     {
         sq_say("SQ TIMEOUT waiting for restore");
         return;

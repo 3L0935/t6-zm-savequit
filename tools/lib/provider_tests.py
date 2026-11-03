@@ -269,6 +269,19 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['trace'].count('provider: choice open'), 1)
         self.assertIn('provider: startup retry open failed', out['trace'])
 
+    def test_android_restore_probe_observes_canonical_gate(self):
+        resume = (ROOT / 'mod/_savequit_resume.gsc').read_text()
+        reader = (ROOT / 'tools/probe/restore-android/reader/zzz_sq_restore.gsc').read_text()
+        self.assertIn('::set_intent( "resume" )', resume)
+        self.assertLess(resume.index('::arm()'), resume.index('::set_intent('))
+        self.assertIn('if (!scripts\\zm\\_savequit_resume::install("resume"))', reader)
+        self.assertIn('level.sq_runtime.entered', reader)
+        self.assertIn('level.sq_runtime.restored', reader)
+        self.assertIn('SQ FAIL restore refused: ', reader)
+        self.assertIn('level.sq_restore_report', reader)
+        self.assertNotIn('level.sq_restored', reader)
+        self.assertNotIn('level.sq_restore_error', reader)
+
     def test_warning_reading_refreshes_the_startup_timeout(self):
         out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_test',
             round=1, gate_fixture=state('zm_test'), actions=['arm', 'hold',
