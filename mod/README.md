@@ -103,9 +103,9 @@ turbine, duplicate same-owner equipment, an already-deployed name without a
 model, unknown registrations and owner/zone mismatches are named and refused
 before mutation with `buildable-table:deployed-unsupported`.
 
-Schema v5 freezes the v4 fingerprint. Older saves still decode for inspection
+Schema v6 freezes earlier fingerprints and requires a launch identity. Older saves still decode for inspection
 (`deployed` is unknown, never an inferred empty list), but the load gate
-`read_restore` refuses any revision other than 5 before the pre-restore snapshot
+`read_restore` refuses any revision other than 6 before the pre-restore snapshot
 and every mutation, and a null `deployed` row is refused the same way.
 Operational turbine health, decay phase, local power and EMP duration are not
 reconstructed: stock defaults and stock threads rebuild them. The transform
@@ -413,12 +413,12 @@ matching Python's ordered JSON objects.
 they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. Exact
 v1 fingerprints migrate two weapon slots to three; v1/v2 normalize unknown solo
-counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v5;
+counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v6;
 legacy storage is not rewritten on read. The metadata-only list recognizes all
-five versions, but replay is refused for every revision below the current one:
+six versions, but replay is refused for every revision below the current one:
 `read_restore` is the map-start load gate and names the mismatch before any
 mutation. Legacy saves stay visible and selectable; missing Quick Revive history
-still refuses restore, and a pre-v5 revision no longer loads with a warning.
+still refuses restore, and every pre-v6 revision is refused for replay.
 
 `_savequit_store` exports:
 

@@ -1,7 +1,7 @@
 # TranZit launch identity and survival sublocations
 
 2026-11-03. Owner: task `e534f76d-bed2-48c7-9ad8-3175ee92b81a`.
-Research only: no mod change, deployment, game launch or device probe.
+Implementation update 2026-11-03: schema v6 stores raw asset, UI mode and location; the map-start gate compares them before restore. Device validation remains open. The original research below describes the evidence and experiments.
 
 ## Decision
 
@@ -14,7 +14,7 @@ combination before restore rather than invent a `diner` alias.
 
 This is an offline-supported design, not Android acceptance. The three ordered
 experiments below must establish actual launch values and availability at the
-round gate. No schema migration or version bump is implemented by this report.
+round gate. Version 6 deliberately refuses replay of earlier saves; no migration is provided.
 
 ## Evidence boundary and source notation
 
