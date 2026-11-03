@@ -1,5 +1,6 @@
 #include scripts\zm\_savequit_json;
 #include scripts\zm\_savequit_input;
+#include scripts\zm\_savequit_labels;
 
 // Pure view model for the Saved Games panel: selection, window, texts.
 // No HUD, no engine call, no IO: the offline harness runs this file as is.
@@ -194,8 +195,8 @@ cell(m, position, column)
     }
     if (column == 0)
     {
-        if (selected_here) return ">  " + map_text(row.key);
-        return "   " + map_text(row.key);
+        if (selected_here) return ">  " + map_text(row);
+        return "   " + map_text(row);
     }
     if (column == 1) return "ROUND " + row.round;
     if (column == 2) return date(row.timestamp);
@@ -204,11 +205,14 @@ cell(m, position, column)
 
 map_width() { return 16; }
 
-map_text(id)
+// The MAP column names the save from its stored identity (the same function the
+// choice header uses), never the raw slot key. A long fallback asset is still
+// cut to the column width.
+map_text(row)
 {
-    if (!isdefined(id)) return "";
-    if (id.size <= map_width()) return id;
-    return getsubstr(id, 0, map_width() - 3) + "...";
+    text = scripts\zm\_savequit_labels::map_label(row.key, row.map);
+    if (text.size <= map_width()) return text;
+    return getsubstr(text, 0, map_width() - 3) + "...";
 }
 
 scroll(m)
