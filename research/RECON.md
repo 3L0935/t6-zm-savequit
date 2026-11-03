@@ -11,6 +11,11 @@ Startup panel input control-flow audit and timeout removal (2026-11-03):
 [startup-panel-input.md](startup-panel-input.md). The Android silent-input root
 cause remains unverified; offline raw-button tests do not reproduce it.
 
+Follow-up at `b24efde`: [panel-input-blocker.md](panel-input-blocker.md)
+records the startup predicates, bounded-trace limitation and behavioural
+30-second/warnings tests. Neither Android incident has an established cause;
+no runtime patch or device deployment was made.
+
 ## 1. Targets
 
 ### 1.1 PC — Plutonium T6 (comparison target)

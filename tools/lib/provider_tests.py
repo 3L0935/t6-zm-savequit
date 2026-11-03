@@ -289,9 +289,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['steps'][-1]['mode'], 'list')
 
     def test_startup_deadline_is_thirty_seconds_and_back_still_closes(self):
-        # The deferred choice holds the round gate, so it must not hold it
-        # forever: 30 s, refreshed while the warning page is read, and BACK
-        # closes it long before that.
+        # The deferred choice is asynchronous. BACK must close it immediately.
         out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
                             {'op': 'buttons', 'down': []},
                             {'op': 'buttons', 'down': ['frag']}])
@@ -305,6 +303,32 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('startup_timeout_tick();', (ROOT / 'mod' / 'main.gsc').read_text())
         self.assertIn('keep_warning_open', (ROOT / 'mod' / '_savequit_panel.gsc').read_text())
         self.assertIn('keep_warning_open()', (ROOT / 'mod' / '_savequit_hud.gsc').read_text())
+
+    def test_startup_timeout_closes_at_thirty_seconds_without_changing_intent(self):
+        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
+                            {'op': 'advance', 'ms': 29999}, 'timeout',
+                            {'op': 'advance', 'ms': 1}, 'timeout'])
+        self.assertEqual(out['steps'][5]['value'], 0)
+        self.assertEqual(out['steps'][5]['open'], 1)
+        self.assertEqual(out['steps'][7]['value'], 1)
+        self.assertEqual(out['steps'][7]['open'], 0)
+        self.assertEqual(out['intent'], 'resume')
+        self.assertEqual(out['writes'], [['sq_intent', '']])
+
+    def test_warning_poll_refreshes_startup_timeout(self):
+        out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture',
+                            'warning_fixture', 'startup', 'down', 'down', 'down', 'confirm',
+                            {'op': 'advance', 'ms': 29000},
+                            {'op': 'buttons', 'down': []},
+                            {'op': 'advance', 'ms': 29999}, 'timeout',
+                            {'op': 'buttons', 'down': ['frag']},
+                            {'op': 'advance', 'ms': 30000}, 'timeout'])
+        self.assertEqual(out['steps'][8]['mode'], 'warnings')
+        self.assertEqual(out['steps'][12]['open'], 1)
+        self.assertEqual(out['steps'][13]['mode'], 'choice')
+        self.assertEqual(out['steps'][15]['open'], 0)
+        self.assertEqual(out['intent'], 'resume')
+        self.assertEqual(out['writes'], [['sq_intent', '']])
 
     def test_raw_input_works_before_gate_return(self):
         # entered remains false: the panel loop must not depend on a round

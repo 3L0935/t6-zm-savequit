@@ -573,6 +573,8 @@ function execute(input) {
       if (name === 'disabled_fixture') { ctx.level.sq_runtime.disabled = 1; value = 1; }
       if (name === 'clear_failure_fixture') { ctx.level.sq_runtime.restore_failed = 0; ctx.level.sq_runtime.disabled = 0; value = 1; }
       if (name === 'startup') value = call('provider', 'startup_tick');
+      if (name === 'timeout') value = call('provider', 'startup_timeout_tick');
+      if (name === 'warning_fixture') { ctx.level.sq_restore_warning = 'Test warning'; value = 1; }
       if (name === 'advance') { providerTime += action.ms; value = providerTime; }
       if (name === 'shutdown') value = call('provider', 'provider_shutdown');
       if (name === 'status') value = plain(call('listing', 'status'));
