@@ -27,16 +27,25 @@ sq_watch_round_boundary()
     for (;;)
     {
         level waittill( "between_round_over" );
-        held = scripts\zm\_savequit_main::sq_on_round_boundary_begin();
-        // One frame draws "SAVING..." before the write freezes the engine.
-        wait 0.1;
-        scripts\zm\_savequit_main::sq_on_round_boundary_write( held );
+        // Diagnostic builds keep the eager boundary: their probes measure the
+        // write, so a window would make them depend on a gesture.
+        if (scripts\zm\_savequit_main::sq_boundary_auto())
+        {
+            held = scripts\zm\_savequit_main::sq_on_round_boundary_begin();
+            // One frame draws "SAVING..." before the write freezes the engine.
+            wait 0.1;
+            scripts\zm\_savequit_main::sq_on_round_boundary_write( held );
+            continue;
+        }
+        // Arm, never write: the entry poll runs the gesture, then the write.
+        scripts\zm\_savequit_main::sq_boundary_prompt_arm();
     }
 }
 
 sq_watch_end_game()
 {
     level waittill( "end_game" );
+    scripts\zm\_savequit_main::sq_boundary_prompt_disarm();
     scripts\zm\_savequit_hud::confirmation_clear(scripts\zm\_savequit_players::sq_first_player());
     scripts\zm\_savequit_main::sq_on_end_game();
 }
@@ -50,6 +59,17 @@ sq_watch_entry()
     {
         wait 0.05;
         scripts\zm\_savequit_main::sq_gate_release_tick();
+        // The save gesture is polled here, on the 50 ms loop: the inter-round
+        // window must never hold the round driver. A confirm runs the write
+        // path in this thread, exactly as the eager boundary used to.
+        if (scripts\zm\_savequit_main::sq_boundary_prompt_tick(
+                scripts\zm\_savequit_players::sq_first_player(), gettime()) == 1)
+        {
+            held = scripts\zm\_savequit_main::sq_on_round_boundary_begin();
+            // One frame draws "SAVING..." before the write freezes the engine.
+            wait 0.1;
+            scripts\zm\_savequit_main::sq_on_round_boundary_write( held );
+        }
         scripts\zm\_savequit_hud::confirmation_tick(scripts\zm\_savequit_players::sq_first_player(), gettime());
         scripts\zm\_savequit_hud::status_tick(scripts\zm\_savequit_players::sq_first_player(), gettime());
         scripts\zm\_savequit_entry::poll();

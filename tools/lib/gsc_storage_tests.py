@@ -145,6 +145,18 @@ class GSCStorageTests(GSCRunner):
         self.assertTrue(live[0]['shown'])
         self.assertFalse(live[1]['shown'])
 
+    def test_prompt_banner_expires_without_a_confirmation(self):
+        # The inter-round invitation is a phase banner like the others: it must
+        # survive its own window and disappear at the deadline, never turn into
+        # the green "LOADED" hand-over.
+        result = self.run_gsc(op='status', events=[
+            {'text': 'AIM + MELEE TO SAVE', 'kind': 'prompt', 'until': 10000, 'now': 0},
+            {'now': 9999}, {'now': 10000}, {'now': 10001}])['result']
+        self.assertEqual(result[0], self.status_line('prompt', 'AIM + MELEE TO SAVE', 10000))
+        self.assertEqual(result[1], result[0])
+        self.assertEqual(result[2], self.status_hidden())
+        self.assertEqual(result[3], self.status_hidden())
+
     def test_boundary_confirmation_requires_capture_and_publication(self):
         keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
         for adapters, flush, ok in [([], 1, 0), ([{'capture': 'ok'}], 0, 1),
@@ -679,6 +691,25 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['result'], [1])
         self.assertTrue(result['writes'])
         self.assertEqual(result['captured'], ['round_boundary'])
+
+    def test_gsc_a_fresh_run_keeps_saving_without_an_intent(self):
+        # The unanswered-intent guard protects a save that pre-existed the level,
+        # not the one this run wrote. A fresh map never asks, so its intent stays
+        # "none"; if that gagged the later boundaries, the first run would stop at
+        # round 2 and the inter-round window would never arm again.
+        keys = {'sq_ready': '1', 'mapname': 'zm_test'}
+        result = self.seams(keys, ['round_boundary', 'round_boundary', 'round_boundary'],
+                            round_number=1,
+                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
+        self.assertEqual(result['result'], [1, 1, 1])
+        self.assertEqual(result['captured'], ['round_boundary'] * 3)
+        self.assertTrue(result['writes'])
+        # The same level still refuses to overwrite a save it did not write.
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        foreign = self.seams(dict(seeded['keys'], sq_ready='1', mapname='zm_test'),
+                             ['round_boundary'], adapters=[{'capture': 'ok'}])
+        self.assertEqual(foreign['result'], [0])
+        self.assertEqual(foreign['writes'], [])
 
     def test_gsc_integration_unknown_intent_is_inert(self):
         keys = {'sq_ready': '1', 'sq_intent': 'bogus', 'mapname': 'zm_test'}
@@ -1233,3 +1264,186 @@ class GSCStorageTests(GSCRunner):
         store.keys['sq_slot00_gen'] = dump(head)
         result = self.seams(dict(tokens(store.keys), sq_ready='1'), ['saves'])
         self.assertEqual(result['result'], [[]])
+
+
+class InterRoundPromptTests(GSCRunner):
+    """The boundary arms a window; only aim + a melee edge runs the write.
+
+    Driven through the real `_savequit_main` seams with a mocked one-bit pad, so
+    the decision under test is the shipped one. `main.gsc`'s loop shape is
+    guarded separately by hud_lint (this oracle cannot schedule a thread).
+    """
+
+    keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
+
+    def prompt(self, events, **extra):
+        request = dict(op='boundary_prompt', keys=dict(self.keys), events=events,
+                       adapters=[{'capture': 'ok'}], state=state())
+        request.update(extra)
+        return self.run_gsc(**request)
+
+    def test_window_expires_without_a_gesture_and_writes_nothing(self):
+        result = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 9999},
+            {'tick': 1, 'now': 10000},
+            {'tick': 1, 'now': 10500}])
+        steps = result['steps']
+        self.assertEqual(steps[0]['arm'], 1)
+        self.assertTrue(steps[0]['window'])
+        self.assertEqual(steps[0]['status'], 'prompt')
+        self.assertEqual(steps[0]['text'], 'AIM + MELEE TO SAVE')
+        self.assertEqual(steps[0]['until'], 10000)
+        self.assertEqual(steps[1]['tick'], 0)
+        self.assertTrue(steps[1]['window'])
+        self.assertEqual(steps[2]['tick'], -1)
+        self.assertFalse(steps[2]['window'])
+        self.assertFalse(steps[2]['panel'])
+        self.assertEqual(steps[2]['status'], None)
+        self.assertEqual(steps[2]['text'], '')
+        self.assertEqual(steps[3]['tick'], 0, 'a disarmed window stays inert')
+        for step in steps:
+            self.assertEqual(step['writes'], 0)
+            self.assertEqual(step['armed'], 0, 'no write arms the entry')
+            self.assertEqual(step['invulnerable'], 0,
+                             'the protection belongs to the real write only')
+        self.assertEqual(result['writes'], [])
+        self.assertIsNone(result['confirmation'])
+
+    def test_confirmed_gesture_runs_the_write_exactly_once(self):
+        result = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 500, 'aim': 1, 'melee': 1, 'write': 1},
+            {'tick': 1, 'now': 600, 'aim': 1, 'melee': 1, 'write': 1},
+            {'tick': 1, 'now': 700, 'aim': 1, 'melee': 1, 'write': 1}])
+        steps = result['steps']
+        self.assertEqual(steps[1]['tick'], 1)
+        self.assertEqual(steps[1]['saved'], 1)
+        self.assertGreater(steps[1]['writes'], 0)
+        self.assertEqual(steps[1]['armed'], 1, 'a published save arms the entry')
+        self.assertEqual(steps[1]['invulnerable'], 1,
+                         'the write path still protects the player')
+        confirmation = result['confirmation']
+        self.assertEqual(confirmation['ok'], 1)
+        self.assertEqual(confirmation['text'], 'ROUND 23 SAVED')
+        self.assertEqual(confirmation['starts'], 10500,
+                         'the notice waits for the ten-second save banner')
+        published = steps[1]['writes']
+        for step in steps[2:]:
+            self.assertEqual(step['tick'], 0, 'the window is gone after the confirm')
+            self.assertIsNone(step['saved'])
+            self.assertEqual(step['writes'], published)
+        self.assertEqual(len([row for row in result['writes']
+                              if str(row[0]).startswith('sq_slot')]), published)
+
+    def test_aim_alone_never_confirms(self):
+        result = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 100, 'aim': 1, 'write': 1},
+            {'tick': 1, 'now': 200, 'aim': 1, 'write': 1},
+            {'tick': 1, 'now': 300, 'aim': 0, 'write': 1}])
+        self.assertEqual([step['tick'] for step in result['steps'][1:]], [0, 0, 0])
+        self.assertEqual(result['writes'], [])
+        self.assertIsNone(result['confirmation'])
+
+    def test_melee_alone_never_confirms(self):
+        result = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 100, 'melee': 1, 'write': 1},
+            {'tick': 1, 'now': 200, 'write': 1}])
+        self.assertEqual([step['tick'] for step in result['steps'][1:]], [0, 0])
+        self.assertEqual(result['writes'], [])
+
+    def test_a_button_already_held_at_open_is_not_an_edge(self):
+        result = self.prompt([
+            # The melee is down when the boundary arrives: no edge, no save.
+            {'arm': 1, 'now': 0, 'melee': 1},
+            {'tick': 1, 'now': 100, 'aim': 1},
+            {'tick': 1, 'now': 200, 'aim': 1, 'melee': 0},
+            {'tick': 1, 'now': 300, 'aim': 1, 'melee': 1, 'write': 1}])
+        steps = result['steps']
+        self.assertEqual(steps[0]['arm'], 1)
+        self.assertEqual(steps[1]['tick'], 0, 'held at open: suppressed until released')
+        self.assertEqual(steps[2]['tick'], 0)
+        self.assertEqual(steps[3]['tick'], 1, 'a fresh press confirms')
+        self.assertTrue(steps[3]['writes'] > 0)
+
+    def test_an_open_panel_suppresses_the_invitation(self):
+        at_open = self.prompt([{'arm': 1, 'now': 0, 'panel': 1}])
+        step = at_open['steps'][0]
+        self.assertEqual(step['arm'], 0)
+        self.assertFalse(step['window'])
+        self.assertEqual(step['text'], '')
+        self.assertEqual(step['allocations'], 0, 'no banner exists to steal the panel line')
+        during = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 100, 'panel': 1, 'aim': 1, 'melee': 1, 'write': 1},
+            {'tick': 1, 'now': 200, 'panel': 1, 'aim': 1, 'melee': 1, 'write': 1}])
+        steps = during['steps']
+        self.assertEqual(steps[0]['arm'], 1)
+        self.assertEqual(steps[1]['tick'], -1)
+        self.assertFalse(steps[1]['window'])
+        self.assertEqual(steps[1]['text'], '')
+        self.assertIsNone(steps[1]['saved'])
+        self.assertEqual(during['writes'], [])
+
+    def test_death_or_a_down_cancels_without_writing(self):
+        dead = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 100, 'alive': 0, 'aim': 1, 'melee': 1, 'write': 1},
+            {'tick': 1, 'now': 200, 'aim': 1, 'melee': 1, 'write': 1}])
+        self.assertEqual(dead['steps'][1]['tick'], -1)
+        self.assertFalse(dead['steps'][1]['window'])
+        self.assertEqual(dead['steps'][2]['tick'], 0)
+        self.assertEqual(dead['writes'], [])
+        downed = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 100, 'downed': 1, 'aim': 1, 'melee': 1, 'write': 1}])
+        self.assertEqual(downed['steps'][1]['tick'], -1)
+        self.assertEqual(downed['writes'], [])
+        already = self.prompt([{'arm': 1, 'now': 0, 'downed': 1}])
+        self.assertEqual(already['steps'][0]['arm'], 0,
+                         'a window is never armed on a downed player')
+
+    def test_end_game_drops_the_window_and_the_next_tick_is_inert(self):
+        # main.gsc's end_game watcher runs this disarm; the source wiring is
+        # guarded by hud_lint.
+        result = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'disarm': 1, 'now': 100},
+            {'tick': 1, 'now': 200, 'aim': 1, 'melee': 1, 'write': 1}])
+        self.assertEqual(result['steps'][1]['text'], '')
+        self.assertFalse(result['steps'][1]['window'])
+        self.assertEqual(result['steps'][2]['tick'], 0)
+        self.assertEqual(result['writes'], [])
+
+    def test_a_new_boundary_replaces_the_live_window(self):
+        result = self.prompt([
+            {'arm': 1, 'now': 0},
+            {'tick': 1, 'now': 5000},
+            {'arm': 1, 'now': 6000},
+            {'tick': 1, 'now': 11999},
+            {'tick': 1, 'now': 16000}])
+        steps = result['steps']
+        self.assertEqual(steps[2]['arm'], 1)
+        self.assertEqual(steps[2]['until'], 16000)
+        self.assertEqual(steps[3]['tick'], 0, 'the old deadline does not fire')
+        self.assertTrue(steps[3]['window'])
+        self.assertEqual(steps[4]['tick'], -1)
+        self.assertFalse(steps[4]['window'])
+
+    def test_an_inert_level_arms_nothing(self):
+        result = self.prompt([{'arm': 1, 'now': 0}],
+                             keys={'sq_ready': '1', 'sq_intent': 'new_nosave',
+                                   'mapname': 'zm_test'})
+        self.assertEqual(result['steps'][0]['arm'], 0)
+        self.assertFalse(result['steps'][0]['window'])
+        self.assertEqual(result['writes'], [])
+
+    def test_diagnostics_keep_the_eager_boundary(self):
+        self.assertEqual(self.prompt([{'auto': 1}])['steps'][0]['auto'], 0)
+        for key, value in (('sq_skip_write', '1'), ('sq_diag_keys', '-1')):
+            with self.subTest(dvar=key):
+                keys = dict(self.keys, **{key: value})
+                result = self.prompt([{'auto': 1}], keys=keys)
+                self.assertEqual(result['steps'][0]['auto'], 1)

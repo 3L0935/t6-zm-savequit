@@ -219,6 +219,47 @@ class HudLintTests(unittest.TestCase):
         helper = re.search(r'\ntext_elem\(e, text, alpha\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
         self.assertIn('::opacity(text)', helper)
 
+    def test_inter_round_save_is_prompted_not_written(self):
+        # The boundary arms a window; only the diagnostic branch writes eagerly.
+        entry = (ROOT / 'mod/main.gsc').read_text()
+        watcher = re.search(r'\nsq_watch_round_boundary\(\)\s*\{(.*?)\n\}', entry, re.S)
+        self.assertIsNotNone(watcher, 'sq_watch_round_boundary() not found')
+        body = watcher.group(1)
+        self.assertIn('level waittill( "between_round_over" );', body)
+        auto = body.index('::sq_boundary_auto()')
+        arm = body.index('::sq_boundary_prompt_arm()')
+        self.assertLess(auto, arm, 'the diagnostic branch must come first')
+        eager = body[auto:arm]
+        self.assertIn('::sq_on_round_boundary_begin()', eager)
+        self.assertIn('wait 0.1;', eager)
+        self.assertIn('::sq_on_round_boundary_write( held )', eager)
+        self.assertIn('continue;', eager)
+        self.assertNotIn('sq_on_round_boundary_write', body[arm:],
+                         'the armed path must never write by itself')
+        # The 50 ms entry loop ticks the window and runs the write on a confirm.
+        loop = re.search(r'\nsq_watch_entry\(\)\s*\{(.*?)\n\}', entry, re.S)
+        self.assertIsNotNone(loop, 'sq_watch_entry() not found')
+        poll = loop.group(1)
+        self.assertIn('::sq_boundary_prompt_tick(', poll)
+        self.assertIn('== 1', poll, 'a cancel (-1) must not run the write')
+        self.assertLess(poll.index('::sq_boundary_prompt_tick('),
+                        poll.index('::sq_on_round_boundary_begin()'))
+        self.assertLess(poll.index('::sq_on_round_boundary_write( held )'),
+                        poll.index('::status_tick('),
+                        'the entry poll must not clear the banner it just raised')
+        end = re.search(r'\nsq_watch_end_game\(\)\s*\{(.*?)\n\}', entry, re.S)
+        self.assertIsNotNone(end, 'sq_watch_end_game() not found')
+        self.assertIn('::sq_boundary_prompt_disarm()', end.group(1))
+        self.assertLess(end.group(1).index('::sq_boundary_prompt_disarm()'),
+                        end.group(1).index('::sq_on_end_game()'))
+        # One frame between the banner and the freeze, on both write paths.
+        self.assertEqual(entry.count('wait 0.1;'), 2)
+        main = (ROOT / 'mod/_savequit_main.gsc').read_text()
+        self.assertIn('"AIM + MELEE TO SAVE"', main)
+        self.assertIn('"AIM + MELEE TO SAVE", "prompt"', main,
+                      'the invitation is its own status kind, not "saving"')
+        self.assertIn('sq_prompt_ms() { return 10000; }', main)
+
     def test_phase_banner_has_its_own_layer_and_yields_to_the_panel(self):
         layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
                                       self.source).group(1))

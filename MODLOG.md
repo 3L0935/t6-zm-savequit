@@ -1,3 +1,36 @@
+## 2026-11-04 — Inter-round save is a prompted gesture, not an auto-save (forge)
+
+The boundary no longer writes on its own. `sq_watch_round_boundary()` arms a ten
+second window (`_savequit_main::sq_boundary_prompt_arm()`); the 50 ms entry loop
+ticks it and shows `AIM + MELEE TO SAVE` in the phase banner (kind `prompt`,
+orange, own deadline). A held aim plus a melee rising edge runs the unchanged
+write path (banner, one frame, capture, write, flush, notice, arm the entry), so
+the stall lands when the player asked for it and an inter-round they spend doing
+something else stays freeze-free. Expiry, death, a reviveable down
+(`player.laststand`), an open panel and `end_game` disarm the window and write
+nothing; not saving is a choice, not a failure, so nothing is logged. A melee
+held at open is not an edge; a new boundary replaces a live window. The window
+is polled by the entry loop, never by the round driver, so the spawner is never
+held. Diagnostic runs (`sq_skip_write=1`, `sq_diag_keys=-1`) keep the eager
+write through `sq_boundary_auto()`, because their probes measure the boundary
+itself; documented in `mod/README.md`.
+
+SPEC §2 now records the product consequence: a first run with no confirmed
+gesture has no save at all, replacing the "saves on its own" rule.
+
+While testing the window, a latent first-run bug surfaced: `active()` refused
+every boundary of a run whose intent stayed `"none"` once its own first save
+existed, so a fresh run stopped refreshing at round 2 (and the window would
+never have armed again). `active()` now blocks only while the run has not
+written and the save pre-existed the level (`rt.writes`), which keeps the
+unanswered-intent protection and lets the first run save each round.
+
+Verification: `timeout 600 tools/test_roundtrip` 333 tests passed (11 new
+`InterRoundPromptTests`, a prompt-banner status case, the `main.gsc` wiring lint
+and the first-run boundary guard); `tools/test_mod_builtins.py` 27 tests passed;
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors. Not verified: the
+gesture in game (PC and phone) and the invitation/banner timing on device.
+
 ## 2026-11-03 — Saved Games labels name the launch zone (forge)
 
 The panel list and the choice header now derive the map label from the stored

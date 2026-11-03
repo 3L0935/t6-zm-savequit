@@ -261,7 +261,12 @@ active()
     if (rt.restore_failed) return 0;
     if (rt.disabled) return 0;
     if (!rt.map.size) return 0;
-    if (rt.intent == "none" && has_readable_save( slot_key() )) return 0;
+    // An unanswered intent protects a save that existed before this level; it
+    // does not gag the save this run already wrote. A fresh map never asks, so
+    // its intent stays "none": without the writes test, the first run would stop
+    // refreshing at its second boundary (and the inter-round window would never
+    // arm again).
+    if (rt.intent == "none" && !rt.writes && has_readable_save( slot_key() )) return 0;
     return 1;
 }
 
