@@ -207,7 +207,7 @@ marker nothing is chained and no thread starts. Entry points:
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
 | `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
 | `_savequit_integration::panel( open )` | panel action | forward to the HUD provider, never block |
-| `_savequit_provider::hold_choice()` | synchronous round gate before `map_start()` | ask for an intent; timeout defaults to RESUME |
+| `_savequit_provider::hold_choice()` | synchronous round gate, before the map's own wait callback and `map_start()` | ask for an intent; timeout defaults to RESUME |
 | `_savequit_provider::startup_tick()` | asynchronous entry loop | legacy deferred-choice compatibility; the startup gate does not schedule it |
 | `_savequit_provider::provider_panel( open )` | registry and panel action | open/close the HUD, 1 only when it really did |
 | `_savequit_entry::arm/poll/confirm/close()` | boundary and entry loop | place the use volume, open/confirm the confirmation |
@@ -354,10 +354,11 @@ not the post-increment boundary; do not ship it as the hook.
 ## Restore (replay, not an engine snapshot)
 
 `_savequit_main::arm()` chains `level.initial_round_wait_func`; the callback
-runs the map callback first, selects the default intent, and invokes the single
-restore gate. The historical `_savequit_resume::install()` delegates to this
-same hook. After a successful restore the entry loop opens the deferred choice;
-new-game selections apply on the next launch. Device acceptance remains open.
+asks for the intent before the map callback runs (TranZit's is only the intro
+blackscreen wait), then runs that callback, then invokes the single restore
+gate. The historical `_savequit_resume::install()` delegates to this same hook.
+After a successful restore the entry loop opens the deferred choice; new-game
+selections apply on the next launch. Device acceptance remains open.
 
 `_savequit_restore::restore_state(state, player, adapter)` is plan/apply: every
 required field, saved door/debris id and adapter craftable is checked before the

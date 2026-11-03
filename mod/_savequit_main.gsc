@@ -39,8 +39,10 @@ arm()
     scripts\zm\_savequit_transit::register();
     scripts\zm\_savequit_provider::register();
 
-    // Chain, never replace: a map-provided wait callback keeps running first,
-    // then auto-resume and the restore seam before the round driver resumes.
+    // Chain, never replace: the map's own wait callback still runs, then the
+    // restore seam, before the round driver resumes. The question is asked
+    // before that callback so the intro blackscreen is not dead time in front of
+    // it (see sq_map_start_hold).
     level.sq_previous_round_wait = level.initial_round_wait_func;
     level.initial_round_wait_func = scripts\zm\_savequit_main::sq_map_start_hold;
 
@@ -57,8 +59,6 @@ arm()
 sq_map_start_hold()
 {
     scripts\zm\_savequit_latency::gate_enter();
-    previous = level.sq_previous_round_wait;
-    if (isdefined( previous )) [[previous]]();
     player = scripts\zm\_savequit_players::sq_first_player();
     if (isdefined(player))
     {
@@ -72,7 +72,16 @@ sq_map_start_hold()
         player enableinvulnerability();
         level.sq_gate_protected = 1;
     }
+    // Ask before the map's own wait callback runs. On TranZit that callback is
+    // only `flag_wait("initial_blackscreen_passed")` (zm_transit.gsc:2035), so
+    // asking first stops the intro blackscreen from being dead time in front of
+    // the panel. The callback still runs before map_start() and the replay still
+    // happens after it, so the restore order is unchanged. The player already
+    // exists here: this callback is called from round_think after the level
+    // spawned him.
     scripts\zm\_savequit_provider::hold_choice();
+    previous = level.sq_previous_round_wait;
+    if (isdefined( previous )) [[previous]]();
     result = scripts\zm\_savequit_integration::map_start();
     scripts\zm\_savequit_latency::restore_end();
     // A resume replays into the world: keep the protection 20 s past the gate so

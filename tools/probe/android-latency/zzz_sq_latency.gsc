@@ -71,9 +71,10 @@ sq_latency_sample()
     {
         wait 0.05;
 
-        // The mod records the gate's own entry. Copy the clock it keeps after
-        // the map-provided wait callback returned, so the callback's duration
-        // is the gap between gate_enter and gate_ready.
+        // The mod records the gate's own entry. Copy the clock it keeps once the
+        // gate has its player and its bookkeeping, before the intent question, so
+        // the question's own setup is the gap between gate_ready and
+        // panel_request.
         if (isdefined(level.sq_gate_started) && !isdefined(level.sq_lat_probe_gate))
         {
             level.sq_lat_probe_gate = 1;

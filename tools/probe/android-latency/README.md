@@ -34,10 +34,11 @@ gate and samples the two tick counters. Both halves are in the tree:
 | + | panel tick counter | already exists: `player.sq_panel_tick` | sampled by this probe |
 
 Two extra clocks decompose the gate: `sq_lat_gate_ready` is a copy of the
-existing `level.sq_gate_started`, written by the mod **after** the map-provided
-`level.initial_round_wait_func` returns, and `sq_lat_probe_init` is stamped by
-this probe's own `init()`. They are not required by the brief; they tell the
-loading screen apart from the map callback.
+existing `level.sq_gate_started`, written by the mod as soon as the gate has its
+player and has taken its bookkeeping (origin, angles, protection), before the
+intent question; `sq_lat_probe_init` is stamped by this probe's own `init()`.
+They are not required by the brief; they separate the loading screen from the
+gate body.
 
 The insertion is one qualified call per point, all of it in
 `mod/_savequit_latency.gsc` (new) plus eight call sites in `_savequit_main.gsc`,
@@ -77,8 +78,8 @@ seta sq_lat_panel_ticks ""
 |---|---|
 | `sq_latency_gate` | `arm` enables the whole probe. Empty in production. |
 | `sq_lat_mod_init` | the mod's `arm()`, i.e. the mod's script init |
-| `sq_lat_gate_enter` | first line of `sq_map_start_hold()`, before the map callback |
-| `sq_lat_gate_ready` | copy of `level.sq_gate_started`: the map callback returned, the gate body starts |
+| `sq_lat_gate_enter` | first line of `sq_map_start_hold()`, before the map callback and the question |
+| `sq_lat_gate_ready` | copy of `level.sq_gate_started`: the gate found its player and took its bookkeeping, before the question |
 | `sq_lat_panel_request` | the seam was asked to open a panel (`integration::panel(1)`) |
 | `sq_lat_panel_first_tick` | first turn of `panel_loop` |
 | `sq_lat_panel_first_input` | first non-empty event read by `panel_loop` |
@@ -201,11 +202,11 @@ prints:
 | Delta | What the interval contains (and nothing more) |
 |---|---|
 | `gate_enter − mod_init` | script init → round gate: the VM time of the map load and loading screen |
-| `gate_ready − gate_enter` | the map-provided wait callback (`level.sq_previous_round_wait`) inside the gate |
-| `panel_request − gate_ready` | the gate body up to the accepted open: save read, row and loadout build |
+| `gate_ready − gate_enter` | the gate body before the question: player lookup, origin/angle capture, protection |
+| `panel_request − gate_ready` | up to the accepted open: save read, row and loadout build |
 | `panel_first_tick − panel_request` | panel model, HUD build and draw up to the first observed `panel_loop` iteration. The panel may well be drawn during it; the probe only dates the loop |
 | `panel_first_input − panel_first_tick` | from that first iteration to the first non-empty event. Meaningful only because the protocol asks to press at once |
-| `restore_end − panel_first_input` | upper bound of `map_start()`: the intent callback, validation, replay, plus the provider close and intent write |
+| `restore_end − panel_first_input` | upper bound from the first input to `map_start()` returning: the map-provided wait callback (`level.sq_previous_round_wait`), the intent callback, validation, replay, plus the provider close and intent write |
 | `gate_exit − restore_end` | the invulnerability bookkeeping after `map_start()`, before the gate returns |
 | `entry_first_tick − gate_exit` | from the gate's return to the first observed iteration of `sq_watch_entry` |
 

@@ -274,6 +274,11 @@ class ProviderTests(unittest.TestCase):
                 self.assertFalse(out['steps'][-1]['open'])
         source = (ROOT / 'mod/_savequit_main.gsc').read_text()
         self.assertLess(source.index('::hold_choice();'), source.index('::map_start();'))
+        # The question must come before the map's own wait callback, so the
+        # intro blackscreen is not dead time in front of the panel.
+        gate = source[source.index('sq_map_start_hold()'):]
+        self.assertLess(gate.index('::hold_choice();'),
+                        gate.index('[[previous]]();'))
         for file in ('_savequit_main.gsc', '_savequit_provider.gsc', '_savequit_resume.gsc'):
             self.assertNotIn('map_restart', (ROOT / 'mod' / file).read_text())
 
