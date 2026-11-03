@@ -371,3 +371,12 @@ warning_rows(text)
     }
     return rows;
 }
+
+// Keep the deferred choice deadline alive while its warning page is read.
+keep_warning_open()
+{
+    if (!isdefined(level.sq_runtime) || !isdefined(level.sq_runtime.provider)) return;
+    p = level.sq_runtime.provider;
+    if (isdefined(p.next_launch_choice) && p.next_launch_choice && isdefined(p.startup_started))
+        p.startup_started = gettime();
+}

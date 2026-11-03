@@ -22,6 +22,17 @@ provider_state()
     return rt.provider;
 }
 
+// The question must not hold the gate forever: after the deadline the panel
+// closes, the intent stays untouched and the round starts. 30 s covers the
+// intro and one reading pass of the warning page (its own refresh keeps the
+// deadline alive while the page is open). A lab run may override it through
+// level.sq_provider_timeout.
+startup_choice_timeout_ms()
+{
+    if (isdefined( level.sq_choice_timeout_ms )) return int( level.sq_choice_timeout_ms );
+    return 30000;
+}
+
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
 // the entry, the resume hook and the transit adapter, and it calls the builtin
 // `getplayers()` because the stock helper wrapping it is not registered on the
@@ -136,6 +147,25 @@ startup_tick()
     return 1;
 }
 
+// Called from the entry loop: closes a deferred choice nobody answered.
+startup_timeout_tick()
+{
+    p = provider_state();
+    if (!isdefined( p.next_launch_choice ) || !p.next_launch_choice || !p.open) return 0;
+    player = p.player;
+    if (!isdefined( player ) || !scripts\zm\_savequit_hud::is_open( player ) ||
+        scripts\zm\_savequit_hud::session( player ) != p.startup_session)
+    {
+        p.next_launch_choice = 0;
+        return 0;
+    }
+    if (gettime() - p.startup_started < startup_choice_timeout_ms()) return 0;
+    p.next_launch_choice = 0;
+    provider_panel( 0 );
+    note( "provider: startup timeout resume" );
+    return 1;
+}
+
 // End of map. The HUD thread dies with the level, so release what can still be
 // released and forget the session; the intent is untouched.
 provider_shutdown()
@@ -168,6 +198,8 @@ provider_open_choice( player, row )
     scripts\zm\_savequit_hud::show_inventory( player, inv );
     p.open = 1;
     p.player = player;
+    p.startup_started = gettime();
+    p.startup_session = scripts\zm\_savequit_hud::session( player );
     note( "provider: choice open" );
     return 1;
 }

@@ -95,7 +95,7 @@ class HudLintTests(unittest.TestCase):
         # a mod function or a call that would not resolve on the phone; the exact
         # set keeps that surface from growing unnoticed.
         calls = engine_calls((MOD / '_savequit_provider.gsc').read_text())
-        self.assertEqual(calls, {'getsubstr', 'spawnstruct', 'toupper', 'isalive', 'setdvar'})
+        self.assertEqual(calls, {'getsubstr', 'spawnstruct', 'toupper', 'isalive', 'setdvar', 'gettime'})
         self.assert_registered(calls)
 
     def test_the_shared_player_lookup_calls_the_guest_builtin(self):

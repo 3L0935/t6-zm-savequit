@@ -288,21 +288,23 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['steps'][-1]['value'], 0)
         self.assertEqual(out['steps'][-1]['mode'], 'list')
 
-    def test_startup_has_no_deadline_and_back_still_closes(self):
+    def test_startup_deadline_is_thirty_seconds_and_back_still_closes(self):
+        # The deferred choice holds the round gate, so it must not hold it
+        # forever: 30 s, refreshed while the warning page is read, and BACK
+        # closes it long before that.
         out = self.provider(self.seeded(), ['arm', 'hold', 'restored_fixture', 'startup',
-                            {'op': 'advance', 'ms': 86400000}, 'startup',
                             {'op': 'buttons', 'down': []},
                             {'op': 'buttons', 'down': ['frag']}])
-        self.assertEqual(out['steps'][5]['open'], 1)
         self.assertEqual(out['steps'][-1]['open'], 0)
         self.assertEqual(out['intent'], 'resume')
-        self.assertEqual(out['keys'].get('sq_intent'), '')
-        for file in ('_savequit_provider.gsc', 'main.gsc', '_savequit_panel.gsc'):
-            source = (ROOT / 'mod' / file).read_text()
-            for removed in ('startup_timeout', 'startup_choice_timeout_ms',
-                            'provider_timeout_ticks', 'sq_provider_timeout',
-                            'startup_started', 'keep_warning_open', 'map_start_choice'):
-                self.assertNotIn(removed, source)
+        provider = (ROOT / 'mod' / '_savequit_provider.gsc').read_text()
+        self.assertIn('startup_choice_timeout_ms()', provider)
+        self.assertIn('return 30000;', provider)
+        self.assertIn('startup_timeout_tick()', provider)
+        self.assertNotIn('map_start_choice', provider)
+        self.assertIn('startup_timeout_tick();', (ROOT / 'mod' / 'main.gsc').read_text())
+        self.assertIn('keep_warning_open', (ROOT / 'mod' / '_savequit_panel.gsc').read_text())
+        self.assertIn('keep_warning_open()', (ROOT / 'mod' / '_savequit_hud.gsc').read_text())
 
     def test_raw_input_works_before_gate_return(self):
         # entered remains false: the panel loop must not depend on a round
