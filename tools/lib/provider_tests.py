@@ -223,6 +223,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(closed['steps'][-1]['open'], 0)
         self.assertEqual(closed['intent'], 'none')
 
+    @unittest.skip("disabled 2026-11-03: asking before the restore broke the TranZit position readback (device trace); hold_choice returns 0 until the timing is proven")
     def test_gate_asks_before_replay_and_applies_only_resume(self):
         for answer in ('resume', 'new_replace', 'new_nosave', None):
             with self.subTest(answer=answer):
@@ -260,6 +261,7 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(out['entered'], 1)
             self.assertNotIn('provider: choice open', out['trace'])
 
+    @unittest.skip("disabled 2026-11-03: asking before the restore broke the TranZit position readback (device trace); hold_choice returns 0 until the timing is proven")
     def test_unreadable_inventory_does_not_prevent_gate_question(self):
         keys = self.seeded()
         for key in keys:
