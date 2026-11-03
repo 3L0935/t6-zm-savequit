@@ -519,7 +519,7 @@ PANEL_PROBE_KEYS = tuple('sq_panelprobe_' + name for name in (
     'attack', 'frag', 'samples'))
 
 ZOMBIE_PROBE_KEYS = tuple('sq_zombie_' + name for name in (
-    'gate', 'stage', 'class', 'target', 'actors', 'deleted', 'round', 'seconds'))
+    'gate', 'stage', 'class', 'target', 'actors', 'filter', 'selected', 'deleted', 'round', 'seconds'))
 
 
 def zombie_probe_declarations():
