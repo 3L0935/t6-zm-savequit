@@ -1,22 +1,63 @@
 # DLC5 mechanics inventory: extraction boundary and adapter candidates
 
-Research date: 2026-11-04. **Partial inventory; map-body extraction is blocked.**
+Research date: 2026-11-04. **Partial mechanics inventory; bytecode extraction now works, decompilation is partial.**
+
+Extraction follow-up: [dlc5-extraction.md](dlc5-extraction.md) supersedes the
+blocked-extraction status and source-recovery experiments below. The original
+OAT trials are retained as historical evidence; their errors still reproduce.
 This report supersedes no existing report. It extends the filename/identity
 survey in [map-key-dlcs.md](map-key-dlcs.md), not the engine notes.
 
 The nine player-facing names are established from extracted package resources.
-The nine primary map FFs could neither be listed nor extracted by installed
-OAT 0.34.0. Therefore no complete map-mechanic inventory or proven replay route
-is claimed. Tables below explicitly retain the missing categories instead of
-substituting knowledge of retail BO1 for this port's implementation.
+The nine primary map FFs still cannot be listed/extracted by the installed
+OAT asset loader. The follow-up bypasses that loader using the pinned OAT
+outer codec and bounded script-buffer recovery: 585 buffers recovered, 568
+decompiled, including the complete Nacht main GSC. No complete map-mechanic
+inventory or proven replay route is claimed. Tables below explicitly retain
+the missing categories instead of substituting knowledge of retail BO1 for this port's implementation.
 
-Only repository-local artifacts were written. No mod code, deployment, game
-launch, device run, external source lookup or tool installation was performed.
+The original inventory pass wrote only repository-local artifacts. No mod
+code, deployment, game launch, device run, external source lookup or tool
+installation was performed by that pass. The extraction follow-up separately
+records its acquisition of pinned OAT codec source.
 The supplied metadata calls this package `Zombies Declassified BETA 2`, version
 `2.0`, a PC port of cancelled DLC5 (`mods/dlc5/mod.json`, lines 2–5).
 Its presence in an Android overlay does not establish Android execution parity.
 The FFs have a `TAffu100` signature; the bytecode pipeline is T6/PC mode.
 Neither PC gameplay nor Android AArch64 gameplay was observed here.
+
+## Extraction follow-up: which inventory rows can now be investigated
+
+The reproducible route, exact commands, hashes and conversion failures are in
+[dlc5-extraction.md](dlc5-extraction.md). Its `E/results.json` and per-map
+manifests provide the source availability matrix. This inventory's NE means
+**mechanic/replay evidence not established**, rather than an assertion that
+no source bytes can be obtained.
+
+- **Nacht:** `artifacts/dlc5/extraction-probe/nacht-final/source/maps/mp/zm_prototype.gsc`
+  is a complete 21-export main body (SHA-256
+  `e6d47e9986d07462cbcb49d6bb9a9b1686092ab293ff687b3f39f1218118b99b`).
+  Access/doors can now cite `prototype_zone_init:140–147` (three adjacency
+  flags); perks can cite `main:47,53` (Tombstone/additional-primary settings);
+  box/wonder-weapon and round rows can cite `main:42,59,68–70` and
+  `include_weapons` / `custom_add_weapons`. These are settings/wiring, not
+  verified purchase, grant or final-state restore bodies. Power can now trace
+  the call to `turn_power_on_and_open_doors`; its full semantics remain NE.
+  The main CSC still fails disassembly and decompilation. E11's cabinet
+  evidence remains independent of this recovered main body.
+- **Factory, Moon, Pentagon, Sumpf:** main GSC source is available under
+  `artifacts/dlc5/extraction-probe/maps/<map>-verified/source/maps/mp/`.
+  Their map-mechanic rows can now be audited from bodies, but this extraction
+  task has not read those bodies to certify any row or restore API.
+- **Asylum, Cosmodrome, Temple, Theater:** raw main buffers and export tables
+  are recovered, but complete main source is still absent. Asylum main
+  disassembly succeeds; the other three fail that stage too. Helper sources
+  are available individually according to the manifests. Rows requiring a
+  missing main/helper body stay NE; no absence or callback is inferred.
+
+The old “recover all sources first” experiment is now split into fixing the
+remaining gsc-tool conversions and auditing the available bodies. No Android
+execution, map acceptance or integration work follows from these offline results.
 
 ## 1. Evidence roots and reproduction
 

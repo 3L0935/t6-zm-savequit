@@ -1,0 +1,373 @@
+[
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/dlc5_load.all.sabl",
+    "sha256": "ab19b8a7c623e12836b31bb696095fb0dd49fb564b6b686c9b0832e3804cf9e9",
+    "count": 394,
+    "entry_offset": 55318992,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/dlc5_load.all.sabs",
+    "sha256": "08167d924fb3ba5e46e9f3270fb1e0c02a30873ca6396073bda1be3903489943",
+    "count": 160,
+    "entry_offset": 72249648,
+    "formats": [
+      0,
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_cosmodrome.all.sabl",
+    "sha256": "59fdf0148ac996931d6e07c40ef4925b40a3b057e96d0fd86d100e45d0d0e89f",
+    "count": 1424,
+    "entry_offset": 182161408,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_cosmodrome.all.sabs",
+    "sha256": "8870fd3f2b3880cac2371d9344cc35552c946241d702723a2386108584018cce",
+    "count": 138,
+    "entry_offset": 177225728,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_cosmodrome.english.sabs",
+    "sha256": "51f8039400a5a8cc9155e8dbb5428de46d6cace8e96369e796330320bb4acb2a",
+    "count": 1759,
+    "entry_offset": 256942080,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_moon.all.sabl",
+    "sha256": "121dc05f99b21aeebfe6efdc8755b93ffa29b4a39046f4341e2a636a47f12551",
+    "count": 1456,
+    "entry_offset": 187154432,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_moon.all.sabs",
+    "sha256": "e2cab1472d43d30c9e57308f7a09d0ea3d880295c906fa8f6969fe89ef8f1ba5",
+    "count": 156,
+    "entry_offset": 262721536,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_moon.english.sabl",
+    "sha256": "5c0da581ec6301358a35bf4e6fbe6623f35ff7e7b74a77854f055e21c9bcc6c0",
+    "count": 1,
+    "entry_offset": 98304,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_moon.english.sabs",
+    "sha256": "d78b8809f06c21a012ff752a50f2e361f63f6bf054c0e56349852862661fe5d0",
+    "count": 4882,
+    "entry_offset": 899956736,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_pentagon.all.sabl",
+    "sha256": "e5e9306349abff39c6141b4b8045436822b94ec4cdc1f30b925fff034d1900d8",
+    "count": 1334,
+    "entry_offset": 172007424,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_pentagon.all.sabs",
+    "sha256": "3a18997e4f2129133c0645ca143c8a2d1c8cb1a3c11152a222cb89a55a2792a1",
+    "count": 85,
+    "entry_offset": 105895936,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_pentagon.english.sabl",
+    "sha256": "07cf746e7301b9e805d2cf155ce1eb905a515880f589236957c937df9b47bb17",
+    "count": 43,
+    "entry_offset": 6166528,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_pentagon.english.sabs",
+    "sha256": "aa32becdb5838ba7d47f26c8bb635f597637cfda802c1b0aca8d134e82dac7cf",
+    "count": 1717,
+    "entry_offset": 233707520,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_temple.all.sabl",
+    "sha256": "86624bd12f947a9ed7cf7e46a544fc8dd3df33b829a9035f59a1665529138114",
+    "count": 1602,
+    "entry_offset": 214142976,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_temple.all.sabs",
+    "sha256": "d24ae3852216fd1603317014192a80b3b95054f9c682bf6b811cbeed33298376",
+    "count": 168,
+    "entry_offset": 185458688,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_temple.english.sabl",
+    "sha256": "6ff582d2ce5b24fc4f41293227e78f5d4262fec14d55231d3dea0233df3490a7",
+    "count": 28,
+    "entry_offset": 4268032,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_temple.english.sabs",
+    "sha256": "9f7849491a6b5d5e95f1c06fb28e9d24cfabb84374518f1149e91d168ed1accf",
+    "count": 2234,
+    "entry_offset": 377720832,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_theater.all.sabl",
+    "sha256": "0188e2891258387f349604912efb76ad772dd1ea6880348c02bbe06927f0cf60",
+    "count": 1402,
+    "entry_offset": 201437184,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_theater.all.sabs",
+    "sha256": "ec6ce55dd1d08d49824026680c2dfa2c8c4aa81df4aec7bba813e40d3a31543f",
+    "count": 95,
+    "entry_offset": 128487424,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_theater.english.sabl",
+    "sha256": "9e68286dbcf0f3eebc9901b17f6fdab681bc9766e5c1890e542a7b143f14f61e",
+    "count": 43,
+    "entry_offset": 6166528,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_blops_theater.english.sabs",
+    "sha256": "48d43336d4a8a22e79780deac9babfc26e6879b2d52339ad826f786110694643",
+    "count": 1775,
+    "entry_offset": 263786496,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_asylum.all.sabl",
+    "sha256": "4c489c3b21d3abf9afc24d5b6846f427b2bade61dcc1c060bc10b23863be2054",
+    "count": 1638,
+    "entry_offset": 249640960,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_asylum.all.sabs",
+    "sha256": "5b072f1c6f7d29e13dc3c533ac8ba11dd9af53d5262ef55016ac2072ed3f64ae",
+    "count": 74,
+    "entry_offset": 301725696,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_asylum.english.sabl",
+    "sha256": "a3676e36f777f304dbd885172e5b148df6deaaeba1a366324a109ffe1f5f2f47",
+    "count": 8,
+    "entry_offset": 395264,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_asylum.english.sabs",
+    "sha256": "42ff4be636411b6d9990211590dcdf412145962eb705dfe8d060a961b9b9661e",
+    "count": 1262,
+    "entry_offset": 193986560,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_factory.all.sabl",
+    "sha256": "4ef0fb227de53277ecac1124da14cc95734b5ff5ef87c6997d51924bc5943f11",
+    "count": 1565,
+    "entry_offset": 229019648,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_factory.all.sabs",
+    "sha256": "138aba4544c11e247eb0912192768974d1aca4bbd05bc15c28bb9db282eb1ae9",
+    "count": 80,
+    "entry_offset": 292075520,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_factory.english.sabl",
+    "sha256": "19fd4e98bf027f692e6a875c85291f6d4f3c0f4cffb8376e1cd201e4c5ebc6e5",
+    "count": 8,
+    "entry_offset": 395264,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_factory.english.sabs",
+    "sha256": "45e2443540b2397fd56b614d6ea2c5ba41cb5d526bd3af21b1d25ab53c97a7c3",
+    "count": 1400,
+    "entry_offset": 241747968,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_prototype.all.sabl",
+    "sha256": "64d2d0187df33063e9a4184f983673f9be3fddd7726385c4fafa119ae5bfb78a",
+    "count": 1401,
+    "entry_offset": 190312448,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_prototype.all.sabs",
+    "sha256": "40e368d0ce809e15e1de376baa4bdf7d3765c54cf9ce5def5bb61fc80a6ab01d",
+    "count": 69,
+    "entry_offset": 287344640,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_prototype.english.sabl",
+    "sha256": "9ee4f5aaf619d569175a2dd08d098611c6cf60adb914e63f486b4df676c7af5a",
+    "count": 8,
+    "entry_offset": 395264,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_prototype.english.sabs",
+    "sha256": "43d59f3de1d019632246b9df88fb9fd3654b93b8ac90976b3c261972581eefb6",
+    "count": 1206,
+    "entry_offset": 182183936,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_sumpf.all.sabl",
+    "sha256": "2f1f2d9fefab27bca2ca7714ae89bfb5d2bcf18ca83fd71b36d4583d4679ec91",
+    "count": 1656,
+    "entry_offset": 257681408,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_sumpf.all.sabs",
+    "sha256": "a69ddadf49a92a823495ebaaeb3826041dcdf1a56b1f39dee437d0281aba99c5",
+    "count": 87,
+    "entry_offset": 309188608,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_sumpf.english.sabl",
+    "sha256": "edb803146bdfb6cb860f1fd36e648f5d7b56d5258b4454c745f06c604e8a6287",
+    "count": 8,
+    "entry_offset": 395264,
+    "formats": [
+      0
+    ],
+    "gsc_magic": 0
+  },
+  {
+    "file": "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_sumpf.english.sabs",
+    "sha256": "0c59adbb06faaced8c9ee1bd82f60d91344ba5569411c0ee03ec3ac9775a866c",
+    "count": 1223,
+    "entry_offset": 187854848,
+    "formats": [
+      8
+    ],
+    "gsc_magic": 0
+  }
+]

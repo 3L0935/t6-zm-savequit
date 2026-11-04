@@ -1,0 +1,2 @@
+Failed with 0 warnings, 1 errors
+ERROR: Failed to load zone "/home/elo/Downloads/Requiem_DLC5/mods/dlc5/zmb_waw_prototype.all.sabl": Could not create factory for zone 'zmb_waw_prototype.all'.

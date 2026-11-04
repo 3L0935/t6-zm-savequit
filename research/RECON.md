@@ -1101,3 +1101,24 @@ observations**, not complete map sources or proven replay APIs. Per-map tables,
 mechanic-family candidates, a conditional Nacht pilot order and three concrete
 next experiments are provided. Full state/replay inventory and Android runtime
 acceptance remain **Unverified**; no mod change, deployment or gameplay test.
+
+## DLC5 script extraction route (2026-11-04)
+
+[dlc5-extraction.md](dlc5-extraction.md) supersedes the primary-FF extraction
+blocker, while retaining the OAT asset-loader failure. Pinned OAT 0.34.0
+XChunk decoding plus bounded ScriptParseTree recovery obtains 585 buffers
+across all nine FFs; 568 decompile. Nacht's complete main GSC has 12,404 bytes
+and 21 matching exports/source functions (raw SHA-256
+`c852258e2edc89f8d411701871798845e1874d6a8a738866f36fccf846b9a0b7`).
+Tracked recipes, header comparisons, conversion manifests/errors and bank
+container evidence are under `research/evidence/dlc5-extraction/`; recovered
+bodies remain ignored in `artifacts/dlc5/extraction-probe/`.
+
+Asylum, Cosmodrome, Temple and Theater main GSC decompilation still fails;
+`--t6fixup` resolves none of the 16 non-Nacht failed conversions retested.
+The inventory now distinguishes source availability from its unchanged NE
+mechanic/replay claims. Ghidra was not needed for this successful extraction
+route; the port parser contract and exact OAT asset-layout divergence remain
+unverified. The historical `/tmp/opencode/t6/apk/` extraction is absent on this
+run. No native engine finding, mod change, deployment or Android acceptance
+is claimed.

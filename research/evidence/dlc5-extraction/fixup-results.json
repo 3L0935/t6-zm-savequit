@@ -1,0 +1,98 @@
+[
+  {
+    "map": "zm_asylum-verified",
+    "name": "maps/mp/zm_asylum.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_asylum-verified",
+    "name": "clientscripts/mp/zm_asylum.csc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_cosmodrome-verified",
+    "name": "maps/mp/zm_cosmodrome.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_cosmodrome-verified",
+    "name": "clientscripts/mp/zm_cosmodrome.csc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_factory-verified",
+    "name": "maps/mp/zm_factory_fx.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_factory-verified",
+    "name": "clientscripts/mp/zm_factory.csc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_moon-verified",
+    "name": "clientscripts/mp/zm_moon.csc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_sumpf-verified",
+    "name": "clientscripts/mp/zm_sumpf.csc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_sumpf-verified",
+    "name": "clientscripts/mp/zm_sumpf_amb.csc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_temple-verified",
+    "name": "maps/mp/zombies/_zm_ai_sonic.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_temple-verified",
+    "name": "maps/mp/zm_temple.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_temple-verified",
+    "name": "maps/mp/zm_temple_powerups.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_temple-verified",
+    "name": "clientscripts/mp/zm_temple.csc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_theater-verified",
+    "name": "aitype/zm_theater_quad.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_theater-verified",
+    "name": "maps/mp/zm_theater.gsc",
+    "exit": 1,
+    "output": false
+  },
+  {
+    "map": "zm_theater-verified",
+    "name": "clientscripts/mp/zm_theater.csc",
+    "exit": 1,
+    "output": false
+  }
+]

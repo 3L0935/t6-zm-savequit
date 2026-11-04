@@ -1,0 +1,2 @@
+GSC Tool 1.6.2.364 created by xensik
+[ERROR]:decompiler: location 'loc_66FC' not found at /home/elo/github/t6-zm-savequit/artifacts/dlc5/extraction-probe/maps/zm_asylum-verified/maps/mp/zm_asylum.gsc

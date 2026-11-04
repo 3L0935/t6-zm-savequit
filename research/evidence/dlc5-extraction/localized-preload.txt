@@ -1,0 +1,10 @@
+argv=['/home/elo/.local/share/t6-savequit/tools/oat/Unlinker', '--load', '/home/elo/Downloads/Requiem_DLC5/usermaps/zm_prototype/en_zm_prototype.ff', '--list', '/home/elo/Downloads/Requiem_DLC5/usermaps/zm_prototype/zm_prototype.ff']
+exit=1
+Loaded zone "en_zm_prototype" (T6)
+Loaded search path "/home/elo/Downloads/Requiem_DLC5/usermaps/zm_prototype"
+Loaded IWD "/home/elo/Downloads/Requiem_DLC5/usermaps/zm_prototype/mods.iwd" with 15 entries
+ERROR: Loading fastfile failed: Zone referenced offset 526350289 of block T6::XFILE_BLOCK_RUNTIME_VIRTUAL which is larger than its size 847716
+ERROR: Failed to load zone "/home/elo/Downloads/Requiem_DLC5/usermaps/zm_prototype/zm_prototype.ff": Loading zone failed.
+Unloaded search path "/home/elo/Downloads/Requiem_DLC5/usermaps/zm_prototype"
+Unloaded zone "en_zm_prototype"
+Failed with 0 warnings, 2 errors

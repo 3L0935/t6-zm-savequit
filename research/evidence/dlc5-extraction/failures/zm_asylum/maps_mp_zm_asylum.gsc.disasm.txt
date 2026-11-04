@@ -1,0 +1,2 @@
+GSC Tool 1.6.2.364 created by xensik
+disassembled t6/zm_asylum.gscasm

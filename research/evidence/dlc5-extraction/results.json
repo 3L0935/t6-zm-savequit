@@ -1,0 +1,3945 @@
+[
+  {
+    "map": "zm_asylum",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_asylum-verified",
+    "scripts": 35,
+    "decompiled": 33,
+    "disassembled": 34,
+    "main": {
+      "name": "maps/mp/zm_asylum.gsc",
+      "embedded_name": "maps/mp/zm_asylum.gsc",
+      "offset": 148419145,
+      "size": 38984,
+      "sha256": "d37da6292df02d6b61f0cd4ca064237127d73ef4448ac51f5942e20a6b368ca8",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 26506,
+          "bytecode_offset": 12112,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zm_asylum_precache",
+          "table_offset": 26518,
+          "bytecode_offset": 12680,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 26530,
+          "bytecode_offset": 12892,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 26542,
+          "bytecode_offset": 12980,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 26554,
+          "bytecode_offset": 13036,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 26566,
+          "bytecode_offset": 13060,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 26578,
+          "bytecode_offset": 13108,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 26590,
+          "bytecode_offset": 13388,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "offhand_weapon_overrride",
+          "table_offset": 26602,
+          "bytecode_offset": 13428,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "asylum_zone_init",
+          "table_offset": 26614,
+          "bytecode_offset": 13508,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 26626,
+          "bytecode_offset": 13696,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 26638,
+          "bytecode_offset": 13764,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_limited_weapons",
+          "table_offset": 26650,
+          "bytecode_offset": 14720,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 26662,
+          "bytecode_offset": 14788,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_game_modules",
+          "table_offset": 26674,
+          "bytecode_offset": 16188,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "intro_screen",
+          "table_offset": 26686,
+          "bytecode_offset": 16204,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 26698,
+          "bytecode_offset": 16784,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_zombie_asylum",
+          "table_offset": 26710,
+          "bytecode_offset": 16952,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_elec_trap_trigs",
+          "table_offset": 26722,
+          "bytecode_offset": 17048,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_think",
+          "table_offset": 26734,
+          "bytecode_offset": 17112,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "activate_electric_trap",
+          "table_offset": 26746,
+          "bytecode_offset": 17588,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_fx",
+          "table_offset": 26758,
+          "bytecode_offset": 17824,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "elec_barrier_damage",
+          "table_offset": 26770,
+          "bytecode_offset": 18004,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_move_switch",
+          "table_offset": 26782,
+          "bytecode_offset": 18104,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_dialog",
+          "table_offset": 26794,
+          "bytecode_offset": 18348,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_elec_vocals",
+          "table_offset": 26806,
+          "bytecode_offset": 18528,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_music_easter_egg",
+          "table_offset": 26818,
+          "bytecode_offset": 18608,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "chair_useage",
+          "table_offset": 26830,
+          "bytecode_offset": 18664,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "toilet_useage",
+          "table_offset": 26842,
+          "bytecode_offset": 18828,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_lights",
+          "table_offset": 26854,
+          "bytecode_offset": 19012,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "player_elec_damage",
+          "table_offset": 26866,
+          "bytecode_offset": 19364,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_elec_death",
+          "table_offset": 26878,
+          "bytecode_offset": 19628,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "zombie_flame_watch",
+          "table_offset": 26890,
+          "bytecode_offset": 19944,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "asylum_player_spawn_logic",
+          "table_offset": 26902,
+          "bytecode_offset": 19984,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "getportfreespawnpoint",
+          "table_offset": 26914,
+          "bytecode_offset": 20084,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "get_asylum_player_spawnpoints",
+          "table_offset": 26926,
+          "bytecode_offset": 20244,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "disable_bump_trigger",
+          "table_offset": 26938,
+          "bytecode_offset": 20468,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "master_electric_switch",
+          "table_offset": 26950,
+          "bytecode_offset": 20572,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_wire_sparks",
+          "table_offset": 26962,
+          "bytecode_offset": 21532,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "electric_current_open_middle_door",
+          "table_offset": 26974,
+          "bytecode_offset": 21864,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_current_revive_machine",
+          "table_offset": 26986,
+          "bytecode_offset": 22228,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_current_reload_machine",
+          "table_offset": 26998,
+          "bytecode_offset": 22584,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_current_doubletap_machine",
+          "table_offset": 27010,
+          "bytecode_offset": 22932,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_current_juggernog_machine",
+          "table_offset": 27022,
+          "bytecode_offset": 23280,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "north_zapper_light_red",
+          "table_offset": 27034,
+          "bytecode_offset": 23580,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "north_zapper_light_green",
+          "table_offset": 27046,
+          "bytecode_offset": 23760,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "south_zapper_light_red",
+          "table_offset": 27058,
+          "bytecode_offset": 23940,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "south_zapper_light_green",
+          "table_offset": 27070,
+          "bytecode_offset": 24120,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electroctute_death_fx",
+          "table_offset": 27082,
+          "bytecode_offset": 24300,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electrocute_timeout",
+          "table_offset": 27094,
+          "bytecode_offset": 24660,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_the_numbers",
+          "table_offset": 27106,
+          "bytecode_offset": 24732,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "magic_box_limit_location_init",
+          "table_offset": 27118,
+          "bytecode_offset": 24800,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "waitfor_flag_open_chest_location",
+          "table_offset": 27130,
+          "bytecode_offset": 24936,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "magic_box_light",
+          "table_offset": 27142,
+          "bytecode_offset": 25168,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "watersheet_on_trigger",
+          "table_offset": 27154,
+          "bytecode_offset": 25444,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "setup_custom_vox",
+          "table_offset": 27166,
+          "bytecode_offset": 25548,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "exit_level_func",
+          "table_offset": 27178,
+          "bytecode_offset": 25572,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_electrical_sound",
+          "table_offset": 27190,
+          "bytecode_offset": 25732,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_pa_system",
+          "table_offset": 27202,
+          "bytecode_offset": 25796,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_comp_sounds",
+          "table_offset": 27214,
+          "bytecode_offset": 25972,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "mature_settings_changes",
+          "table_offset": 27226,
+          "bytecode_offset": 26032,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 27238,
+          "bytecode_offset": 26140,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "delete_mule_kick_clip",
+          "table_offset": 27250,
+          "bytecode_offset": 26260,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 27262,
+          "bytecode_offset": 26368,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 27274,
+          "bytecode_offset": 26460,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 27286,
+          "bytecode_offset": 26464,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 27298,
+          "bytecode_offset": 26468,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main_asylum",
+          "table_offset": 27310,
+          "bytecode_offset": 26484,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 27322,
+          "bytecode_offset": 26500,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 27334,
+          "bytecode_offset": 26504,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 0,
+      "disasm_sha256": "2afa0e28d779d93c236f1299cd4dd07db9670c7565c8ec5720e38befafd495d1",
+      "disasm_path": "assembly/maps/mp/zm_asylum.gscasm",
+      "decomp_exit": 1
+    },
+    "failures": [
+      "maps/mp/zm_asylum.gsc",
+      "clientscripts/mp/zm_asylum.csc"
+    ],
+    "disasm_failures": [
+      "clientscripts/mp/zm_asylum.csc"
+    ],
+    "empty_embedded_names": []
+  },
+  {
+    "map": "zm_cosmodrome",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_cosmodrome-verified",
+    "scripts": 78,
+    "decompiled": 76,
+    "disassembled": 76,
+    "main": {
+      "name": "maps/mp/zm_cosmodrome.gsc",
+      "embedded_name": "maps/mp/zm_cosmodrome.gsc",
+      "offset": 181784906,
+      "size": 34560,
+      "sha256": "33334c95b27c896a0fed3fffc0d607233b20811f68b9c94fe5e3adb1e9d32304",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 23810,
+          "bytecode_offset": 12728,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "cosmo_set_visionset_on_connect",
+          "table_offset": 23822,
+          "bytecode_offset": 13828,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "wait_frames",
+          "table_offset": 23834,
+          "bytecode_offset": 14028,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "round_start_delayed",
+          "table_offset": 23846,
+          "bytecode_offset": 14072,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_clientfields",
+          "table_offset": 23858,
+          "bytecode_offset": 14100,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "register_visionset_info",
+          "table_offset": 23870,
+          "bytecode_offset": 14500,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "spawn_life_brushes",
+          "table_offset": 23882,
+          "bytecode_offset": 14572,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "spawn_kill_brushes",
+          "table_offset": 23894,
+          "bytecode_offset": 14604,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_cosmodrome_player_out_of_playable_area_monitor_callback",
+          "table_offset": 23906,
+          "bytecode_offset": 14872,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "setup_water_physics",
+          "table_offset": 23918,
+          "bytecode_offset": 14916,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "fx_for_power_path",
+          "table_offset": 23930,
+          "bytecode_offset": 14968,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "centrifuge_jumpup_fix",
+          "table_offset": 23942,
+          "bytecode_offset": 15156,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "centrifuge_jumpdown_fix",
+          "table_offset": 23954,
+          "bytecode_offset": 15360,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 23966,
+          "bytecode_offset": 15564,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 23978,
+          "bytecode_offset": 16492,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 23990,
+          "bytecode_offset": 17604,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 24002,
+          "bytecode_offset": 17744,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "magic_box_override",
+          "table_offset": 24014,
+          "bytecode_offset": 17792,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "cosmodrome_zone_init",
+          "table_offset": 24026,
+          "bytecode_offset": 17948,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "powercell_dropoff",
+          "table_offset": 24038,
+          "bytecode_offset": 18536,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_switch",
+          "table_offset": 24050,
+          "bytecode_offset": 18680,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "wait_for_power",
+          "table_offset": 24062,
+          "bytecode_offset": 18796,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_pandora_show_func",
+          "table_offset": 24074,
+          "bytecode_offset": 19052,
+          "params": 3,
+          "flags": 0
+        },
+        {
+          "name": "custom_pandora_fx_func",
+          "table_offset": 24086,
+          "bytecode_offset": 19152,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "centrifuge_init",
+          "table_offset": 24098,
+          "bytecode_offset": 19320,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "link_centrifuge_pieces",
+          "table_offset": 24110,
+          "bytecode_offset": 19368,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "centrifuge_rotate",
+          "table_offset": 24122,
+          "bytecode_offset": 19452,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "cosmodrome_precache",
+          "table_offset": 24134,
+          "bytecode_offset": 19488,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 24146,
+          "bytecode_offset": 19772,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 24158,
+          "bytecode_offset": 19860,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 24170,
+          "bytecode_offset": 19884,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 24182,
+          "bytecode_offset": 19932,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 24194,
+          "bytecode_offset": 20212,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "cosmodrome_offhand_weapon_overrride",
+          "table_offset": 24206,
+          "bytecode_offset": 20252,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "offhand_weapon_give_override",
+          "table_offset": 24218,
+          "bytecode_offset": 20356,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 24230,
+          "bytecode_offset": 20516,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "cosmodrome_fade_in_notify",
+          "table_offset": 24242,
+          "bytecode_offset": 20604,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "hack_vending_clips",
+          "table_offset": 24254,
+          "bytecode_offset": 20648,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "cosmodrome_devgui",
+          "table_offset": 24266,
+          "bytecode_offset": 20792,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "devgui_skipto_monkey_round",
+          "table_offset": 24278,
+          "bytecode_offset": 21132,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "devgui_give_black_hole_bomb",
+          "table_offset": 24290,
+          "bytecode_offset": 21468,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "devgui_give_dolls",
+          "table_offset": 24302,
+          "bytecode_offset": 21532,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "devgui_launch_rocket",
+          "table_offset": 24314,
+          "bytecode_offset": 21596,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "devgui_centrifuge_always_on",
+          "table_offset": 24326,
+          "bytecode_offset": 21684,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "devgui_lander_cooldown",
+          "table_offset": 24338,
+          "bytecode_offset": 21704,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "devgui_kassimir_mechanism_egg_debug",
+          "table_offset": 24350,
+          "bytecode_offset": 21724,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_skip_teleport",
+          "table_offset": 24362,
+          "bytecode_offset": 21768,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_skip_reroute",
+          "table_offset": 24374,
+          "bytecode_offset": 21820,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_skip_sync",
+          "table_offset": 24386,
+          "bytecode_offset": 21860,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_skip_pressure_plate",
+          "table_offset": 24398,
+          "bytecode_offset": 21888,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_skip_luna",
+          "table_offset": 24410,
+          "bytecode_offset": 21916,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_display_at_pos",
+          "table_offset": 24422,
+          "bytecode_offset": 21956,
+          "params": 4,
+          "flags": 0
+        },
+        {
+          "name": "debug_display_end_msg",
+          "table_offset": 24434,
+          "bytecode_offset": 22068,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "debug_remove",
+          "table_offset": 24446,
+          "bytecode_offset": 22100,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 24458,
+          "bytecode_offset": 22128,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "visionset_lerp_in_out",
+          "table_offset": 24470,
+          "bytecode_offset": 22612,
+          "params": 7,
+          "flags": 0
+        },
+        {
+          "name": "visionset_lerp_in",
+          "table_offset": 24482,
+          "bytecode_offset": 22704,
+          "params": 4,
+          "flags": 0
+        },
+        {
+          "name": "visionset_lerp_out",
+          "table_offset": 24494,
+          "bytecode_offset": 22852,
+          "params": 4,
+          "flags": 0
+        },
+        {
+          "name": "monkey_lander_visionset_monitor",
+          "table_offset": 24506,
+          "bytecode_offset": 23024,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "power_up_visionset",
+          "table_offset": 24518,
+          "bytecode_offset": 23264,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "vsmgr_lerp_thread",
+          "table_offset": 24530,
+          "bytecode_offset": 23360,
+          "params": 3,
+          "flags": 0
+        },
+        {
+          "name": "monkey_flare_lerp_thread",
+          "table_offset": 24542,
+          "bytecode_offset": 23388,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 24554,
+          "bytecode_offset": 23672,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 24566,
+          "bytecode_offset": 23764,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 24578,
+          "bytecode_offset": 23768,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 24590,
+          "bytecode_offset": 23772,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main_cosmodrome",
+          "table_offset": 24602,
+          "bytecode_offset": 23788,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 24614,
+          "bytecode_offset": 23804,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 24626,
+          "bytecode_offset": 23808,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 1,
+      "decomp_exit": 1
+    },
+    "failures": [
+      "maps/mp/zm_cosmodrome.gsc",
+      "clientscripts/mp/zm_cosmodrome.csc"
+    ],
+    "disasm_failures": [
+      "maps/mp/zm_cosmodrome.gsc",
+      "clientscripts/mp/zm_cosmodrome.csc"
+    ],
+    "empty_embedded_names": [
+      "maps/mp/zm_cosmodrome_lander.gsc"
+    ]
+  },
+  {
+    "map": "zm_factory",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_factory-verified",
+    "scripts": 38,
+    "decompiled": 36,
+    "disassembled": 36,
+    "main": {
+      "name": "maps/mp/zm_factory.gsc",
+      "embedded_name": "maps/mp/zm_factory.gsc",
+      "offset": 146032872,
+      "size": 39508,
+      "sha256": "cea63fd9ba83f2d169cf9ca6b29f5e6fc82e806dbbaf7800287e3d267ed58c2a",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 26706,
+          "bytecode_offset": 12616,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 26718,
+          "bytecode_offset": 14308,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 26730,
+          "bytecode_offset": 14396,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 26742,
+          "bytecode_offset": 14420,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 26754,
+          "bytecode_offset": 14468,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 26766,
+          "bytecode_offset": 14824,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "factory_grenade_planted",
+          "table_offset": 26778,
+          "bytecode_offset": 14864,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "player_set_viewmodel_override",
+          "table_offset": 26790,
+          "bytecode_offset": 15112,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "register_offhand_weapons_for_level_defaults_override",
+          "table_offset": 26802,
+          "bytecode_offset": 15240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_achievement",
+          "table_offset": 26814,
+          "bytecode_offset": 15332,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "factory_zone_init",
+          "table_offset": 26826,
+          "bytecode_offset": 15340,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "intro_screen",
+          "table_offset": 26838,
+          "bytecode_offset": 15588,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "script_anims_init",
+          "table_offset": 26850,
+          "bytecode_offset": 16160,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "factory_playanim",
+          "table_offset": 26862,
+          "bytecode_offset": 16168,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "anim_override_func",
+          "table_offset": 26874,
+          "bytecode_offset": 16180,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "lock_additional_player_spawner",
+          "table_offset": 26886,
+          "bytecode_offset": 16188,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "bridge_init",
+          "table_offset": 26898,
+          "bytecode_offset": 16252,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "jump_from_bridge",
+          "table_offset": 26910,
+          "bytecode_offset": 16784,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 26922,
+          "bytecode_offset": 16860,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 26934,
+          "bytecode_offset": 16932,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 26946,
+          "bytecode_offset": 17000,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 26958,
+          "bytecode_offset": 17900,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 26970,
+          "bytecode_offset": 18048,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "factory_ray_gun_weighting_func",
+          "table_offset": 26982,
+          "bytecode_offset": 19228,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "factory_cymbal_monkey_weighting_func",
+          "table_offset": 26994,
+          "bytecode_offset": 19348,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "power_electric_switch",
+          "table_offset": 27006,
+          "bytecode_offset": 19452,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_elec_trap_trigs",
+          "table_offset": 27018,
+          "bytecode_offset": 19748,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_dialog",
+          "table_offset": 27030,
+          "bytecode_offset": 19864,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "hint_string",
+          "table_offset": 27042,
+          "bytecode_offset": 20068,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_think",
+          "table_offset": 27054,
+          "bytecode_offset": 20108,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_move_switch",
+          "table_offset": 27066,
+          "bytecode_offset": 20828,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "activate_electric_trap",
+          "table_offset": 27078,
+          "bytecode_offset": 21080,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_trap_fx",
+          "table_offset": 27090,
+          "bytecode_offset": 21268,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "play_electrical_sound",
+          "table_offset": 27102,
+          "bytecode_offset": 21388,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "elec_barrier_damage",
+          "table_offset": 27114,
+          "bytecode_offset": 21452,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_elec_vocals",
+          "table_offset": 27126,
+          "bytecode_offset": 21552,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "player_elec_damage",
+          "table_offset": 27138,
+          "bytecode_offset": 21632,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_elec_death",
+          "table_offset": 27150,
+          "bytecode_offset": 21900,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "zombie_flame_watch",
+          "table_offset": 27162,
+          "bytecode_offset": 22224,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zapper_light",
+          "table_offset": 27174,
+          "bytecode_offset": 22264,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "play_zapper_light_fx",
+          "table_offset": 27186,
+          "bytecode_offset": 22452,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "electroctute_death_fx",
+          "table_offset": 27198,
+          "bytecode_offset": 22568,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electrocute_timeout",
+          "table_offset": 27210,
+          "bytecode_offset": 22928,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "check_for_change",
+          "table_offset": 27222,
+          "bytecode_offset": 23000,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "extra_events",
+          "table_offset": 27234,
+          "bytecode_offset": 23092,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "flytrap",
+          "table_offset": 27246,
+          "bytecode_offset": 23176,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "hide_and_seek_target",
+          "table_offset": 27258,
+          "bytecode_offset": 23516,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "phono_egg_init",
+          "table_offset": 27270,
+          "bytecode_offset": 23780,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "play_phono_egg",
+          "table_offset": 27282,
+          "bytecode_offset": 23956,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "radio_egg_init",
+          "table_offset": 27294,
+          "bytecode_offset": 24052,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "play_music_easter_egg",
+          "table_offset": 27306,
+          "bytecode_offset": 24236,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "meteor_egg",
+          "table_offset": 27318,
+          "bytecode_offset": 24320,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "flytrap_samantha_vox",
+          "table_offset": 27330,
+          "bytecode_offset": 24468,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_giant_mythos_lines",
+          "table_offset": 27342,
+          "bytecode_offset": 24572,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_level_easteregg_vox",
+          "table_offset": 27354,
+          "bytecode_offset": 24720,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "setup_custom_vox",
+          "table_offset": 27366,
+          "bytecode_offset": 25176,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "factory_exit_level",
+          "table_offset": 27378,
+          "bytecode_offset": 25452,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "factory_find_exit_point",
+          "table_offset": 27390,
+          "bytecode_offset": 25516,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "mature_settings_changes",
+          "table_offset": 27402,
+          "bytecode_offset": 25788,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "factory_german_safe",
+          "table_offset": 27414,
+          "bytecode_offset": 25852,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "display_traversals",
+          "table_offset": 27426,
+          "bytecode_offset": 25904,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_display",
+          "table_offset": 27438,
+          "bytecode_offset": 26000,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 27450,
+          "bytecode_offset": 26060,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 27462,
+          "bytecode_offset": 26568,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 27474,
+          "bytecode_offset": 26660,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 27486,
+          "bytecode_offset": 26664,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 27498,
+          "bytecode_offset": 26668,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main_factory",
+          "table_offset": 27510,
+          "bytecode_offset": 26684,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 27522,
+          "bytecode_offset": 26700,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 27534,
+          "bytecode_offset": 26704,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 0,
+      "disasm_sha256": "c803f134ad720b6914d33aba6feef0497d847dba83190b23a36d36a2bf6a794c",
+      "disasm_path": "assembly/maps/mp/zm_factory.gscasm",
+      "decomp_exit": 0,
+      "decomp_sha256": "22c6e0e52246ed1d5ba4eb17a3dad619ab47b62c64531969a81b70839b08927e",
+      "decomp_path": "source/maps/mp/zm_factory.gsc"
+    },
+    "failures": [
+      "maps/mp/zm_factory_fx.gsc",
+      "clientscripts/mp/zm_factory.csc"
+    ],
+    "disasm_failures": [
+      "maps/mp/zm_factory_fx.gsc",
+      "clientscripts/mp/zm_factory.csc"
+    ],
+    "empty_embedded_names": []
+  },
+  {
+    "map": "zm_moon",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_moon-verified",
+    "scripts": 106,
+    "decompiled": 105,
+    "disassembled": 105,
+    "main": {
+      "name": "maps/mp/zm_moon.gsc",
+      "embedded_name": "maps/mp/zm_moon.gsc",
+      "offset": 216402063,
+      "size": 47388,
+      "sha256": "e9a93cc8e7db27911fd1107fed8dd355d676d4cb7e4eda0d834187e07defd5c1",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 32906,
+          "bytecode_offset": 16848,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_push_zombies_when_astro_explodes",
+          "table_offset": 32918,
+          "bytecode_offset": 18332,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "moon_post_respawn_callback",
+          "table_offset": 32930,
+          "bytecode_offset": 18360,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "setup_fields",
+          "table_offset": 32942,
+          "bytecode_offset": 18468,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "no_mans_land_power",
+          "table_offset": 32954,
+          "bytecode_offset": 18500,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "turn_area51_perks_on",
+          "table_offset": 32966,
+          "bytecode_offset": 18528,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_hackables",
+          "table_offset": 32978,
+          "bytecode_offset": 18684,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "check_blocker_trigger_for_hacker_tool",
+          "table_offset": 32990,
+          "bytecode_offset": 18820,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "moon_unitrigger_stub_override",
+          "table_offset": 33002,
+          "bytecode_offset": 18880,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "zombie_moon_player_out_of_playable_area_monitor_callback",
+          "table_offset": 33014,
+          "bytecode_offset": 18936,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_create_life_trigs",
+          "table_offset": 33026,
+          "bytecode_offset": 18964,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "packapunch_hack_think",
+          "table_offset": 33038,
+          "bytecode_offset": 18972,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pack_gate_poi_init",
+          "table_offset": 33050,
+          "bytecode_offset": 19156,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pack_gate_poi_activate",
+          "table_offset": 33062,
+          "bytecode_offset": 19248,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "switch_between_zland_poi",
+          "table_offset": 33074,
+          "bytecode_offset": 19680,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "remove_ignore_on_poi",
+          "table_offset": 33086,
+          "bytecode_offset": 19920,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "activate_zombieland_poi_positions",
+          "table_offset": 33098,
+          "bytecode_offset": 19988,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "watch_for_exit",
+          "table_offset": 33110,
+          "bytecode_offset": 20072,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "players_in_zombieland",
+          "table_offset": 33122,
+          "bytecode_offset": 20168,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "check_for_avoid_poi",
+          "table_offset": 33134,
+          "bytecode_offset": 20276,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pack_gate_activate",
+          "table_offset": 33146,
+          "bytecode_offset": 20304,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pack_gate_closed",
+          "table_offset": 33158,
+          "bytecode_offset": 20480,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_nml_bhb_present",
+          "table_offset": 33170,
+          "bytecode_offset": 20612,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_zmb_and_bhb_touching_trig",
+          "table_offset": 33182,
+          "bytecode_offset": 20928,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "moon_zombieland_ignore_poi",
+          "table_offset": 33194,
+          "bytecode_offset": 21064,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_moon_gravity_init",
+          "table_offset": 33206,
+          "bytecode_offset": 21312,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_earth_gravity_init",
+          "table_offset": 33218,
+          "bytecode_offset": 21320,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "register_clientfields",
+          "table_offset": 33230,
+          "bytecode_offset": 21328,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precache_items",
+          "table_offset": 33242,
+          "bytecode_offset": 21588,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "vision_set_init",
+          "table_offset": 33254,
+          "bytecode_offset": 21896,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_round_think_func",
+          "table_offset": 33266,
+          "bytecode_offset": 21932,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_zone_init",
+          "table_offset": 33278,
+          "bytecode_offset": 22584,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_strings",
+          "table_offset": 33290,
+          "bytecode_offset": 23188,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "anim_override_func",
+          "table_offset": 33302,
+          "bytecode_offset": 23232,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 33314,
+          "bytecode_offset": 23240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 33326,
+          "bytecode_offset": 24152,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 33338,
+          "bytecode_offset": 24192,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 33350,
+          "bytecode_offset": 24328,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 33362,
+          "bytecode_offset": 24352,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 33374,
+          "bytecode_offset": 24400,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "assign_lowest_unused_character_index",
+          "table_offset": 33386,
+          "bytecode_offset": 24732,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "is_there_a_richtofen",
+          "table_offset": 33398,
+          "bytecode_offset": 24916,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "gasmask_get_head_model",
+          "table_offset": 33410,
+          "bytecode_offset": 24996,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "gasmask_change_player_headmodel",
+          "table_offset": 33422,
+          "bytecode_offset": 25084,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "gasmask_set_player_model",
+          "table_offset": 33434,
+          "bytecode_offset": 25160,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "gasmask_set_player_viewmodel",
+          "table_offset": 33446,
+          "bytecode_offset": 25272,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "gasmask_reset_player_model",
+          "table_offset": 33458,
+          "bytecode_offset": 25312,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "gasmask_reset_player_set_viewmodel",
+          "table_offset": 33470,
+          "bytecode_offset": 25452,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "moon_offhand_weapon_overrride",
+          "table_offset": 33482,
+          "bytecode_offset": 25660,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "offhand_weapon_give_override",
+          "table_offset": 33494,
+          "bytecode_offset": 25804,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 33506,
+          "bytecode_offset": 25952,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_equipment_for_level",
+          "table_offset": 33518,
+          "bytecode_offset": 26116,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 33530,
+          "bytecode_offset": 26148,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_switch",
+          "table_offset": 33542,
+          "bytecode_offset": 26156,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "delayed_poweron_vox",
+          "table_offset": 33554,
+          "bytecode_offset": 26288,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "wait_for_power",
+          "table_offset": 33566,
+          "bytecode_offset": 26340,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_devgui",
+          "table_offset": 33578,
+          "bytecode_offset": 26604,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 33590,
+          "bytecode_offset": 27612,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_zombie_death_response",
+          "table_offset": 33602,
+          "bytecode_offset": 28812,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "setup_water_physics",
+          "table_offset": 33614,
+          "bytecode_offset": 29204,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "cliff_fall_death",
+          "table_offset": 33626,
+          "bytecode_offset": 29240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "insta_kill_player",
+          "table_offset": 33638,
+          "bytecode_offset": 29328,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_respawn_override",
+          "table_offset": 33650,
+          "bytecode_offset": 29808,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "is_player_killable",
+          "table_offset": 33662,
+          "bytecode_offset": 29876,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "moon_digger_respawn",
+          "table_offset": 33674,
+          "bytecode_offset": 29980,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "moon_reset_respawn_overide",
+          "table_offset": 33686,
+          "bytecode_offset": 30292,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_extra_blackhole_anims",
+          "table_offset": 33698,
+          "bytecode_offset": 30312,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "blackhole_bomb_area_check",
+          "table_offset": 33710,
+          "bytecode_offset": 30320,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "get_blackholebomb_destination_point",
+          "table_offset": 33722,
+          "bytecode_offset": 30900,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "blackhole_bomb_in_invalid_area",
+          "table_offset": 33734,
+          "bytecode_offset": 31228,
+          "params": 3,
+          "flags": 0
+        },
+        {
+          "name": "quantum_bomb_prevent_player_getting_teleported_override",
+          "table_offset": 33746,
+          "bytecode_offset": 31300,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "wait_for_end_game",
+          "table_offset": 33758,
+          "bytecode_offset": 31332,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_perk_lost",
+          "table_offset": 33770,
+          "bytecode_offset": 31360,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "moon_black_hole_bomb_poi",
+          "table_offset": 33782,
+          "bytecode_offset": 31380,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "end_game_vision_and_fog_fix",
+          "table_offset": 33794,
+          "bytecode_offset": 31428,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_bhb_poi_control",
+          "table_offset": 33806,
+          "bytecode_offset": 31456,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_bhb_choice",
+          "table_offset": 33818,
+          "bytecode_offset": 31644,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "override_quad_explosion",
+          "table_offset": 33830,
+          "bytecode_offset": 31748,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "moon_speed_up",
+          "table_offset": 33842,
+          "bytecode_offset": 31788,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 33854,
+          "bytecode_offset": 31836,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 33866,
+          "bytecode_offset": 31864,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "moon_perks_override",
+          "table_offset": 33878,
+          "bytecode_offset": 32740,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 33890,
+          "bytecode_offset": 32768,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 33902,
+          "bytecode_offset": 32860,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 33914,
+          "bytecode_offset": 32864,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 33926,
+          "bytecode_offset": 32868,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main_moon",
+          "table_offset": 33938,
+          "bytecode_offset": 32884,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 33950,
+          "bytecode_offset": 32900,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 33962,
+          "bytecode_offset": 32904,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 0,
+      "disasm_sha256": "bcf8788e02c7941c2095282623919cc83282a16e9f04267cf4c8ae4fc5dd8e58",
+      "disasm_path": "assembly/maps/mp/zm_moon.gscasm",
+      "decomp_exit": 0,
+      "decomp_sha256": "bac1b9b1c5415042b03f9cb654d22c91c4e16a7e4b4749f066a58f24220d4343",
+      "decomp_path": "source/maps/mp/zm_moon.gsc"
+    },
+    "failures": [
+      "clientscripts/mp/zm_moon.csc"
+    ],
+    "disasm_failures": [
+      "clientscripts/mp/zm_moon.csc"
+    ],
+    "empty_embedded_names": [
+      "maps/mp/zombies/_zm_ai_quad.gsc"
+    ]
+  },
+  {
+    "map": "zm_pentagon",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_pentagon-verified",
+    "scripts": 63,
+    "decompiled": 63,
+    "disassembled": 63,
+    "main": {
+      "name": "maps/mp/zm_pentagon.gsc",
+      "embedded_name": "",
+      "offset": 152544026,
+      "size": 28574,
+      "sha256": "bf5ea39514966e1383fe4b58f53042a5398e0f8374d55687a762362449cb22c6",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 19978,
+          "bytecode_offset": 11220,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_pentagon_client_flags",
+          "table_offset": 19990,
+          "bytecode_offset": 12204,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "delete_in_createfx",
+          "table_offset": 20002,
+          "bytecode_offset": 12228,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_zone_init",
+          "table_offset": 20014,
+          "bytecode_offset": 12452,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "enable_zone_elevators_init",
+          "table_offset": 20026,
+          "bytecode_offset": 12840,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 20038,
+          "bytecode_offset": 12940,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 20050,
+          "bytecode_offset": 13836,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_switch",
+          "table_offset": 20062,
+          "bytecode_offset": 13964,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "wait_for_power",
+          "table_offset": 20074,
+          "bytecode_offset": 14068,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 20086,
+          "bytecode_offset": 14348,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "quad_traverse_death_fx",
+          "table_offset": 20098,
+          "bytecode_offset": 14420,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_pathing_init",
+          "table_offset": 20110,
+          "bytecode_offset": 14464,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_pathing_cleanup",
+          "table_offset": 20122,
+          "bytecode_offset": 14528,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "vision_set_init",
+          "table_offset": 20134,
+          "bytecode_offset": 14636,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "change_pentagon_vision",
+          "table_offset": 20146,
+          "bytecode_offset": 14664,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "thief_round_visionset",
+          "table_offset": 20158,
+          "bytecode_offset": 14776,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "stop_thief_round_visionset",
+          "table_offset": 20170,
+          "bytecode_offset": 14800,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "laststand_bleedout_init",
+          "table_offset": 20182,
+          "bytecode_offset": 14824,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "wait_for_laststand_notify",
+          "table_offset": 20194,
+          "bytecode_offset": 14856,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "bleedout_listener",
+          "table_offset": 20206,
+          "bytecode_offset": 15080,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "bleedout_respawn_listener",
+          "table_offset": 20218,
+          "bytecode_offset": 15132,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_bonfire_init",
+          "table_offset": 20230,
+          "bytecode_offset": 15180,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_validate_enemy_path_length",
+          "table_offset": 20242,
+          "bytecode_offset": 15552,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "lab_shutters_init",
+          "table_offset": 20254,
+          "bytecode_offset": 15608,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "lab_shutters_think",
+          "table_offset": 20266,
+          "bytecode_offset": 15680,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_starting_vox",
+          "table_offset": 20278,
+          "bytecode_offset": 15976,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_brush_lights_init",
+          "table_offset": 20290,
+          "bytecode_offset": 16012,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_brush_lights",
+          "table_offset": 20302,
+          "bytecode_offset": 16072,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_precache",
+          "table_offset": 20314,
+          "bytecode_offset": 16160,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_warroom_barricade_fix",
+          "table_offset": 20326,
+          "bytecode_offset": 16588,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 20338,
+          "bytecode_offset": 16704,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 20350,
+          "bytecode_offset": 17920,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 20362,
+          "bytecode_offset": 17972,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 20374,
+          "bytecode_offset": 17996,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 20386,
+          "bytecode_offset": 18044,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "assign_lowest_unused_character_index",
+          "table_offset": 20398,
+          "bytecode_offset": 18388,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 20410,
+          "bytecode_offset": 18564,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "offhand_weapon_overrride",
+          "table_offset": 20422,
+          "bytecode_offset": 18604,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_quad_ai_init_override",
+          "table_offset": 20434,
+          "bytecode_offset": 18704,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 20446,
+          "bytecode_offset": 18768,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_zbarrier_init_override",
+          "table_offset": 20458,
+          "bytecode_offset": 18816,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "blocked_dynent_wait_for_damage",
+          "table_offset": 20470,
+          "bytecode_offset": 19144,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "wait_on_teardown",
+          "table_offset": 20482,
+          "bytecode_offset": 19272,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "pentagon_zbarrier_override_tear_in",
+          "table_offset": 20494,
+          "bytecode_offset": 19528,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 20506,
+          "bytecode_offset": 19696,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 20518,
+          "bytecode_offset": 19816,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 20530,
+          "bytecode_offset": 19912,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 20542,
+          "bytecode_offset": 19920,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 20554,
+          "bytecode_offset": 19928,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main_pentagon",
+          "table_offset": 20566,
+          "bytecode_offset": 19948,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 20578,
+          "bytecode_offset": 19968,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 20590,
+          "bytecode_offset": 19976,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 0,
+      "disasm_sha256": "316560375cb31b608a915cf179bb0a60a03916d1df0e652e31c27801007013b6",
+      "disasm_path": "assembly/maps/mp/zm_pentagon.gscasm",
+      "decomp_exit": 0,
+      "decomp_sha256": "61b65cad260b75cebb518095780d296a9979d7c061aa6dc8dd142e893d0a7130",
+      "decomp_path": "source/maps/mp/zm_pentagon.gsc"
+    },
+    "failures": [],
+    "disasm_failures": [],
+    "empty_embedded_names": [
+      "maps/mp/zombies/_zm_ai_quad.gsc",
+      "maps/mp/zm_pentagon.gsc",
+      "maps/mp/zm_pentagon_teleporter.gsc",
+      "maps/mp/zm_pentagon_elevators.gsc",
+      "clientscripts/mp/zm_pentagon.csc"
+    ]
+  },
+  {
+    "map": "zm_prototype",
+    "artifact_root": "artifacts/dlc5/extraction-probe/nacht-final",
+    "scripts": 33,
+    "decompiled": 32,
+    "disassembled": 32,
+    "main": {
+      "name": "maps/mp/zm_prototype.gsc",
+      "embedded_name": "maps/mp/zm_prototype.gsc",
+      "offset": 92806173,
+      "size": 12404,
+      "sha256": "c852258e2edc89f8d411701871798845e1874d6a8a738866f36fccf846b9a0b7",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 8262,
+          "bytecode_offset": 4768,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 8274,
+          "bytecode_offset": 5152,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 8286,
+          "bytecode_offset": 5240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 8298,
+          "bytecode_offset": 5264,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 8310,
+          "bytecode_offset": 5312,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 8322,
+          "bytecode_offset": 5592,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "prototype_zone_init",
+          "table_offset": 8334,
+          "bytecode_offset": 5632,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 8346,
+          "bytecode_offset": 5724,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 8358,
+          "bytecode_offset": 5792,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 8370,
+          "bytecode_offset": 6632,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 8382,
+          "bytecode_offset": 7696,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "prototype_eggs",
+          "table_offset": 8394,
+          "bytecode_offset": 7824,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "check_for_egg_damage",
+          "table_offset": 8406,
+          "bytecode_offset": 7888,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "time_to_play",
+          "table_offset": 8418,
+          "bytecode_offset": 7932,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 8430,
+          "bytecode_offset": 8028,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 8442,
+          "bytecode_offset": 8172,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 8454,
+          "bytecode_offset": 8232,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 8466,
+          "bytecode_offset": 8236,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 8478,
+          "bytecode_offset": 8240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 8490,
+          "bytecode_offset": 8256,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 8502,
+          "bytecode_offset": 8260,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 0,
+      "disasm_sha256": "d97f2a528f0bc36ee10a7fe6b957cb98fb1266d90747cf14ed1642105bb8e841",
+      "disasm_path": "assembly/maps/mp/zm_prototype.gscasm",
+      "decomp_exit": 0,
+      "decomp_sha256": "e6d47e9986d07462cbcb49d6bb9a9b1686092ab293ff687b3f39f1218118b99b",
+      "decomp_path": "source/maps/mp/zm_prototype.gsc"
+    },
+    "failures": [
+      "clientscripts/mp/zm_prototype.csc"
+    ],
+    "disasm_failures": [
+      "clientscripts/mp/zm_prototype.csc"
+    ],
+    "empty_embedded_names": []
+  },
+  {
+    "map": "zm_sumpf",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_sumpf-verified",
+    "scripts": 52,
+    "decompiled": 50,
+    "disassembled": 50,
+    "main": {
+      "name": "maps/mp/zm_sumpf.gsc",
+      "embedded_name": "maps/mp/zm_sumpf.gsc",
+      "offset": 170364481,
+      "size": 31752,
+      "sha256": "9c6ddacdfa45b9e9a51c861a4f4c3df26896a52df0de26a6428150f790749184",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 21282,
+          "bytecode_offset": 10708,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "turn_power_on",
+          "table_offset": 21294,
+          "bytecode_offset": 11504,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "sumpf_on_player_connect",
+          "table_offset": 21306,
+          "bytecode_offset": 11532,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "watch_for_dogs",
+          "table_offset": 21318,
+          "bytecode_offset": 11576,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 21330,
+          "bytecode_offset": 11760,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 21342,
+          "bytecode_offset": 11800,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 21354,
+          "bytecode_offset": 11888,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 21366,
+          "bytecode_offset": 12168,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 21378,
+          "bytecode_offset": 12192,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "setup_water_physics",
+          "table_offset": 21390,
+          "bytecode_offset": 12240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "sumpf_zone_init",
+          "table_offset": 21402,
+          "bytecode_offset": 12248,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 21414,
+          "bytecode_offset": 12520,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precache_player_model_override",
+          "table_offset": 21426,
+          "bytecode_offset": 12728,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "give_player_model_override",
+          "table_offset": 21438,
+          "bytecode_offset": 12744,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "player_set_viewmodel_override",
+          "table_offset": 21450,
+          "bytecode_offset": 12868,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "offhand_weapon_overrride",
+          "table_offset": 21462,
+          "bytecode_offset": 12996,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 21474,
+          "bytecode_offset": 13076,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_limited_weapons",
+          "table_offset": 21486,
+          "bytecode_offset": 13948,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 21498,
+          "bytecode_offset": 14024,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 21510,
+          "bytecode_offset": 15300,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 21522,
+          "bytecode_offset": 15368,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_zombie_sumpf",
+          "table_offset": 21534,
+          "bytecode_offset": 15536,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "no_gib_spawn_func",
+          "table_offset": 21546,
+          "bytecode_offset": 15616,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "turnlightgreen",
+          "table_offset": 21558,
+          "bytecode_offset": 15632,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "turnlightred",
+          "table_offset": 21570,
+          "bytecode_offset": 15880,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "book_useage",
+          "table_offset": 21582,
+          "bytecode_offset": 16128,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "phone_useage",
+          "table_offset": 21594,
+          "bytecode_offset": 16328,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_music_easter_egg",
+          "table_offset": 21606,
+          "bytecode_offset": 16836,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "play_radio_sounds",
+          "table_offset": 21618,
+          "bytecode_offset": 16936,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "radio_eggs",
+          "table_offset": 21630,
+          "bytecode_offset": 17164,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "superegg_one",
+          "table_offset": 21642,
+          "bytecode_offset": 17232,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "superegg_two",
+          "table_offset": 21654,
+          "bytecode_offset": 17388,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "superegg_three",
+          "table_offset": 21666,
+          "bytecode_offset": 17544,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "play_super_egg_radio_pa_sounds",
+          "table_offset": 21678,
+          "bytecode_offset": 17708,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "super_egg",
+          "table_offset": 21690,
+          "bytecode_offset": 17920,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "battle_radio",
+          "table_offset": 21702,
+          "bytecode_offset": 17972,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "whisper_radio",
+          "table_offset": 21714,
+          "bytecode_offset": 18120,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "radio_one",
+          "table_offset": 21726,
+          "bytecode_offset": 18260,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "radio_two",
+          "table_offset": 21738,
+          "bytecode_offset": 18416,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "radio_three",
+          "table_offset": 21750,
+          "bytecode_offset": 18576,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "meteor_trigger",
+          "table_offset": 21762,
+          "bytecode_offset": 18736,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "setup_custom_vox",
+          "table_offset": 21774,
+          "bytecode_offset": 18912,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "exit_level_func",
+          "table_offset": 21786,
+          "bytecode_offset": 19068,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "sumpf_player_spawn_placement",
+          "table_offset": 21798,
+          "bytecode_offset": 19228,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "water_burst_overwrite",
+          "table_offset": 21810,
+          "bytecode_offset": 19372,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "sumpf_devgui",
+          "table_offset": 21822,
+          "bytecode_offset": 19428,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "devgui_skipto_dog_round",
+          "table_offset": 21834,
+          "bytecode_offset": 19532,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "devgui_activate_zipline",
+          "table_offset": 21846,
+          "bytecode_offset": 19644,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "display_traversals",
+          "table_offset": 21858,
+          "bytecode_offset": 19712,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_display",
+          "table_offset": 21870,
+          "bytecode_offset": 19808,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_display_at_pos",
+          "table_offset": 21882,
+          "bytecode_offset": 19868,
+          "params": 5,
+          "flags": 0
+        },
+        {
+          "name": "debug_display_end_msg",
+          "table_offset": 21894,
+          "bytecode_offset": 19984,
+          "params": 3,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 21906,
+          "bytecode_offset": 20020,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 21918,
+          "bytecode_offset": 21144,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 21930,
+          "bytecode_offset": 21236,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 21942,
+          "bytecode_offset": 21240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 21954,
+          "bytecode_offset": 21244,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main_sumpf",
+          "table_offset": 21966,
+          "bytecode_offset": 21260,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 21978,
+          "bytecode_offset": 21276,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 21990,
+          "bytecode_offset": 21280,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 0,
+      "disasm_sha256": "398d35167402118bfc6faddde558d6f2f70722cf7e5e473cf15bb38a66076e6d",
+      "disasm_path": "assembly/maps/mp/zm_sumpf.gscasm",
+      "decomp_exit": 0,
+      "decomp_sha256": "c5ccbaab5a37b938438cad11fca7ddfd167cf43f5b9274fed0466440cc90a506",
+      "decomp_path": "source/maps/mp/zm_sumpf.gsc"
+    },
+    "failures": [
+      "clientscripts/mp/zm_sumpf.csc",
+      "clientscripts/mp/zm_sumpf_amb.csc"
+    ],
+    "disasm_failures": [
+      "clientscripts/mp/zm_sumpf.csc",
+      "clientscripts/mp/zm_sumpf_amb.csc"
+    ],
+    "empty_embedded_names": []
+  },
+  {
+    "map": "zm_temple",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_temple-verified",
+    "scripts": 114,
+    "decompiled": 110,
+    "disassembled": 110,
+    "main": {
+      "name": "maps/mp/zm_temple.gsc",
+      "embedded_name": "maps/mp/zm_temple.gsc",
+      "offset": 398332688,
+      "size": 38600,
+      "sha256": "0e18f6a04d59dd82c74feb577560e1c0351f0a8377e5fa127f3df06bdd62562b",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 26654,
+          "bytecode_offset": 15800,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "register_field_handlers",
+          "table_offset": 26666,
+          "bytecode_offset": 16928,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_update_variables",
+          "table_offset": 26678,
+          "bytecode_offset": 17328,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_player_connect",
+          "table_offset": 26690,
+          "bytecode_offset": 17504,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_sidequest_of_awesome",
+          "table_offset": 26702,
+          "bytecode_offset": 17536,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "start_sparks",
+          "table_offset": 26714,
+          "bytecode_offset": 17552,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 26726,
+          "bytecode_offset": 17588,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 26738,
+          "bytecode_offset": 17644,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 26750,
+          "bytecode_offset": 17684,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 26762,
+          "bytecode_offset": 17772,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 26774,
+          "bytecode_offset": 18052,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 26786,
+          "bytecode_offset": 18076,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precache_assets",
+          "table_offset": 26798,
+          "bytecode_offset": 18124,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "local_zone_init",
+          "table_offset": 26810,
+          "bytecode_offset": 18208,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 26822,
+          "bytecode_offset": 26568,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 26834,
+          "bytecode_offset": 19440,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 26846,
+          "bytecode_offset": 26596,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 26858,
+          "bytecode_offset": 20848,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "add_powerups_after_round_1",
+          "table_offset": 26870,
+          "bytecode_offset": 20940,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "mergesort",
+          "table_offset": 26882,
+          "bytecode_offset": 21064,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "merge",
+          "table_offset": 26894,
+          "bytecode_offset": 21240,
+          "params": 3,
+          "flags": 0
+        },
+        {
+          "name": "double_door_fx",
+          "table_offset": 26906,
+          "bytecode_offset": 21404,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_rolling_doors",
+          "table_offset": 26918,
+          "bytecode_offset": 21596,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "rolling_door_think",
+          "table_offset": 26930,
+          "bytecode_offset": 21644,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "player_laststand_temple",
+          "table_offset": 26942,
+          "bytecode_offset": 21924,
+          "params": 9,
+          "flags": 0
+        },
+        {
+          "name": "temple_poi_positioning_func",
+          "table_offset": 26954,
+          "bytecode_offset": 22004,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "temple_powerup_fx_func",
+          "table_offset": 26966,
+          "bytecode_offset": 22048,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "delete_powerup_fx_wait",
+          "table_offset": 26978,
+          "bytecode_offset": 22168,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "delete_powerup_fx",
+          "table_offset": 26990,
+          "bytecode_offset": 22192,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_random_perk_machines",
+          "table_offset": 27002,
+          "bytecode_offset": 22240,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "array_remove",
+          "table_offset": 27014,
+          "bytecode_offset": 22896,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "_rand_perk_index",
+          "table_offset": 27026,
+          "bytecode_offset": 22992,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "perk_machines_compare_func",
+          "table_offset": 27038,
+          "bytecode_offset": 23048,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "_add_machine",
+          "table_offset": 27050,
+          "bytecode_offset": 23076,
+          "params": 7,
+          "flags": 0
+        },
+        {
+          "name": "precache_player_model_override",
+          "table_offset": 27062,
+          "bytecode_offset": 23168,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "give_player_model_override",
+          "table_offset": 27074,
+          "bytecode_offset": 23184,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "player_set_viewmodel_override",
+          "table_offset": 27086,
+          "bytecode_offset": 23308,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "init_random_paths",
+          "table_offset": 27098,
+          "bytecode_offset": 23436,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "random_node_toggle",
+          "table_offset": 27110,
+          "bytecode_offset": 23508,
+          "params": 4,
+          "flags": 0
+        },
+        {
+          "name": "exit_level_func",
+          "table_offset": 27122,
+          "bytecode_offset": 23612,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "setup_solo_revive_hack",
+          "table_offset": 27134,
+          "bytecode_offset": 23812,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "solo_revive_expire_func",
+          "table_offset": 27146,
+          "bytecode_offset": 23912,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_revive_solo_fx",
+          "table_offset": 27158,
+          "bytecode_offset": 23964,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_offhand_weapon_overrride",
+          "table_offset": 27170,
+          "bytecode_offset": 24048,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_shrink_ray_model_mapping_func",
+          "table_offset": 27182,
+          "bytecode_offset": 24140,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "check_if_should_avoid_poi",
+          "table_offset": 27194,
+          "bytecode_offset": 24944,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zombie_temple_player_intersection_tracker_override",
+          "table_offset": 27206,
+          "bytecode_offset": 24976,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "zombie_temple_player_out_of_playable_area_monitor_callback",
+          "table_offset": 27218,
+          "bytecode_offset": 25028,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_cleanup_blur",
+          "table_offset": 27230,
+          "bytecode_offset": 25096,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_death_screen_cleanup",
+          "table_offset": 27242,
+          "bytecode_offset": 25136,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "temple_check_valid_spawn",
+          "table_offset": 27254,
+          "bytecode_offset": 25172,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 27266,
+          "bytecode_offset": 25388,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "gamemode_callback_setup",
+          "table_offset": 27278,
+          "bytecode_offset": 26428,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_preinit",
+          "table_offset": 27290,
+          "bytecode_offset": 26520,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_precache",
+          "table_offset": 27302,
+          "bytecode_offset": 26524,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main",
+          "table_offset": 27314,
+          "bytecode_offset": 26528,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_main_temple",
+          "table_offset": 27326,
+          "bytecode_offset": 26544,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zclassic_init",
+          "table_offset": 27338,
+          "bytecode_offset": 26560,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zstandard_preinit",
+          "table_offset": 27350,
+          "bytecode_offset": 26564,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons_orig",
+          "table_offset": 27362,
+          "bytecode_offset": 18560,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons_orig",
+          "table_offset": 27374,
+          "bytecode_offset": 19668,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 1,
+      "decomp_exit": 1
+    },
+    "failures": [
+      "maps/mp/zombies/_zm_ai_sonic.gsc",
+      "maps/mp/zm_temple.gsc",
+      "maps/mp/zm_temple_powerups.gsc",
+      "clientscripts/mp/zm_temple.csc"
+    ],
+    "disasm_failures": [
+      "maps/mp/zombies/_zm_ai_sonic.gsc",
+      "maps/mp/zm_temple.gsc",
+      "maps/mp/zm_temple_powerups.gsc",
+      "clientscripts/mp/zm_temple.csc"
+    ],
+    "empty_embedded_names": [
+      "maps/mp/zombies/_zm_ai_napalm.gsc",
+      "maps/mp/zm_temple_ai_monkey.gsc"
+    ]
+  },
+  {
+    "map": "zm_theater",
+    "artifact_root": "artifacts/dlc5/extraction-probe/maps/zm_theater-verified",
+    "scripts": 66,
+    "decompiled": 63,
+    "disassembled": 63,
+    "main": {
+      "name": "maps/mp/zm_theater.gsc",
+      "embedded_name": "maps/mp/zm_theater.gsc",
+      "offset": 383281125,
+      "size": 21823,
+      "sha256": "644172b5c1d3b3aefcf5a632d071cc4d4f5b9b0b3b228cdcd6076aa4f0a5b082",
+      "exports": [
+        {
+          "name": "main",
+          "table_offset": 14974,
+          "bytecode_offset": 8524,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zm_theater_init_done",
+          "table_offset": 14986,
+          "bytecode_offset": 9608,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "zm_theater_zone_monitor_callback",
+          "table_offset": 14998,
+          "bytecode_offset": 9620,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "precachecustomcharacters",
+          "table_offset": 15010,
+          "bytecode_offset": 9660,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "initcharacterstartindex",
+          "table_offset": 15022,
+          "bytecode_offset": 9748,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "selectcharacterindextouse",
+          "table_offset": 15034,
+          "bytecode_offset": 9772,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomcharacters",
+          "table_offset": 15046,
+          "bytecode_offset": 9820,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "givecustomloadout",
+          "table_offset": 15058,
+          "bytecode_offset": 10100,
+          "params": 2,
+          "flags": 0
+        },
+        {
+          "name": "offhand_weapon_overrride",
+          "table_offset": 15070,
+          "bytecode_offset": 14952,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "curtain_anim_init",
+          "table_offset": 15082,
+          "bytecode_offset": 10220,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "theater_open_curtains",
+          "table_offset": 15094,
+          "bytecode_offset": 10272,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons",
+          "table_offset": 15106,
+          "bytecode_offset": 14924,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "custom_add_weapons",
+          "table_offset": 15118,
+          "bytecode_offset": 11212,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_powerups",
+          "table_offset": 15130,
+          "bytecode_offset": 12328,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "add_powerups_after_round_1",
+          "table_offset": 15142,
+          "bytecode_offset": 12456,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_zombie_theater",
+          "table_offset": 15154,
+          "bytecode_offset": 12552,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "teleporter_intro",
+          "table_offset": 15166,
+          "bytecode_offset": 12660,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "electric_switch",
+          "table_offset": 15178,
+          "bytecode_offset": 12752,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "wait_for_power",
+          "table_offset": 15190,
+          "bytecode_offset": 12852,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_sounds",
+          "table_offset": 15202,
+          "bytecode_offset": 13152,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "theater_zone_init",
+          "table_offset": 15214,
+          "bytecode_offset": 13192,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "theater_ignore_spawner",
+          "table_offset": 15226,
+          "bytecode_offset": 13464,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "quad_wave_init",
+          "table_offset": 15238,
+          "bytecode_offset": 13636,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "time_for_quad_wave",
+          "table_offset": 15250,
+          "bytecode_offset": 13728,
+          "params": 1,
+          "flags": 0
+        },
+        {
+          "name": "theater_chandelier_model_scale",
+          "table_offset": 15262,
+          "bytecode_offset": 14116,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "set_rope_collision",
+          "table_offset": 15274,
+          "bytecode_offset": 14192,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_wall_buy_fx",
+          "table_offset": 15286,
+          "bytecode_offset": 14248,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "display_traversals",
+          "table_offset": 15298,
+          "bytecode_offset": 14316,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "debug_display",
+          "table_offset": 15310,
+          "bytecode_offset": 14412,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "init_level_specific_audio",
+          "table_offset": 15322,
+          "bytecode_offset": 14472,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "include_weapons_orig",
+          "table_offset": 15334,
+          "bytecode_offset": 10296,
+          "params": 0,
+          "flags": 0
+        },
+        {
+          "name": "offhand_weapon_overrride_orig",
+          "table_offset": 15346,
+          "bytecode_offset": 10140,
+          "params": 0,
+          "flags": 0
+        }
+      ],
+      "disasm_exit": 1,
+      "decomp_exit": 1
+    },
+    "failures": [
+      "aitype/zm_theater_quad.gsc",
+      "maps/mp/zm_theater.gsc",
+      "clientscripts/mp/zm_theater.csc"
+    ],
+    "disasm_failures": [
+      "aitype/zm_theater_quad.gsc",
+      "maps/mp/zm_theater.gsc",
+      "clientscripts/mp/zm_theater.csc"
+    ],
+    "empty_embedded_names": [
+      "maps/mp/zombies/_zm_ai_quad.gsc"
+    ]
+  }
+]

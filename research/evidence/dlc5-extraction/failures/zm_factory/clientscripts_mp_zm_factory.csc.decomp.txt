@@ -1,0 +1,2 @@
+GSC Tool 1.6.2.364 created by xensik
+map::at at /home/elo/github/t6-zm-savequit/artifacts/dlc5/extraction-probe/maps/zm_factory-verified/clientscripts/mp/zm_factory.csc

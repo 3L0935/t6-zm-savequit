@@ -1,0 +1,6 @@
+19 FF/control header identities rechecked: all unchanged
+Fresh Nacht decode+carve+conversion: identical decoded stream and main source
+All retained raw/conversion hashes checked: 585 buffers, 568 decompiled, 569 disassembled
+Control plus 9 decoded stream lengths equal XFile size + 40-byte prefix
+Three recipe files: Python AST parse passed
+All deliverable/evidence text: no trailing whitespace
