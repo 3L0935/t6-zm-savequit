@@ -17,6 +17,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
+| `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state only, named world warnings |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
 | `_savequit_latency.gsc` | opt-in startup timeline, inert unless armed by the latency probe |
@@ -56,6 +57,34 @@ adapters refuse cleanly. A reversible failure restores an independent snapshot;
 a failure after entering door/debris replay exits with the round gate held and
 forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
+
+## Nuketown (zm_nuked), player state only
+
+`_savequit_nuketown.gsc` registers on the measured launch tuple
+`zm_nuked` + `zstandard` + `nuked` and replays the player and his round:
+scoreboard, weapons and ammo, perks, equipment, position and the spawn scalars.
+It does **not** replay the map's world. The five perk machines (revive, sleight,
+doubletap, jugg) and the Pack-a-Punch come from the stock
+`perks_from_the_sky` queue, whose delivery is not intercepted
+([the design and its open device protocol](../research/nuketown-queue-design.md)).
+A successful resume therefore always names the gap in the restore warnings
+(`nuketown-machines: perk machines and Pack-a-Punch not restored (...)`, shown
+under VIEW WARNINGS), and opened doors or cleared debris are named the same way
+(`nuketown-doors`, `nuketown-debris`) instead of disappearing silently.
+
+Validation refuses before any mutation, with a `nuketown:` reason, when a saved
+player element is not representable on this map: a perk absent from the
+Nuketown zone table, a weapon the map never registered in
+`level.zombie_weapons`/`level.zombie_weapons_upgraded`, or equipment absent from
+`level.zombie_equipment_list`. Map progression that this version does not
+replay (buildable tables or carried pieces, the power envelope, deployed
+equipment, craftables, quest state) is refused the same way; a stock Nuketown
+save carries none of it. A refusal keeps the player, the level and every entity
+untouched and never exits to the lobby.
+
+The gate, the post-resume invulnerability window, the aim + melee invitation
+and the 90 s deadline are the shared `_savequit_main.gsc` ones; this adapter
+adds no hook and no timing. Nothing in this section is device-accepted yet.
 
 ## Buildable progression (schema v4)
 

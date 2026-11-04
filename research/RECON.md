@@ -1154,8 +1154,14 @@ registers the mode/location dispatch pair `zstandard` / `nuked`. This is a
 dispatch registration, not an observation of the raw UI dvars at the restore
 gate. The machine randomization, delivery schedule and missing runtime census
 documented in [map-compatibility.md](map-compatibility.md#nuketown-zombies-zm_nuked)
-prevent a safe player-only resume: regenerating those world states would change
-the run. No Nuketown adapter or launch allowlist entry is enabled on this basis.
+keep a **full world** resume unsafe: regenerating those world states would change
+the run. On 2026-11-04 the user accepted a narrower step: the measured tuple is
+now in the launch allowlist (`_savequit_integration::known_launch`), and
+`mod/_savequit_nuketown.gsc` replays the player and the round only. The five
+machines and the Pack-a-Punch stay stock-owned and a resume reports
+`nuketown-machines`; doors and debris are reported the same way; unrepresentable
+player loadout and any saved map progression are refused before mutation. This
+does not close the machine delivery work below.
 
 The originating task reports an on-device Android launch measurement on
 2026-11-04: `mapname=zm_nuked`, `ui_gametype=zstandard`,
@@ -1189,8 +1195,9 @@ Follow-up: [nuketown-queue-design.md](nuketown-queue-design.md) documents a
 conditional offline GSC lifecycle and queue model: the unsafe dual-owner path
 produces two recorded landings, while assumed pre-call interception yields one
 owner and at most one landing for all 32 subsets. Android replacement semantics
-and real landing-effects replay are not established; the map
-remains refused and Android testing has not been performed.
+and real landing-effects replay are not established; a machine-restoring adapter
+remains unjustified and Android testing has not been performed. The shipped
+player-only adapter (above) does not replay machines.
 
 The decompiled **PC x86** stock patch
 `artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc`

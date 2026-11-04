@@ -228,6 +228,78 @@ apply_irreversible(plan, player, adapter)
     return report;
 }
 
+// --- shared player-state tail ------------------------------------------------
+//
+// A map adapter that owns (or deliberately skips) world replay still applies the
+// same player state and reads back the same fields. `transit` and `nuketown`
+// both call these, so the replay order and the readback cannot drift apart.
+sync_perks(plan, who)
+{
+    current = who getperks();
+    for (i = 0; i < current.size; i++)
+        if (!scripts\zm\_savequit_ids::string_in(plan.perks, current[i]))
+            who notify(current[i] + "_stop");
+    wait 0.05;
+}
+
+verify_player(plan, who, tag)
+{
+    if (who.score != plan.points || who.kills != plan.kills || who.downs != plan.downs || who.headshots != plan.headshots)
+        return readback_fail(tag, "scoreboard");
+    if (level.round_number != plan.round || level.zombie_move_speed != plan.spawn_speed || level.zombie_vars["zombie_spawn_delay"] != plan.spawn_delay)
+        return readback_fail(tag, "round scalars");
+    // The engine settles the player on the ground and clips them into the map,
+    // so a perfect match is impossible: restore_position() already accepts up to
+    // 2 units, and this readback must use the same allowance or every resume
+    // rolls back on a healthy restore.
+    position_error = distancesquared(who.origin, plan.origin);
+    angle_error = distancesquared(who.angles, plan.angles);
+    if (position_error > 4 || angle_error > 0.01)
+        return readback_fail(tag, "position actual=" + who.origin + " expected=" + plan.origin + " delta2=" + position_error + " angles actual=" + who.angles + " expected=" + plan.angles + " delta2=" + angle_error);
+    if (scripts\zm\_savequit_ids::string_in(plan.report.skipped, "position")) return readback_fail(tag, "clamped position");
+    if (who.lives != plan.solo_lives || level.solo_lives_given != plan.solo_lives_given)
+        return readback_fail(tag, "Quick Revive counters");
+    if (plan.solo_free.kind == "null")
+    {
+        if (isdefined(level.solo_game_free_player_quickrevive)) return readback_fail(tag, "Quick Revive free grant");
+    }
+    else if (!isdefined(level.solo_game_free_player_quickrevive) || level.solo_game_free_player_quickrevive != int(plan.solo_free.value))
+        return readback_fail(tag, "Quick Revive free grant");
+    current = who getperks();
+    if (current.size != plan.perks.size) return readback_fail(tag, "perk count");
+    for (i = 0; i < plan.perks.size; i++)
+        if (!scripts\zm\_savequit_ids::string_in(current, plan.perks[i])) return readback_fail(tag, "perk");
+    primaries = who getweaponslistprimaries();
+    count = 0;
+    for (i = 0; i < plan.weapons.size; i++)
+    {
+        weapon = plan.weapons[i];
+        if (!isdefined(weapon)) continue;
+        count++;
+        if (!who hasweapon(weapon.id)) return readback_fail(tag, "weapon");
+        if (who getweaponammoclip(weapon.id) != weapon.clip || who getweaponammostock(weapon.id) != weapon.reserve)
+            return readback_fail(tag, "ammo");
+    }
+    if (primaries.size != count) return readback_fail(tag, "primary count");
+    if (plan.melee.size && !who hasweapon(plan.melee)) return readback_fail(tag, "melee");
+    slots = scripts\zm\_savequit_capture::weapon_slots(who);
+    if (!isdefined(slots)) return readback_fail(tag, "slots");
+    equipment = scripts\zm\_savequit_capture::equipment_ids(who, slots);
+    if (equipment.items.size != plan.equipment.size) return readback_fail(tag, "equipment count");
+    for (i = 0; i < plan.equipment.size; i++)
+        if (!who hasweapon(plan.equipment[i])) return readback_fail(tag, "equipment");
+    return 1;
+}
+
+// The gate diagnostics are map-independent; keeping them here means a failed
+// Nuketown readback also records where the gate held the player.
+readback_fail(tag, field)
+{
+    if (isdefined(level.sq_gate_started))
+        field = field + " gate_ms=" + (gettime() - level.sq_gate_started) + " gate_origin=" + level.sq_gate_origin + " gate_angles=" + level.sq_gate_angles;
+    return scripts\zm\_savequit_diag::fail(tag + ": readback failed: " + field);
+}
+
 restore_score(plan, player)
 {
     player.score = plan.points;

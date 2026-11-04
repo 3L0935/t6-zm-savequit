@@ -1,5 +1,15 @@
 # Nuketown delivery reconciliation: conditional design (2026-11-04)
 
+> **Status update 2026-11-04 (later the same day).** The user scoped a first,
+> player-only Nuketown step: `mod/_savequit_nuketown.gsc` now ships that adapter
+> and the measured launch tuple is accepted. It replays the player and the round
+> only; the five machines and the Pack-a-Punch are still **not** restored and a
+> resume names that gap (`nuketown-machines`). The "no production adapter"
+> decision below applied to a machine-restoring adapter and remains true for it:
+> this document still owns the queue/interception experiment and its Android
+> protocol. A later machine-restoring adapter must not treat the player-only
+> adapter as evidence that delivery interception works.
+
 ## Decision
 
 Keep the existing `v6-map-unsupported` refusal. No production adapter is
