@@ -170,16 +170,23 @@ class GSCStorageTests(GSCRunner):
             if not ok:
                 self.assertTrue(result['error'])
 
-    def test_boundary_arms_after_capture_and_before_payload_write(self):
-        source = (ROOT / 'mod' / '_savequit_integration.gsc').read_text()
-        boundary = source[source.index('round_boundary()'):source.index('\nmap_start()')]
-        self.assertLess(boundary.index('if (!isdefined( state ))'),
-                        boundary.index('_savequit_entry::arm( rt.map )'))
-        self.assertLess(boundary.index('_savequit_entry::arm( rt.map )'),
-                        boundary.index('_savequit_store::write( state, 0 )'))
-        keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
-        failed = self.seams(keys, ['round_boundary'], players=[{'origin': [4, 5, 6]}])
-        self.assertEqual(failed['spawned'], 0)
+    def test_failed_replacement_does_not_arm_exit_for_old_save(self):
+        old = state()
+        seed = self.sequence([{'op': 'write', 'state': old}])
+        keys = dict(seed['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
+        invalid = state()
+        del invalid['points']
+        result = self.seams(keys, ['map_start', 'round_boundary', 'entry_poll',
+                                   'entry_confirm'],
+                            round_number=2, panel='ok', players=[{'origin': [0, 0, 0]}],
+                            buttons=[1], adapters=[{'capture': 'ok'}], value=invalid, status=True)
+        self.assertEqual(result['result'], [0, 0, 0, 0])
+        self.assertEqual(result['spawned'], 0)
+        self.assertFalse(result['quitting'])
+        self.assertEqual(result['exits'], [])
+        restored = self.run_gsc(op='sequence', keys=result['keys'],
+                                actions=[{'op': 'read', 'map': fixture_key('zm_test')}])
+        self.assertEqual(restored['result'][0]['value'], old)
 
     def test_boundary_profile_compares_consecutive_payloads(self):
         keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}

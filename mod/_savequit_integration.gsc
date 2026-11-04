@@ -309,11 +309,11 @@ round_boundary()
         return 0;
     }
     if (diagnostic) logprint("sq_diag_capture_done round=" + round_number() + "\n");
-    scripts\zm\_savequit_store::profile("arm_before");
-    scripts\zm\_savequit_entry::arm( rt.map );
-    scripts\zm\_savequit_store::profile("arm_after");
     if (getdvar("sq_skip_write") == "1")
     {
+        scripts\zm\_savequit_store::profile("arm_before");
+        scripts\zm\_savequit_entry::arm( rt.map );
+        scripts\zm\_savequit_store::profile("arm_after");
         logprint("sq_diag_write_skipped round=" + round_number() + "\n");
         level.sq_diag_next_round = round_number();
         boundary_notice(1, scripts\zm\_savequit_store::number( state, "round" ));
@@ -329,6 +329,9 @@ round_boundary()
         boundary_notice(0);
         return 0;
     }
+    scripts\zm\_savequit_store::profile("arm_before");
+    scripts\zm\_savequit_entry::arm( rt.map );
+    scripts\zm\_savequit_store::profile("arm_after");
     if (diagnostic)
     {
         logprint("sq_diag_write_done round=" + round_number() + "\n");
