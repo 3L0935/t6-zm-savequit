@@ -180,7 +180,10 @@ if all six generators happen to be ON in a particular save.
 > `mod/_savequit_nuketown.gsc` replays the player and the round (scoreboard,
 > weapons, perks, equipment, position, spawn scalars). Machines/Pack-a-Punch are
 > not restored and are named (`nuketown-machines`); doors and debris are named
-> (`nuketown-doors`, `nuketown-debris`). Unrepresentable player loadout and all
+> (`nuketown-doors`, `nuketown-debris`). Debris capture reads the `script_flag`
+> the stock custom debris function sets, because Nuketown keeps the trigger in
+> place; the mapents extraction in `RECON.md` shows every Nuketown debris
+> declares one. Unrepresentable player loadout and all
 > saved map progression are refused before mutation. The table below still
 > describes the work needed for a full world restore; none of its U rows is
 > closed by this step.

@@ -18,19 +18,12 @@ register()
     return 1;
 }
 
-player()
-{
-    players = sq_players();
-    if (!isdefined(players) || players.size != 1) return undefined;
-    return players[0];
-}
-
 validate(state)
 {
     if (!isdefined(scripts\zm\_savequit_codec::validate(state))) return 0;
     map = scripts\zm\_savequit_json::at(state, "map");
     if (map.value != "zm_transit") return 0;
-    plan = scripts\zm\_savequit_restore::plan_restore(state, player(), undefined);
+    plan = scripts\zm\_savequit_restore::plan_restore(state, sq_solo_player(), undefined);
     if (!isdefined(plan)) return 0;
     if (!is_survival())
     {
@@ -43,7 +36,7 @@ validate(state)
 
 capture(phase)
 {
-    state = scripts\zm\_savequit_capture::capture_state(player());
+    state = scripts\zm\_savequit_capture::capture_state(sq_solo_player());
     if (!isdefined(state)) return undefined;
     // Encode/decode prevents a saved struct from aliasing mutable engine state.
     copy = scripts\zm\_savequit_json::parse(scripts\zm\_savequit_json::encode(state));
@@ -52,8 +45,8 @@ capture(phase)
         rt = scripts\zm\_savequit_integration::install();
         rt.transit_snapshot = copy;
         rt.transit_first_round = level.first_round;
-        rt.transit_origin = player().origin;
-        rt.transit_angles = player().angles;
+        rt.transit_origin = sq_solo_player().origin;
+        rt.transit_angles = sq_solo_player().angles;
         rt.transit_speed = level.zombie_move_speed;
         rt.transit_delay = level.zombie_vars["zombie_spawn_delay"];
         scripts\zm\_savequit_diag::note("transit: pre_restore captured");
@@ -64,7 +57,7 @@ capture(phase)
 restore(state)
 {
     rt = scripts\zm\_savequit_integration::install();
-    who = player();
+    who = sq_solo_player();
     if (isdefined(who) && isdefined(level.sq_gate_origin) && !isdefined(rt.transit_gate_diagnostic))
     {
         rt.transit_gate_diagnostic = "transit: gate elapsed=" + (gettime() - level.sq_gate_started) + " origin=" + level.sq_gate_origin + " -> " + who.origin + " angles=" + level.sq_gate_angles + " -> " + who.angles;
@@ -202,7 +195,7 @@ validate_power(power)
     if (!isdefined(current)) return 0;
     current_data = scripts\zm\_savequit_json::at(current, "data");
     current_state = scripts\zm\_savequit_json::at(current_data, "state");
-    return scripts\zm\_savequit_transit_power::preflight(state.value, current_state.value, player());
+    return scripts\zm\_savequit_transit_power::preflight(state.value, current_state.value, sq_solo_player());
 }
 
 // Called after successful stock power replay and readback.

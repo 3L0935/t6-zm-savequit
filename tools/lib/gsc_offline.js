@@ -173,6 +173,9 @@ ctx.getdvar = key => {
 };
 ctx.setdvar = (key, value) => { keys[key] = value; writes.push([key,value]); };
 ctx.getarraykeys = value => Object.keys(value);
+// Stock builtin (guest table 0x4dd1bc) used by debris capture and by stock
+// blockers. It must exist before any op, not only the capture branch.
+ctx.strtok = (value, delimiter) => value.split(delimiter);
 ctx.getentarray = () => [];
 ctx.gettime = () => 0;
 ctx.getplayers = () => world ? world.players : players;
@@ -1212,7 +1215,6 @@ function execute(input) {
       result = {state: plain(state), write: written === undefined ? null : written};
     }
   }
-  ctx.strtok = (value, delimiter) => value.split(delimiter);
   ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');

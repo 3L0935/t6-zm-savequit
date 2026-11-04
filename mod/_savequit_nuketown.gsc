@@ -2,16 +2,19 @@
 //
 // This version replays the player and his round: scoreboard, weapons and ammo,
 // perks, equipment, position, spawn scalars. The map's own world is left to the
-// stock map. In particular the five perk machines (revive, sleight, doubletap,
-// jugg) and the Pack-a-Punch are delivered by the stock
+// stock map. In particular the four perk machines (revive, sleight, doubletap,
+// juggernaut) and the Pack-a-Punch are delivered by the stock
 // `perks_from_the_sky` queue and are NOT restored here: interception is not
 // proven on Android (research/nuketown-queue-design.md). A resume therefore
 // reports `nuketown-machines` in the restore warnings instead of pretending.
 //
 // Doors and debris are captured faithfully but not replayed by this version
 // either; they are named in the warnings too (`nuketown-doors`,
-// `nuketown-debris`) rather than dropped silently. Buildable progression, the
-// power envelope, deployed equipment, craftables and quest state are refused
+// `nuketown-debris`) rather than dropped silently. Debris capture relies on the
+// flags the stock custom_debris_function sets at purchase: it keeps the trigger
+// in place, so the generic deletion diff alone would miss it
+// (_savequit_capture::snapshot_debris records the flags). Buildable progression,
+// the power envelope, deployed equipment, craftables and quest state are refused
 // before mutation when a save carries them: the generic planner would otherwise
 // report a replay this adapter never performs.
 //
@@ -31,15 +34,12 @@ register()
     a.capture = scripts\zm\_savequit_nuketown::capture;
     a.restore = scripts\zm\_savequit_nuketown::restore;
     scripts\zm\_savequit_adapters::register_adapter(a);
+    // Opened debris is recovered from this init snapshot, exactly as on
+    // TranZit. Nuketown's custom debris function leaves its trigger in place,
+    // so the snapshot also carries each trigger's script_flag.
+    scripts\zm\_savequit_capture::snapshot_debris();
     rt.nuketown_registered = 1;
     return 1;
-}
-
-player()
-{
-    players = sq_players();
-    if (!isdefined(players) || players.size != 1) return undefined;
-    return players[0];
 }
 
 // Read-only. A refusal sets level.sq_error with a Nuketown-named reason and
@@ -52,13 +52,15 @@ validate(state)
         return scripts\zm\_savequit_diag::fail("nuketown: wrong map");
     if (progression(state))
         return scripts\zm\_savequit_diag::fail("nuketown: map progression is not restorable in this version");
-    plan = scripts\zm\_savequit_restore::plan_restore(state, player(), undefined);
+    plan = scripts\zm\_savequit_restore::plan_restore(state, sq_solo_player(), undefined);
     if (!isdefined(plan)) return scripts\zm\_savequit_diag::fail("nuketown: " + level.sq_error);
+    machines = nuketown_perks();
     for (i = 0; i < plan.perks.size; i++)
     {
-        entry = scripts\zm\_savequit_provider::perk_entry(plan.perks[i]);
-        if (!isdefined(entry) || !scripts\zm\_savequit_provider::in_zones(entry.zones, "zm_nuked"))
-            return scripts\zm\_savequit_diag::fail("nuketown: unsupported player perk " + plan.perks[i]);
+        perk = plan.perks[i];
+        if (!isdefined(scripts\zm\_savequit_provider::perk_entry(perk))
+            || !scripts\zm\_savequit_ids::string_in(machines, perk))
+            return scripts\zm\_savequit_diag::fail("nuketown: unsupported player perk " + perk);
     }
     for (i = 0; i < plan.weapons.size; i++)
     {
@@ -74,6 +76,25 @@ validate(state)
             return scripts\zm\_savequit_diag::fail("nuketown: unsupported player equipment " + id);
     }
     return 1;
+}
+
+// The four perk machines this map ships
+// (artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc:21-41):
+// vending_revive, vending_sleight, vending_doubletap2 and vending_jugg. The
+// fifth `level.nuked_perks` entry is the Pack-a-Punch, not a player perk. There
+// is no Who's Who, Stamin-Up, Mule Kick, Deadshot, Tombstone or Electric Cherry
+// machine on Nuketown, so a save carrying one of those perks is refused instead
+// of granted an effect this map cannot provide. The provider's `zones` column is
+// HUD material availability, not this map's machine list, and is not a valid
+// gate here.
+nuketown_perks()
+{
+    out = [];
+    out[0] = "specialty_quickrevive";
+    out[1] = "specialty_fastreload";
+    out[2] = "specialty_rof";
+    out[3] = "specialty_armorvest";
+    return out;
 }
 
 // Stock `add_zombie_weapon` registers every base id in `level.zombie_weapons`
@@ -112,7 +133,7 @@ nonempty(node, field)
 
 capture(phase)
 {
-    state = scripts\zm\_savequit_capture::capture_state(player());
+    state = scripts\zm\_savequit_capture::capture_state(sq_solo_player());
     if (!isdefined(state)) return undefined;
     if (!validate(state)) return undefined;
     // Encode/decode prevents a saved struct from aliasing mutable engine state.
@@ -120,7 +141,7 @@ capture(phase)
     if (phase == "pre_restore")
     {
         rt = scripts\zm\_savequit_integration::install();
-        who = player();
+        who = sq_solo_player();
         rt.nuketown_snapshot = copy;
         rt.nuketown_first_round = level.first_round;
         rt.nuketown_origin = who.origin;
@@ -134,7 +155,7 @@ capture(phase)
 restore(state)
 {
     rt = scripts\zm\_savequit_integration::install();
-    who = player();
+    who = sq_solo_player();
     plan = scripts\zm\_savequit_restore::plan_restore(state, who, undefined);
     if (!isdefined(plan)) return scripts\zm\_savequit_diag::fail("nuketown: " + level.sq_error);
     // The adapter registry replays this same function with the pre_restore

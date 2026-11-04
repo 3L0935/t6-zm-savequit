@@ -1157,8 +1157,8 @@ documented in [map-compatibility.md](map-compatibility.md#nuketown-zombies-zm_nu
 keep a **full world** resume unsafe: regenerating those world states would change
 the run. On 2026-11-04 the user accepted a narrower step: the measured tuple is
 now in the launch allowlist (`_savequit_integration::known_launch`), and
-`mod/_savequit_nuketown.gsc` replays the player and the round only. The five
-machines and the Pack-a-Punch stay stock-owned and a resume reports
+`mod/_savequit_nuketown.gsc` replays the player and the round only. The four
+perk machines and the Pack-a-Punch stay stock-owned and a resume reports
 `nuketown-machines`; doors and debris are reported the same way; unrepresentable
 player loadout and any saved map progression are refused before mutation. This
 does not close the machine delivery work below.
@@ -1168,6 +1168,19 @@ The originating task reports an on-device Android launch measurement on
 `ui_zm_mapstartlocation=nuked`, `level_mode=zstandard`, and `script=zm_nuked`
 (task 30b0a1bb-eb94-4ffe-af3c-39a487f71ebf; no retained device artifact
 identified here).
+
+A read-only mapents extraction of the owned PC fastfile
+`/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_nuked.ff` (SHA-256
+`c23854d5e39d2905f5df5d87ac4a9a16dabb379fb0ef337dabd2d5f556545cbf`, OAT
+Unlinker `--include-assets mapents`, no write into the game tree) lists ten
+`zombie_debris` `trigger_use_touch` entities and six `zombie_door` entities in
+`maps/mp/zm_nuked.d3dbsp.ents` (SHA-256
+`101b17866e9abcd30940ed8bbd953af495aca067a86a145c1bdafd2f10760146`). Every
+debris trigger declares a `script_flag`, and the triggers of one debris group
+share it (for example `openhouse1_backyard_2_openhouse1_f2`). Nuketown's
+`custom_debris_function` sets those flags and leaves the trigger in place, so
+debris capture reads the flag in addition to the generic trigger-disappearance
+diff (`_savequit_capture::snapshot_debris`).
 
 ### Unverified
 

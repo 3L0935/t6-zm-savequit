@@ -846,17 +846,28 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(out['calls'], [])
         self.assertFalse(out['exits'])
 
-    def nuketown_transaction(self, launch=None, **changes):
+    def nuketown_state(self, launch=None, **changes):
         launch = launch or {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}
         fields = dict(map='zm_nuked', launch=launch,
                       buildables={'tables': [], 'carried': []}, power={}, doors=[], debris=[])
         fields.update(changes)
         saved = restore_state(**fields)
         saved['weapons'][0]['upgrade'] = 0
+        return saved
+
+    def nuketown_world(self, debris=None, level_flag=None):
         value = restore_world(); value['map'] = 'zm_nuked'; value['gametype'] = 'zstandard'
         value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
         value['level']['zombie_weapons'] = {'ak74u_zm': 1, 'm1911_zm': 1}
         value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+        if debris is not None: value['debris'] = debris
+        if level_flag is not None: value['level']['flag'] = level_flag
+        return value
+
+    def nuketown_transaction(self, launch=None, world=None, **changes):
+        launch = launch or {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}
+        saved = self.nuketown_state(launch=launch, **changes)
+        value = world if world is not None else self.nuketown_world()
         return self.run_gsc(op='transaction', world=value, state=saved, publish=True,
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_nuked'},
             launch_dvars={'ui_gametype': launch['mode'], 'ui_zm_mapstartlocation': launch['location']})
@@ -895,6 +906,61 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(out['steps'][1][1], 1, out)
         self.assertEqual(out['steps'][2][1]['round'], expected['round'], out)
 
+    def test_nuketown_opened_debris_keeps_its_trigger(self):
+        # Nuketown's custom_debris_function sets the trigger's script_flag and
+        # breaks without deleting the trigger (zm_nuked.gsc:1048-1162). Capture
+        # must read that flag; the generic "snapshot minus still present" diff
+        # would report nothing here.
+        world_value = self.nuketown_world(
+            debris=[{'script_flag': 'nuked_junk', 'origin': [1, 1, 1],
+                     'zombie_cost': 1000}],
+            level_flag={'nuked_junk': 1})
+        captured = self.run_gsc(op='capture', world=world_value, snapshot=True,
+            launch_dvars={'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'nuked'})
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['debris'], ['nuked_junk@100_100_100'])
+
+    def test_nuketown_captured_debris_is_named_on_resume(self):
+        # End-to-end: the saved state produced by capture carries the opened
+        # debris, and resuming from it names `nuketown-debris` instead of
+        # silently dropping the world element.
+        world_value = self.nuketown_world(
+            debris=[{'script_flag': 'nuked_junk', 'origin': [1, 1, 1],
+                     'zombie_cost': 1000}],
+            level_flag={'nuked_junk': 1})
+        launch_dvars = {'ui_gametype': 'zstandard',
+                        'ui_zm_mapstartlocation': 'nuked'}
+        captured = self.run_gsc(op='capture', world=world_value, snapshot=True,
+                                launch_dvars=launch_dvars)
+        self.assertEqual(captured['error'], '')
+        saved = captured['result']
+        self.assertEqual(saved['debris'], ['nuked_junk@100_100_100'])
+        out = self.run_gsc(op='transaction', world=self.nuketown_world(),
+            state=saved, publish=True,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_nuked'},
+            launch_dvars=launch_dvars)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('nuketown-debris', out['report']['unsupported'])
+        self.assertIn('nuketown-debris: cleared debris not restored', out['warning'])
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_boundary_capture_recovers_surviving_debris(self):
+        # The adapter register takes the init snapshot itself. Without that call
+        # level.sq_debris_all is absent, the boundary save writes debris: [] and
+        # an opened Nuketown debris would vanish with no warning.
+        world_value = self.nuketown_world(
+            debris=[{'script_flag': 'nuked_junk', 'origin': [1, 1, 1],
+                     'zombie_cost': 1000}],
+            level_flag={'nuked_junk': 1})
+        out = self.nuketown_transaction(world=world_value,
+                                        debris=['nuked_junk@100_100_100'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][-1][1]['debris'],
+                         ['nuked_junk@100_100_100'], out)
+        self.assertIn('nuketown-debris', out['report']['unsupported'])
+        self.assertIn('nuketown-debris: cleared debris not restored', out['warning'])
+        self.assertFalse(out['exits'])
+
     def test_nuketown_world_rows_are_named_not_dropped(self):
         out = self.nuketown_transaction(doors=['OnGasDoorGar@-483500_-749300_-1500'],
                                         debris=['junk@100_100_100'])
@@ -903,6 +969,17 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertIn('nuketown-debris', out['report']['unsupported'])
         self.assertIn('nuketown-doors: open doors not restored', out['warning'])
         self.assertIn('nuketown-debris: cleared debris not restored', out['warning'])
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_perk_without_a_machine_refuses_without_mutation(self):
+        # specialty_finalstand has an HUD icon row for zm_nuked but the map ships
+        # no Who's Who machine. The provider's zones column is material
+        # availability, not the machine list, so it cannot be the gate.
+        out = self.nuketown_transaction(perks=['specialty_finalstand'])
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('nuketown: unsupported player perk', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
         self.assertFalse(out['exits'])
 
     def test_nuketown_unknown_player_perk_refuses_without_mutation(self):

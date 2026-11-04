@@ -312,12 +312,27 @@ door_ids()
     return out;
 }
 
-// Opened debris deletes its trigger and its target junk, so an opened one cannot
-// be enumerated after the fact. The init snapshot is the generic recovery route:
-// opened = snapshot - still present. Restore re-derives the same ids.
+// Opened debris deletes its trigger and its target junk on the generic stock
+// path, so an opened one cannot be enumerated after the fact: opened = snapshot
+// - still present. Nuketown's custom_debris_function
+// (artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked.gsc:1048-1162)
+// is different: it sets the trigger's script_flag tokens and breaks out without
+// deleting the trigger. The snapshot therefore also records each trigger's
+// script_flag, and a set flag counts as opened. Restore re-derives the same ids.
 snapshot_debris()
 {
     level.sq_debris_all = scripts\zm\_savequit_ids::present_ids("zombie_debris");
+    level.sq_debris_flags = spawnstruct();
+    ents = getentarray("zombie_debris", "targetname");
+    if (!isdefined(ents)) return 0;
+    for (i = 0; i < ents.size; i++)
+    {
+        name = scripts\zm\_savequit_ids::entity_id(ents[i]);
+        if (!isdefined(name) || !name.size) continue;
+        if (isdefined(level.sq_debris_flags[name])) continue;
+        if (!isdefined(ents[i].script_flag) || !ents[i].script_flag.size) continue;
+        level.sq_debris_flags[name] = ents[i].script_flag;
+    }
     return level.sq_debris_all.size;
 }
 
@@ -329,10 +344,28 @@ debris_ids()
     for (i = 0; i < level.sq_debris_all.size; i++)
     {
         name = level.sq_debris_all[i];
-        if (scripts\zm\_savequit_ids::string_in(present, name)) continue;
+        if (scripts\zm\_savequit_ids::string_in(present, name) && !debris_flagged(name)) continue;
         push(out, str(name));
     }
     return out;
+}
+
+// A debris counts as opened when one of the flags its trigger declared at init
+// is set. The generic path deletes the trigger; Nuketown's custom path keeps it
+// and sets these flags, so presence alone is not the answer there.
+debris_flagged(name)
+{
+    if (!isdefined(level.sq_debris_flags) || !isdefined(level.sq_debris_flags[name])) return 0;
+    declared = level.sq_debris_flags[name];
+    if (!isdefined(declared) || !declared.size) return 0;
+    tokens = strtok(declared, ",");
+    for (i = 0; i < tokens.size; i++)
+    {
+        flag = tokens[i];
+        if (!isdefined(flag) || !flag.size) continue;
+        if (isdefined(level.flag) && isdefined(level.flag[flag]) && level.flag[flag]) return 1;
+    }
+    return 0;
 }
 
 in_list(list, name)

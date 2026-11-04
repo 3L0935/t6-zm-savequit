@@ -63,18 +63,22 @@ standalone resume hook alongside the shipped gate.
 `_savequit_nuketown.gsc` registers on the measured launch tuple
 `zm_nuked` + `zstandard` + `nuked` and replays the player and his round:
 scoreboard, weapons and ammo, perks, equipment, position and the spawn scalars.
-It does **not** replay the map's world. The five perk machines (revive, sleight,
-doubletap, jugg) and the Pack-a-Punch come from the stock
+It does **not** replay the map's world. The four perk machines (revive, sleight,
+doubletap, juggernaut) and the Pack-a-Punch come from the stock
 `perks_from_the_sky` queue, whose delivery is not intercepted
 ([the design and its open device protocol](../research/nuketown-queue-design.md)).
 A successful resume therefore always names the gap in the restore warnings
 (`nuketown-machines: perk machines and Pack-a-Punch not restored (...)`, shown
 under VIEW WARNINGS), and opened doors or cleared debris are named the same way
-(`nuketown-doors`, `nuketown-debris`) instead of disappearing silently.
+(`nuketown-doors`, `nuketown-debris`) instead of disappearing silently. Debris
+capture reads the `script_flag` the stock custom debris function sets at
+purchase: Nuketown keeps the trigger in place, so the generic "trigger
+disappeared" diff alone would miss it.
 
 Validation refuses before any mutation, with a `nuketown:` reason, when a saved
-player element is not representable on this map: a perk absent from the
-Nuketown zone table, a weapon the map never registered in
+player element is not representable on this map: a perk with no machine on this
+map (the four machine perks are revive, sleight, doubletap and juggernaut; the
+Pack-a-Punch is not a player perk), a weapon the map never registered in
 `level.zombie_weapons`/`level.zombie_weapons_upgraded`, or equipment absent from
 `level.zombie_equipment_list`. Map progression that this version does not
 replay (buildable tables or carried pieces, the power envelope, deployed
