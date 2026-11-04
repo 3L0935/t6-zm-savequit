@@ -1214,3 +1214,27 @@ reconstructing the remaining machine/trigger queue and stock landing effects in
 an isolated offline harness; (3) test randomized location and future deliveries
 on Android in a separately planned device run. No adapter or Android acceptance
 is claimed by this finding.
+
+## replacefunc on the Android guest (2026-11-04)
+
+[replacefunc-android.md](replacefunc-android.md) owns the interception question
+for the Nuketown machine route. Guest registration is confirmed (`replacefunc`
+2–3 args, server handler `0x90b8a4`; `getfunction` 2 args), the PC contract is
+documented, and the compiled install forms were inspected: a literal
+`maps\mp\zm_nuked_perks::turn_perks_on` reference becomes
+`OP_GetFunction maps/mp/zm_nuked_perks turn_perks_on`, a module+name reference
+the VM resolves. Evidence: `research/evidence/replacefunc/`. A cold-launch
+probe (`tools/probe/android-replacefunc/`) measures entry-point execution,
+redirection, delegation through a saved `getfunction` value, install timing and
+the failure mode of an unresolved target, using `level.flag["power_on"]` (set by
+the stock `turn_perks_on` body) as the observable.
+
+### Unverified
+
+No device run was performed. Whether the port calls `main()` for a loose script,
+whether `replacefunc` accepts those references, redirects future calls,
+tolerates delegation by a pre-install function value, and archives its 19 lab
+dvars are all unmeasured. The Nuketown route is therefore conditionally open,
+not proven, and the map keeps its refusal; a successful probe clears only the
+interception prerequisite, not the landing replay and trigger relocation owned
+by [nuketown-queue-design.md](nuketown-queue-design.md).

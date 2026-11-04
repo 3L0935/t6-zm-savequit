@@ -1,0 +1,20 @@
+[
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e1090",
+    "name": "replacefunc",
+    "server_handler": "0x90b8a4",
+    "client_handler": "0x90b8c0",
+    "min_args": 2,
+    "max_args": 3
+  },
+  {
+    "table": "pluto_functions",
+    "entry": "0x17e10a4",
+    "name": "getfunction",
+    "server_handler": "0x90b8dc",
+    "client_handler": "0x90b8f8",
+    "min_args": 2,
+    "max_args": 2
+  }
+]

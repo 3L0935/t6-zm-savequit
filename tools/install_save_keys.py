@@ -30,7 +30,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (install_declarations, getfunction_probe_declarations,
                                restart_probe_declarations, panel_probe_declarations,
                                zombie_probe_declarations, latency_probe_declarations,
-                               LATENCY_PROBE_KEYS, NUKETOWN_PROBE_KEYS, nuketown_probe_declarations)
+                               replacefunc_probe_declarations,
+                               LATENCY_PROBE_KEYS, NUKETOWN_PROBE_KEYS, nuketown_probe_declarations,
+                               REPLACEFUNC_PROBE_KEYS)
 
 MARKER = '// t6-zm-savequit: declared save keys, managed by install_save_keys.py'
 
@@ -113,7 +115,33 @@ def main():
                         help='declare only the opt-in Nuketown census keys')
     parser.add_argument('--nuketown-reset', action='store_true',
                         help='clear Nuketown census keys and stamp a fresh token (app stopped)')
+    parser.add_argument('--replacefunc-probe', action='store_true',
+                        help='declare only the opt-in replacefunc lab keys')
+    parser.add_argument('--replacefunc-reset', action='store_true',
+                        help='clear every replacefunc result key and stamp a fresh run '
+                             'token (app must be stopped)')
     args = parser.parse_args()
+
+    if args.replacefunc_reset:
+        # Same contract as the Nuketown reset: refuse rather than start a run
+        # with half a key set, and never rewrite an unrelated line.
+        with args.config.open(newline='') as handle:
+            text = handle.read()
+        token = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+        reset, present, missing = reset_probe_values(
+            text, token, REPLACEFUNC_PROBE_KEYS, 'sq_rf_run')
+        if missing:
+            print('reset refused: missing replacefunc keys: ' + ', '.join(missing),
+                  file=sys.stderr)
+            return 1
+        if args.dry_run:
+            print(f'would clear {len(present)} replacefunc keys and stamp {token}')
+            return 0
+        with args.config.open('w', newline='') as handle:
+            handle.write(reset)
+        print(f'cleared {len(present)} replacefunc keys, run token {token}')
+        print('now set sq_rf_gate "arm", sq_rf_when and sq_rf_mode for the case')
+        return 0
 
     if args.nuketown_reset:
         with args.config.open(newline='') as handle:
@@ -156,6 +184,8 @@ def main():
     text = args.config.read_text()
     if args.nuketown_probe:
         declared = nuketown_probe_declarations()
+    elif args.replacefunc_probe:
+        declared = replacefunc_probe_declarations()
     elif args.getfunction_probe:
         declared = getfunction_probe_declarations()
     elif args.restart_probe:
