@@ -1,0 +1,273 @@
+002c:fixme:actctx:parse_depend_manifests Could not find dependent assembly L"Microsoft.Windows.Common-Controls" (6.0.0.0)
+004c:fixme:actctx:parse_depend_manifests Could not find dependent assembly L"Microsoft.Windows.Common-Controls" (6.0.0.0)
+0054:fixme:actctx:parse_depend_manifests Could not find dependent assembly L"Microsoft.Windows.Common-Controls" (6.0.0.0)
+004c:err:vulkan:init_physical_devices Failed to enumerate physical devices, res -3
+004c:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.
+004c:err:winediag:nodrv_CreateWindow L"The explorer process failed to start."
+004c:err:systray:initialize_systray Could not create tray window
+004c:err:ole:StdMarshalImpl_MarshalInterface Failed to create ifstub, hr 0x80004002
+004c:err:ole:CoMarshalInterface Failed to marshal the interface {6d5140c1-7436-11ce-8034-00aa006009fa}, hr 0x80004002
+004c:err:ole:apartment_get_local_server_stream Failed: 0x80004002
+0044:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.
+0044:err:winediag:nodrv_CreateWindow L"Make sure that your display server is running and that its variables are set."
+0054:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.
+0054:err:winediag:nodrv_CreateWindow L"Make sure that your display server is running and that its variables are set."
+0054:err:ole:apartment_createwindowifneeded CreateWindow failed with error 3
+0054:err:ole:apartment_createwindowifneeded CreateWindow failed with error 0
+0054:err:ole:apartment_createwindowifneeded CreateWindow failed with error 14007
+0054:err:ole:StdMarshalImpl_MarshalInterface Failed to create ifstub, hr 0x800736b7
+0054:err:ole:CoMarshalInterface Failed to marshal the interface {6d5140c1-7436-11ce-8034-00aa006009fa}, hr 0x800736b7
+0054:err:ole:apartment_get_local_server_stream Failed: 0x800736b7
+0054:err:ole:start_rpcss Failed to open RpcSs service
+002c:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.
+002c:err:winediag:nodrv_CreateWindow L"Make sure that your display server is running and that its variables are set."
+0094:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.
+0094:err:winediag:nodrv_CreateWindow L"Make sure that your display server is running and that its variables are set."
+0094:fixme:file:NtLockFile I/O completion on lock not implemented yet
+0094:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION
+0094:fixme:msi:internal_ui_handler internal UI not implemented for message 0x0b000000 (UI level = 1)
+0094:fixme:msi:internal_ui_handler internal UI not implemented for message 0x0b000000 (UI level = 1)
+00f0:fixme:msg:pack_message msg 14 (WM_ERASEBKGND) not supported yet
+00f0:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.
+00f0:err:winediag:nodrv_CreateWindow L"Make sure that your display server is running and that its variables are set."
+002c:err:setupapi:do_file_copyW Unsupported style(s) 0x10
+002c:err:setupapi:do_file_copyW Unsupported style(s) 0x10
+0114:err:setupapi:do_file_copyW Unsupported style(s) 0x10
+0114:err:setupapi:do_file_copyW Unsupported style(s) 0x10
+002c:err:setupapi:do_file_copyW Unsupported style(s) 0x10
+GrayWolf - Call of Duty asset extractor (headless mode)
+
+
+GrayWolf [OPTIONS] [SUBCOMMAND]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit
+
+Shared options:
+          --install TEXT:DIR  Game install / asset source directory
+          --out TEXT          Output file or directory (meaning depends on the command)
+          --cache TEXT        Persistent decompression cache directory
+          --threads UINT      Worker thread count
+          --limit UINT        Cap the number of assets exported (disk-export: per kind, what
+                              they pull from other zones not counted)
+          --type TEXT         Asset type filter (model, image, sound, ...)
+          --report TEXT       Write the result report to this file
+          --export-all        Export every asset matching --type/--limit/--name-filter
+          --name-filter TEXT  Comma separated substrings, matches any (case-insensitive); =name
+                              matches that name only
+          --model-format TEXT cast|semodel|obj|ma|xna|xmodel_export|xmodel_bin|smd|gltf|glb|none,
+                              or a comma list (cast,semodel)
+          --anim-format TEXT  cast|seanim|xanim_export|none, or a comma list (cast,seanim)
+          --image-format TEXT png|tga|dds
+          --ui-res TEXT       4k|1080|all: BO4 UI texture zones to read, 4K (default) or 1080p
+                              (the same images at half size)
+          --map-textures TEXT full|2k|1k: map textures larger than that copied at that size
+                              with mips (maps/textures/), which the import script reads (full:
+                              none)
+          --map-png TEXT      on|off: also write PNG copies of map colour maps (maps/textures/)
+                              for glTF tools other than Blender (off: the .glb names the DDS
+                              files, Blender's import script reads them)
+          --map-cast TEXT     on|off: also write the map as a Cast scene (<map>.cast placing
+                              maps/models/<model>.cast), for Maya and the Cast plugins (off:
+                              the .glb only)
+          --map-radiant TEXT  on|off: also write the map as a Radiant source (<map>.map: the
+                              clip map's brushes, the entities, misc_model placements;
+                              <map>_radiant/: the world and models as XMODEL_EXPORT, a GDT),
+                              for the mod tools
+          --material-gdt TEXT on|off: also write Black Ops III Mod Tools material and image GDT
+                              entries for the exported materials (models:
+                              source_data/graywolf_<out folder>.gdt, their XMODEL_EXPORT files
+                              naming them; maps: in the Radiant GDT with --map-radiant on)
+          --sound-aliases TEXT 
+                              on|off: the sound kind also writes each zone's sound aliases as a
+                              Black Ops III mod tools alias CSV (sounds/<zone>.csv, FileSpec
+                              relative to sounds/), to port sounds with their behaviour (off:
+                              audio only)
+          --map-collision TEXT 
+                              on|off: also write the map's collision as <map>_collision.json
+                              (the clip map's brushes, brush models, triggers and triangles),
+                              for navigation and top-down tools
+          --map-content TEXT  all|terrain: the whole map, or its terrain alone (meshes and
+                              their materials; no models, lights or entities)
+          --decompile{on}     --type script: also decompile the compiled scripts (acts or
+                              gsc-tool, by the game's VM); --type rawfile: the compiled Lua
+                              files (cod-luajit-decompiler or CoDLuaDecompiler, by the
+                              bytecode); a file the tool does not decompile keeps its bytecode
+                              file (--decompile=off: bytecode only)
+          --language TEXT     english|french|german|italian|spanish|russian|polish: CoD1/CoD2,
+                              the localized archives that replace the base ones' files
+                              (english: none, the base wins; auto: as --languages)
+          --languages TEXT    all|auto|<lang>,...: the languages exported (default all). auto:
+                              the install's, as Battle.net's .product.db or Steam's app
+                              manifest says (all when neither does); en,fr...: those, auto
+                              among them (auto,en). Content of no language is always exported;
+                              a zone named alone whatever its language
+          --audio-format TEXT:{wav,flac,opus} 
+                              opus|wav|flac: sounds (opus, the default: small and lossy, the
+                              game's own Opus packets kept as they are, any other sound
+                              encoded; wav: lossless, as the game keeps them, or decoded; flac:
+                              lossless, compressed)
+          --unit TEXT         Centimeter|Meter|Inch (model export scale)
+          --lods              Export every available model LOD
+          --normal-map TEXT   none|opengl (flip normal-map green for Blender/DCC)
+          --acts-exe TEXT     Path to acts.exe (else acts.exe on PATH)
+          --gsc-tool-exe TEXT Path to gsc-tool.exe (else gsc-tool.exe on PATH)
+          --cod-luajit-decompiler-exe TEXT 
+                              Path to cod-luajit-decompiler (else
+                              cod-luajit-decompiler[-windows-x86_64].exe on PATH)
+          --cod-lua-decompiler-exe TEXT 
+                              Path to CoDLuaDecompiler.CLI.exe (else on PATH)
+          --ffmpeg-exe TEXT   Path to ffmpeg.exe, the WMA sounds' decoder (else beside
+                              GrayWolf.exe, on PATH, or from WinGet, Chocolatey, Scoop; none:
+                              WMA sounds kept as they are)
+          --game-exe TEXT     --decompile: the game's dumped (unpacked) exe acts decrypts the
+                              scripts' encrypted strings with, for a game that encrypts them
+                              (default: the game's dump in acts' deps folder; not found:
+                              strings left encrypted)
+          --acts-handler TEXT Force a game handler for acts (bo4/cw/mwiii/bo6/...)
+          --oat-model-format TEXT 
+                              gltf|glb|obj|xmodel_export|xmodel_bin
+          --oat-image-format TEXT 
+                              dds|iwi
+          --oat-gdt           Also emit a source_data/<zone>.gdt
+          --with-sounds       Also extract sounds OAT can't dump (T5/BO1)
+
+SUBCOMMANDS:
+  self-test                   Run built-in assertions that need no game files or window
+  list-installs               The Call of Duty installs found on this machine, as the Load Game
+                              panel lists them
+  mcp                         Serve GrayWolf's tools to an AI agent over stdio (Model Context
+                              Protocol): claude mcp add graywolf -- <path>\GrayWolf.exe mcp.
+                              Exports go under --out, else GRAYWOLF_MCP_OUT, else the mcp_out
+                              setting, else %LOCALAPPDATA%\GrayWolf\mcp
+  verify-opus                 Decode an Opus file and report duration/rate/peaks
+  decompress-ff               Decompress a fast file and report its header/zone info
+  identify                    Identify a game/asset by name or hash
+  bo3-images                  BO3 zone images -> PNG, pixels sourced from the .xpaks
+  bo3-dump-xpak-entries       Diagnostic: dump every entry >= --bo3-xpak-min-mb to --out
+                              (cinematic-encryption brute-force search)
+  salsa20-selftest            Verify the hand-written Salsa20 cipher vs a test vector
+  bo3-decrypt-movie           Decrypt a BO3 cinematic (Salsa20, key comes from the zone's own
+                              GSC, never hardcoded)
+  index-assets                Build a searchable asset index (assets_index.json)
+  query-assets                Apply a saved filter to an asset index and list the matches
+  audio-probe                 Decode via AudioPlayer and print duration/rate/peaks
+  casc-list                   List every file in a CASC storage matching --casc-pattern
+  xpak-index                  Write every .xpak's index (package, key, offset, stored size) as
+                              TSV to --out
+  xsub-index                  Write every .xsub's hash table (package, type, key, offset,
+                              stored size; version 23 adds the size) as TSV to --out
+  xsub-extract                Write .xsub objects (Cold War, Modern Warfare III, Black Ops 6
+                              and 7), decompressed, as <out>/<key>.bin (a streamkey's key at
+                              its 8)
+  casc-extract                Pull one file out of CASC storage as-is
+  zone-decompress             Decompress a local fastfile to raw zone bytes
+                              (FastFile::Decompress)
+  bo4-export-localize-disk    Fully offline BO4 Localize export from an already-decompressed
+                              zone (zone-decompress output)
+  bo4-export-rawstrings-disk  Fully offline BO4 dialogue/rawstring export (Value+Hash+Pad
+                              header shape) from a decompressed zone
+  zone-walk                   Walk decompressed zones with a zonekit profile's reader tables
+                              and write every read
+  bo4-walk                    Walk decompressed zones with a zonekit profile's reader tables
+                              and write every read
+  level-names                 The display names of an install's levels, read from the game's
+                              own strings (what the Load Game panel shows)
+  disk-index                  The install index of a game (where each asset is defined), read
+                              or built
+  disk-estimate               The size an export of some zones would write, as the Load Game
+                              panel estimates it (a sample of each kind measured)
+  disk-where                  The zones defining each asset, from the install index (kept, else
+                              built as disk-index): asset=<kind> <name> <zone> <footprint>
+                              lines, the smallest zone first; --type limits the kinds
+  disk-weigh                  Each asset's weight (what the install index keeps for the size
+                              estimate) against what an export of the zone writes for it
+  zone-resume-check           Each sampled asset of a zone walked alone from its resume point
+                              against the full walk (--limit: how many, 500 by default)
+  bake-environment            Bake an HDR panorama into the model preview's environment cubes
+                              (<id>_radiance.dds, <id>_irradiance.dds in --out)
+  ifs-extract                 Call of Duty Online: the files of the install's Tencent .ifs
+                              archives, at their latest version, as loose files under --out
+                              (fast files land in client_shipretail/chinese/)
+  bo4-zone-diag               BO4 zones walked with the zonekit tables, for diagnosis: per-zone
+                              summary, and with --out --type strings|matimages|refs|imagekeys
+                              (assets: disk-export --game bo4)
+  disk-export                 Read zones from disk and export models, anims, images, sounds,
+                              rawfiles, data, localize, maps, scripts, gdt, fx, matlinks,
+                              sndlinks, refs, techsets, bundles, weapons, weaponstats, mapinfo,
+                              scriptables, mapents, aitypes, materials to <out>/<game>/<kind>/
+                              (--type; games: bo6, bo6sp, bo7, codol, mwr, cod1, cod2, cod4,
+                              mw2, mw3, ghosts, iw, mw2019, mwiii, mwiii_sp, cod4-oat, waw-oat,
+                              mw2-oat, mw3-oat, bo1-oat, bo2-oat, aw, ww2, waw, bo1, bo2, bo3,
+                              bo4, coldwar)
+  h1                          Call of Duty: Modern Warfare Remastered from disk (same as
+                              disk-export --game mwr)
+  iw3                         Call of Duty 4: Modern Warfare from disk (same as disk-export
+                              --game cod4)
+  ghosts-disk-export          Call of Duty: Ghosts from disk (same as disk-export --game
+                              ghosts)
+  mw2019-disk-export          Call of Duty: Modern Warfare (2019) from disk (same as
+                              disk-export --game mw2019)
+  t4                          Call of Duty: World at War from disk (same as disk-export --game
+                              waw)
+  t5                          Call of Duty: Black Ops from disk (same as disk-export --game
+                              bo1)
+  t6                          Call of Duty: Black Ops II from disk (same as disk-export --game
+                              bo2)
+  t7                          Call of Duty: Black Ops III from disk (same as disk-export --game
+                              bo3)
+  bo4-disk-export             Call of Duty: Black Ops 4 from disk (same as disk-export --game
+                              bo4)
+  coldwar-disk-export         Call of Duty: Black Ops Cold War from disk (same as disk-export
+                              --game coldwar)
+  decode-iwd                  BO1 IWD sound -> PCM WAV (--audio-format opus for opus)
+  gltf-selftest               Write a tiny GLB scene to verify the writer
+  export-map-glb              Export a T5 map's GfxWorld to a Blender .glb
+  open-map                    Open a map export in Blender: the first time its import script
+                              runs and <map>.blend is saved beside it, later that .blend opens
+  cerberus-selftest           Verify ported CRC32/Salsa20 (Cerberus crypto)
+  seanim-selftest             Round-trip a synthetic .seanim + verify pose evaluation
+  cast-selftest               Write a synthetic model/anim as .cast and SE, read both back
+                              (--out keeps them)
+  make-test-seanim            Write a spinning test .seanim (--out sets the path)
+  render-anim                 Skinned PNG at one frame (--out sets the path)
+  coverage                    Per-type disk-extraction coverage for one fastfile (what comes
+                              out, and through which mechanism)
+  oat-extract                 Extract a CoD4/WaW/BO1/BO2/MW2/MW3 fastfile via linked OAT libs
+                              (in-process)
+  xanimbin-dump               Parse a Mod Tools .xanim_bin, print the resolved record stream
+  xanimbin-selftest           Assemble Layer 2, report bone/frame/notify counts
+  xanimbin-to-seanim          Convert one .xanim_bin to .seanim
+  xanimbin-export-dir         Bulk .xanim_bin -> .seanim, mirroring the source tree so the
+                              result is browsable with `ui`
+  oat-fx                      Per-element FX/material/blend detail, T5+T6, no game needed
+  oat-fx-export               Real per-effect JSON export to --out, T5+T6
+  oat-xmodel-materials        Per-xmodel-surface material/blend, T5+T6
+  oat-weapon                  Compiled WeaponDef splash/damage-falloff fields, T5+T6
+  oat-rawfiles                Dump .gsc/.csc (T5) / plain rawfiles+.atr (T6) source to --out
+  gen-disc                    Write a flat N-gon disc (or ring) XMODEL_EXPORT
+  acts-extract                Extract a modern-CoD fastfile via ate47's acts
+  dump-model                  Print a .semodel's bones/bbox
+  dump-glb                    Print a .glb's PreviewGeometry stats
+  render-glb-png              Headless PNG render of a .glb (--out sets the path)
+  ui                          Open the ImGui + D3D11 asset browser shell on a folder of
+                              exported assets
+  ui-grid-shot                Open the asset browser hidden on a folder, time its Assets grid
+                              and save the frame (--out <png>, numbers beside)
+  ui-record                   Open the asset browser hidden on a folder, play a script on it
+                              and write every frame and the audio played (--out <dir>)
+  anim-rigs                   Each anim of a folder with the model the browser plays it on and
+                              its score (AnimRigs.h)
+  preview-window              Open an interactive D3D11 orbit viewer
+  render-model                Render a model to PNG (software, --gpu, or --turntable N views)
+  render-fx                   Render an exported effect (--type fx JSON) at a time, or a frame
+                              sequence, to PNG
+  sab-probe                   Run SABSupport on a sound bank
+  update-name-db              Fetch echo000/cod-name-db's CSVs into package_index\*.wni
+  update                      Update the hash packages (package_index) from the latest GitHub
+                              release; report or apply a newer GrayWolf
+  import-hash-csv             Convert a local "hash,name" CSV to .wni
+  bo4-decrypt                 Decrypt one BO4 string given as hex bytes
+                              [EncryptionID][StringSize][ciphertext][NUL]
+  file                        Load a package file straight off disk and export it

@@ -1,0 +1,39 @@
+[2026-11-04 22:12:36.371] [info] [t36] +0.0 s  === export start: game bo2, 1 zone(s): zm_asylum; kinds script; out Z:\tmp\opencode\graywolf\output\bo2; decompile=on; languages all (all)
+[2026-11-04 22:12:36.371] [info] [t36] +0.0 s  zones named and pulled in 0 ms
+[2026-11-04 22:12:38.499] [info] [t36] +2.1 s  zone zm_asylum (1/1) opened in 2126 ms (load 2002 ms, profile 7 ms, resume_name 1 ms, walk 63 ms, links 30 ms, relocate 15 ms, fixups 0 ms, resume_index 5 ms)
+[2026-11-04 22:12:38.506] [info] [t36] +2.1 s    zm_asylum script: 35 seen, 35 written, 4 references in 0.0 s (4632.3/s); wrote 0.0 MB (0.0 MB/s), read 0.0 MB
+[2026-11-04 22:12:38.509] [info] [t36] +2.1 s  === export end: 1/1 zones read to their end, 35 files written, 0 failures
+[2026-11-04 22:12:38.509] [info] [t36] +2.1 s  summary: 2.1 s in all
+[2026-11-04 22:12:38.509] [info] [t36] +2.1 s    phase resolve: 0.0 s (0%)
+[2026-11-04 22:12:38.509] [info] [t36] +2.1 s    phase open: 2.1 s (99%)
+[2026-11-04 22:12:38.509] [info] [t36] +2.1 s    phase open_load: 2.0 s (94%)
+[2026-11-04 22:12:38.509] [info] [t36] +2.1 s    phase open_profile: 0.0 s (0%)
+[2026-11-04 22:12:38.509] [info] [t36] +2.1 s    phase open_resume_name: 0.0 s (0%)
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    phase open_walk: 0.1 s (3%)
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    phase open_links: 0.0 s (1%)
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    phase open_relocate: 0.0 s (1%)
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    phase open_fixups: 0.0 s (0%)
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    phase open_resume_index: 0.0 s (0%)
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    phase close: 0.0 s (0%)
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    kind script: 35 seen, 35 written, 4 references in 0.0 s (4632.3/s); wrote 0.0 MB (0.0 MB/s), read 0.0 MB
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s    slowest assets:
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      1. 0 ms script zm_asylum clientscripts/mp/zombies/_zm_weap_tazer_knuckles.csc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      2. 0 ms script zm_asylum maps/mp/zombies/_zm_weap_ballistic_knife.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      3. 0 ms script zm_asylum aitype/zm_asylum_basic.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      4. 0 ms script zm_asylum xmodelalias/c_ger_honorguard_zomb_headalias.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      5. 0 ms script zm_asylum character/clientscripts/c_ger_honorguard_zombie.csc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      6. 0 ms script zm_asylum aitype/clientscripts/zm_asylum_basic.csc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      7. 0 ms script zm_asylum clientscripts/mp/createfx/zm_asylum_fx.csc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      8. 0 ms script zm_asylum maps/mp/createfx/zm_asylum_fx.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      9. 0 ms script zm_asylum character/c_ger_honorguard_zombie.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      10. 0 ms script zm_asylum maps/mp/createart/zm_asylum_art.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      11. 0 ms script zm_asylum clientscripts/mp/zombies/_zm_radio.csc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      12. 0 ms script zm_asylum clientscripts/mp/zombies/_zm.csc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      13. 0 ms script zm_asylum maps/mp/zombies/_zm_containment.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      14. 0 ms script zm_asylum maps/mp/zombies/_zm_weap_bowie.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      15. 0 ms script zm_asylum maps/mp/zombies/_zm_melee_weapon.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      16. 0 ms script zm_asylum maps/mp/zombies/_zm_weap_claymore.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      17. 0 ms script zm_asylum maps/mp/zombies/_zm_ai_avogadro.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      18. 0 ms script zm_asylum maps/mp/zombies/_zm_ai_screecher.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      19. 0 ms script zm_asylum maps/mp/zm_asylum.gsc
+[2026-11-04 22:12:38.510] [info] [t36] +2.1 s      20. 0 ms script zm_asylum maps/mp/zombies/_zm_weap_freezegun.gsc

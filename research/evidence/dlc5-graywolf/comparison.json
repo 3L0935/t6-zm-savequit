@@ -1,0 +1,247 @@
+[
+  {
+    "name": "aitype/zm_asylum_basic.gsc",
+    "size": 20566,
+    "sha256": "924f3163369cff3f4cb268ec797a4385a1ed5d18df004ca7dc999587812447f3",
+    "previous_sha256": "924f3163369cff3f4cb268ec797a4385a1ed5d18df004ca7dc999587812447f3",
+    "identical": true
+  },
+  {
+    "name": "character/c_ger_honorguard_zombie.gsc",
+    "size": 1942,
+    "sha256": "d70dd22f1e48071f30f01c2ada6e48c64dc459b16c62ef58f5b222fbeab73134",
+    "previous_sha256": "d70dd22f1e48071f30f01c2ada6e48c64dc459b16c62ef58f5b222fbeab73134",
+    "identical": true
+  },
+  {
+    "name": "xmodelalias/c_ger_honorguard_zomb_headalias.gsc",
+    "size": 297,
+    "sha256": "c40982950f1cc09afa3067f41a0b594a59179fa312e7040a0e741c1da978bcd8",
+    "previous_sha256": "c40982950f1cc09afa3067f41a0b594a59179fa312e7040a0e741c1da978bcd8",
+    "identical": true
+  },
+  {
+    "name": "character/clientscripts/c_ger_honorguard_zombie.csc",
+    "size": 903,
+    "sha256": "3dc30762623e19d80f5433dca65fff155add22aabed1949ff1110dc5f34d539a",
+    "previous_sha256": "3dc30762623e19d80f5433dca65fff155add22aabed1949ff1110dc5f34d539a",
+    "identical": true
+  },
+  {
+    "name": "aitype/clientscripts/zm_asylum_basic.csc",
+    "size": 510,
+    "sha256": "b4b12aa2aa285e423ac2ce04a30413fdaa5c5019d10dbd13121db472921cc4cd",
+    "previous_sha256": "b4b12aa2aa285e423ac2ce04a30413fdaa5c5019d10dbd13121db472921cc4cd",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_weap_ballistic_knife.gsc",
+    "size": 4990,
+    "sha256": "6b6d9143fac4bdcb1ad1552d47585e6e36af7461cea525d8db3a006e2c1a27de",
+    "previous_sha256": "6b6d9143fac4bdcb1ad1552d47585e6e36af7461cea525d8db3a006e2c1a27de",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_melee_weapon.gsc",
+    "size": 9198,
+    "sha256": "fde1199efbf4efb11c7d11d82b98b0c10e388dd356d1e9bedb592332ee901179",
+    "previous_sha256": "fde1199efbf4efb11c7d11d82b98b0c10e388dd356d1e9bedb592332ee901179",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_weap_bowie.gsc",
+    "size": 1278,
+    "sha256": "967dfac42ff58b6a0c02d7e5c4da25f7f067735211815d714dccadea41a08a14",
+    "previous_sha256": "967dfac42ff58b6a0c02d7e5c4da25f7f067735211815d714dccadea41a08a14",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_weap_tazer_knuckles.gsc",
+    "size": 3414,
+    "sha256": "d41c589fada0c6e99f8b8cd08c5a6588da58873e949785f83d0956fcca78ff77",
+    "previous_sha256": "d41c589fada0c6e99f8b8cd08c5a6588da58873e949785f83d0956fcca78ff77",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/zombies/_zm_weap_tazer_knuckles.csc",
+    "size": 762,
+    "sha256": "1271b9bee3df840be38eff1b6aea95460d63d5fa63a6519817e8c3bae9f691ad",
+    "previous_sha256": "1271b9bee3df840be38eff1b6aea95460d63d5fa63a6519817e8c3bae9f691ad",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_weap_claymore.gsc",
+    "size": 8762,
+    "sha256": "609fcec9aab4d2c12de57e22d12a8764fe54e8157df2e6e436eec31ed63e4017",
+    "previous_sha256": "609fcec9aab4d2c12de57e22d12a8764fe54e8157df2e6e436eec31ed63e4017",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/_sticky_grenade.gsc",
+    "size": 381,
+    "sha256": "c75762f23832f160eb8e2cc3e3d0fe00f6eebf8e8688c3501e2ed21c6962e089",
+    "previous_sha256": "c75762f23832f160eb8e2cc3e3d0fe00f6eebf8e8688c3501e2ed21c6962e089",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/_sticky_grenade.csc",
+    "size": 2142,
+    "sha256": "ca3ed8930c99537edea5b18d3a7748681d33aa5e781ebc649aea77e1eda9f99d",
+    "previous_sha256": "ca3ed8930c99537edea5b18d3a7748681d33aa5e781ebc649aea77e1eda9f99d",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_weap_freezegun.gsc",
+    "size": 13286,
+    "sha256": "bd8734aa8fe10706769880bd0c44c6c1d24e333fdf0b2df2be569446cc975af1",
+    "previous_sha256": "bd8734aa8fe10706769880bd0c44c6c1d24e333fdf0b2df2be569446cc975af1",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/zombies/_zm_weap_freezegun.csc",
+    "size": 7604,
+    "sha256": "0aee4f4bfe20bfa78c9eca3bf6eb96e2263783201c3520917cb509d01f3e119d",
+    "previous_sha256": "0aee4f4bfe20bfa78c9eca3bf6eb96e2263783201c3520917cb509d01f3e119d",
+    "identical": true
+  },
+  {
+    "name": "character/c_ger_richtofen_zm.gsc",
+    "size": 570,
+    "sha256": "d98a928726b665a0e2638b077cd3ef94df48879ce39697c7cac973e677fab36d",
+    "previous_sha256": "d98a928726b665a0e2638b077cd3ef94df48879ce39697c7cac973e677fab36d",
+    "identical": true
+  },
+  {
+    "name": "character/c_jap_takeo_zm.gsc",
+    "size": 330,
+    "sha256": "33973b97fa8bbec96544fe67a89f8bcff5b2d8ccd2a12e215c0ed8f16f27f49f",
+    "previous_sha256": "33973b97fa8bbec96544fe67a89f8bcff5b2d8ccd2a12e215c0ed8f16f27f49f",
+    "identical": true
+  },
+  {
+    "name": "character/c_rus_nikolai_zm.gsc",
+    "size": 330,
+    "sha256": "16fbe20887e1a39caf0df5139b8718bb0628dad99ff979d2882a51825ecb9232",
+    "previous_sha256": "16fbe20887e1a39caf0df5139b8718bb0628dad99ff979d2882a51825ecb9232",
+    "identical": true
+  },
+  {
+    "name": "character/c_usa_dempsey_zm.gsc",
+    "size": 334,
+    "sha256": "e338b9baf6eeee58ec6639feca439217975696a5c1462ecc2114fde4cf74a67e",
+    "previous_sha256": "e338b9baf6eeee58ec6639feca439217975696a5c1462ecc2114fde4cf74a67e",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_ai_screecher.gsc",
+    "size": 21975,
+    "sha256": "5381fb617996d3c4a4f1139a7939073f9b5be25cb36b392001976cbaefe67820",
+    "previous_sha256": "5381fb617996d3c4a4f1139a7939073f9b5be25cb36b392001976cbaefe67820",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_ai_avogadro.gsc",
+    "size": 29874,
+    "sha256": "91fc618e6fdd3a9b64521aaeb03d863cb5d53cd10c4c28b3ac7df5948b3adcd7",
+    "previous_sha256": "91fc618e6fdd3a9b64521aaeb03d863cb5d53cd10c4c28b3ac7df5948b3adcd7",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_ai_dogs.gsc",
+    "size": 15254,
+    "sha256": "74c5bf3ddaf3d9ae1c91fc726aa32abfb58e7e591449d9d9f8ff158638fd62a7",
+    "previous_sha256": "74c5bf3ddaf3d9ae1c91fc726aa32abfb58e7e591449d9d9f8ff158638fd62a7",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zm_asylum.gsc",
+    "size": 38984,
+    "sha256": "d37da6292df02d6b61f0cd4ca064237127d73ef4448ac51f5942e20a6b368ca8",
+    "previous_sha256": "d37da6292df02d6b61f0cd4ca064237127d73ef4448ac51f5942e20a6b368ca8",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zm_asylum_amb.gsc",
+    "size": 1277,
+    "sha256": "4643f9e45c4cfe70fae6e972a8d7a1dcfaee7785e4a93f98fe43140892c2576b",
+    "previous_sha256": "4643f9e45c4cfe70fae6e972a8d7a1dcfaee7785e4a93f98fe43140892c2576b",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zm_asylum_fx.gsc",
+    "size": 10025,
+    "sha256": "28111f495b919bbd5ccf57cd939122f67f448a571bb01c4ab4b415b18872419a",
+    "previous_sha256": "28111f495b919bbd5ccf57cd939122f67f448a571bb01c4ab4b415b18872419a",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/createart/zm_asylum_art.gsc",
+    "size": 1862,
+    "sha256": "d47aed105598fa660f65d76f3646420a3fc413aafcb90f8ea029e31cdaae4cc9",
+    "previous_sha256": "d47aed105598fa660f65d76f3646420a3fc413aafcb90f8ea029e31cdaae4cc9",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/createfx/zm_asylum_fx.gsc",
+    "size": 33573,
+    "sha256": "e7acdeb139a3a28aae28d554cd993cd4a68e9d3fb61e8a574b473066c07c4406",
+    "previous_sha256": "e7acdeb139a3a28aae28d554cd993cd4a68e9d3fb61e8a574b473066c07c4406",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_radio.gsc",
+    "size": 1429,
+    "sha256": "23935a33562d2358482542fb26491894b7b1820681c71c0e18753e16a2c64766",
+    "previous_sha256": "23935a33562d2358482542fb26491894b7b1820681c71c0e18753e16a2c64766",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/zm_asylum.csc",
+    "size": 15604,
+    "sha256": "9bbffbcd7ca23bba89717058145f535b969f98375711031ef4790abd1f5ee3d5",
+    "previous_sha256": "9bbffbcd7ca23bba89717058145f535b969f98375711031ef4790abd1f5ee3d5",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/zm_asylum_amb.csc",
+    "size": 3761,
+    "sha256": "92b0a38f3b970dfe4738e227191695261b89aeeeee102eb3f0ee2fd9da7fdda1",
+    "previous_sha256": "92b0a38f3b970dfe4738e227191695261b89aeeeee102eb3f0ee2fd9da7fdda1",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/zm_asylum_fx.csc",
+    "size": 10563,
+    "sha256": "7b7c67e91bcd1b938db37987d2dc4c65b1ae27e84a3ce09e4bdf882bea1e6beb",
+    "previous_sha256": "7b7c67e91bcd1b938db37987d2dc4c65b1ae27e84a3ce09e4bdf882bea1e6beb",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/createfx/zm_asylum_fx.csc",
+    "size": 33589,
+    "sha256": "76e791bc3de67f5ad3aeb6369a64354c75d30ed4dba81accb4cb983e19890dc0",
+    "previous_sha256": "76e791bc3de67f5ad3aeb6369a64354c75d30ed4dba81accb4cb983e19890dc0",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/zombies/_zm_radio.csc",
+    "size": 1989,
+    "sha256": "b3a7bd095ee5ce8226261377acbb99ad8610b529bbecf0bc26ae7ce174c504ea",
+    "previous_sha256": "b3a7bd095ee5ce8226261377acbb99ad8610b529bbecf0bc26ae7ce174c504ea",
+    "identical": true
+  },
+  {
+    "name": "maps/mp/zombies/_zm_containment.gsc",
+    "size": 8234,
+    "sha256": "cc7a1e631982e726d539c8e1c24c24b7aa08fe1d13bb3048ead5916414e8adb8",
+    "previous_sha256": "cc7a1e631982e726d539c8e1c24c24b7aa08fe1d13bb3048ead5916414e8adb8",
+    "identical": true
+  },
+  {
+    "name": "clientscripts/mp/zombies/_zm.csc",
+    "size": 30158,
+    "sha256": "15f1486b6f0b12803b2369c0faf55999e86d6f52794aef372425abae9b0e2fb7",
+    "previous_sha256": "15f1486b6f0b12803b2369c0faf55999e86d6f52794aef372425abae9b0e2fb7",
+    "identical": true
+  }
+]

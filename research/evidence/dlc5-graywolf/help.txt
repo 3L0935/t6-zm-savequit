@@ -1,0 +1,2 @@
+wine: created the configuration directory '/tmp/opencode/graywolf/wineprefix'
+wineserver: mkdir /tmp/.wine-1000/server-31-529e: Read-only file system
