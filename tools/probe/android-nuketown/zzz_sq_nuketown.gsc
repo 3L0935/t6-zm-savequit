@@ -23,7 +23,15 @@ init()
 
 sq_nk_fresh()
 {
-    keys = strsplit("probe_run,repeat,ticks,events,count,mapname,ui_gametype,location,level_mode,script,gametype", ",");
+    // strsplit is a Plutonium-only builtin: the port rejects the whole script at
+    // load with "unresolved strsplit". Build the list explicitly.
+    keys = [];
+    keys[keys.size] = "probe_run"; keys[keys.size] = "repeat";
+    keys[keys.size] = "ticks"; keys[keys.size] = "events";
+    keys[keys.size] = "count"; keys[keys.size] = "mapname";
+    keys[keys.size] = "ui_gametype"; keys[keys.size] = "location";
+    keys[keys.size] = "level_mode"; keys[keys.size] = "script";
+    keys[keys.size] = "gametype";
     for (i = 0; i < keys.size; i++)
         if (getdvar("sq_nk_" + keys[i]) != "") return 0;
     for (i = 0; i < 64; i++)
@@ -33,7 +41,9 @@ sq_nk_fresh()
 
 sq_nk_sample()
 {
-    names = strsplit("vending_revive,vending_doubletap,vending_sleight,vending_jugg", ",");
+    names = [];
+    names[names.size] = "vending_revive"; names[names.size] = "vending_doubletap";
+    names[names.size] = "vending_sleight"; names[names.size] = "vending_jugg";
     previous = []; ticks = 0; events = 0;
     for (;;)
     {
