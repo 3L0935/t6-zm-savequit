@@ -1176,3 +1176,28 @@ Commands, tool/input hashes and logs are retained in that report and
 `research/evidence/dlc5-decompiler/`. Next steps are targeted branch reading,
 disassembler cursor instrumentation and an exception trace; no deployment or
 Android gameplay acceptance is claimed.
+
+## Nuketown restore scheduling hazard (2026-11-04)
+
+The decompiled **PC x86** stock patch
+`artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc`
+(SHA-256 `2228824b0399d8af5156a7663ca8697263cbfd509b78214554e48993df0cdfad`)
+shows that `perks_from_the_sky` (lines 327–385) owns local `machines` and
+`machine_triggers` arrays. `bring_random_perk` (lines 145–156) selects and
+removes entries from those arrays after `bring_perk`; replaying a landing outside
+that thread does not remove its entry. `bring_perk` (lines 159–252) also
+changes the blocker, trigger, notifications and effects, and changes
+`original_pos` by an identity-dependent offset. `init_nuked_perks` (lines
+46–90) randomizes solo machine locations. These facts mean that positioning a
+machine alone does not establish correct subsequent delivery or interactions.
+
+### Unverified
+
+No safe interception of the stock delivery thread, restoration of its local
+queue, or relocation of its associated trigger/blocker has been established.
+Next experiments: (1) identify a supported GSC mechanism to terminate or replace
+only the delivery thread without affecting its initialization; (2) prototype
+reconstructing the remaining machine/trigger queue and stock landing effects in
+an isolated offline harness; (3) test randomized location and future deliveries
+on Android in a separately planned device run. No adapter or Android acceptance
+is claimed by this finding.
