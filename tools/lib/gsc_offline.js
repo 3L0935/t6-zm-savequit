@@ -656,6 +656,13 @@ function execute(input) {
     // panel_loop polls isalive; the death op flips this to 0 for the run.
     ctx.isalive = () => 1;
     const gateEvents = [];
+    const holdChoice = ctx.provider__hold_choice;
+    ctx.provider__hold_choice = (...args) => {
+      gateEvents.push('question');
+      const value = holdChoice(...args);
+      gateEvents.push('choice_complete');
+      return value;
+    };
     const order = [];
     const orderOriginals = {};
     for (const [name, label] of [['main__arm','arm'], ['provider__resume_if_saved','resume_if_saved'], ['integration__map_start','map_start'], ['provider__startup_tick','startup_tick'], ['provider__provider_open_choice','choice']]) {

@@ -253,7 +253,7 @@ class ProviderTests(unittest.TestCase):
                 out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_transit',
                     round=1, gate_fixture=state('zm_transit'), gate_answer=answer,
                     actions=['arm', 'hold', 'startup', 'startup'])['result']
-                first = out['gateEvents'][0]
+                first = next(event for event in out['gateEvents'] if isinstance(event, dict))
                 self.assertEqual(first['open'], 1)
                 self.assertEqual(first['entered'], 0)
                 self.assertEqual(first['restored'], 0)
@@ -261,6 +261,9 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual(out['intent'], answer or 'resume')
                 self.assertEqual(out['entered'], 1)
                 self.assertEqual(out['previous_calls'], 1)
+                events = out['gateEvents']
+                self.assertLess(events.index('question'), events.index('choice_complete'))
+                self.assertLess(events.index('choice_complete'), events.index('previous'))
                 self.assertEqual(out['gateEvents'].count('read_restore'),
                                  int(answer in ('resume', None)))
                 self.assertEqual(out['gateEvents'].count('restore'),
@@ -335,7 +338,7 @@ class ProviderTests(unittest.TestCase):
                 keys[key] = 'corrupt'
         out = self.run_gsc(op='provider', keys=keys, map='zm_transit', round=1,
             gate_answer='new_nosave', actions=['arm', 'hold', 'startup'])['result']
-        self.assertEqual(out['gateEvents'][0]['open'], 1)
+        self.assertEqual(next(event for event in out['gateEvents'] if isinstance(event, dict))['open'], 1)
         self.assertEqual(out['intent'], 'new_nosave')
         self.assertTrue(any('save unreadable' in tag for tag in out['trace']))
 
