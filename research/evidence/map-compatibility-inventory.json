@@ -1,0 +1,1822 @@
+{
+  "scope": "T6 PC x86 fastfiles (not Android/Wii U)",
+  "extraction_manifest": "artifacts/map-compatibility/manifest.json",
+  "manifest_sha256": "ba37120d7a929ad074786a65b5997886d3b3c6fe76a976275abb35c083f4dc57",
+  "tools": {
+    "unlinker": {
+      "path": "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+      "sha256": "fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23"
+    },
+    "gsc-tool": {
+      "path": "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+      "sha256": "0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2"
+    }
+  },
+  "fastfiles": [
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_highrise_patch.ff",
+      "sha256": "30a5a6c8813dbc04f368cfc908ff8b4514efe2bcf73f87ca6517e9b84229079e",
+      "zone": "zm_highrise_patch",
+      "list_exit": 0
+    },
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_buried_patch.ff",
+      "sha256": "c27f6666dbc61eb800e3350da60e63db163fbaf72d7f9c1d3efed46d2d6ebd13",
+      "zone": "zm_buried_patch",
+      "list_exit": 0
+    },
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_prison_patch.ff",
+      "sha256": "9406051d93926944167af3824ddb9ba2f11c6b40b16df9d752dcb832b48ba109",
+      "zone": "zm_prison_patch",
+      "list_exit": 0
+    },
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_tomb_patch.ff",
+      "sha256": "770d8a2c3558c9e4c981d8d6db6bd67698111f01e8be32423c66b71719b4c2ca",
+      "zone": "zm_tomb_patch",
+      "list_exit": 0
+    },
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_nuked_patch.ff",
+      "sha256": "9c1026771066e11b7ac6543f3f50263a20935620cc13e37a4190697246b1ad2f",
+      "zone": "zm_nuked_patch",
+      "list_exit": 0
+    },
+    {
+      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit_dr_patch.ff",
+      "sha256": "398af4bbff76cbc15a380378587cc7ec596fe816292f50fdd0d85cc7527f4990",
+      "zone": "zm_transit_dr_patch",
+      "list_exit": 0
+    }
+  ],
+  "errors": [
+    "disasm failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.disasm.txt",
+    "decomp failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.decomp.txt",
+    "disasm failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.disasm.txt",
+    "decomp failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.decomp.txt"
+  ],
+  "script_assets": 697,
+  "server_source_inventory": [
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/gametypes_zm/zcleansed.gsc",
+      "sha256": "c64fb0afcb88cafac22069148fb5c7aed9e079ca765f0ef0225b163264356140",
+      "lines": 2035
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/gametypes_zm/zgrief.gsc",
+      "sha256": "90d837c78a1e5f6b9b49fa9653103bf3a28baa8de91b1b5723a892e3546b3020",
+      "lines": 812
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/gametypes_zm/zmeat.gsc",
+      "sha256": "fc9cf8a2636c29311907d613f34ae42189ac6c22128cfb6d968e52cf518e5a47",
+      "lines": 2274
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/gametypes_zm/zstandard.gsc",
+      "sha256": "6747722df3c056f4f3c7f963cd4d0025a1821e7a05c478a2c56c8c737fc06e21",
+      "lines": 46
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/teams/_teamset_cdc.gsc",
+      "sha256": "d1e1374f0b8e90cbad9c20379580db54b14b8bbcfe893ed32c1edadbd1b25f95",
+      "lines": 55
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried.gsc",
+      "sha256": "2b23466002b661b5bc7112bd4c7797f5d999dcb30a20b7ef02b095d9531c7f3c",
+      "lines": 2421
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_achievement.gsc",
+      "sha256": "b5eac0138f23c6c8816b75d1b76f7d6ee0a418dfc58e699a77ff2fb6c4d462c3",
+      "lines": 189
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_amb.gsc",
+      "sha256": "b393694fc863e2ed29d20512d0c0b91161e024dadf6ac6862216b6bdac7630cf",
+      "lines": 621
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_buildables.gsc",
+      "sha256": "b7533260fec317209c41576263a81f4fac82e4466a842f65d59d1336e99de1c3",
+      "lines": 1447
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_classic.gsc",
+      "sha256": "cde13a9c66706af39aca9cc610c7c64884730d079b61a77c85662f5cd043642f",
+      "lines": 1675
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_distance_tracking.gsc",
+      "sha256": "c0b5a18ce3f1f5406afd8c666998421d7dabb09665ef1706206523855d629e4f",
+      "lines": 393
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_ee.gsc",
+      "sha256": "fe6da4bab4a161a4b38e0dd299746829e82b1ad37e5f6e4a89233cdfa1cef4ef",
+      "lines": 219
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_ffotd.gsc",
+      "sha256": "1a881eae3ef226ec7f1cd3f02ef41374a2f369503333ce48ebeadfa9b06574d4",
+      "lines": 702
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_fountain.gsc",
+      "sha256": "c88d57b8716eb449a8c010341c97095261f3f5f5823f7467023a2385a979f063",
+      "lines": 289
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_fx.gsc",
+      "sha256": "ec494a5fde872551ecbc1c6e7500eb34cc90f7671b4d8314ef9e2584f9ebe81a",
+      "lines": 156
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_gamemodes.gsc",
+      "sha256": "a32619c880017cd84381825a287f36b7c331b4da1848f32e4021ea1e06bf05ea",
+      "lines": 247
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_grief_street.gsc",
+      "sha256": "ff540625111b9c9205d9d39537362cd5b825ea4d51254096295147ef12c7af5e",
+      "lines": 110
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_jail.gsc",
+      "sha256": "3162b4a4c8544515c493b32d2443a60ba23ad40b7a23c9acd42e95ac11e740f8",
+      "lines": 63
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_maze.gsc",
+      "sha256": "095c97e2cf6a02e9a2a7581896c476c12ebf328114870f14a590219c0f63826d",
+      "lines": 513
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_power.gsc",
+      "sha256": "6272d04479cfeada47ff9e847ed72dc2f1a4074f5ff0736e642686b9dfbdf6a8",
+      "lines": 39
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq.gsc",
+      "sha256": "1280b07b54c799d637472abf8e12e9c4463c6fe0b4d19598c3303fc0d61dcdba",
+      "lines": 1608
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_bt.gsc",
+      "sha256": "4dc109400b7829b03af66a3206f55214603423df1082108bb6815be90c63a573",
+      "lines": 215
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_ctw.gsc",
+      "sha256": "84721a1d03a78bb527ca82d1b7d72bac5eee3a1a128b9a585713df85cd5ed630",
+      "lines": 436
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_ftl.gsc",
+      "sha256": "205f295e95f249c4616985ef4c5a969e63f2c3d708ec10bc9a15d8b3b90023ea",
+      "lines": 194
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_gl.gsc",
+      "sha256": "6bf0e62751a32a1ed594b1ab1424a74c3eee30344724725bc7901ba763c89c66",
+      "lines": 256
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_ip.gsc",
+      "sha256": "e2eeb2ffa8237d0d056dbda8dc2dbd4d0148eb57a83542722f69833640a03dbf",
+      "lines": 404
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_ll.gsc",
+      "sha256": "848d2299cbe1534e6c3ea33c6dc9f5d629f7aa0a8fba21fc17631f9cc8a22074",
+      "lines": 91
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_mta.gsc",
+      "sha256": "ad5056f8b9bcf6fab58d7a9a28f49589279201332ab113da8fb60cc3e9989a3f",
+      "lines": 192
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_ows.gsc",
+      "sha256": "0f4b6b85da048465eae150f2df159b5bf2b9901f565c6bbb361cb6019e878f9d",
+      "lines": 222
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_tpo.gsc",
+      "sha256": "0d7c37b13ff74888031bb0ec5c20e56dc1684ae53a09a687f4576322238a92b5",
+      "lines": 683
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_sq_ts.gsc",
+      "sha256": "aeb5b3f3fcb652a3426b9219c52d57dbf2db4a38d82ea4d17ea6355c1d865371",
+      "lines": 150
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_standard.gsc",
+      "sha256": "5eb070b53f841912326711cdf62e22959410b16640650ec3464f60253719a26e",
+      "lines": 29
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_turned_street.gsc",
+      "sha256": "e8b52714874277c60a162ae3803092a9647d03c89ad4591fac0f590a552aadbb",
+      "lines": 70
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_ghost.gsc",
+      "sha256": "4139851c87f7e4562743e87c68e8376a22151ed2b8f0102534fe9b2efe2d3444",
+      "lines": 2746
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_ghost_ffotd.gsc",
+      "sha256": "1f10f749dbec5049bfc724330fb837597b9007c4823f0d3b001c1c51481dfbc4",
+      "lines": 302
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_sloth.gsc",
+      "sha256": "69a1186a5149f00d72488d0f5df7fbeec54ba0a776e0ae3beeec6cb6c524404a",
+      "lines": 4335
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_sloth_buildables.gsc",
+      "sha256": "2b2b0519adc0519d12de986d6222ca9817caaee759f1e2c21a7e08ae571de2a6",
+      "lines": 828
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_sloth_crawler.gsc",
+      "sha256": "9557661a9cc6648607302953013a4ef4eccd9369765ec0e160c597a37f5a53e2",
+      "lines": 421
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_sloth_ffotd.gsc",
+      "sha256": "5897915da3163735df1a8b5025c465e1d812392f25ea9ba8ba651d7a7f8abb1c",
+      "lines": 17
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_sloth_magicbox.gsc",
+      "sha256": "9aee8deaaf374f8056e52f2f9f5e8741cc64028ae7949d9c471ab9f9079bec27",
+      "lines": 500
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_ai_sloth_utility.gsc",
+      "sha256": "85832ab965012fb361796c0a688ee192a8f60959acb044036bbb09dc6640f11f",
+      "lines": 198
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_banking.gsc",
+      "sha256": "30fe5915fd1a128bf1914d6bf386092d1e51a9df0c4fcbcce64f9657f227b5e1",
+      "lines": 302
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_buildables_pooled.gsc",
+      "sha256": "61a6db2e12f181c1aedd15b02b7c753c2383bd8ad928b38caa8af4e31b22621c",
+      "lines": 404
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_equip_headchopper.gsc",
+      "sha256": "cd52e968dc9fbedf3f880a5a83ae4301f49cd22810f626ba449df34a0e087bbf",
+      "lines": 925
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_equip_springpad.gsc",
+      "sha256": "e5ddb8eee245c958c75b8ba7659504c0fe4b9e7d06b9a5c80a1d4fe45fb0d2af",
+      "lines": 621
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_equip_subwoofer.gsc",
+      "sha256": "c8ae721fedb226da0ed9f353f741cbffab9d8a9d696c357241b0aa12c146bf0e",
+      "lines": 929
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_game_module_cleansed.gsc",
+      "sha256": "fdc45a13b4b37b2898ccf0c7bf55163d93277bbdd970fcea174cf67ec807de17",
+      "lines": 22
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_game_module_grief.gsc",
+      "sha256": "89dac0ad93f1f3128accbd229a0fae1ba706796bf5ffb404289c8614f35df068",
+      "lines": 14
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_game_module_meat.gsc",
+      "sha256": "e91f1273328377a50f3cc2455622ee267949d6973a98c89727c26fd0eda046a0",
+      "lines": 8
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_game_module_meat_utility.gsc",
+      "sha256": "ff65fb8ae564c9626a4d1cb3643c5e34cc9cdb43c46cdab953b8fa9f5a8b74a1",
+      "lines": 661
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_game_module_turned.gsc",
+      "sha256": "49d8aadd395fdd086caa24b3b2a3779138c0a6fef65cc1f7c2f61ca8e53004b2",
+      "lines": 59
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_game_module_utility.gsc",
+      "sha256": "7850acf21a4ffc9fca70812189c4327fcee57ca19b253b06ce7df202077f5b4e",
+      "lines": 45
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_melee_weapon.gsc",
+      "sha256": "01be76fe5f07192c1c962a60e2821212e0693d0155cc928db84bcf52e5c86946",
+      "lines": 576
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_perk_divetonuke.gsc",
+      "sha256": "951d27c9190987a8322c08ed726b21e6402630ef5285080c56c5aafcfc5c9650",
+      "lines": 171
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_perk_vulture.gsc",
+      "sha256": "a5b932b5cf4f901daf3ac664a863bc18e1060976252d11c038e44ef8623b4fa3",
+      "lines": 1523
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_weap_ballistic_knife.gsc",
+      "sha256": "e20d7324291481e0686d1b4c6cec7902ddcdf9d46456ad498eaf4e4f72839e22",
+      "lines": 296
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_weap_bowie.gsc",
+      "sha256": "b2f05dc21b9158713760dc333314afe14cb897a5289e7a096467355cfdafac6a",
+      "lines": 19
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_weap_claymore.gsc",
+      "sha256": "2bf9a25def7aa18ed6daf5eb1cfe7248707cdf2164e6e7ad6308e980ae68e8cd",
+      "lines": 466
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_weap_slowgun.gsc",
+      "sha256": "6e2016e514b7bafa764e87aecdda22b7a57689ce803acb359625ae4ef026a788",
+      "lines": 815
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_weap_tazer_knuckles.gsc",
+      "sha256": "7420ae1a3f1f246e83c717296c0d60dcff03760e71f4589f868d01235d19789a",
+      "lines": 122
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_weap_time_bomb.gsc",
+      "sha256": "e346677e5fcb06c22ef3a54d08d817965a1e579bbcbe624f77cd1fe64de98abc",
+      "lines": 2087
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zombies/_zm_weapon_locker.gsc",
+      "sha256": "2ab1f7343ca253384c270aca5750b9c0bd052de4ae186afb0c16a625df5f010d",
+      "lines": 323
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/gametypes_zm/zstandard.gsc",
+      "sha256": "6747722df3c056f4f3c7f963cd4d0025a1821e7a05c478a2c56c8c737fc06e21",
+      "lines": 46
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise.gsc",
+      "sha256": "5d942061d39ecddfddffb4c0f4cd97d8e8e0bdff1025148445a66ba71aa5647d",
+      "lines": 1841
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_achievement.gsc",
+      "sha256": "790a36fd54c90731d0d48637660a7f495387ed5fdf27a3f1600ef3dd12b33612",
+      "lines": 199
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_amb.gsc",
+      "sha256": "1d0477122c7190bb48dadbf2ae47c189df881ce9b0c86baa8ce433629354a679",
+      "lines": 72
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_buildables.gsc",
+      "sha256": "ceb281dd77fa736db23a5163b4add28c24d77111820ea6fa838b8bd9c2c185d8",
+      "lines": 348
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_classic.gsc",
+      "sha256": "da2e3746672e91c1c46a8a4204108ad2d258c07adcb568f7dd591a76e860e6d3",
+      "lines": 1143
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_distance_tracking.gsc",
+      "sha256": "eaa98e3eddfdc9e8793dc67e90e32c4345aba41a9e9dac8da3bca08590caf153",
+      "lines": 390
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_elevators.gsc",
+      "sha256": "8785ec2d257ca8312a18ea8f2bceb04cdf78264c7d00c74240e70a617c71962f",
+      "lines": 1321
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_ffotd.gsc",
+      "sha256": "d25795eea15bc98d3d23c46991f928bd3b7c25e0335313d11298a34f12716c81",
+      "lines": 204
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_fx.gsc",
+      "sha256": "50ccc98b11790b0efbbbbe560cbdea304124196684ced1255366ddaf772260d1",
+      "lines": 117
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_gamemodes.gsc",
+      "sha256": "f6f0c96bfbccfb68ef03d5275ad22aa097436991d27b2f615c8dec7dccf481f6",
+      "lines": 15
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_sq.gsc",
+      "sha256": "7d6a834d0c27c1fd63af45f499865bfaa907e55a9c2a4d31de3f55cc8045c3fd",
+      "lines": 1031
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_sq_atd.gsc",
+      "sha256": "a2947821ebbba66d82e63842b0c2812a5638950a3f148e174181ec0b662700ab",
+      "lines": 248
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_sq_pts.gsc",
+      "sha256": "c872df0586afe8e64ce6586d087e3747e9ec938df719c46ea1ac967b5ae04943",
+      "lines": 536
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_sq_slb.gsc",
+      "sha256": "08b026cac811589fa53a0ab71862a91b8717e97eb84c59bd29041db7d2a34d96",
+      "lines": 205
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_sq_ssp.gsc",
+      "sha256": "df603397f9aa6a26805355ae71feb68cfa284f804115c280c5719358aab05d37",
+      "lines": 316
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zm_highrise_utility.gsc",
+      "sha256": "a8b108b08e61cfa09231578f28849d7b97ca896169a612d463d34271a0e7f639",
+      "lines": 274
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_ai_leaper.gsc",
+      "sha256": "a246db3d6ccfff86633a8778b3533ba8b35878035d58b2927ed7b5fd88be3006",
+      "lines": 1278
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_banking.gsc",
+      "sha256": "30fe5915fd1a128bf1914d6bf386092d1e51a9df0c4fcbcce64f9657f227b5e1",
+      "lines": 302
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_equip_springpad.gsc",
+      "sha256": "e5ddb8eee245c958c75b8ba7659504c0fe4b9e7d06b9a5c80a1d4fe45fb0d2af",
+      "lines": 621
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_melee_weapon.gsc",
+      "sha256": "01be76fe5f07192c1c962a60e2821212e0693d0155cc928db84bcf52e5c86946",
+      "lines": 576
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_weap_ballistic_knife.gsc",
+      "sha256": "e20d7324291481e0686d1b4c6cec7902ddcdf9d46456ad498eaf4e4f72839e22",
+      "lines": 296
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_weap_bowie.gsc",
+      "sha256": "b2f05dc21b9158713760dc333314afe14cb897a5289e7a096467355cfdafac6a",
+      "lines": 19
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_weap_claymore.gsc",
+      "sha256": "2bf9a25def7aa18ed6daf5eb1cfe7248707cdf2164e6e7ad6308e980ae68e8cd",
+      "lines": 466
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_weap_slipgun.gsc",
+      "sha256": "6f68a1d6a9baed313ce7b068bbc78846ff6d995aa6b91c0cc5663950c1b4dfb5",
+      "lines": 828
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_weap_tazer_knuckles.gsc",
+      "sha256": "7420ae1a3f1f246e83c717296c0d60dcff03760e71f4589f868d01235d19789a",
+      "lines": 122
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/zombies/_zm_weapon_locker.gsc",
+      "sha256": "2ab1f7343ca253384c270aca5750b9c0bd052de4ae186afb0c16a625df5f010d",
+      "lines": 323
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/gametypes_zm/zstandard.gsc",
+      "sha256": "6747722df3c056f4f3c7f963cd4d0025a1821e7a05c478a2c56c8c737fc06e21",
+      "lines": 46
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked.gsc",
+      "sha256": "a051e784e35e6d972362221fa61f28f5404985925801baf205c49aefb92a6ebc",
+      "lines": 1556
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_ffotd.gsc",
+      "sha256": "b1290968946fba4ec6a730c8cc009bc2cfe6d40bf19a1859aff7884b261c3605",
+      "lines": 120
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_fx.gsc",
+      "sha256": "7b76346b792dfec4ad485743e4d49413b783790e232105a658769b3165edc5dc",
+      "lines": 141
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_gamemodes.gsc",
+      "sha256": "fee6de68654df9686b4cc13089267b2486f34541e5d69213fd62a4beb052acbc",
+      "lines": 15
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc",
+      "sha256": "2228824b0399d8af5156a7663ca8697263cbfd509b78214554e48993df0cdfad",
+      "lines": 393
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_standard.gsc",
+      "sha256": "061d9de1571e363484c8b11b005ec78c02a352ac7acd56b0274b9e254b3a9f5a",
+      "lines": 52
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zombies/_zm_melee_weapon.gsc",
+      "sha256": "01be76fe5f07192c1c962a60e2821212e0693d0155cc928db84bcf52e5c86946",
+      "lines": 576
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zombies/_zm_weap_ballistic_knife.gsc",
+      "sha256": "e20d7324291481e0686d1b4c6cec7902ddcdf9d46456ad498eaf4e4f72839e22",
+      "lines": 296
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zombies/_zm_weap_bowie.gsc",
+      "sha256": "b2f05dc21b9158713760dc333314afe14cb897a5289e7a096467355cfdafac6a",
+      "lines": 19
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zombies/_zm_weap_claymore.gsc",
+      "sha256": "2bf9a25def7aa18ed6daf5eb1cfe7248707cdf2164e6e7ad6308e980ae68e8cd",
+      "lines": 466
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zombies/_zm_weap_tazer_knuckles.gsc",
+      "sha256": "7420ae1a3f1f246e83c717296c0d60dcff03760e71f4589f868d01235d19789a",
+      "lines": 122
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/gametypes_zm/zgrief.gsc",
+      "sha256": "90d837c78a1e5f6b9b49fa9653103bf3a28baa8de91b1b5723a892e3546b3020",
+      "lines": 812
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/gametypes_zm/zmeat.gsc",
+      "sha256": "fc9cf8a2636c29311907d613f34ae42189ac6c22128cfb6d968e52cf518e5a47",
+      "lines": 2274
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/gametypes_zm/zstandard.gsc",
+      "sha256": "6747722df3c056f4f3c7f963cd4d0025a1821e7a05c478a2c56c8c737fc06e21",
+      "lines": 46
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_amb.gsc",
+      "sha256": "4722d7fe82d66c877de4157c3a106ebcdd4a6e80fc55b2d0cb3e2f28625607d2",
+      "lines": 683
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_classic.gsc",
+      "sha256": "e638e5c54d984f3133e4493edf464156c91f6a9acee43b44a8c0bf0679474a6a",
+      "lines": 304
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_craftables.gsc",
+      "sha256": "b27a67f57686bb3e36935de20d9bf688848a6c9fa46ae8160cff33b2b475e820",
+      "lines": 973
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_distance_tracking.gsc",
+      "sha256": "3ddbd21731892dc35140705c903fba1c9e80fb37738f535b402b7aaedd0ccea9",
+      "lines": 150
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_gamemodes.gsc",
+      "sha256": "1e41bbcff732ebe38c21e66c7852460171d6ae9197f7eb0b860e42c78efdb414",
+      "lines": 19
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_grief_cellblock.gsc",
+      "sha256": "6c74ce16e4e2b4a1937a44a630115db252f236ff8126f3d2f14cc8de39153053",
+      "lines": 497
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_sq.gsc",
+      "sha256": "0ca5459b7b09ab61a6f10ca8289710a43db14ff5f17291b9548cc86c37e541fb",
+      "lines": 2156
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_sq_nixie.gsc",
+      "sha256": "94f4ae69d585a4d040ffbaf434c228393868e8042f355e9ba6d1ea3d9d829287",
+      "lines": 560
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_sq_vo.gsc",
+      "sha256": "32a24c84a34561dcfbd0d5977041aadb1d15a1fdfa886fd9cbc1243780e4ed61",
+      "lines": 667
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_standard.gsc",
+      "sha256": "a77cded01281306559e0f2d850f203759da2397bc79238957b495c1df4586b5d",
+      "lines": 30
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_traps.gsc",
+      "sha256": "01c9c435bc8fe62a415d91df4637169db885e0570633d9bd228e4674f6b56332",
+      "lines": 776
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_travel.gsc",
+      "sha256": "75e5506e66651845247265cec75ee0f5d9a1b7ee2824c09ff219d239ef9a63eb",
+      "lines": 901
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_utility.gsc",
+      "sha256": "de22c06c9c35131d0b82596acfc064bbe83e8221159e92df53b4f4e47f6d1b0d",
+      "lines": 1271
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_weap_quest.gsc",
+      "sha256": "c0b96d2b319ce9f45c01d956b294aa97e00bc20182b62af64b4447480c1d4c6a",
+      "lines": 643
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison.gsc",
+      "sha256": "c3a21139ad4aed9e041ba9ca5d7165026f65886cd9c6df90a7bb1fa3d8a07247",
+      "lines": 1249
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_achievement.gsc",
+      "sha256": "16d48104f63525e570af224aa9ac359dbb5aab711e8601b66acfdc21e4784691",
+      "lines": 198
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_ffotd.gsc",
+      "sha256": "d5c139087d292a84e29c8d6e9b51080583d66640ef8e5e81ae8d79e4b26c2293",
+      "lines": 178
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_fx.gsc",
+      "sha256": "1658cbf1f37821339c43867429b0cc328f177bd740647674b7d9a1e8f3dbe1da",
+      "lines": 147
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_spoon.gsc",
+      "sha256": "2e0e9b749ebc6aec3246ca9a3f9d15f5557db4c2755cc856de0756d3332af935",
+      "lines": 292
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_sq_bg.gsc",
+      "sha256": "9c70194c94464499ac47f49ce6cdc0ce00512cec07ac477b2d853910d0f2ccd5",
+      "lines": 284
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_sq_fc.gsc",
+      "sha256": "9c78b3044d819faced3fb44f72a5d702663ed017d195a1feeca625af990aa13c",
+      "lines": 160
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_sq_final.gsc",
+      "sha256": "220d87cee754fde56d37a2ddf0b32f2da01a64903de92ca2980ace23890f8451",
+      "lines": 994
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_prison_sq_wth.gsc",
+      "sha256": "68ddc1f22efdebb8f611c8af39a9e9f6e36f72e2f85ba35755b3d869dcb80967",
+      "lines": 112
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_afterlife.gsc",
+      "sha256": "4ba0bf5421fa068ad9b6b4de4a286354f4b55d6dc189dc904651a7e2d1521f8f",
+      "lines": 2150
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_ai_brutus.gsc",
+      "sha256": "83e312fb0c483a3a0bf757f5e177f23d7601b2deb4e1284f25e602fbe97d67cc",
+      "lines": 2731
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_craftables.gsc",
+      "sha256": "16c5a880008469730850ab2ed22a884ebb83269092693cc4a9a48af2825cc93a",
+      "lines": 2921
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_game_module_grief.gsc",
+      "sha256": "89dac0ad93f1f3128accbd229a0fae1ba706796bf5ffb404289c8614f35df068",
+      "lines": 14
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_game_module_meat.gsc",
+      "sha256": "e91f1273328377a50f3cc2455622ee267949d6973a98c89727c26fd0eda046a0",
+      "lines": 8
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_game_module_meat_utility.gsc",
+      "sha256": "ff65fb8ae564c9626a4d1cb3643c5e34cc9cdb43c46cdab953b8fa9f5a8b74a1",
+      "lines": 661
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_game_module_utility.gsc",
+      "sha256": "7850acf21a4ffc9fca70812189c4327fcee57ca19b253b06ce7df202077f5b4e",
+      "lines": 45
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_magicbox_prison.gsc",
+      "sha256": "95a0771189a5caedf6dc4c4755a28bb4acd78b066de497cc62588453962ec928",
+      "lines": 205
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_melee_weapon.gsc",
+      "sha256": "01be76fe5f07192c1c962a60e2821212e0693d0155cc928db84bcf52e5c86946",
+      "lines": 576
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_perk_divetonuke.gsc",
+      "sha256": "951d27c9190987a8322c08ed726b21e6402630ef5285080c56c5aafcfc5c9650",
+      "lines": 171
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_riotshield_prison.gsc",
+      "sha256": "63070e89b86ee52fecf52699ecdf0b08370a8cde6513e817d6402122448d78de",
+      "lines": 620
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_weap_ballistic_knife.gsc",
+      "sha256": "e20d7324291481e0686d1b4c6cec7902ddcdf9d46456ad498eaf4e4f72839e22",
+      "lines": 296
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_weap_blundersplat.gsc",
+      "sha256": "eacbf6e0afab750e6422a499895af4cf532d2e92a14bca2f3edcbc1ec141ef4d",
+      "lines": 322
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_weap_claymore.gsc",
+      "sha256": "2bf9a25def7aa18ed6daf5eb1cfe7248707cdf2164e6e7ad6308e980ae68e8cd",
+      "lines": 466
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_weap_riotshield_prison.gsc",
+      "sha256": "2135362c95f4600364bf9e87c4791c664eaf4c02a46f8ae7e85e5951a3aaef4a",
+      "lines": 762
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zombies/_zm_weap_tomahawk.gsc",
+      "sha256": "5a57955dc8ae8cad8ce28e6c75cd61ced4fe0f80fe3832b7faf743ea0db1f99f",
+      "lines": 631
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/gametypes_zm/zstandard.gsc",
+      "sha256": "6747722df3c056f4f3c7f963cd4d0025a1821e7a05c478a2c56c8c737fc06e21",
+      "lines": 46
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb.gsc",
+      "sha256": "1f442456c5705e24f66c7534af4fe9fd49e45d06007ae89ab83e0d636a8a3afc",
+      "lines": 2191
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_achievement.gsc",
+      "sha256": "26491a57f7fda0bfe21eff24c5bcc5d2a22e6c9f2971b7b9bd342ec54afe0272",
+      "lines": 225
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_amb.gsc",
+      "sha256": "abc30b8b159b83943d379809fe561a9949fef82cb7ab4497fd5a7fb4a93d5671",
+      "lines": 652
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ambient_scripts.gsc",
+      "sha256": "1df68827e35fd896b7bfc622eda0f7356ed6fbea18fc1ea23958d4ec71a5face",
+      "lines": 114
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_capture_zones.gsc",
+      "sha256": "6eec6df757452bbb9f62678a6b085aa8e14e18589bbda1ec681c54fbed5491ff",
+      "lines": 2508
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_capture_zones_ffotd.gsc",
+      "sha256": "f37766f3d78cb94dff5480bf543c968fce23f7cf8a015ee7c6b0e84e59bc5b6a",
+      "lines": 35
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_challenges.gsc",
+      "sha256": "cc1c035e938dd27b1d47368343c7f4e59f3ba27c31bb052de303aa2ee9822792",
+      "lines": 382
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_chamber.gsc",
+      "sha256": "4f62e9d98975ab1b41ed47ce19151ebef6a567fb4aaf6b540b0b14246fb43de2",
+      "lines": 300
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_classic.gsc",
+      "sha256": "6d4503e0816ace7d5c612baf23ae740ae8d054294e11beeadfa832e9a1ef6eac",
+      "lines": 37
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_craftables.gsc",
+      "sha256": "d6a41e663e4ad42d98e354e8216467194ffbc74b1a0733a82dde2745b21fb07f",
+      "lines": 1384
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_dig.gsc",
+      "sha256": "41ab36b08917d1086898ebd2bc5f641f41a28120b99f720080917987ec16d1ef",
+      "lines": 981
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_distance_tracking.gsc",
+      "sha256": "3dd0a1b9ce7ac6ff229d9701176f226337fe62563e5e93840558694c71cb3a04",
+      "lines": 388
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_lights.gsc",
+      "sha256": "90da4ee3ef6d923492698ca5497f921e0474cad9b677e5df34766475024ace16",
+      "lines": 175
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main.gsc",
+      "sha256": "591ac6539235a8299bd1f2f024ee3a1ddd91452371b62bf236502e65743d26bf",
+      "lines": 511
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_1.gsc",
+      "sha256": "ba7e6d282cc3c61bbcda9da459e2ccf7dc9e5d72768ca95f865d4b8a48565932",
+      "lines": 32
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_2.gsc",
+      "sha256": "03f8dd5227e50cf4b6eb0868a3be8adc4e042f89861e59e1b3ddd567108ef6a5",
+      "lines": 161
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_3.gsc",
+      "sha256": "7ea247f80fa087a85d2b055cb7eaac468210f8c4c76f436f6f9de518fc5cbf85",
+      "lines": 150
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_4.gsc",
+      "sha256": "bbfff5224f0505976f4a0d1cc6d50f750ce1ae6d5628b0ddf6a9092341bd7077",
+      "lines": 249
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_5.gsc",
+      "sha256": "1850bc87addf7dcbc560c5844aa92701e8ab8ee28b59bfbd54dd13531aae8e65",
+      "lines": 154
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_6.gsc",
+      "sha256": "f5f9f2e6f91baadcc56c1450d0c5eec76992ca47f1e20c8f07970221fb100451",
+      "lines": 148
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_7.gsc",
+      "sha256": "288cfe20da65eed1083ac1c83ea22f53479935b0a0325cbcbe6861608673f6a0",
+      "lines": 88
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_main_step_8.gsc",
+      "sha256": "fdafa5e4536c71fe7031f5d6c9307f892a769327d150ca1d6da5ca5b9c850be2",
+      "lines": 103
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ee_side.gsc",
+      "sha256": "5f9bfe82ff90bf4b326f8d3ee126938aace0d215307cd8840bac2f3adbac2331",
+      "lines": 664
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_ffotd.gsc",
+      "sha256": "73206d6833142a29590c2e79f0e5bcc8d05d336d399434683fb527e462929043",
+      "lines": 233
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_fx.gsc",
+      "sha256": "33b4ee1df1961c0c672770b0306985c5eb3796fb37f25d40b1cb5e477e32a7d0",
+      "lines": 149
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_gamemodes.gsc",
+      "sha256": "f1dba36c5c72ed9677c9b27cb113417340d5041ea07249c104cbd4322ad3d71b",
+      "lines": 15
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsc",
+      "sha256": "695e38a2d04cc8b9c4224d98d17fd84c8ebfd534eb4b34db53b9c5ab6dfae277",
+      "lines": 2144
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_giant_robot_ffotd.gsc",
+      "sha256": "979b427e9485bb41e1359cde63f9211cf6e45dda7db893c6cd4ebe3361ca1fa8",
+      "lines": 45
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_main_quest.gsc",
+      "sha256": "041c2fd2aa4343c687497334af2a5e5c0456400cb7f4eede5caa2da49d2401d1",
+      "lines": 1257
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_quest_air.gsc",
+      "sha256": "0aaaeaa080058b2d244e8d375788b8ecedc76287e459a7c9bb21a6b860e8b606",
+      "lines": 245
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_quest_crypt.gsc",
+      "sha256": "3fc55f230cc7ce5f95d4256722dc25c2095011aaee7248a28ac353dd21321e30",
+      "lines": 334
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_quest_elec.gsc",
+      "sha256": "81d798d7192a542a40ad037459beb934ee35b16e2f88b6e282fb10708f61d172",
+      "lines": 412
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_quest_fire.gsc",
+      "sha256": "4b9012f73b0b68a1277777366e543c0a1c163c949ca93b330d4ec71682453605",
+      "lines": 472
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_quest_ice.gsc",
+      "sha256": "68a64acaf42d1c60ffcca9c9fa8dd7b4e1130e0060b3fca8f731b20860d6c8fd",
+      "lines": 325
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_standard.gsc",
+      "sha256": "18afc5422ce9d025fe3045fcc9b5b9cbf33a62e6b1023d7ba4b327e95b18f302",
+      "lines": 30
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_tank.gsc",
+      "sha256": "bc6ec499af6a827559831f4816cf1f5b65523c593821882f5406ee2709fdd45c",
+      "lines": 1691
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_teleporter.gsc",
+      "sha256": "86975e7f3c0a8dd459abd01202fe2aef58fdc1d425ee8efb5add373562a550b2",
+      "lines": 415
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_utility.gsc",
+      "sha256": "a0a50548885df73a8ad408d7ce6185137c98a0ac5ca2573e0f97eed7498150e8",
+      "lines": 1749
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zm_tomb_vo.gsc",
+      "sha256": "9ca37777efcb198581a3161302acb5549024708aa1de8c2fe1be377d2055c970",
+      "lines": 2480
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsc",
+      "sha256": "8722c91378d1938f97360c5ce47661d328c4d7a621b55091a8685d3efccc0eec",
+      "lines": 1970
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz_booster.gsc",
+      "sha256": "861ffa04451cfce489ece2927ef0373cffe3783fdccb12267bdb26bf057e029b",
+      "lines": 304
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz_claw.gsc",
+      "sha256": "5f25295a0a73510060e874b61dc772bb219dabf202363e8c4c4fbc41125b10cb",
+      "lines": 600
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz_dev.gsc",
+      "sha256": "1da370702ca378de79db806db98ae5c9da5e5cca208cf1cd31acf308f863cea0",
+      "lines": 505
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz_ffotd.gsc",
+      "sha256": "333abfd310c64eb2653c62da6613e190fc8203a77c2e28c9204f5d3a498268a3",
+      "lines": 40
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz_ft.gsc",
+      "sha256": "9cbd83c0842ad968d838621ae6a88e1f687b874fea0892d85a8a11107ae28560",
+      "lines": 547
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_ai_quadrotor.gsc",
+      "sha256": "cf689fc2c9e114aa97eefa26f4202cdbbfb9e808713ba7c23641ccbd7652bc67",
+      "lines": 1250
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_challenges.gsc",
+      "sha256": "2b1a7265b69defd65595eff201eab0d586aee3808c1d4c9536dcca4e9e79e031",
+      "lines": 787
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_craftables.gsc",
+      "sha256": "16c5a880008469730850ab2ed22a884ebb83269092693cc4a9a48af2825cc93a",
+      "lines": 2921
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_magicbox_tomb.gsc",
+      "sha256": "886b0f6afae8d8b7a40cacd14ebf56770c0d341ed68aac89729df3bc6e17cf3d",
+      "lines": 276
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_melee_weapon.gsc",
+      "sha256": "01be76fe5f07192c1c962a60e2821212e0693d0155cc928db84bcf52e5c86946",
+      "lines": 576
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_perk_divetonuke.gsc",
+      "sha256": "951d27c9190987a8322c08ed726b21e6402630ef5285080c56c5aafcfc5c9650",
+      "lines": 171
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_perk_random.gsc",
+      "sha256": "cd4b799371a0527a464cc3c9b42420b112f910a679aae6a94f12280021917ecd",
+      "lines": 657
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_powerup_zombie_blood.gsc",
+      "sha256": "4aee1d93121a30065d8bad543250c7bd54677fe9a22be791cf4ccdb6b8621595",
+      "lines": 196
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_riotshield_tomb.gsc",
+      "sha256": "924280875f5ca68367c34177eb6f1e9d21534ddfb84b2d4d8895dd5fd146b048",
+      "lines": 621
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_ballistic_knife.gsc",
+      "sha256": "e20d7324291481e0686d1b4c6cec7902ddcdf9d46456ad498eaf4e4f72839e22",
+      "lines": 296
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_beacon.gsc",
+      "sha256": "53ec911a8a9467188c654e159682006c788ae26bcaece06bb50d22e063986f2a",
+      "lines": 967
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_claymore.gsc",
+      "sha256": "2bf9a25def7aa18ed6daf5eb1cfe7248707cdf2164e6e7ad6308e980ae68e8cd",
+      "lines": 466
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_one_inch_punch.gsc",
+      "sha256": "15636a793d531f92144311931938429767633dfc19e4a591397fe5a15f4b14c6",
+      "lines": 347
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_riotshield_tomb.gsc",
+      "sha256": "6d36238912807d8ad11ba6accbcfc14499ac509668f5abf9abd499fac0bde8e0",
+      "lines": 767
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_staff_air.gsc",
+      "sha256": "4feaa12cfc243944c49d4e64b8b6354609f864b28886551cc25bb2752e3e9a57",
+      "lines": 592
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_staff_fire.gsc",
+      "sha256": "1c57adf27cd91c7e06091538475029a9699f5c4e4c10a5666a4ddcbee3f546a8",
+      "lines": 443
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_staff_lightning.gsc",
+      "sha256": "2bb7dd955c575427daa995074f3061060df0564edd43d45d46dc9795e44c592d",
+      "lines": 419
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_staff_revive.gsc",
+      "sha256": "f089f171d0096e163f7635ea6a3d23a6b9993d3b5e8349e22a416d8d88af6ec7",
+      "lines": 72
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/zombies/_zm_weap_staff_water.gsc",
+      "sha256": "8024af9f1e4623d5e2fee69f14f46c58667dd5ceb902a064f3a2ce69897f6fab",
+      "lines": 494
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_art.gsc",
+      "sha256": "a49e244f4dbd0a52171367ba649f581cb0234bbe43462ed3177934be84005b20",
+      "lines": 478
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_audio.gsc",
+      "sha256": "e1ab0255cdc60c21c5db4ec39986346369fc6b029616069f1ca34fd0128440f9",
+      "lines": 139
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_ballistic_knife.gsc",
+      "sha256": "83267d65b74ff2a6d69c0a3764002be9777a5953025bf43f13fe01f37fe412a7",
+      "lines": 255
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_bb.gsc",
+      "sha256": "a7f4b0a6ce547840871f42af7c7db4d4e0c502329a4775b091d833b7a7edeca3",
+      "lines": 89
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_busing.gsc",
+      "sha256": "568a4228d682ea82d820a7130a84c1be3627adb5259ac5a59ed820430cd5d5b6",
+      "lines": 18
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_challenges.gsc",
+      "sha256": "2693dbdee2a0683040122d9c2e81ae422ca0ace3ad57d5134f7948eb647d8547",
+      "lines": 1882
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_compass.gsc",
+      "sha256": "245cf46b2231442a96d5ef035a5e96b12603ecedd228d542df5647b5b2c960c1",
+      "lines": 76
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_createfx.gsc",
+      "sha256": "8e6169a5c5551bf59912f54cbeb6beba508c8d35d0c17ad4f6d7fbcb2443c31e",
+      "lines": 2953
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_createfxmenu.gsc",
+      "sha256": "267ecea0ef4c686ce33ecb98986f880c57d2404c78b09306031738801e3c4060",
+      "lines": 941
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_createfxundo.gsc",
+      "sha256": "a7e0fde5221ddfd684bc8063591c8ddf8ddb8bf779898a3fb85b5980ba3f17f2",
+      "lines": 512
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_demo.gsc",
+      "sha256": "2b0115ba52a9591171ebb5179621f6acdd298bef6453824014c28b9f4b6a845d",
+      "lines": 90
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_fx.gsc",
+      "sha256": "ff5b4c140962bd3b5e330f290c1a3ac267c7ccace7e86cbc87fd2f201e6007a2",
+      "lines": 448
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_fxanim.gsc",
+      "sha256": "daf14b3d828da9e656bf0838b3e7eb2200098b3dca6163054426f1822c3565f6",
+      "lines": 8
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_global_fx.gsc",
+      "sha256": "14b5af5ebdfc76b0c481fa0bd8df9f71625301b46cf00de14542e1806f4a225f",
+      "lines": 53
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_interactive_objects.gsc",
+      "sha256": "e77ddfaa0cb265326f8891d0d3ba632e34a256b340ecedb295377b745ea893f3",
+      "lines": 388
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_music.gsc",
+      "sha256": "7b8c22add293113d991fbfcaabbee640be2dbdfc21c24392f47a53676bb1a2e3",
+      "lines": 26
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_script_gen.gsc",
+      "sha256": "c7baeb21523ef6939364e2d33561ee455acddebb5263f98d4624cc9aa0f8edf8",
+      "lines": 285
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_serverfaceanim_mp.gsc",
+      "sha256": "3b21f29690aa155a8b005e1cc6bfc08cff3eb0fbe559a43bb85eff16f0232d6f",
+      "lines": 59
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_sticky_grenade.gsc",
+      "sha256": "802dd2e90742b0a05a435bdb898684e19a1d0d18e658f411cafa4b1522083ace",
+      "lines": 15
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_utility.gsc",
+      "sha256": "2c30c281a8c9227e97ca9d75443b19073bf3776df5772d075ebad10d7836caf2",
+      "lines": 2674
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/_visionset_mgr.gsc",
+      "sha256": "95027de40108ff183868f5a8bd5698d37f90a996391d8ff97540a6388b096e36",
+      "lines": 444
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_callbacksetup.gsc",
+      "sha256": "6408c8d9c608580598b1d7cdf60cd42f3b2614d48581f1a1b555d58b2c7f923b",
+      "lines": 215
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_clientids.gsc",
+      "sha256": "0e55f771650bed23d69b80c6ea11222b89f8b9fc990d0fa1b268cf25f14a4398",
+      "lines": 18
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_damagefeedback.gsc",
+      "sha256": "552cb414e24e85c270938e059515ae2ad365bbbe9e15c75e2277055ccc15bc8b",
+      "lines": 165
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_dev.gsc",
+      "sha256": "5a8402216425a034cc0f80ae31cded34c8139415048a6f7fd5b8164787d51eec",
+      "lines": 90
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_gameobjects.gsc",
+      "sha256": "94453347e579f3a7b69da5b5bac9022218f3c12227d93fd57876e56b4a5dc5e7",
+      "lines": 2375
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globalentities.gsc",
+      "sha256": "e1fcdde19cb699c8a433715dcffcc8fd2d6c677c153600da6cd18e3f345aa239",
+      "lines": 2
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_actor.gsc",
+      "sha256": "d3b2c1591ce09dbc2a3abc981197f91206f51954802b8d4956e4962b654e9226",
+      "lines": 176
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_audio.gsc",
+      "sha256": "280e1e0caf77bafac8cf2af26b3032f0f3d5806e83560c8f32ea909952256333",
+      "lines": 904
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_defaults.gsc",
+      "sha256": "032620951513c9ffde0457d51b2c9e11b3fe5fdad05b14e3bec24fcc6e71458b",
+      "lines": 214
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_player.gsc",
+      "sha256": "57466deb8b4a151b3f3f7852111a56eb54ea97fe897481b2843425398b86681b",
+      "lines": 2121
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_score.gsc",
+      "sha256": "0d26c17f17b74244e71e4e809e61762adddeb160e6fe9a9e4cf2c1d692c72975",
+      "lines": 785
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_spawn.gsc",
+      "sha256": "869ae412cd3a4002823ad6ab2637367ef14eab7c3f4fd53c16bb5e66827078a6",
+      "lines": 878
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_ui.gsc",
+      "sha256": "c52ca8e99411f61a76cd358dcb76d5f14d83b9a8ce9100ea3531a1875ef026c5",
+      "lines": 486
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_utils.gsc",
+      "sha256": "a8f4401dd53fce9ad28f85bedd6606b168b6bf995273ce6b17d562beb46bd651",
+      "lines": 422
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_globallogic_vehicle.gsc",
+      "sha256": "7a8e8b4baa564926ef535fad57929d2b573f2ae153fdd961c0ce6b6e0bee3839",
+      "lines": 383
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_gv_actions.gsc",
+      "sha256": "efacec161b96650d0d3c0f1c7334942c2bb766225780c646aab6d71dbb5ac60d",
+      "lines": 873
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_healthoverlay.gsc",
+      "sha256": "d14ac9781cdbcef341392fb01842018c09da2aec05ddcadc91d5f1cef7ef2e6d",
+      "lines": 272
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_hostmigration.gsc",
+      "sha256": "97ce05a11a2b5199e84f42a90a4dcc6036bca288bba466f26f464d622b9623d5",
+      "lines": 518
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_hud.gsc",
+      "sha256": "e10ad02802d3bb147d9feb38c9a02c97df495fa2e72ba3040cb25674898231e8",
+      "lines": 160
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_hud_message.gsc",
+      "sha256": "b2406cd4471d604d3a247b5a9e507a201706bd6135eafdae158b9ca24382cdc4",
+      "lines": 1243
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_hud_util.gsc",
+      "sha256": "9e3fbafb9bc65ff241008b584d262c29caadc84f36460fe8b36070df139d33a1",
+      "lines": 1048
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_menus.gsc",
+      "sha256": "5e53d9466007851e9822989da1f89f630b4b8dad087681366c21f8476b4afd6c",
+      "lines": 173
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_perplayer.gsc",
+      "sha256": "5b81e4020a691e3d8f487d10496988b626e84205ef405cdff96ec2821cfd095d",
+      "lines": 174
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_scoreboard.gsc",
+      "sha256": "d42c91e18018a2359544e2eb434c3bb01a8be1ae09ea5834244e11a76edbc8de",
+      "lines": 27
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_serversettings.gsc",
+      "sha256": "05a7342b67c90a2910492f590fd29f341e450f7e0f9a1dc22f0ee4b0a35c5f6d",
+      "lines": 191
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_shellshock.gsc",
+      "sha256": "21c7ce12ceb4e92fcd404de7cb8f28976409f88c335ec6994cd6c894765c56df",
+      "lines": 55
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_spawning.gsc",
+      "sha256": "9166c7c2f8d442359a50a2f464b3ae99be71217ea85a3ffc0a392d1ef5d071b2",
+      "lines": 927
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_spawnlogic.gsc",
+      "sha256": "c318e63f5646dc29a9717f9ea2d7559f573e443263fcb0c6cfd005942d7b5bb5",
+      "lines": 2163
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_spectating.gsc",
+      "sha256": "93069418efebab1e43dfeb6ada12c63328e7a9e8da7c9e02bbad9a1bd753f761",
+      "lines": 224
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_tweakables.gsc",
+      "sha256": "ed09c8a32386054c23caae5e5006c3c5deb2ba69493394742afa8f62015bdb1e",
+      "lines": 378
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_weapon_utils.gsc",
+      "sha256": "0c33ea037282ffcc18e4215450d63c82f801583c03c6f55c4505014c19fb34a4",
+      "lines": 111
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_weaponobjects.gsc",
+      "sha256": "1e5f805ac10829aebec8ced35c4932c7305f63abfaa512a7da6da1bffa3c219d",
+      "lines": 2197
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_weapons.gsc",
+      "sha256": "fba30b85c25802c8376b37cd06bf0c20eba5a827df153df06851224928fb2104",
+      "lines": 1882
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/_zm_gametype.gsc",
+      "sha256": "ebd151a6d98ba0d6fad5c68070a4b547be5c852af16e895badc9783747c80140",
+      "lines": 1933
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/zclassic.gsc",
+      "sha256": "197de5f80166fb3dd095a6e55a3522db53c74fe09c1e4d6ed2d3843481f1bec8",
+      "lines": 31
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/zcleansed.gsc",
+      "sha256": "c64fb0afcb88cafac22069148fb5c7aed9e079ca765f0ef0225b163264356140",
+      "lines": 2035
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/gametypes_zm/zturned.gsc",
+      "sha256": "c084e4bfb6bc07065b719af36054504d10e14ba7d19539a54d5c3092236bb84e",
+      "lines": 29
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_ambush.gsc",
+      "sha256": "f9563e2b78f1b34892538cab79b20f3449d5f40fcd8ad5ff7ce4b6e0f046391d",
+      "lines": 278
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_classic.gsc",
+      "sha256": "d95115446e2bd9f1fb987940fcf56639a7c179c465f5520e4f8f33c638c36506",
+      "lines": 524
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_distance_tracking.gsc",
+      "sha256": "2442b2ab441a40a5366a1af80ed05268222949c90340cb937ceca71b8d198f93",
+      "lines": 144
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_dr.gsc",
+      "sha256": "689718ee484764fa6d00920ddf2010d502e7afa7ba239d431becee7545cc305b",
+      "lines": 865
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_dr_achievement.gsc",
+      "sha256": "73717f7bd548521d29b283bd4bb381e8701e52c503f6c498d6b318e0e5b0ca94",
+      "lines": 67
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_dr_ffotd.gsc",
+      "sha256": "c02950e0522c8347ab360549db6890e8dad65700f65e8afae103177ad9792922",
+      "lines": 15
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_dr_fx.gsc",
+      "sha256": "47697b09a7435a2b62efc06372b881ace3f2688f040e869943668aa364b26325",
+      "lines": 125
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_dr_gamemodes.gsc",
+      "sha256": "234f3f7a07539116bcbe8429aa30f280d180dc095a26e21d8e58c777131e0da1",
+      "lines": 17
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_lava.gsc",
+      "sha256": "f9a834029547b18e0692a3d63fc11d42a3cc3710c616fa2a103e175740dabf9f",
+      "lines": 359
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_power.gsc",
+      "sha256": "e4d198d88e3cddf5b9ed25b207085091eb9e47140339e0ae1681773c77e4f608",
+      "lines": 545
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_turned_diner.gsc",
+      "sha256": "2b53841e2c6a94f3a2d3734b0daa0298b6658328607e5f8c8c68c77ca556625c",
+      "lines": 67
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zm_transit_utility.gsc",
+      "sha256": "a789d677009acaf9e071092d39fb536d74d1488c16b0382892245e717c1b572f",
+      "lines": 277
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_load.gsc",
+      "sha256": "552c86fa7dfa31c751b22dcaf84ed05bc11375261215ef8fef8471390fcafe0a",
+      "lines": 476
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm.gsc",
+      "sha256": "eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce",
+      "lines": 5425
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_ai_basic.gsc",
+      "sha256": "7f61dc9c6aa473d59f37068903504d0c96246fa031d0531f7791b9a6afe785ca",
+      "lines": 550
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_ai_dogs.gsc",
+      "sha256": "dadfb3c467a2ec7d404742382f8974c49af807ebfae9e840014973af66bf9675",
+      "lines": 733
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_ai_faller.gsc",
+      "sha256": "4b8a21d104465aabf73db348da41ac7b3eb2922c736d0b16cdcb0ca5fd1ed766",
+      "lines": 620
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_audio.gsc",
+      "sha256": "cba01a62624f6cb1a40cc3f3c7a4408028e6cdd77fe4c2ab8f1e368faf23d28c",
+      "lines": 1398
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_audio_announcer.gsc",
+      "sha256": "03c3b63de2ec8b080261de13e9bb8d24ebcf442f74a97c93cba33c05bbc2c32f",
+      "lines": 443
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_blockers.gsc",
+      "sha256": "0754e5751bb772c8495944105817cfcc5c34adac60ff466461ffd8e8d2e86efd",
+      "lines": 2270
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_bot.gsc",
+      "sha256": "0a38c488b9ec0351a373740b6a3471cecc074291d8ff3a8f697f27df558da0cf",
+      "lines": 12
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_buildables.gsc",
+      "sha256": "86979658d6e52a50c92f2bd88d76808fe7814f8d2cc3d4753eb84ad87bfc7493",
+      "lines": 2935
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_chugabud.gsc",
+      "sha256": "70c64dc9292869313333d94b40ac7987861661456a8576132e784c6b0e92cea5",
+      "lines": 785
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_clone.gsc",
+      "sha256": "22f474ff55433f94a19e0a6304f949e085735d58f29ace0f36658407cea69f97",
+      "lines": 137
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_devgui.gsc",
+      "sha256": "bc9573a83add4a4ff627202e2e477161acb32d4677e721f5c0e7e32c81879d33",
+      "lines": 2258
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_equip_electrictrap.gsc",
+      "sha256": "bd48731030f6dc283c5da6fe01b2524616c3677c18802afc2b9c081f187ba9c3",
+      "lines": 416
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_equip_gasmask.gsc",
+      "sha256": "a1f450ceb3a0bc8b6439edd76db72f25840d816cbde2ccde31f1a4e6bd87f7bf",
+      "lines": 206
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_equip_hacker.gsc",
+      "sha256": "37dd66b01d4c9e3901b208c1e77a162fc49cf54d4633ff8951d88d4c6f1abeb4",
+      "lines": 807
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_equip_turbine.gsc",
+      "sha256": "c21248f628ff397a4ba12a5e0f7cddd804b0d5be9ad50749b5e316f92fdb98fa",
+      "lines": 754
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_equip_turret.gsc",
+      "sha256": "aab2f60a8ca5b7a513e6fe6258726120b5a537b74a36f4e4643f3efe4dc14c49",
+      "lines": 357
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_equipment.gsc",
+      "sha256": "7a2de813a6674c40e504f695be3d1779065886ceb97e1a3564fe3c33f377fdce",
+      "lines": 1726
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_ffotd.gsc",
+      "sha256": "a7b2f3666aedbf40b316c16faec9c02f5a9987ca6874cdb5e8daa6ae52c638a6",
+      "lines": 213
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module.gsc",
+      "sha256": "9c851be7362e42c96b743318e7840dd355a76154dfab4f486db0a52a6d9a5a3a",
+      "lines": 437
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module_cleansed.gsc",
+      "sha256": "fdc45a13b4b37b2898ccf0c7bf55163d93277bbdd970fcea174cf67ec807de17",
+      "lines": 22
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module_grief.gsc",
+      "sha256": "89dac0ad93f1f3128accbd229a0fae1ba706796bf5ffb404289c8614f35df068",
+      "lines": 14
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module_meat.gsc",
+      "sha256": "e91f1273328377a50f3cc2455622ee267949d6973a98c89727c26fd0eda046a0",
+      "lines": 8
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module_meat_utility.gsc",
+      "sha256": "ff65fb8ae564c9626a4d1cb3643c5e34cc9cdb43c46cdab953b8fa9f5a8b74a1",
+      "lines": 661
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module_standard.gsc",
+      "sha256": "e1fcdde19cb699c8a433715dcffcc8fd2d6c677c153600da6cd18e3f345aa239",
+      "lines": 2
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module_turned.gsc",
+      "sha256": "49d8aadd395fdd086caa24b3b2a3779138c0a6fef65cc1f7c2f61ca8e53004b2",
+      "lines": 59
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_game_module_utility.gsc",
+      "sha256": "7850acf21a4ffc9fca70812189c4327fcee57ca19b253b06ce7df202077f5b4e",
+      "lines": 45
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_gump.gsc",
+      "sha256": "6041cb0e2c6d326eb1dea78dcd5f633fd3fcb6453edd5b98381a6dc19735b55b",
+      "lines": 75
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_hackables_boards.gsc",
+      "sha256": "472ecfed8f07978ff4ee87658c63dcdd398144fbd7921658cf5ff229397d08d5",
+      "lines": 126
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_hackables_box.gsc",
+      "sha256": "d85ea06d512b8f4f25bd61215c6c47197f0fc9f44d5f56095f715e8432dcc632",
+      "lines": 345
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_hackables_doors.gsc",
+      "sha256": "122d59e37b9c2c567fb5dba28e9309c9e8eff43955c320bba83900edb3b1c825",
+      "lines": 100
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_hackables_packapunch.gsc",
+      "sha256": "73df96b42f7badb2dadf73ca1fde9469e4d3cd8bcd33aaabf0a99540ea2fc9c8",
+      "lines": 47
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_hackables_perks.gsc",
+      "sha256": "fa9b70fac9c3fa4ff19bc3934c89bda4ed725802c2f5d18cf8e99e541d93ece9",
+      "lines": 80
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_hackables_powerups.gsc",
+      "sha256": "6ef9448bc1ca22592ca78531733adf1853daebd10a2e7f35082fc4add6f2e30c",
+      "lines": 80
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_hackables_wallbuys.gsc",
+      "sha256": "33fcf723d2a04a4ab4f69f6e1b5c581578ce919c1ea86447dc0fa01029f8c0a9",
+      "lines": 46
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_jump_pad.gsc",
+      "sha256": "c4f95e875f3cc22c6d3e1a511c17022208668e7c3435968650d66ff201693c11",
+      "lines": 529
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_laststand.gsc",
+      "sha256": "9e6a1286808eb5ca58f865b42343de51e043fab121fe6fc5874108b8175d8487",
+      "lines": 1318
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_magicbox.gsc",
+      "sha256": "34a6715272db9e7277485530136875074ec2e6431bbbbab39a3341f4d4c90446",
+      "lines": 1531
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_magicbox_lock.gsc",
+      "sha256": "d8581fabb5f9f0e5e7e23ed008573f002d77d6eb2820267471b3076bb02e26f8",
+      "lines": 103
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_melee_weapon.gsc",
+      "sha256": "01be76fe5f07192c1c962a60e2821212e0693d0155cc928db84bcf52e5c86946",
+      "lines": 576
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_mgturret.gsc",
+      "sha256": "9dcefe1f3528d18da6807ce15582bb58a4b707a17b9e6bebd7110a02c3a6aa57",
+      "lines": 288
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_net.gsc",
+      "sha256": "94b9b791ef36d9daf0a8bca959bfc264ca7be1d7be48620ae7b1d933e0870d20",
+      "lines": 93
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_perk_electric_cherry.gsc",
+      "sha256": "4ab8a2770a2b25a5cd667546a79dae4b5b082c2e5a7c335b1a7e4425671190fb",
+      "lines": 389
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_perks.gsc",
+      "sha256": "031034049434329ef114570efffaa6d0f1d352bac952fe809fc1acf5d4200a75",
+      "lines": 3738
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_pers_upgrades.gsc",
+      "sha256": "b75909a2de804b6578a2b86cf50345405bb241764123562ff87bee14e031b6c0",
+      "lines": 686
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_pers_upgrades_functions.gsc",
+      "sha256": "e37a802f026786554981bc6d8d26d470ddbb0c28efbf67fc5af67a942cb0ed10",
+      "lines": 1300
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_pers_upgrades_system.gsc",
+      "sha256": "9f2bf49afd2150b358b40fe8675a31d79a15d89e8298c8c97e8b519d1f58e5a0",
+      "lines": 237
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_playerhealth.gsc",
+      "sha256": "77b59204c9bd9d954bb80d8f8a9d78ce44b6fd2567c3a4bc9f029a9fe654ed9e",
+      "lines": 571
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_power.gsc",
+      "sha256": "5e451c25ebd632a1902990cb5f59899feaf6abb8308e782a4d7dd3d70498ae8c",
+      "lines": 679
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_powerups.gsc",
+      "sha256": "917fac0776c0cf04ac0f1363e7da06563caacdecd7f868bd517ea1ddfe7ae46a",
+      "lines": 2789
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_riotshield.gsc",
+      "sha256": "1fa435e2b585643c4d6317a828ed5bb4622bfeb68adabe0e2891356bc0301bea",
+      "lines": 613
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_score.gsc",
+      "sha256": "1e5003a2d3ca6738c0db9cb68fdf2e4a164e76087ad855df441315b250b4cafc",
+      "lines": 371
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_server_throttle.gsc",
+      "sha256": "b1dd7f15b2c0aa8552c8fd147eef0b754cdbe0fa73d79f2d6b50d9f9b4b6fafd",
+      "lines": 90
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_sidequests.gsc",
+      "sha256": "5401244049b7af9aa0ab44f6b4a5a887a682434e9c6d17d547ef4a6879f1dd3f",
+      "lines": 1079
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_spawner.gsc",
+      "sha256": "41b54ea6f4a532948f8f47b6ff41b6e49b42c3098147527ad425187f46fe9953",
+      "lines": 3056
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_stats.gsc",
+      "sha256": "aedda8ebe7dd86d7bd93ef7e6a0615afb2fdd30908280c0fb04114aed4c408a0",
+      "lines": 1011
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_timer.gsc",
+      "sha256": "d342122de36bbd9f77c0ff83cbee638114585d77393e9c1487f2d5ca03d86c23",
+      "lines": 82
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_tombstone.gsc",
+      "sha256": "16e3c73e4b9367bae7b60e54ff2d93b5c612cef4cb816ca8c6ae55e261b9794a",
+      "lines": 474
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_traps.gsc",
+      "sha256": "7dc06dda6659226eeb3ccf9f0f186bc945c3ebfe7667127bcbc3f90465d0f486",
+      "lines": 869
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_turned.gsc",
+      "sha256": "125bedaa675e4e6464b53b7317c89838656e455633851ed874c3cb4b82170102",
+      "lines": 419
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_unitrigger.gsc",
+      "sha256": "28949e546468c20090567d9efb805844b6033d2e8e7d63cd2acb6f239dee074c",
+      "lines": 717
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_utility.gsc",
+      "sha256": "46b944a9798510df7bf4d7232ae7936e5670d2a155c482d7cd2c234425af878c",
+      "lines": 5051
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_ballistic_knife.gsc",
+      "sha256": "e20d7324291481e0686d1b4c6cec7902ddcdf9d46456ad498eaf4e4f72839e22",
+      "lines": 296
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_bowie.gsc",
+      "sha256": "b2f05dc21b9158713760dc333314afe14cb897a5289e7a096467355cfdafac6a",
+      "lines": 19
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_claymore.gsc",
+      "sha256": "2bf9a25def7aa18ed6daf5eb1cfe7248707cdf2164e6e7ad6308e980ae68e8cd",
+      "lines": 466
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_cymbal_monkey.gsc",
+      "sha256": "5e8aba5e9559e0c1095c31b4341ad4ec1bbaf489f3ac8892a236568013bf6458",
+      "lines": 554
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_emp_bomb.gsc",
+      "sha256": "152af9cfce4c7bd1880657d428a27bc2abdf294a442eabbcd02a651a5ccde19b",
+      "lines": 318
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_jetgun.gsc",
+      "sha256": "f78e76969bb28745d7032351d8bcb8a01a16b2e826879eed39c44c13b7b8718d",
+      "lines": 847
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_riotshield.gsc",
+      "sha256": "e7bbbbccdccf69be9148cfcf8eb966799e066ae61c00ef4aaeaf1d027612d85a",
+      "lines": 762
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weap_tazer_knuckles.gsc",
+      "sha256": "7420ae1a3f1f246e83c717296c0d60dcff03760e71f4589f868d01235d19789a",
+      "lines": 122
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_weapons.gsc",
+      "sha256": "77d2b64650dba5cb883d1e8bf3855f4a153f84294bd7b86fb01c51ab50fb34fb",
+      "lines": 2722
+    },
+    {
+      "path": "artifacts/map-compatibility/source/zm_transit_dr_patch/maps/mp/zombies/_zm_zonemgr.gsc",
+      "sha256": "4858b5a81fce516041506ab89c0d4045d4d5071d323f955561a35a5482c5873b",
+      "lines": 1183
+    }
+  ],
+  "limits": [
+    "Patch zones only; not a complete base-zone inventory.",
+    "PC stock source does not establish Android override parity.",
+    "Two .gsh inputs rejected by gsc-tool; neither body used in this report."
+  ]
+}

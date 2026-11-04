@@ -247,8 +247,15 @@ The per-map inventory now covers three of the seven native BO2 base/patch
 pairs on **PC x86**: `zm_transit`, `zm_prison`, and `zm_tomb`, alongside
 `patch_zm`. See [stock-maps.md](stock-maps.md) for exact GSC citations,
 script counts, authored door groups, power/craftable/quest owners, and
-reproduction commands. This narrows the gap; `zm_buried`, `zm_highrise`,
-`zm_nuked`, and `zm_transit_dr` remain unassessed. Static PC evidence does
+reproduction commands. That report retains its original three-map scope. The later
+[map-compatibility.md](map-compatibility.md) audit (2026-11-04) covers the six
+non-Green-Run patch zones, including `zm_buried`, `zm_highrise`, `zm_nuked`
+and `zm_transit_dr`, with a per-mechanic matrix, proposed named refusals and
+a work order. Its [hashed inventory](evidence/map-compatibility-inventory.json)
+records 697 script assets and the four operation errors on two Origins `.gsh`
+inputs; those bodies were not used. Nuketown and bounded Die Rise are adapter
+candidates; Mob/Origins need a state design, and full Buried needs actor/maze
+closure. All remain outside current v6 acceptance. Static PC evidence does
 not establish Android parity or a working restore. Remaining uncertainties
 and the next three experiments are listed in that document's **Unverified**
 section.
@@ -1060,3 +1067,17 @@ or irreversible entry. Preserve the save on mismatch; absent custom signals
 require a declared identity provider, not an inferred TranZit default.
 Diner dispatch, Android gate availability/default behavior and runtime parity
 remain **Unverified** in that report. Research only, no mod or deployment.
+
+## Android world readiness before resume (2026-11-04)
+
+[world-ready-signal.md](world-ready-signal.md) audits spawn events, alive/stable
+player state, `level.inGame`, intro flags, texture/weapon builtins, the round
+gate, zones and replay targets. Extracted PC stock source proves separate
+server prerequisites, not Android client-load completion. The Android builtin
+table routes `aretexturesloaded` (entry `0x1ed87b0`) to `Scr_isPC`
+(`0x4d3410`); its return semantics were not inspected here. TranZit's original
+initial callback waits only on `initial_blackscreen_passed`; repeating it adds
+no independent barrier. **No reliable Android world-ready signal is established.**
+The report specifies per-candidate diagnostic dvars and three ordered device/
+binary experiments before any scheduling change. No arbitrary delay, mod
+change or deployment; client/second-raise correlation remains **Unverified**.
