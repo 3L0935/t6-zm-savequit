@@ -230,10 +230,12 @@ before loading a map (for example, a supported launcher's `+set sq_intent
 new_replace`). `install()` reads it once and `arm()` clears it. New-game launch intents suppress the question.
 
 With a committed save and RESUME (explicit or the automatic default), the
-synchronous round callback opens the three-choice HUD BEFORE replay. The
+synchronous round callback protects the player and opens the three-choice HUD
+before calling the map's own wait callback. It waits for the choice or timeout,
+then runs that map callback before any replay. The
 player can resume, start a replacing game, or start without saving. New-game
 choices apply to this launch without restoring or restarting. NEW GAME, REPLACE SAVE leaves storage untouched until the first successful boundary capture, then writes a new generation for the same identity without an explicit clear. Quitting or dying before that first save leaves the previous save intact. NEW GAME WITHOUT SAVING leaves the slot untouched. Timeout after 90 seconds, BACK, or death
-keeps the default RESUME. Warning pages cannot extend the fixed gate budget.
+keeps the default RESUME. Reading a warning refreshes the 90-second gate timeout.
 The inventory is a read-only preview of the save; an unreadable payload leaves
 it empty and does not suppress the question. A subsequent RESUME still passes
 through the strict replay validation. No save means no startup question.
