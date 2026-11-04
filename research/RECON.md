@@ -1082,7 +1082,7 @@ The report specifies per-candidate diagnostic dvars and three ordered device/
 binary experiments before any scheduling change. No arbitrary delay, mod
 change or deployment; client/second-raise correlation remains **Unverified**.
 
-## DLC5 mechanics inventory and extraction blocker (2026-11-04)
+## DLC5 mechanics inventory and body audit (2026-11-04)
 
 [dlc5-inventory.md](dlc5-inventory.md) establishes the nine player-name mappings
 from locally extracted localization/map tables and records a **partial**
@@ -1094,13 +1094,22 @@ audio extraction); the common resource FF extracts successfully. Shared
 script extraction finds one CSC whose disassembly succeeds but decompilation
 fails; this failure is not hidden. All 20 FF before/after hashes match.
 
-IWD source correctives expose Sumpf machine randomization/reveal bookkeeping,
-Nacht's paid-once cabinet latch, Kino door grouping/box reroll, Moon hacker
-slots/HUD/A51 machine signals and Five spawn gating. These are **overlay-body
-observations**, not complete map sources or proven replay APIs. Per-map tables,
-mechanic-family candidates, a conditional Nacht pilot order and three concrete
-next experiments are provided. Full state/replay inventory and Android runtime
-acceptance remain **Unverified**; no mod change, deployment or gameplay test.
+The subsequent body audit in [dlc5-inventory.md](dlc5-inventory.md) now fills
+five readable-main tables with artifact file/line evidence and generated-text
+digests: Nacht automatic power/access/cabinet; Factory switch/bridge/three linked
+pads and staged PaP door; Sumpf observed machine assignment/first-hut swap,
+zipline and dog cadence; Five carried trap repair, two named elevators, DEFCON
+window and thief cadence; Moon excavator identities with separate breach/block
+flags, NML custom driver/context and guarded retained-perk reward behavior.
+The cited source keys resolve under `artifacts/dlc5/extraction-probe/`; extraction
+buffer identities remain in `research/evidence/dlc5-extraction/`.
+
+Asylum, Cosmodrome, Temple and Theater complete mains remain unreadable; their
+mechanic NE rows are retained without cross-map inference. Families and work
+order now prioritize readable Nacht, Factory, Sumpf, Five, then Moon while the
+four failed mains stay in a conversion lane. Replay routes, complete negative
+inventories and Android acceptance remain **Unverified**. No mod change,
+deployment or gameplay test; three next offline experiments are specified.
 
 ## DLC5 script extraction route (2026-11-04)
 
@@ -1116,9 +1125,9 @@ bodies remain ignored in `artifacts/dlc5/extraction-probe/`.
 
 Asylum, Cosmodrome, Temple and Theater main GSC decompilation still fails;
 `--t6fixup` resolves none of the 16 non-Nacht failed conversions retested.
-The inventory now distinguishes source availability from its unchanged NE
-mechanic/replay claims. Ghidra was not needed for this successful extraction
-route; the port parser contract and exact OAT asset-layout divergence remain
+The inventory now cites the readable bodies while retaining NE for missing
+mechanics, completeness and unproved replay routes. Ghidra was not needed for
+this successful extraction route; the port parser contract and exact OAT asset-layout divergence remain
 unverified. The historical `/tmp/opencode/t6/apk/` extraction is absent on this
 run. No native engine finding, mod change, deployment or Android acceptance
 is claimed.

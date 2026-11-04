@@ -1,6 +1,11 @@
-# DLC5 mechanics inventory: extraction boundary and adapter candidates
+# DLC5 mechanics inventory from recovered bodies
 
-Research date: 2026-11-04. **Partial mechanics inventory; bytecode extraction now works, decompilation is partial.**
+Research date: 2026-11-04. **Body audit complete for this pass; mechanics/replay coverage remains partial.**
+
+This revision supersedes the earlier extraction-only mechanics tables and work
+order in this file. Sections 1–3 preserve the historical extraction evidence.
+Sections 4–8 distinguish observed script behavior from proposed coarse capture
+and replay. No replay API or Android acceptance is certified by this audit.
 
 Extraction follow-up: [dlc5-extraction.md](dlc5-extraction.md) supersedes the
 blocked-extraction status and source-recovery experiments below. The original
@@ -12,9 +17,10 @@ The nine player-facing names are established from extracted package resources.
 The nine primary map FFs still cannot be listed/extracted by the installed
 OAT asset loader. The follow-up bypasses that loader using the pinned OAT
 outer codec and bounded script-buffer recovery: 585 buffers recovered, 568
-decompiled, including the complete Nacht main GSC. No complete map-mechanic
-inventory or proven replay route is claimed. Tables below explicitly retain
-the missing categories instead of substituting knowledge of retail BO1 for this port's implementation.
+decompiled, including the complete Nacht main GSC. Five readable map mains
+and selected helpers are audited below; no complete dependency-graph inventory
+or proven replay route is claimed. Tables below retain missing categories
+instead of substituting knowledge of retail BO1 for this port's implementation.
 
 The original inventory pass wrote only repository-local artifacts. No mod
 code, deployment, game launch, device run, external source lookup or tool
@@ -47,8 +53,8 @@ no source bytes can be obtained.
   evidence remains independent of this recovered main body.
 - **Factory, Moon, Pentagon, Sumpf:** main GSC source is available under
   `artifacts/dlc5/extraction-probe/maps/<map>-verified/source/maps/mp/`.
-  Their map-mechanic rows can now be audited from bodies, but this extraction
-  task has not read those bodies to certify any row or restore API.
+  Their map-mechanic rows below now cite audited bodies. This proves settings
+  and state transitions, not a tested restore API.
 - **Asylum, Cosmodrome, Temple, Theater:** raw main buffers and export tables
   are recovered, but complete main source is still absent. Asylum main
   disassembly succeeds; the other three fail that stage too. Helper sources
@@ -273,16 +279,12 @@ bytes independently of line-number-only references.
 | `iwd/usermaps/zm_sumpf/scripts/zm/zzz_zm_sumpfdoor.gsc` | `05f0344319704b1eb347d1f70eb44e5774a8bc6f225db9bd69b660aeccc9a052` |
 | `iwd/usermaps/zm_cosmodrome/scripts/zm/zzz_zm_roundfix.gsc` | `0cc750aa851a7d9987c4853a2e3e7b296db7f5cbfc5bfb403409407204c36f2b` |
 
-## Unverified
+## 4. Per-map inventory and smallest proposed state
 
-### 4. Per-map inventory and smallest proposed state
-
-**Non vérifié / not established:** primary map bodies remain unavailable.
-The following are adapter design candidates, not recovered engine fields.
-`NE` means **not established**, including whether a mechanic exists, is absent,
-or can be replayed. `Candidate` means there is an overlay/UI witness, but no
-complete replay implementation has been inspected. No row is rated proven
-replayable. The requested binary yes/no answer would be misleading here.
+Five main bodies are readable; four remain missing as complete source.
+`NE` means **not established** for the particular mechanic or replay claim,
+including absence. `Candidate` identifies a fragment worth following, not a
+certified restore function. No row is rated proven replayable on Android.
 
 Common proposals used in every map table:
 
@@ -302,17 +304,52 @@ Common proposals used in every map table:
   mid-transit position is proposed. Collision/zone correctness needs a run.
 - **One-shot rewards:** consumed reward IDs and any durable perk-cap increase,
   in addition to owned perks. Replay must suppress already-consumed rewards.
-  Exact flags/reward lists for these nine map bodies are NE; saving perks alone
-  cannot establish that future rewards will not be offered twice.
+  Moon now exposes a concrete retained-perk reward guard (M/zm_moon_sq.gsc:118–143);
+  other reward lists remain partial. Saving perks alone cannot establish that
+  future rewards will not be offered twice.
 
 These proposals do not change the save schema. Every `NE` requires recovering
 the relevant body before implementation, not guessing a field name.
 
+### Body citation keys and interpretation
+
+All following keys denote unchanged generated text below `A/extraction-probe/`:
+
+| Key | Source directory (files named in each citation) |
+|---|---|
+| `N/` | `nacht-final/source/maps/mp/` |
+| `F/` | `maps/zm_factory-verified/source/maps/mp/` |
+| `M/` | `maps/zm_moon-verified/source/maps/mp/` |
+| `P/` | `maps/zm_pentagon-verified/source/maps/mp/` |
+| `S/` | `maps/zm_sumpf-verified/source/maps/mp/` |
+
+For example `F/zm_factory.gsc:654–683` is an artifact file/line citation,
+not an engine address. Buffer identities/export validation and failed bodies
+are pinned by `research/evidence/dlc5-extraction/zm_*.manifest.json` and
+`results.json`; the source digest table below pins the text read in this pass.
+No REA native analysis was needed: these are recovered T6/PC-mode scripts from
+the supplied mobile package, not Android AArch64 engine observations.
+
+The last column states **what the body proves**, followed by **NE** for any
+unresolved mechanic, completeness or replay question. Thus a row can have a
+sourced mechanic while its restore route remains NE. Registration is not proof
+of acquisition; a main's lack of a call is not proof of global absence. Capture
+and replay columns are proposals under the user's coarse-state policy, not
+new schema fields. Restore capability rather than the exact initiating trigger.
+For multiple instances, retain identity + useful state when the body provides
+identity; otherwise use a conservative global state and explicitly label it.
+
 #### zm_asylum: Verruckt
+
+Complete main GSC remains unavailable: decompilation fails at missing `loc_66FC`; assembly succeeds. The source
+availability/error manifest is `research/evidence/dlc5-extraction/zm_asylum.manifest.json`.
+The NE rows below require that main and the relevant full helper/initialization
+chain; overlay/CSC fragments do not establish the missing mechanics. No fact
+is transferred from another map.
 
 | Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
 |---|---|---|---|
-| Power | Observed on/off, if a switch exists | Initialization + activation callback | NE; no body recovered |
+| Power | Observed on/off, if a switch exists | Initialization + activation callback | NE; complete main source unavailable (Asylum conversion fails at `loc_66FC`; disassembly exists) |
 | Buildables | Completed identity and incomplete carried pieces, only if present | Map completion/inventory route | NE; absence not established |
 | Wonder weapons | Player core, plus unique acquisition consumed flag if any | Weapon grant + acquisition guard | Candidate E2 for Mark II only; others NE |
 | PaP / access | Presence/access state only if present | Access callback | NE; absence not established |
@@ -325,6 +362,12 @@ the relevant body before implementation, not guessing a field name.
 | One-shot secrets | Consumed rewards, if present | Suppression before reward hooks start | NE |
 
 #### zm_cosmodrome: Ascension
+
+Complete main GSC remains unavailable: both conversions fail with bad instruction size. The source
+availability/error manifest is `research/evidence/dlc5-extraction/zm_cosmodrome.manifest.json`.
+The NE rows below require that main and the relevant full helper/initialization
+chain; overlay/CSC fragments do not establish the missing mechanics. No fact
+is transferred from another map.
 
 | Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
 |---|---|---|---|
@@ -342,98 +385,113 @@ the relevant body before implementation, not guessing a field name.
 
 #### zm_factory: Der Riese
 
-| Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
+| Mechanic | Smallest state to capture | Replay mechanism to investigate | Observed body / unresolved replay |
 |---|---|---|---|
-| Power | Observed on/off | Activation callback | NE |
-| Buildables | Only if present | Completion/inventory callbacks | NE; absence not established |
-| Wonder weapons | Player core + unique reward flag if any | Weapon grant | E2; L:226–227 names DG-2 but does not bind its acquisition to this map; NE |
-| PaP / access | Unlocked bit after required links, per user scope | Unlock after links | NE; no linking body |
-| Doors / passages | Geometry | Open callback + zones | NE |
-| Perks / cap >4 | Owned perks, machine states, reward flags | Grant + reward suppression | NE |
-| Special equipment | Player core | Equipment setup | NE |
-| Teleporters | Three coarse link states, then durable linked/on, per user scope | Map linking completion callbacks; normalize in-flight use | E10 locates voice helper only; full route NE |
-| Position / spawn | Stable pad/safe zone, not mid-teleport | Spawn after link restoration | NE |
-| Round / counters | Round core + special-round cadence if any | Gate + scheduler | E1 only; NE |
-| One-shot secrets | Consumed rewards, not puzzle animation | Disable consumed reward hooks | NE |
+| Power | `power_on`, bridge completion | Activate after listeners exist; finish bridges and zone links | F/zm_factory.gsc:654–683 consumes switch, calls common power and connects east/west to south; :418–448 lowers bridges, connects paths and sets `bridge_down`. Final-state replay NE. |
+| Buildables | Only proven persistent assemblies | Completion/inventory route if found | NE: no buildable completion body established; readable main is not an absence proof. |
+| Wonder weapons | Player weapon/upgrade; observed box counters if preserving box history | Generic weapon grant, validate limits | F/zm_factory.gsc:548–560 registers monkey, Ray Gun and Tesla (limit 1); :592–612 registers grant variants; :49–51 initializes Ray/Tesla pulls and Tesla-drop state. Complete acquisition/replay NE; Mark II overlay E2. |
+| PaP / access | Number of completed links plus identities of linked pads | Drive staged door completion without purchase/teleport | F/zm_factory_teleporter.gsc:64–96 waits link flags 1/2/3, lowers `pack_door`, deletes clips and connects paths. PaP enabled/reusable F/zm_factory.gsc:86–88. Replay ordering NE. |
+| Doors / passages | Door identities + access flags; bridge final state | Open geometry and zones together | F/zm_factory.gsc:325–339 enumerates adjacency gates; :418–448 and :654–683 prove power-dependent bridges/connections. Generic door purchase body not recovered here; replay NE. |
+| Perks / cap >4 | Owned perks, machine state, consumed rewards if found | Generic grant with map readiness | F/zm_factory.gsc:89–93 enables doubletap, juggernaut, revive, sleight, additional-primary. Cap/reward extension and exhausted QR state NE. |
+| Special equipment / traps | Player offhands; safe idle traps as proposed normalization | Inventory setup; do not replay a charged trap purchase | F/zm_factory.gsc:307–317 defines frag/knife defaults; :489 and :591 registers claymore; :686–691 dispatches three electric-trap groups gated by access/bridge flags. Complete trap normalization NE. |
+| Teleporters | Linked/not-linked per pad index 0–2; coarse idle/ready | Restore linked capacity, not countdown animation | F/zm_factory_teleporter.gsc:17–41 names three indexed triggers, initializes `teleport[]`, `active_links`; :132–194 moves waiting → timer_on → active; :521–545 increments links and emits counted link flags. Local `active` loop and trigger `teleport_active` must agree; setting array alone is not a proved replay. |
+| Position / spawn | Stable map position in unlocked zone, outside teleport animation | Restore geometry before player | F/zm_factory.gsc:410–416 locks all `player_respawn_point` structs; F/zm_factory_teleporter.gsc:351–457 implements temporary teleport origins/destination placement. Safe resume anchor and callback order NE. |
+| Round / counters | Round core, `next_dog_round`, `dog_round_count`; mixed-round state | Restore dog schedule before tracker consumes boundary | F/zm_factory.gsc:53 enables mixed rounds; :64 sets round callback; :102–118 initializes/enables dogs. The called dog scheduler body is missing from F/; S/zombies/_zm_ai_dogs.gsc:310–344 provides a comparison only, not byte-identity proof for Factory. Exact cadence fields and mixed-round restore NE. |
+| One-shot secrets | Durable reward flags only if established | Exclude audio puzzle microsteps; suppress rewards if found | F/zm_factory.gsc:1125–1155 implements flytrap damage gate; :1274–1287 finishes with dialogue. These bodies prove no perk/weapon reward for that branch; complete reward inventory remains NE. |
 
-The “Kino ×3, then ON” simplification is the user's recorded scope decision,
-not a deduction from the voice helper. Do not implement three timers from E10.
+Three pad identities are available, so preserve which pads are linked rather
+than only a count until all three are ON. The counted `teleporter_pad_link_N`
+flags describe completion count, not pad identity (F/zm_factory_teleporter.gsc:521–529).
+Kino reuse remains a policy candidate; its missing main cannot establish a
+shared implementation.
 
 #### zm_moon: Moon
 
-| Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
+| Mechanic | Smallest state to capture | Replay mechanism to investigate | Observed body / unresolved replay |
 |---|---|---|---|
-| Power / environment | Power, plus durable decompressed/broken area state if body requires it | Activation + environment completion callbacks | NE; power alone not established as sufficient |
-| Buildables | Only if present | Completion/inventory route | NE |
-| Wonder weapons | Player core, correct weapon variant | Weapon grant/equipment setup | E2; wave/zap UI L:253–254,271–272 only; NE |
-| PaP / access | Durable access/endpoint state, if required | Access/transport initialization | NE |
-| Doors / excavators | Geometry; per excavator OFF / approaching / path broken (user scope) | Stop/start or finish cut callback; preserve broken path | L:193–194 witnesses hack prompt; state fields/callbacks NE |
-| Perks / machines / cap >4 | Owned perks, observed A51 machine assignment, consumed rewards | Restore assignment before activating machines | E7 restores model/power signals only; alternation and reward cap NE |
-| Special equipment | Hacker possession or allow recollection per user scope; environment-safe loadout | Equipment init; normalize hack animation to ordinary hacker | E6 reveals slots/variants; recollection body and suit safety NE |
-| Teleporter / A51 transit | Stable side and durable unlocks; safe endpoint | Map transport callback/anchor | E8 reads teleporter_used; E7 identifies A51 machine targets; replay NE |
-| Position / spawn | Safe endpoint consistent with pressure/gravity | Restore environment first, then player | NE; no safe-anchor proof |
-| Round / counters | Actual round and special cadence, separate from displayed HUD | Gate + real scheduler | E8 is display logic, not a scheduler; NE |
-| One-shot secrets | Consumed durable rewards | Suppress regrant, no exact puzzle restore | NE |
+| Power / environment | Moon `power_on`; durable breaches separately | Activate switch listeners; restore pressure/gravity outcomes | M/zm_moon.gsc:1203–1252 consumes switch and runs power listeners; :233–255 independently powers A51 perks/PaP. M/zm_moon_digger.gsc:595–655 converts breached zones to lowgravity and calls `zone_breached`. Power alone is insufficient; replay NE. |
+| Buildables | Quest device built/placed only if supporting completed quest capacity | Map-specific completion, no generic bench assumption | M/zm_moon_sq_ctvg.gsc:93,142,173–184 sets `c_built`, `w_placed`, `vg_placed`, completes build stage; :487–494 completes charge/sets `vg_charged`. Durable quest outcome/reward guard required; complete assembly replay NE. |
+| Wonder weapons | Exact player variants/offhands | Generic grant plus equipment handling | M/zm_moon.gsc:892–906 includes black-hole bomb, quantum bomb, Ray Gun/upgraded, microwave dual/upgraded (limit 1); :154–159 initializes weapon modules. Variant conversion/replay NE; Mark II E2. |
+| PaP / access | Accessible A51 side and gate capacity | Stable endpoint + gate completion; omit hack countdown | M/zm_moon.gsc:136–137 enables reusable PaP; :233–236 powers it independently; :312–331 handles PaP hack. M/zm_moon_teleporter.gsc:377–408 defines gates/open state and movement helper. Complete collision/hack replay NE. |
+| Doors / excavators | Access flags; identity + OFF/approaching/breached outcome for each excavator, with obstruction distinct from permanent breach | Restore physical damage, pressure and zone edges; normalize motion conservatively | M/zm_moon.gsc:783–815 lists access gates. M/zm_moon_digger.gsc:13–36 names `teleporter`, `hangar`, `biodome`, start/hacked/breached/blocked flags; :310–358 breaks tunnels and adjacency; :595–655 changes atmosphere/blockers. Replay NE; never infer intact from OFF. |
+| Perks / machines / cap >4 | Owned perks, A51 selected machine, `_retain_perks` reward state | Apply captured selection, suppress consumed reward | M/zm_moon.gsc:138–145 enables eight perk types. M/zm_moon_wasteland.gsc:675–717 maps 0→cola / 1→jugg and stores `last_perk_index` after selection. M/zm_moon_sq.gsc:118–143 grants all listed perks once, guarded by `_retain_perks`, then starts respawn watcher. Restoring perk list alone loses reward behavior; replay NE. |
+| Special equipment | Mask/hacker possession and usable state; allow hacker recollection under user scope | Equipment init; normalize active hack animation | M/zm_moon.gsc:1192–1195 includes gasmask/hacker; :121–130 initializes modules; M/zm_moon_utility.gsc:545–561 records hacker trigger/model positions. E6 corroborates active slot variants. Recollection safety and full mask handling NE. |
+| Teleporter / A51 transit | Stable side, visited state, gate readiness; Moon round state separate from NML | Restore endpoint plus matching spawner/gravity context | M/zm_moon_teleporter.gsc:310–371 sets `enter_nml`, `on_the_moon`, `spawner_int`, saves remaining Moon zombies and resumes `nml_last_round`; :377–408 defines gate state. Position-only replay is insufficient; full resume NE. |
+| Position / spawn | Stable endpoint consistent with breach and side | Restore environment before placement | M/zm_moon_teleporter.gsc:140–199 selects `packp_respawn_point` or `nml_to_bridge_teleporter_playerN_position`, keyed by character index; M/zm_moon.gsc:1550–1565 overrides respawn when both tunnels breached. Safe offline restore policy NE. |
+| Round / counters | Actual Moon round/scalars; `moon_startmap`, `first_round`, `nml_last_round`, side/context; excavator cadence | Separate Moon boundary from teleporter-induced driver cycle | M/zm_moon.gsc:691–779 custom driver spawns before `start_of_round`, emits `end_of_round`, changes scalars and sometimes restores NML round instead of incrementing. M/zm_moon_digger.gsc:64–134 keeps cadence in locals `last_active_round`, `first_digger_activated`, `rnd`; they are not capturable `level` fields. Exact schedule replay NE. |
+| One-shot secrets | Consumed reward + retained-perk behavior, durable quest completion | Guard reward producers without replaying puzzles | M/zm_moon_sq.gsc:99–143 gives/guards all-perk reward; :318–337 sets `_dte_done` and rewards after Earth event. M/zm_moon_sq_sc.gsc:166–176 grants another reward at `sam_switch_thrown`. Complete producer suppression/replay NE. |
 
-The three excavator states and recoverable hacker are user constraints, not
-source-verified state machines. Do not add an exact excavator animation model.
+The body proves excavator identity, so use identity + state, not the fallback
+global “off or broken” representation. Preserve permanent breach independently
+of whether the arm is now stopped/withdrawn: the lift branch reconnects blocker
+paths without clearing breach flags (M/zm_moon_digger.gsc:760–771). This is a
+coarse useful outcome, not an exact arm animation simulator. The original three
+labels must not collapse a repaired passage and a still-decompressed zone.
 
 #### zm_pentagon: Five
 
-| Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
+| Mechanic | Smallest state to capture | Replay mechanism to investigate | Observed body / unresolved replay |
 |---|---|---|---|
-| Power | Observed on/off | Activation callback | NE |
-| Buildables | Completed/inventory if present | Map completion | NE |
-| Wonder weapons | Player core; stolen weapon ownership if a thief mechanism is confirmed | Grant + unique-state guard | E2 only; theft implementation/list NE |
-| PaP / DEFCON | Coarse stable access state and one-use access consumed status if required | Switch/access completion callback | E9 references no_pack_room_spawning; DEFCON implementation NE |
-| Doors / passages | Geometry | Open callbacks + zones | NE |
-| Perks / cap >4 | Owned perks, machine/reward flags | Grant + suppression | NE |
-| Special equipment / traps | Player core; transient trap reset only if harmless | Equipment/trap idle initialization | I/zm_pentagon/zzz_zm_pentagontrap.gsc:24–43 changes burning-player latch only; no trap inventory proved |
-| Elevators / teleporters | Stable elevator floor and endpoint/unlocks | Park elevator; restore destination/spawn gating | E9 links elevator spawning flags to spawn locations; mover/teleporter replay NE |
-| Position / spawn | Floor/zone + safe anchor outside moving elevator | Restore access flags before enabling relevant spawns | Candidate E9; safe player placement NE |
-| Round / counters | Round core + special cadence if any | Gate + special scheduler | E1 only; NE |
-| One-shot secrets | Consumed durable rewards | Guard reward hooks | NE |
+| Power | `power_on` | Set through activation after watchers register | P/zm_pentagon.gsc:290–324 consumes switch, sets flag; watcher calls common power, machine events and teleporter init. Reinitializing portals twice is not proved safe; replay NE. |
+| Buildables / trap repair | Carried `_trap_piece`, pickup states, repaired trap identity | Restore repair capacity rather than re-enact pickup | P/zm_pentagon_traps.gsc:16–31 names `trap_elevator`/`trap_quickrevive`; :34–79 transfers piece to player and sets pickup latch; :137–183 consumes carried piece and sets entity `script_flag_wait`; :228–242 removes cover. Concrete assembly exists; no generic workbench inferred. Replay NE. |
+| Wonder weapons | Freeze/Ray Gun variant; current inventory after theft | Grant actual owned weapon, not historical stolen inventory | P/zm_pentagon.gsc:261–273 registers Ray Gun/freezegun and limited weapons; :686 registers freezegun pair. P/zombies/_zm_ai_thief.gsc:664 removes weapon from player. Complete post-thief cleanup/acquisition replay NE; Mark II E2. |
+| PaP / DEFCON | Coarse access readiness, consumed active window; preserve useful switch progress if required | Map access completion, no exact timer snapshot | P/zm_pentagon_teleporter.gsc:758–778 increments `defcon_level` and sets `defcon_active`; :841–876 opens hideaway, runs countdown, resets to 1/clears active. Not a permanent unlock bool. Safe capability normalization/replay NE. |
+| Doors / passages | Geometry + access flags | Restore door geometry and enabled zones together | P/zm_pentagon.gsc:181–204 lists conference/warroom/lab adjacency gates. P/zm_pentagon_elevators.gsc:339–342 sets `labs_enabled`/`war_room_start` on arrival. Door callback replay NE. |
+| Perks / cap >4 | Owned perks and machine readiness | Generic grant after power | P/zm_pentagon.gsc:45–51 enables revive/jugg/PaP/sleight/doubletap/additional-primary; :314–318 sends power events. QR consumption, cap-changing rewards and complete reward list NE. |
+| Special equipment / traps | Offhands + repair state above; transient effects only by safe policy | Defaults/grant plus repaired trap initialization | P/zm_pentagon.gsc:792–803 defines frag/knife defaults; :228–229 includes frag/claymore; P/zm_pentagon_traps.gsc:137–183 gates trap repair. Active-trap reset safety NE. |
+| Elevators / teleporters | Station per named elevator, durable floor access; portal capacity | Park at observed stable station; restore zone gates | P/zm_pentagon_elevators.gsc:27–50 names elevator1/2 and `station`, `travel_up/down`, `active/called`; :318–384 moves, updates station and reopens doors. P/zm_pentagon_teleporter.gsc:419–461 filters destinations by enabled zone. Exact movers need not be saved; safe replay NE. |
+| Position / spawn | Floor/zone and stable anchor outside elevator/PaP closure | Restore access and station before placement | P/zm_pentagon.gsc:106–108 starts conference zone; P/zm_pentagon_elevators.gsc:18–26 initializes spawn-block flags; E9 reads them to disable spots. No validated safe player anchor/replay. |
+| Round / counters | Round core, `next_thief_round`, `prev_thief_round`, special callback state | Restore schedule after init, before boundary dispatch | P/zm_pentagon.gsc:64 sets round callback, :80–86 wires thief. P/zombies/_zm_ai_thief.gsc:248–278 waits power, randomizes next thief round, changes spawn/wait callbacks and stores previous round. Boundary ordering/replay NE. |
+| One-shot secrets | Proven consumed rewards only | Reward suppression if producer found | NE: no complete durable-secret reward producer inventory established; thief's recurring rewards are not automatically one-shot secrets. |
 
 #### zm_prototype: Nacht der Untoten
 
-| Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
+| Mechanic | Smallest state to capture | Replay mechanism to investigate | Observed body / unresolved replay |
 |---|---|---|---|
-| Power | Observed state only if feature exists | Activation callback | NE; do not assume “no switch” from retail memory |
-| Buildables | Completed/inventory if present | Completion route | NE |
-| Wonder weapons | Player core; any unique acquisition flag | Grant | Candidate E2 for Mark II; others NE |
-| PaP / access | Only if present | Access callback | NE; absence not established |
-| Doors / cabinet | Geometry + cabinet has_been_used_once | Open final cabinet doors; restore used latch without charging/granting again | E11 exposes purchase body; separate replay entry NE |
-| Perks / machines / cap >4 | Owned perks + any machine/reward state | Grant + suppression | NE; port may differ from original map |
-| Special equipment | Player core | Equipment setup | NE |
-| Teleporters / transit | Endpoint/unlock only if present | Stable endpoint | NE; absence not established |
-| Position / spawn | Spawn | Safe traversable anchor | NE |
-| Round / counters | Round core | Gate after E1 | NE |
-| One-shot secrets | Consumed rewards; cabinet paid-once tracked separately | Suppress duplicate reward/charge | Cabinet latch E11, other rewards NE |
+| Power | Automatic readiness, no extra switch inferred | Let startup complete, then common readiness check | N/zm_prototype.gsc:68–70 waits round logic, notifies tombstone and calls common power automatically. Common helper semantics/other overlays NE; do not invent a switch save field. |
+| Buildables | Only if completion body found | Completion/inventory route | NE: audited main has no established buildable body; dependency-wide absence not proved. |
+| Wonder weapons / box | Exact Ray/Thunder variants, box policy | Generic grant, validate weapon limit | N/zm_prototype.gsc:215–228 includes monkey/EMP/Ray/Thunder variants and limits Thunder to 1; :262–265 registers Thunder/Ray pairs; :59 disables movable chest. Mark II E2; complete box/acquisition replay NE. |
+| PaP / access | Only if present | Access callback | NE: upgraded weapon registration N/zm_prototype.gsc:217–220 is not evidence of an accessible PaP machine. |
+| Doors / cabinet | Access flags + cabinet `has_been_used_once` | Open geometry/zone gates; restore cabinet latch without charge/grant | N/zm_prototype.gsc:140–147 lists `start_2_box`, `start_2_upstairs`, `box_2_upstairs`; E11 (I/zm_prototype/zzz_cabinet.gsc:18–37,43–70,82–112) proves paid-first-use latch/doors. Separate replay entry NE. |
+| Perks / machines / cap >4 | Owned perks, actual machine state | Generic grant after automatic power | N/zm_prototype.gsc:47 disables tombstone, :53 enables additional-primary, :69 still sends tombstone event. Configuration/event do not enumerate all actual machines; complete machine list/cap/QR consumption NE. |
+| Special equipment | Observed offhands | Inventory restore, legality check | N/zm_prototype.gsc:215–216 registers monkey/EMP; :246–247 registers frag/monkey grants; :134–137 gives knife/start weapon. Complete equipment universe NE. |
+| Teleporters / transit | Only if present | Stable endpoint | NE: no transport implementation established from audited main; no dependency-wide absence claim. |
+| Position / spawn | Position/angles in unlocked zone | Restore three access gates before placement | N/zm_prototype.gsc:61–63 starts zone manager in `start_zone`; :140–147 defines adjacency. Collision-safe anchor/replay NE. |
+| Round / counters | Round core | Audit initial gate/common driver | N/zm_prototype.gsc:42 registers common `round_start`, :68 waits initial round logic. Special-round absence and full driver dependencies NE; E1 remains overlay intent only. |
+| One-shot secrets | Cabinet paid-once; no music microsteps | Guard cabinet reward; omit audio progress | N/zm_prototype.gsc:278–308 counts three damaged eggs then plays music, with no weapon/perk grant in that branch. E11 cabinet grants weapon after payment; other reward producers NE. |
 
-E11 is a concrete reason to avoid treating this port as unchanged retail Nacht:
-the source includes a persistent paid-first-use cabinet latch and weapon override.
+Nacht remains the smallest **source-audit pilot**, not an accepted map. A readable
+main does not certify PaP/buildable/transport absence or a complete machine list.
 
 #### zm_sumpf: Shi No Numa
 
-| Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
+| Mechanic | Smallest state to capture | Replay mechanism to investigate | Observed body / unresolved replay |
 |---|---|---|---|
-| Power | Actual machine/power readiness | Activation callback | NE; machine model `_on` gate E5 does not prove global power semantics |
-| Buildables | Only if present | Completion/inventory route | NE |
-| Wonder weapons | Player core + unique acquisition flags if present | Grant | E2 only; full list NE |
-| PaP / access | Only if present | Access callback | NE; absence not established |
-| Doors / huts | Geometry + durable hut unlocks | Door + hut callbacks before reveal | E14 target groups; E5:85–88,188–212 names hut/door flags; full callbacks NE |
-| Perks / distribution / cap >4 | Observed perk-to-machine location mapping, reveals, QR position and exhausted uses, owned perks, rewards | Apply captured mapping before reveal; restore QR cache + relevant latches | E5 exposes mapping/reveal bookkeeping; no proven mapping replay helper; NE |
-| Special equipment / traps | Player core, trap stable state only if present | Equipment/trap init | NE |
-| Transits | Stable endpoint if present | Endpoint restore | NE; absence not established |
-| Position / spawn | Spawn, hut-consistent zone | Restore hut unlocks then player | NE |
-| Round / counters | Round core + special cadence if any | Gate + scheduler | E1 only; NE |
-| One-shot secrets | Consumed durable rewards | Suppress reward hooks; do not replay reveal rewards blindly | NE |
+| Power | Automatic readiness; machine reveal separately | Let initial power path finish | S/zm_sumpf.gsc:121–127 waits initial round logic and calls common power. Machine hidden state is separate (S/zm_sumpf_perks.gsc:62–86); complete readiness replay NE. |
+| Buildables | Only if present | Completion/inventory route | NE: no buildable completion established in audited main/helpers; not an absence proof. |
+| Wonder weapons | Player Tesla/Ray variants; box history if required | Generic grant, validate limit | S/zm_sumpf.gsc:389–405 includes monkey/Ray/Tesla, limits Tesla to 1; :450 registers Tesla pair; :56–58 initializes pull/drop counters. Mark II E2; complete acquisition/replay NE. |
+| PaP / access | Main's disabled status, not a fabricated unlock | No PaP replay inferred | S/zm_sumpf.gsc:114 explicitly sets `has_pack_a_punch = 0`. This proves a main setting; complete dependency/overlay absence of PaP remains NE. |
+| Doors / huts | Access flags + durable hut reveal | Restore door geometry and hut capacity | S/zm_sumpf.gsc:226–241 enumerates central/hut adjacency and four `*_building_unlocked` flags; E14 door groups; E5 reveal watcher. Full door/open/reveal replay NE. |
+| Perks / distribution / cap >4 | Actual perk→slot/pose, hidden/revealed, QR uses; first-hut swap consumed state | Place observed assignment and reveal capability, never reroll | S/zm_sumpf_perks.gsc:8–57 randomizes four slots, fixes QR fifth, relocates machines; :62–86 stores `perk_is_hidden`; :127–154 links trigger/clip/model; :157–181 dispatches unhide. :241–284 can swap machine positions at first hut then clears `first_time_opening_perk_hut`. Main :54 sets `randomize_perks = 0`, while E5 conditionally invokes shuffle. Actual startup ownership/order and cap/QR replay NE. |
+| Special equipment / traps | Player offhands; safe idle trap state if allowed | Inventory grant plus map trap readiness | S/zm_sumpf.gsc:94–98 initializes Tesla/Bowie/monkey/claymore/ballistic; :312–321 defines frag/knife defaults; :477 starts electric-trap triggers. Full trap state/idle safety NE. |
+| Transits | Zipline stable endpoint/direction and usable state | Normalize to stationary endpoint without charging | S/zm_sumpf_zipline.gsc:169–198 charges/use-gates with `zipinuse`; :367–396 attaches riders; :495–528 stores `direction = "back"` or undefined and reconnects paths at return. Main connection/runtime reachability and safe endpoint replay NE. |
+| Position / spawn | Position in unlocked hut; no attached zipline snapshot | Place after geometry/machine/transport readiness | S/zm_sumpf.gsc:103 starts `center_building_upstairs`; :876–887 has explicit `initial_spawn_points` placement and spectator anchor, but its invocation is not established here. Safe resume placement NE. |
+| Round / counters | Round core, `next_dog_round`, `dog_round_count` | Restore actual schedule, not rerandomize from round | S/zm_sumpf.gsc:82 registers common round callback, :99 enables dogs; S/zombies/_zm_ai_dogs.gsc:310–344 initializes/randomizes schedule and changes callbacks on `between_round_over`. Ordering/replay NE. |
+| One-shot secrets | Durable rewards only, machine first-reveal state above | Omit audio puzzle progress; guard any discovered reward | S/zm_sumpf.gsc:704–729 completes super-egg with radio/PA sounds, no inventory reward in that branch. Complete reward/cap producer list remains NE. |
 
-Do **not** call `randomize_vending_machines` to restore a saved distribution:
-E5 shows it is a randomization call, not restoration of a captured assignment.
-Do not restore the cosmetic light latch as a substitute for machine state.
+Restore the observed machine layout **after** any startup randomization and
+prevent the first-hut swap from changing it again. This is a proposed restore
+requirement grounded in S/zm_sumpf_perks.gsc:241–284, not a certified helper.
+Shared slot-mapping policy with Moon is plausible; Sumpf's trigger/clip links
+and reveal behavior are distinct from Moon's hide/show selection.
 
 #### zm_temple: Shangri-La
+
+Complete main GSC remains unavailable: decompilation fails on import index `5A03`. The source
+availability/error manifest is `research/evidence/dlc5-extraction/zm_temple.manifest.json`.
+The NE rows below require that main and the relevant full helper/initialization
+chain; overlay/CSC fragments do not establish the missing mechanics. No fact
+is transferred from another map.
 
 | Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
 |---|---|---|---|
@@ -454,6 +512,12 @@ puzzle can be silently discarded without changing durable rewards.
 
 #### zm_theater: Kino der Toten
 
+Complete main GSC remains unavailable: decompilation fails with `map::at`. The source
+availability/error manifest is `research/evidence/dlc5-extraction/zm_theater.manifest.json`.
+The NE rows below require that main and the relevant full helper/initialization
+chain; overlay/CSC fragments do not establish the missing mechanics. No fact
+is transferred from another map.
+
 | Mechanic | Smallest state to capture | Replay mechanism to investigate | Replay status / evidence |
 |---|---|---|---|
 | Power | Observed on/off | Activation callback | NE |
@@ -468,108 +532,135 @@ puzzle can be silently discarded without changing durable rewards.
 | Round / counters | Round core + special cadence if any | Gate + scheduler | E1 only; NE |
 | One-shot secrets | Consumed rewards, not music playback progress | Guard durable reward hooks | NE |
 
-### 5. Proposed grouping by mechanic family
+## 5. Mechanic families grounded in the readable bodies
 
-These are hypotheses for implementation reuse, **not proof of shared adapter
-APIs or complete mechanics on a map**. No nine-map schema is warranted yet.
+Shared policy is an implementation proposal; it does not prove shared callbacks.
 
-| Family | Candidate maps / evidence | Smallest reusable piece | Boundary before coding |
-|---|---|---|---|
-| Player inventory and round gate | All nine: E1/E2; E15 adds a competing override | Reuse existing player core; audit round gate ownership once per map | Weapon/equipment legality, >4 perks, special cadence and override order |
-| Target-group doors and durable access | Kino / Sumpf: E3/E14; other maps NE | Capture stable target identities + final opened state | Map callbacks must also update zones; sound watchers do not do this |
-| Paid-once world interaction | Nacht cabinet: E11 | Durable used bit separate from player weapons/score | Replay doors/latch without replaying purchase side effects |
-| Permanent power | Candidate map switches: fields/callbacks NE | Common one-way activation wrapper only after source confirms model | No blanket power bool; exclude dynamic/local power assumptions |
-| Linked teleporters | Kino and Der Riese: user scope; L:184–188 / E10 only corroborate feature names | Parameterized coarse link states and stable endpoint | Link completion side effects; do not save per-frame animations |
-| Observed machine assignment | Sumpf E5; Temple user domain scope; Moon A51 E7 | Stable machine slot -> perk identity mapping + reveals/consumption | Assignment before startup randomization/reveal; avoid rerolling |
-| Stable transport endpoints | Ascension UI, Five E9, Moon E8 | Shared stable-anchor policy | Movers/lander unlocks and local spawn gating remain per map |
-| Excavator/environment changes | Moon: user model + excavator UI | Three states per excavator, durable broken-path outcome | Map-specific destruction, atmosphere and path/zone updates |
-| One-shot reward protection | All maps pending source inventory | Shared consumed-reward set, map-specific producers | Actual reward IDs and cap-changing secrets must be enumerated |
+| Family | Source-backed members | Reusable part / isolated behavior |
+|---|---|---|
+| Automatic startup power | Nacht N/zm_prototype.gsc:68–70; Sumpf S/zm_sumpf.gsc:121–127 | Wait for common readiness; no invented switch field. Sumpf machine reveal remains separate. |
+| One-way switch activation | Factory F/zm_factory.gsc:654–683; Five P/zm_pentagon.gsc:290–324; Moon M/zm_moon.gsc:1203–1252 | Shared readiness policy only. Factory bridge/zone links, Five portal init, Moon environment are per-map completion effects. |
+| Flag-gated access | N/zm_prototype.gsc:140–147; F/zm_factory.gsc:325–339; P/zm_pentagon.gsc:181–204; S/zm_sumpf.gsc:226–241; M/zm_moon.gsc:783–815 | Common identity/open-state capture candidate; preserve each map's adjacency and non-door effects. |
+| Completed link capacity | Factory F/zm_factory_teleporter.gsc:132–194,521–545 | Indexed permanent linked pads plus staged PaP gate. Kino remains NE, so a shared Kino/Factory adapter is unproved. |
+| Random machine assignment | Sumpf S/zm_sumpf_perks.gsc:8–86,241–284; Moon M/zm_moon_wasteland.gsc:675–717 | Shared observed-slot policy. Sumpf links/swaps/reveals; Moon selects one of two visible A51 machines. Temple implementation remains NE. |
+| Stable mover endpoint | Five P/zm_pentagon_elevators.gsc:27–50,318–384; Sumpf S/zm_sumpf_zipline.gsc:495–528 | Identity + station/endpoint policy; floor access and zipline paths are isolated implementations. No mover interpolation. |
+| Paid-once / assembled capability | Nacht E11; Five P/zm_pentagon_traps.gsc:34–79,137–183 | Consumed/complete state plus player inventory; cabinet payment and trap part insertion cannot share a blind purchase replay. |
+| Special-round cadence | Sumpf S/zombies/_zm_ai_dogs.gsc:310–344; Five P/zombies/_zm_ai_thief.gsc:248–278 | Shared schedule capture concept, distinct scheduler fields/callbacks. Factory dog wiring is proved, body parity NE. |
+| Breach/environment and NML driver | Moon M/zm_moon_digger.gsc:13–36,310–358,595–655; M/zm_moon.gsc:691–779 | Moon-specific identity+damage state and round/transit context. No generic power bool can substitute. |
+| Retained reward behavior | Moon M/zm_moon_sq.gsc:118–143,318–337 | Consumed reward and retained-perk behavior must accompany perk ownership. Producer suppression remains per map. |
 
-Reusable **policy** does not imply one shared callback. Begin with the generic
-core and add a small map provider only for the verified missing mechanics.
-Do not create nine copied full adapters or an exact transport simulator.
+## 6. Revised work order and product boundaries
 
-### 6. Proposed work order and exclusions
+1. **Nacht source-backed pilot first.** Audit common power/door/perk dependencies
+   and cabinet no-charge completion before implementing. The small access graph
+   and paid-once latch are concrete (N/zm_prototype.gsc:140–147; E11); PaP,
+   transport/buildable absence and complete reward coverage still need evidence.
+2. **Factory next**, ahead of Kino: its switch, bridge and three indexed permanent
+   links are readable (F/zm_factory.gsc:418–448,654–683;
+   F/zm_factory_teleporter.gsc:521–545). Prove no-charge link/PaP completion and
+   dog/mixed-round schedule before declaring the provider ready.
+3. **Sumpf as assignment pilot**, resolving startup override and first-hut swap
+   before coding replay (S/zm_sumpf_perks.gsc:241–284; E5). Keep zipline stable
+   endpoint and dog cadence separate from machine placement.
+4. **Five**, with actual trap repair, two elevator identities, DEFCON access
+   window and thief cadence (P/zm_pentagon_traps.gsc:137–183;
+   P/zm_pentagon_elevators.gsc:27–50; P/zm_pentagon_teleporter.gsc:841–876;
+   P/zombies/_zm_ai_thief.gsc:248–278). A permanent PaP unlock is not equivalent.
+5. **Asylum, Theater, Cosmodrome, Temple: conversion lane in parallel to the
+   above research order, no implementation ranking from missing bodies.**
+   Recover their mains before promoting alleged core-only, teleporter,
+   lander or randomized-perk families. Theater may reuse the coarse link policy
+   only after its body proves the necessary transitions. No cross-map deduction.
+6. **Moon last** for the combined custom driver, NML context, retained reward
+   and breach outcomes (M/zm_moon.gsc:691–779; M/zm_moon_sq.gsc:118–143;
+   M/zm_moon_digger.gsc:310–358,595–655). Identity is available for all three
+   excavators; preserve it with coarse useful state. Cadence locals need an
+   explicit capture/normalization design rather than fictitious level fields.
 
-1. **Recover primary map scripts first.** There is no evidence-based
-   implementation green light in the current extraction result.
-2. **Nacht as provisional pilot**, conditional on proving the full body has no
-   unhandled power/transport/reward state. Its concrete extra state is a small
-   cabinet latch (E11). This is a testable selection criterion, not a claim that
-   all its other categories are absent. If that condition fails, reassess.
-3. **Kino**, to establish the coarse teleporter provider plus grouped doors.
-   Resolve random box startup (E4) and round override ownership before restore.
-4. **Der Riese**, to test whether the same link provider scales to three
-   permanent links; **Verruckt** can move earlier if recovered sources show
-   ordinary core-only behavior. Neither reuse nor simplicity is yet established.
-5. **Shi No Numa**, the machine-assignment pilot: preserve the observed layout
-   and hut reveals, without recreating randomization history.
-6. **Shangri-La**, reuse assignment policy if its actual representation agrees;
-   omit PaP/puzzle microstate per user instruction. **Five** then needs stable
-   elevator/access/spawn gating; **Ascension** needs lander/launch and actual
-   special-round/reward state. Their relative order awaits source recovery.
-7. **Moon last**, for excavators/environment/transport, using the agreed coarse
-   model. Hacker recollection avoids designing an exact equipment location
-   history, if the recovered body and later device run confirm that policy.
+This is a research/implementation dependency order, not device acceptance.
+No full map is rejected on complexity. Generic player/door policy remains the
+base; only proven map mechanics justify supplements. Restore capability, not
+initiating plate/trigger identity. Keep observed identity when it distinguishes
+multiple durable instances (pads, elevators, excavators).
+Shangri-La PaP status and stones/water puzzle steps remain excluded by the
+user's product scope, while consumed durable rewards still need protection.
+No exact puzzle simulator, co-op, Grief or mid-round enemy snapshot is proposed.
 
-No whole map is declared fundamentally impossible or permanently out of scope.
-All nine are currently **blocked for implementation evidence**, not rejected by
-complexity. Exact puzzle microsteps, Shangri-La PaP status, mid-round enemy
-snapshots, moving-platform interpolation, co-op and Grief are outside this
-inventory's proposed v1 implementation. Coarse states remain the rule.
+## Unverified
 
-### 7. Evidence gaps: source recovery versus device acceptance
+### 7. Evidence gaps and acceptance boundary
 
-**Still needs offline source evidence:** actual power callbacks; complete
-buildable/wonder-weapon/equipment lists and absence claims; doors plus
-non-door destruction/zone updates; PaP access where in scope; every persistent
-special-round counter; map transport state machines; exact randomized machine
-assignment representation; one-shot reward IDs and cap increases. The extracted
-correctives cover fragments only. Native offsets are not invented for these
-GSC-level questions. No Android engine claim follows from T6/PC-mode extraction.
+- **Four complete mains missing:** Asylum, Cosmodrome, Temple, Theater. Their
+  error/manifests are recorded above and in the extraction report. Keep their
+  mechanic NE rows; overlay names and helpers do not fill a missing main.
+- **Readable does not mean dependency-complete:** ordinary door purchase bodies,
+  actual machine inventory/QR exhaustion, acquisition routes, buildable/PaP/
+  transit absence, complete durable reward lists, and idempotent replay remain
+  unproved where the rows say NE. Sumpf's main setting and overlay shuffle need
+  an override-order audit. Factory's dog scheduler source is not present in F/.
+- **Moon coarse state is not yet a replay:** OFF must not erase permanent breach,
+  and blocked versus breached outcomes differ. Digger cadence is held in locals.
+  Retained-perk behavior includes a watcher, not merely a saved boolean.
+- **Android acceptance still entirely pending for these mechanics:** loaded
+  overlays, initialization timing, no-charge/no-reward replay, collision/zone
+  access, correct special-round resumption, and safe transport normalization
+  require a separately planned device run. No game was launched in this task.
 
-**Later needs an explicitly planned Android run:** which overlay members
-execute and override order; actual field readiness; callbacks' physical effects
-and idempotence; collision and zone access; consistency at inter-round capture;
-round resumption and special-round cadence; inventory including >4 perks and
-exhausted QR uses; saved machine layout versus startup reroll; stable transport
-normalization; no repeated one-shot reward. Static source recovery will not
-by itself prove any of these. No device experiment was executed in this task.
+### 8. Next three concrete experiments
 
-### 8. Next three concrete experiments, in order
+1. **Repair missing-main conversion offline.** On the hashed Asylum buffer,
+   compare the `loc_66FC` decompiler target with the successful disassembly/export
+   range. On Cosmodrome/Theater/Temple, record first failing opcode/import and
+   bytes from the manifests/errors, then compare a successfully decoded neighbor.
+   Preserve original bytecode and tool trace; never fabricate source or derive
+   missing map mechanics from another map.
+2. **Prove Nacht and Factory final-state completion offline.** Follow Nacht's
+   common power/door/perk calls and E11 cabinet; enumerate actual read fields
+   and no-charge/no-grant completion paths. For Factory, trace pad `active`
+   locals, trigger `teleport_active`, counted flags and PaP clips, then recover
+   the actually referenced dog/mixed-round scheduler. Produce an ordered replay
+   checklist with remaining NE before any mod changes.
+3. **Resolve Sumpf/Five/Moon capture surfaces offline.** Trace Sumpf main versus
+   E5 override and first-hut swap; trace Five repaired-piece identity, DEFCON
+   window and elevator arrivals; trace Moon retained reward watcher and digger
+   cadence locals/breach side effects. Define coarse final outcomes and a later
+   Android acceptance matrix (no reroll, duplicate charge/reward or restored
+   intact tunnel after breach). This task authorizes no device run.
 
-1. **Diagnose one FF offline, without bypassing bounds checks.** Use copied
-   `zm_prototype.ff` (digest above), its original `en_zm_prototype.ff`, and the
-   working `mod_load.ff` as controls. Inspect the installed OAT loader's T6
-   asset-stream sequence against the first invalid reference reported in
-   `A/logs/zm_prototype.extract.txt`. Establish the asset type and serialized
-   byte offset where interpretation first diverges, or capture a format-aware
-   loader trace that identifies the missing dependency. Neither “custom FF”
-   nor “corrupt FF” is established. Keep loader/tool changes outside the game;
-   do not allocate fake blocks merely to silence the error.
-2. **Validate a recovered script route before scaling to nine maps.** With a
-   compatible reader established by experiment 1, extract only script/rawfile
-   assets from the same hashed Nacht FF, then disassemble/decompile each GSC/CSC
-   using the existing pipeline. Retain asset names, bytecode headers, hashes,
-   export tables, failures and output lines. Confirm init/round/door/cabinet
-   bodies agree with E1/E11's intended hooks. Repeat for the eight remaining
-   FFs only after that control succeeds; replace each NE with body evidence.
-3. **Build a source-backed replay checklist, then seek a planned device run.**
-   For the provisional pilot, identify exact read fields and callable replay
-   bodies for every non-absent table row, including initialization ordering and
-   no-charge/no-reward replay. On Android later, capture/save/quit/resume once
-   with a paid cabinet and open passage, and compare round, score, inventory,
-   cabinet latch, traversability and reward availability. Extend to Kino link
-   states and Sumpf assignment only after the pilot passes. This is a future
-   acceptance plan, not authorization or an executed test.
+## Verification performed for this body-audit handoff
 
-## Verification performed for this research handoff
+- Read five mains and the cited helper/overlay bodies; kept missing-main rows NE.
+- Checked explicit body citation paths and line bounds against local artifacts;
+  source text digests below pin the read generation. This is not a gameplay test.
+- Only this document and the RECON index are task outputs; no mod/deployment.
+- `git diff --check` checked at handoff. No build or game test is relevant to
+  these documentation-only changes, and none is claimed.
 
-- All nine main-FF listing and wrapper-extraction failures retained explicitly.
-- Nine language FF metadata dumps exit 0 with missing-audio warnings documented;
-  common resource extraction exits 0.
-- Shared script pipeline's one CSC decompilation failure retained explicitly.
-- All 20 FF before/after hashes match; no input mutation observed.
-- Required output is this report plus the RECON index entry. No mod file changed.
-- `git diff --check` must pass at handoff; that check verifies document whitespace,
-  not map support or completion of the blocked source inventory.
+### Source text digest anchors for this pass
+
+Paths expand using the body citation keys above. These hashes pin generated
+text, not original author source or runtime-loaded bytecode. Buffer manifests
+in `research/evidence/dlc5-extraction/` remain the extraction provenance.
+
+| Source | SHA-256 |
+|---|---|
+| `F/zm_factory.gsc` | `22c6e0e52246ed1d5ba4eb17a3dad619ab47b62c64531969a81b70839b08927e` |
+| `F/zm_factory_teleporter.gsc` | `1b716a5764e81e7e42b92cbe64b2fe7e38ca27297fcf0a4069f6f2fbc159b1db` |
+| `M/zm_moon.gsc` | `bac1b9b1c5415042b03f9cb654d22c91c4e16a7e4b4749f066a58f24220d4343` |
+| `M/zm_moon_digger.gsc` | `b958e5c014f6fc99f821707612df098141b540cce6c2c4f67da7c78d2aabac91` |
+| `M/zm_moon_sq.gsc` | `bd5befe0cdd5e9fdf1f09cb83e1766895b2871d65b2b11c667d5d797ec3bfa4a` |
+| `M/zm_moon_sq_ctvg.gsc` | `b2eedeb13622e99e99e71d5064009553c6b3819ccf49ddedfcc80ac424c9f845` |
+| `M/zm_moon_sq_sc.gsc` | `107d35049e72349dc609ca0ff91202661ea902e244fd48ecfc5354b3e91618fe` |
+| `M/zm_moon_teleporter.gsc` | `5c502b004e3fc521b94c47fe23fb4b77285ea694cbe0fa8686572af77f1775f4` |
+| `M/zm_moon_utility.gsc` | `9ef807a856fb3cf918a064f730c747c15f2178b973687061b999bc61ea3c2a27` |
+| `M/zm_moon_wasteland.gsc` | `64ad97465458fb37791709a97a40d3b976a6e1b6f949154458e0c58ff22b834c` |
+| `N/zm_prototype.gsc` | `e6d47e9986d07462cbcb49d6bb9a9b1686092ab293ff687b3f39f1218118b99b` |
+| `P/zm_pentagon.gsc` | `61b65cad260b75cebb518095780d296a9979d7c061aa6dc8dd142e893d0a7130` |
+| `P/zm_pentagon_elevators.gsc` | `ee995fe6bc528bfa9d8725f621c2bf66722183e7749259297e00648303416f05` |
+| `P/zm_pentagon_teleporter.gsc` | `5c6e2c6ad73d506da2a14687c3d5e97e4a66d9ede237b2933b4f2e489fa5fe5a` |
+| `P/zm_pentagon_traps.gsc` | `4052b6fb4bbf1631e6931265e530d5b3abcc76f51ffdf3f4e8dd3c04e9ba5614` |
+| `P/zombies/_zm_ai_thief.gsc` | `1511da1b8a0750a223688c791ffff01f99710946077e0a02444557897357e058` |
+| `S/zm_sumpf.gsc` | `c5ccbaab5a37b938438cad11fca7ddfd167cf43f5b9274fed0466440cc90a506` |
+| `S/zm_sumpf_perks.gsc` | `72da0ec5bb9c6ce9037bf73dbea013d6c066a6f2b3e569cc5183c84695da885b` |
+| `S/zm_sumpf_zipline.gsc` | `94724af0f63ac1165b1c5b4ddcb63e7a9c422d6dc95a6a000027d1a5e665982c` |
+| `S/zombies/_zm_ai_dogs.gsc` | `d609f637be14b0238e493e62f39323e4e0bc0170e871545e61f81df5e67d24b2` |
