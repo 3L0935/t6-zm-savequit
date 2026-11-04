@@ -21,32 +21,40 @@ The documented PC `replaceFunc` redirects calls when installed before the first
 call; the Android extension table registers `replacefunc`, but registration is
 not proof of equivalent semantics or installation timing. See
 `research/plutonium-gsc-api.md`, “What Plutonium documents adding”, and
-`research/evidence/guest-pluto-builtins.json`. A prospective replacement of
-`perks_from_the_sky` would have to reproduce its initialization and its
-separate `turn_perks_on` thread, not merely replace the later queue loop.
-No supported interception that preserves those effects has been demonstrated.
+`research/evidence/guest-pluto-builtins.json`. The candidate replaces the whole
+`perks_from_the_sky` call before it starts, reproduces its initialization and
+`turn_perks_on` launch, then owns the remaining delivery schedule. It does not
+kill an already running thread. The separate map initialization and vehicle
+are represented as retained prerequisites, not replaced.
 
-`tools/lib/gsc_offline.js` translates `thread` to a synchronous call and treats
-`endon` as a mock; it explicitly does not emulate scheduling. Thus it cannot
-prove interception or notification ordering. The counterexample in
-`tools/lib/nuketown_queue_tests.py` shows a duplicate is possible if the old
-queue remains live. It is a model of that precondition, not a T6 VM trace.
+Experiment 1 executes this candidate as a **discrete lifecycle model** in
+`tools/probe/nuketown_queue.gsc`, dispatched by `tools/lib/gsc_offline.js` and
+asserted in `tools/lib/nuketown_queue_tests.py`. The model explicitly chooses
+one owner at dispatch, records initialization and activation of `turn_perks_on`,
+and preserves the vehicle marker. Its unsafe control actually executes both
+replacement and stock delivery paths: machine 1 receives two landing events,
+one from each owner. With interception the stock path is not dispatched and the
+model records one owner. This establishes the model's invariant conditional on
+pre-call interception, not VM behavior: the offline translator does not emulate
+threads, waits, function replacement, or device scheduling.
 
-## Experiment 2: conditional queue prototype
+## Experiment 2: conditional queue and landing model
 
-`tools/probe/nuketown_queue.gsc` is executed by the offline GSC translator.
-It partitions synthetic machine/trigger pairs by landed state and removes each
-selected remaining pair. The tests enumerate all 32 landed subsets, verify pair
-identity, exhaustion, invalid indices, and at-most-once delivery **within the
-replacement queue**. The prototype assumes a unique complete input and exclusive
-ownership; it does not preflight real entities or replace the stock thread.
-
-Stock `bring_perk` also hides or deletes the blocker, offsets `original_pos`,
-enables the trigger, sends machine and level notifications, manages effects,
-and sets revive-specific state (`zm_nuked_perks.gsc:159-252`). Those effects
-are not executed or simulated by this queue prototype. In particular, a model
-which marks a machine landed does not establish playable stock interactions.
-Reconstructing these side effects and proving their timing remains open.
+The same GSC model partitions five machine/trigger pairs by saved state, replays
+landed machines and removes each subsequent delivery from the remaining queue.
+For all 32 landed subsets the test verifies five total landing events, no second
+landing, preserved trigger association, and exhaustion. It records symbolic
+markers for the vehicle path, offset, trigger, blocker (hidden for revive,
+deleted otherwise), machine/level notifications, landing FX and revive state.
+These markers model effects described by stock `bring_perk` (:159-252); they do
+not execute those operations or establish their ordering, geometry, or gameplay
+behavior. The offline result is therefore insufficient to implement a safe
+production adapter. In particular, replaying a landed machine through stock
+`bring_perk` would animate the arrival and apply its positional offset; preserving
+an already offset saved position and its linked trigger/blocker needs an exact,
+verified reconstruction. Initialization and `turn_perks_on` ordering relative
+to the resume gate also remain unproved. The existing named refusal stays in
+place and schema v6 is unchanged.
 
 ## Experiment 3: proposed Android protocol, not executed
 
@@ -78,9 +86,8 @@ each queue removal. Verify no unresolved builtin or failed script load first.
 1. On PC and Android, test a minimal pre-map `replacefunc` probe against this
    exact stock call, recording ordering, original function resolution and
    whether initialization continues. Do not infer success from registration.
-2. In an isolated candidate, model and verify all initialization, landing
-   effects, location/trigger/blocker relocation, and interception before any
-   stock delivery. Extend the offline oracle with explicit fault cases; do not
-   claim it models VM scheduling.
+2. Verify the real initialization and `turn_perks_on` ordering against the
+   resume gate, and determine exact location/trigger/blocker relocation and
+   offset handling without a duplicate stock arrival.
 3. Perform the Android protocol above, including repeated randomized revive
    locations and all remaining delivery windows, before acceptance.

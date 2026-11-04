@@ -23,10 +23,34 @@ class NuketownQueueTests(GSCRunner):
                               deliveries=[-1, 1, 0, 0])['result']
         self.assertEqual(result['delivered'], [None, None, machines[0], None])
 
-    def test_old_queue_remaining_live_allows_duplicate_delivery(self):
-        machines = [{'id': i, 'trigger': 'trigger' + str(i), 'landed': i == 0}
-                    for i in range(5)]
-        result = self.run_gsc(op='nuketown_queue', machines=machines,
-                              deliveries=[0])['result']
-        stock_queue = list(machines)  # Original thread was never stopped.
-        self.assertEqual(result['delivered'][0]['id'], stock_queue[1]['id'])
+    def lifecycle(self, mask, intercept, replacement=None, stock=None):
+        machines = [{'id': i, 'trigger': 'trigger' + str(i),
+                     'landed': bool(mask & (1 << i))} for i in range(5)]
+        return self.run_gsc(op='nuketown_lifecycle', machines=machines,
+                            intercept=intercept,
+                            replacement_deliveries=replacement or [],
+                            stock_deliveries=stock or [])['result']
+
+    def test_live_stock_and_replacement_actually_deliver_twice(self):
+        result = self.lifecycle(1, False, [0], [1])
+        events = [e for e in result['state']['events'] if e['id'] == 1]
+        self.assertEqual([e['owner'] for e in events], ['replacement', 'stock'])
+        self.assertEqual(result['state']['machines'][1]['landings'], 2)
+
+    def test_interception_initializes_and_delivers_once_for_all_subsets(self):
+        for mask in range(32):
+            result = self.lifecycle(mask, True, [0] * 6, [0] * 6)
+            state = result['state']
+            self.assertEqual(result['active_owners'], ['replacement'])
+            self.assertEqual(state['turn_perks_on'], 1)
+            self.assertEqual(state['vehicle'], 1)
+            self.assertEqual(result['replacement']['queue'], [])
+            for machine in state['machines']:
+                self.assertEqual(machine['trigger'], 'trigger' + str(machine['id']))
+                for field in ('initialized', 'trigger_on', 'position_offset_applied',
+                              'machine_notify', 'level_notify', 'landing_fx', 'vehicle_path'):
+                    self.assertEqual(machine[field], 1, (mask, machine['id'], field))
+                self.assertEqual(machine['landings'], 1)
+                self.assertEqual(machine['blocker'], 'hidden' if machine['id'] == 0 else 'deleted')
+            self.assertEqual(state['machines'][0]['revive_state'], 1)
+            self.assertEqual(len(state['events']), 5)

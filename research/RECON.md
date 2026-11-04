@@ -1157,10 +1157,16 @@ documented in [map-compatibility.md](map-compatibility.md#nuketown-zombies-zm_nu
 prevent a safe player-only resume: regenerating those world states would change
 the run. No Nuketown adapter or launch allowlist entry is enabled on this basis.
 
+The originating task reports an on-device Android launch measurement on
+2026-11-04: `mapname=zm_nuked`, `ui_gametype=zstandard`,
+`ui_zm_mapstartlocation=nuked`, `level_mode=zstandard`, and `script=zm_nuked`
+(task 30b0a1bb-eb94-4ffe-af3c-39a487f71ebf; no retained device artifact
+identified here).
+
 ### Unverified
 
-The Android launch tuple and loaded callbacks, machine mapping and delivery
-thread state, and runtime inventories remain unmeasured. The three experiments
+Loaded callbacks, machine mapping and delivery thread state,
+and runtime inventories remain unmeasured. The three experiments
 in [map-compatibility.md](map-compatibility.md#next-three-concrete-experiments)
 are the next steps; they require a separately planned device run.
 ## DLC5 alternative decompiler comparison (2026-11-04)
@@ -1180,8 +1186,10 @@ Android gameplay acceptance is claimed.
 ## Nuketown restore scheduling hazard (2026-11-04)
 
 Follow-up: [nuketown-queue-design.md](nuketown-queue-design.md) documents a
-conditional offline GSC queue prototype and the interception blocker. No safe
-thread interception or stock landing-effects replay is established; the map
+conditional offline GSC lifecycle and queue model: the unsafe dual-owner path
+produces two recorded landings, while assumed pre-call interception yields one
+owner and at most one landing for all 32 subsets. Android replacement semantics
+and real landing-effects replay are not established; the map
 remains refused and Android testing has not been performed.
 
 The decompiled **PC x86** stock patch

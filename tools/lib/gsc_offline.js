@@ -449,6 +449,24 @@ function execute(input) {
     }
     result = {queue: plan.queue, landed: plan.landed, delivered};
   }
+  if (input.op === 'nuketown_lifecycle') {
+    // Explicit dispatch model: replacement is installed before the stock call.
+    // Android VM scheduling and replacefunc semantics are intentionally external.
+    const machines = input.machines;
+    const state = call('nuketown_probe', 'initialize', machines,
+                       input.intercept ? 'replacement' : 'stock');
+    const stock = call('nuketown_probe', 'rebuild', machines.map(m => ({...m, landed: false})));
+    // Both queues must address the same entities, as in the stock script.
+    stock.queue = machines.slice();
+    const replacement = call('nuketown_probe', 'rebuild', machines);
+    call('nuketown_probe', 'replay', state, replacement);
+    for (const index of input.replacement_deliveries || [])
+      call('nuketown_probe', 'step', state, replacement, 'replacement', index);
+    if (!input.intercept)
+      for (const index of input.stock_deliveries || [])
+        call('nuketown_probe', 'step', state, stock, 'stock', index);
+    result = {state, replacement, stock, active_owners: input.intercept ? ['replacement'] : ['stock', 'replacement']};
+  }
   if (input.op === 'restore_probe_gate') {
     ctx.level = {sq_runtime: {entered: 0, restored: 0}};
     const observed = [];
