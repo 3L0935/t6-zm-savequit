@@ -572,6 +572,18 @@ LATENCY_PROBE_POINTS = tuple('sq_lat_' + name for name in (
 LATENCY_PROBE_KEYS = ('sq_latency_gate',) + LATENCY_MOD_POINTS + LATENCY_PROBE_POINTS
 
 
+# Standalone Nuketown census: 60 samples, each with count and five records.
+NUKETOWN_PROBE_KEYS = tuple('sq_nk_' + name for name in (
+    'gate', 'run', 'probe_run', 'repeat', 'samples', 'done', 'mapname',
+    'ui_gametype', 'location', 'level_mode', 'script', 'gametype')) + tuple(
+    f'sq_nk_{i}_{field}' for i in range(60)
+    for field in ('count', 'a', 'b', 'c', 'd', 'e'))
+
+
+def nuketown_probe_declarations():
+    return {key: '' for key in NUKETOWN_PROBE_KEYS}
+
+
 def latency_probe_declarations():
     return {key: '' for key in LATENCY_PROBE_KEYS}
 
