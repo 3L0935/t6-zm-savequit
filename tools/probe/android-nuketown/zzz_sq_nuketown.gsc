@@ -23,48 +23,73 @@ init()
 
 sq_nk_fresh()
 {
-    keys = strsplit("probe_run,repeat,samples,done,mapname,ui_gametype,location,level_mode,script,gametype", ",");
+    keys = strsplit("probe_run,repeat,ticks,events,count,mapname,ui_gametype,location,level_mode,script,gametype", ",");
     for (i = 0; i < keys.size; i++)
         if (getdvar("sq_nk_" + keys[i]) != "") return 0;
-    fields = strsplit("count,a,b,c,d,e", ",");
-    for (i = 0; i < 60; i++)
-        for (j = 0; j < fields.size; j++)
-            if (getdvar("sq_nk_" + i + "_" + fields[j]) != "") return 0;
+    for (i = 0; i < 64; i++)
+        if (getdvar("sq_nk_event_" + i) != "") return 0;
     return 1;
 }
 
 sq_nk_sample()
 {
     names = strsplit("vending_revive,vending_doubletap,vending_sleight,vending_jugg", ",");
-    fields = strsplit("a,b,c,d,e", ",");
-    for (i = 0; i < 60; i++)
+    previous = []; ticks = 0; events = 0;
+    for (;;)
     {
-        count = 0;
+        current = [];
         for (j = 0; j < names.size; j++)
         {
             ents = getentarray(names[j], "targetname");
-            for (k = 0; k < ents.size; k++)
-            {
-                if (count < 5) setdvar("sq_nk_" + i + "_" + fields[count], sq_nk_record(ents[k]));
-                count++;
-            }
+            for (k = 0; k < ents.size; k++) current = sq_nk_add(current, ents[k]);
         }
         triggers = getentarray("specialty_weapupgrade", "script_noteworthy");
         for (j = 0; j < triggers.size; j++)
         {
             if (!isdefined(triggers[j].target)) continue;
             ents = getentarray(triggers[j].target, "targetname");
-            for (k = 0; k < ents.size; k++)
-            {
-                if (count < 5) setdvar("sq_nk_" + i + "_" + fields[count], sq_nk_record(ents[k]));
-                count++;
-            }
+            for (k = 0; k < ents.size; k++) current = sq_nk_add(current, ents[k]);
         }
-        setdvar("sq_nk_" + i + "_count", "" + gettime() + "|" + count);
-        setdvar("sq_nk_samples", "" + (i + 1));
-        wait 2;
+        for (j = 0; j < current.size; j++)
+        {
+            found = -1;
+            for (k = 0; k < previous.size; k++)
+                if (isdefined(previous[k].ent) && current[j].ent == previous[k].ent) { found = k; break; }
+            if (found == -1) events = sq_nk_event(events, "appear", current[j].record);
+            else if (current[j].record != previous[found].record)
+                events = sq_nk_event(events, "change", previous[found].record + ">" + current[j].record);
+        }
+        for (j = 0; j < previous.size; j++)
+        {
+            found = 0;
+            for (k = 0; k < current.size; k++)
+                if (isdefined(previous[j].ent) && previous[j].ent == current[k].ent) { found = 1; break; }
+            if (!found) events = sq_nk_event(events, "disappear", previous[j].record);
+        }
+        previous = current;
+        ticks++;
+        setdvar("sq_nk_count", "" + current.size);
+        setdvar("sq_nk_ticks", "" + ticks);
+        wait 0.05;
     }
-    setdvar("sq_nk_done", "1");
+}
+
+sq_nk_add(list, ent)
+{
+    for (i = 0; i < list.size; i++) if (list[i].ent == ent) return list;
+    item = spawnstruct();
+    item.ent = ent;
+    item.record = sq_nk_record(ent);
+    list[list.size] = item;
+    return list;
+}
+
+sq_nk_event(events, kind, record)
+{
+    events++;
+    setdvar("sq_nk_event_" + ((events - 1) % 64), "" + events + "|" + gettime() + "|" + kind + "|" + record);
+    setdvar("sq_nk_events", "" + events);
+    return events;
 }
 
 sq_nk_record(ent)

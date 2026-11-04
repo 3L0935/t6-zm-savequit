@@ -20,7 +20,7 @@ entity or a proof that no other machine exists.
    ```
 
    Reset refuses without changing the file if any declaration is missing; it
-   clears the arm key and all 360 sample keys, and stamps a fresh UTC token.
+   clears the arm key and all 64 event slots, and stamps a fresh UTC token.
 2. Change `seta sq_nk_gate ""` to `seta sq_nk_gate "arm"`, then push the
    config back while the app remains stopped. Compile and deploy the loose
    script (the compiler emits `compiled/t6/zzz_sq_nuketown.gsc`):
@@ -31,42 +31,40 @@ entity or a proof that no other machine exists.
    adb push config_zm.cfg /sdcard/Emu/pluto_t6_full_game/players/config_zm.cfg
    ```
 
-3. Cold launch solo Nuketown, play for at least two minutes; record the screen
-   and note the exact arrival times and round. One level per reset. After the
-   sampler finishes, quit and pull `players/config_zm.cfg`. Keep it with the
-   video and run token. Remove the loose probe and restore the backed-up config
-   while the app is stopped.
+3. Cold launch solo Nuketown. Record video and rounds throughout the session,
+   including the mushroom cloud and machine arrivals. After the last desired
+   arrival, quit and pull `players/config_zm.cfg`. Keep it with the video and
+   token. Remove the probe and restore the backup while the app is stopped.
 4. Reject results unless `sq_nk_probe_run` equals the nonempty `sq_nk_run`,
-   `sq_nk_repeat` is empty, and `sq_nk_samples` is 60 with `sq_nk_done` 1.
-   Reject any sample with missing count or fewer records than `min(count,5)`.
-   A count above five means truncation: the first five records are incomplete
-   evidence, never a complete inventory. No observed arrival means repeat with
-   a longer separately planned experiment; this window does not force one.
+   `sq_nk_repeat` is empty, and `sq_nk_ticks` is positive. Check that retained
+   event sequence numbers are consecutive up to `sq_nk_events`. With more than
+   64 events, earlier events were overwritten: pull periodically during the
+   session if complete history is required. A mismatch, missing slot, truncated
+   value, or interrupted write makes the affected history inconclusive.
 
 ## Reading the keys
 
 - `sq_nk_gate` arms; `sq_nk_run` is the reset token; `sq_nk_probe_run` is the
-  token copied by the probe. `sq_nk_repeat=1` flags missing token or stale
-  result keys, including a second level, and refuses further sampling.
+  copied token. `sq_nk_repeat=1` flags a missing token or stale results.
 - `sq_nk_mapname`, `sq_nk_ui_gametype`, `sq_nk_location`, `sq_nk_gametype`
-  copy `mapname`, `ui_gametype`, `ui_zm_mapstartlocation`, `g_gametype`.
-  `sq_nk_level_mode` and `sq_nk_script` copy the corresponding level fields
-  only when defined. Empty means empty or unavailable at init, not a proven
-  absence later in the match.
-- `sq_nk_samples` counts completed samples; `sq_nk_done` marks the end.
-  `sq_nk_0_count` through `sq_nk_59_count` contain `gettime()|candidate_count`;
-  each sample's `sq_nk_<index>_a` through `_e` contains
-  `targetname|classname|model|origin|original_pos` for up to five candidates.
-  `?` marks an undefined field. Counts include candidates beyond the cap and
-  may include duplicates. The record order follows the query order and is not
-  an entity identity; compare names and positions. Times are level-relative
-  game milliseconds, with nominal two-second spacing, not wall time.
-- A record reports a candidate and its observed fields at that instant, not
-  its visibility, interactability, or landed state. Compare changes with the
-  independently recorded video. `original_pos` is included as an observed
-  field, not a guarantee that it equals the final slot. An arrival between
-  samples is only bounded by those samples. Missing candidates or fields do not
-  establish their absence elsewhere.
+  copy the corresponding launch dvars. `sq_nk_level_mode` and `sq_nk_script`
+  copy the level fields only when defined at init. Empty is inconclusive.
+- `sq_nk_ticks` counts completed passes, `sq_nk_count` is the candidate count
+  at the latest pass, and `sq_nk_events` counts all changes since launch.
+  Sampling continues until the level ends, with `wait 0.05` between passes;
+  actual timing depends on the engine. No terminal completion marker exists.
+- `sq_nk_event_0` through `_63` form a ring indexed by `(sequence - 1) % 64`.
+  Each record is `sequence|gettime|appear/change/disappear|fields`; a change
+  contains old and new fields separated by `>`. Fields are
+  `targetname|classname|model|origin|original_pos`, `?` means undefined.
+  Initial candidates generate appearance events. Duplicate queries for the
+  same entity are deduplicated. Sequence numbers expose overwritten history;
+  count and event writes are separate and a live pull can see an incomplete
+  update. Timestamps are level-relative game milliseconds.
+- Records report observed fields, not a proven availability or landed flag.
+  Correlate identity and position changes with the video to investigate the
+  two product states, unavailable and landed. No change does not prove that
+  a machine is unavailable, and missing candidates do not prove absence.
 
 ## Unverified
 

@@ -29,7 +29,7 @@ class ProbeTests(unittest.TestCase):
             declared = config.read_text()
             for key in keys:
                 self.assertIn(f'seta {key} ""', declared)
-            config.write_text(declared.replace('seta sq_nk_59_e ""\n', ''))
+            config.write_text(declared.replace('seta sq_nk_event_63 ""\n', ''))
             before = config.read_text()
             self.assertNotEqual(run(config, '--nuketown-reset').returncode, 0)
             self.assertEqual(config.read_text(), before)
@@ -47,9 +47,44 @@ class ProbeTests(unittest.TestCase):
         init = source.split('init()\n{', 1)[1].split('\n}', 1)[0]
         self.assertLess(init.index('if (getdvar("sq_nk_gate") != "arm") return;'), init.index('level.sq_nk_started = 1'))
         self.assertLess(init.index('!sq_nk_fresh()'), init.index('setdvar("sq_nk_probe_run"'))
-        self.assertIn('i < 60', source)
-        self.assertIn('wait 2;', source)
+        self.assertIn('for (;;)', source)
+        self.assertIn('wait 0.05;', source)
+        self.assertIn('current[j].record != previous[found].record', source)
+        self.assertIn('if (!found) events = sq_nk_event(events, "disappear"', source)
+        self.assertIn('((events - 1) % 64)', source)
         self.assertNotRegex(source.lower(), r'\b(?:printline|println|iprintln)\s*\(')
+
+
+    def test_change_journal_model(self):
+        # Model the GSC identity-based comparison and bounded sequence ring.
+        previous, ring, events = {}, [None] * 64, 0
+        def tick(now, timestamp):
+            nonlocal previous, events
+            changes = []
+            for identity, record in now.items():
+                if identity not in previous:
+                    changes.append(('appear', record))
+                elif previous[identity] != record:
+                    changes.append(('change', previous[identity] + '>' + record))
+            for identity, record in previous.items():
+                if identity not in now:
+                    changes.append(('disappear', record))
+            for kind, record in changes:
+                events += 1
+                ring[(events - 1) % 64] = (events, timestamp, kind, record)
+            previous = dict(now)
+        tick({'a': 'jugg|0'}, 0)
+        tick({'a': 'jugg|0'}, 121000)
+        self.assertEqual(events, 1)
+        tick({'a': 'jugg|1'}, 122000)
+        tick({}, 123000)
+        self.assertEqual([ring[i][2] for i in range(3)], ['appear', 'change', 'disappear'])
+        for i in range(64):
+            tick({'a': str(i)}, 124000 + i * 50)
+        self.assertEqual(events, 67)
+        self.assertEqual(ring[0][0], 65)
+        self.assertEqual(ring[2][0], 67)
+        self.assertGreater(ring[2][1], 120000)
 
 if __name__ == '__main__':
     unittest.main()
