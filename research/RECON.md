@@ -1144,3 +1144,17 @@ this successful extraction route; the port parser contract and exact OAT asset-l
 unverified. The historical `/tmp/opencode/t6/apk/` extraction is absent on this
 run. No native engine finding, mod change, deployment or Android acceptance
 is claimed.
+
+## DLC5 alternative decompiler comparison (2026-11-04)
+
+[dlc5-decompiler.md](dlc5-decompiler.md) records copied-buffer trials for the
+four unreadable mains. ACTS 3.3.0 under Wine rejects each T6-v6 header with
+`Bad vm 0x6000a0d43534780`. Separately built gsc-tool current source
+`6dc1aa3712b8b0bfda23afa304846383c18153d1` reproduces the installed
+1.6.2.364 errors, with and without `--t6fixup`: Asylum `loc_66FC`, Cosmodrome
+bad instruction size, Temple import reference `5A03`, Theater `map::at`.
+No complete main source was obtained; inventory NE rows remain unchanged.
+Commands, tool/input hashes and logs are retained in that report and
+`research/evidence/dlc5-decompiler/`. Next steps are targeted branch reading,
+disassembler cursor instrumentation and an exception trace; no deployment or
+Android gameplay acceptance is claimed.

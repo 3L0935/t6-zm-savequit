@@ -1,0 +1,26 @@
+{
+  "zm_asylum.gsc": {
+    "size": 38984,
+    "sha256": "d37da6292df02d6b61f0cd4ca064237127d73ef4448ac51f5942e20a6b368ca8",
+    "header": "80 47 53 43 0d 0a 00 06"
+  },
+  "zm_cosmodrome.gsc": {
+    "size": 34560,
+    "sha256": "33334c95b27c896a0fed3fffc0d607233b20811f68b9c94fe5e3adb1e9d32304",
+    "header": "80 47 53 43 0d 0a 00 06"
+  },
+  "zm_temple.gsc": {
+    "size": 38600,
+    "sha256": "0e18f6a04d59dd82c74feb577560e1c0351f0a8377e5fa127f3df06bdd62562b",
+    "header": "80 47 53 43 0d 0a 00 06"
+  },
+  "zm_theater.gsc": {
+    "size": 21823,
+    "sha256": "644172b5c1d3b3aefcf5a632d071cc4d4f5b9b0b3b228cdcd6076aa4f0a5b082",
+    "header": "80 47 53 43 0d 0a 00 06"
+  },
+  "acts": {
+    "release": "3.3.0",
+    "archive_sha256": "164d9ed7a0ec16428dacdbf14d683ab05230af0975cd9f126478b5d086fe3dd4"
+  }
+}

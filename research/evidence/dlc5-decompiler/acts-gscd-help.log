@@ -1,0 +1,24 @@
+No input param
+Atian tools 3.3.0 CLI
+> gscd [options] (input)
+-h --help          : Print help
+-g --gsc           : Produce GSC
+-a --asm           : Produce ASM
+-t --type [t]      : Set type, default PC, values: 'ps', 'xbox', 'pc', 'pc_alpha'
+-o --output [d]    : ASM/GSC output dir, default same.gscasm
+-O --output-dbg [d]: DBG output dir, default same as --output
+--input-dbg [d]    : DBG input directory, default to none
+-v --vm            : Only decompile a particular vm
+-H --header        : Write file header
+--gdb-dump [zip]   : Write zip containing gdb data
+-m --hashmap [f]   : Write hashmap in a file f
+-f --format [f]    : Use formatter, values: 'treyarch' 'serious' 'xen' 'iw' 'acts_old' 'custom', default: 'treyarch'
+-l --rloc          : Write relative location of the function code
+-L --floc          : Write file location of the function code
+-C --copyright [t] : Set a comment text to put in front of every file
+-d --gdb           : Dump gdb data
+--gdb-small        : Dump only important gdb data
+--dumpstrings [f]  : Dump strings into f
+--vtable-dump [f]  : Dump vtable information into f
+--path-output      : Use the path for the output name
+-s --skip-data     : Dump skip data (gscbin VMs only), requires --path-output
