@@ -1,4 +1,4 @@
-Integration seams — offline evidence, 2026-11-04T11:09:04Z
+Integration seams — offline evidence, 2026-11-04T20:26:45Z
 Host: Linux 7.3.0-2-cachyos-bore x86_64; no game launched, no install/profile written.
 GSC source runs through tools/lib/gsc_offline.js (source translation, not a
 T6 VM).
@@ -45,8 +45,8 @@ bcc549c50e006cb4e0d6d2ca1650265bd42625f9233b787dfb2a720b35f9c35d  mod/_savequit_
 91c67f4fd949ae63e2bf685d5a7e9d57295dcf037f428228a678ddb6b509112d  mod/_savequit_transit_power.gsc
 5186299db63b76d93224501a478344f52b6bda5ecad9df17787ce436018ab812  mod/main.gsc
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  mod/mod.json
-160f5bf68ce268a67810eacc3affb29d03b0876265aa34134ee2bd1e49c9b845  mod/README.md
-59436b528bb4d40a1efdfe319723921abf0d6e9dc58c031ba6b2662e933d6108  tools/lib/gsc_offline.js
+384f3bcf6f3d759904b984c3e9d8f7e91d1b79a66f5f4f49e79c4f523c62403a  mod/README.md
+adab651dafd15527e083c99fb1f66abf9a608bfc021527352fbe84e54e46c718  tools/lib/gsc_offline.js
 0938fca0a829ed0aad5a2b17b2a7728f7c8d23b62e1980826d790aa7591d029c  tools/lib/gsc_storage_tests.py
 e22c04f1f0edc5fe7ff0b95dadbc13b9d75aef49c667e705bc16a58b3b05ec5b  tools/lib/gsc_restore_tests.py
 706e5f41796360d68c2d36584cc9d04a73cf217fbe8703adc93286f7e0ccc47b  tools/lib/gsc_testkit.py
@@ -62,24 +62,24 @@ dc6ea84876d775e594a887e302faccd2bf96bf3fc54c6fd8825d51adf686fbc2  tools/install_
 7c44e0232f8df4cfe2556b40edce5a2f873277409c29ee3b34ec9d2dbbb1884d  research/RECON.md
 
 == tools/test_roundtrip ==
-Ran 335 tests in 192.822s
+Ran 335 tests in 127.044s
 OK
 
 == tools/test_mod_builtins.py (call-surface guard) ==
-Ran 27 tests in 0.791s
+Ran 27 tests in 0.600s
 OK
 
 == tools/build_mod.sh --compile-gsc (tail) ==
 Finished with 0 warnings, 0 errors
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/b69be408-0451-4f62-9977-7b707bb881fa/build/mod/mod.ff
-c7b04b2d1499144ac2e8cdcef51a29d1ed906c8231338d5c6e9f5dfd24fd95a0  /home/elo/.timon/worktrees/b69be408-0451-4f62-9977-7b707bb881fa/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/b69be408-0451-4f62-9977-7b707bb881fa/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/cc622fe3-ff13-472e-8fb9-ad405f748f0c/build/mod/mod.ff
+c7b04b2d1499144ac2e8cdcef51a29d1ed906c8231338d5c6e9f5dfd24fd95a0  /home/elo/.timon/worktrees/cc622fe3-ff13-472e-8fb9-ad405f748f0c/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/cc622fe3-ff13-472e-8fb9-ad405f748f0c/build/mod/mod.json
 
 == tools/test_build_mod.sh ==
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
 
 == python3 tools/test_install_savequit.py ==
-Ran 22 tests in 1.118s
+Ran 22 tests in 0.638s
 OK
 
 == Nothing installed: every seam through the actual GSC ==
@@ -95,7 +95,7 @@ available         : 0
 trace             : ['install: save keys not declared', 'map_start: inert', 'boundary: inert', 'death: inert', 'keep: inert']
 
 == Installer readiness marker ==
-added 318 declarations to /tmp/sq-evidence.MA0MD5/players/config_zm.cfg (36 -> 6974 bytes)
+added 318 declarations to /tmp/sq-evidence.7v8WCx/players/config_zm.cfg (36 -> 6974 bytes)
 config grew from 36 to 6974 bytes
 308:seta sq_ready "1"
 all declarations present; nothing to do
