@@ -1122,3 +1122,22 @@ route; the port parser contract and exact OAT asset-layout divergence remain
 unverified. The historical `/tmp/opencode/t6/apk/` extraction is absent on this
 run. No native engine finding, mod change, deployment or Android acceptance
 is claimed.
+
+## Nuketown dispatch and adapter prerequisite (2026-11-04)
+
+The decompiled **PC x86** patch source
+`artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_gamemodes.gsc:11-15`
+(SHA-256 `fee6de68654df9686b4cc13089267b2486f34541e5d69213fd62a4beb052acbc`)
+registers the mode/location dispatch pair `zstandard` / `nuked`. This is a
+dispatch registration, not an observation of the raw UI dvars at the restore
+gate. The machine randomization, delivery schedule and missing runtime census
+documented in [map-compatibility.md](map-compatibility.md#nuketown-zombies-zm_nuked)
+prevent a safe player-only resume: regenerating those world states would change
+the run. No Nuketown adapter or launch allowlist entry is enabled on this basis.
+
+### Unverified
+
+The Android launch tuple and loaded callbacks, machine mapping and delivery
+thread state, and runtime inventories remain unmeasured. The three experiments
+in [map-compatibility.md](map-compatibility.md#next-three-concrete-experiments)
+are the next steps; they require a separately planned device run.
