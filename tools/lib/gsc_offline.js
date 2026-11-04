@@ -715,9 +715,8 @@ function execute(input) {
         value = call('integration', 'panel', 0);
       }
       if (name === 'hold') {
-        // The chained callback as main.gsc installs it: previous wait, then the
-        // question, then integration::map_start passes the gate.
-        ctx.level.sq_previous_round_wait = () => { previousCalls++; };
+        // Record the actual callback order through the gate.
+        ctx.level.sq_previous_round_wait = () => { previousCalls++; gateEvents.push('previous'); };
         value = call('main', 'sq_map_start_hold');
       }
       if (name === 'gate') value = call('integration', 'map_start');
@@ -1348,6 +1347,12 @@ function execute(input) {
     if (input.host_ended !== undefined) ctx.level.host_ended_game = input.host_ended;
     if (input.previous_wait) ctx.level.initial_round_wait_func = () => { previousCalls++; };
     const captured = [], restored = [], panelCalls = [];
+    let payloadWrites = 0;
+    const storeEvents = [];
+    const storeDestroy = ctx.store__destroy;
+    ctx.store__destroy = key => { storeEvents.push(`destroy:${key}`); return storeDestroy(key); };
+    const storeWrite = ctx.store__write;
+    ctx.store__write = (...args) => { payloadWrites++; storeEvents.push('write'); return storeWrite(...args); };
     let world = JSON.parse(JSON.stringify(input.restore_world || input.state || {}));
     const adapterOf = spec => {
       const a = {};
@@ -1419,7 +1424,8 @@ function execute(input) {
       suspended = true;
     }
     const status = input.status ? JSON.parse(JSON.stringify(call('listing','status'))) : null;
-    return {result, suspended, confirmation:struct(ctx.level.sq_confirmation), keys, writes, logs, error:ctx.level.sq_error, calls, world, captured, restored, exits,
+    ctx.store__write = storeWrite;
+    return {result, suspended, confirmation:struct(ctx.level.sq_confirmation), keys, writes, logs, error:ctx.level.sq_error, calls, world, captured, restored, exits, payloadWrites, storeEvents,
             quitting:ctx.level.sq_runtime ? ctx.level.sq_runtime.quitting : null,
             flushes, panel:panelCalls, status, trace:ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : [],
             spawned:spawned.length, deleted, previous_calls:previousCalls};

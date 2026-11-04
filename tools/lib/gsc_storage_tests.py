@@ -170,6 +170,24 @@ class GSCStorageTests(GSCRunner):
             if not ok:
                 self.assertTrue(result['error'])
 
+    def test_failed_replacement_does_not_arm_exit_for_old_save(self):
+        old = state()
+        seed = self.sequence([{'op': 'write', 'state': old}])
+        keys = dict(seed['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
+        invalid = state()
+        del invalid['points']
+        result = self.seams(keys, ['map_start', 'round_boundary', 'entry_poll',
+                                   'entry_confirm'],
+                            round_number=2, panel='ok', players=[{'origin': [0, 0, 0]}],
+                            buttons=[1], adapters=[{'capture': 'ok'}], value=invalid, status=True)
+        self.assertEqual(result['result'], [0, 0, 0, 0])
+        self.assertEqual(result['spawned'], 0)
+        self.assertFalse(result['quitting'])
+        self.assertEqual(result['exits'], [])
+        restored = self.run_gsc(op='sequence', keys=result['keys'],
+                                actions=[{'op': 'read', 'map': fixture_key('zm_test')}])
+        self.assertEqual(restored['result'][0]['value'], old)
+
     def test_boundary_profile_compares_consecutive_payloads(self):
         keys = {'sq_ready': '1', 'sq_intent': 'new_replace', 'mapname': 'zm_test'}
         result = self.seams(keys, ['round_boundary', 'round_boundary'],
@@ -655,7 +673,7 @@ class GSCStorageTests(GSCRunner):
         entry = (ROOT / 'mod/main.gsc').read_text()
         self.assertNotIn('setdvar(', entry)
         self.assertNotIn('cmdexec(', entry)
-        self.assertEqual(entry.count('level thread '), 4)
+        self.assertEqual(entry.count('level thread '), 5)  # prompt and diagnostic watchers are exclusive
         self.assertIn('if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")\n        level thread sq_watch_diag_round();', entry)
 
     def test_gsc_integration_seams_are_inert_without_installer(self):
@@ -749,49 +767,46 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['writes'], [])
         self.assertIn('no committed save', result['error'])
 
-    def test_gsc_integration_replacing_run_round_one_keeps_old_save(self):
+    def test_new_game_start_and_death_leave_old_save_untouched(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
-        keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
-        result = self.seams(keys, ['map_start', 'final_death'], round_number=1,
-                            adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
-        self.assertEqual(result['result'], [0, 1])
-        self.assertTrue(result['writes'])
-        self.assertEqual(result['restored'], [])
-        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
-        self.assertEqual(read['result'][0]['value'], state())
+        for intent in ('new_replace', 'new_nosave'):
+            for end in ([], ['final_death']):
+                with self.subTest(intent=intent, end=end):
+                    keys = dict(seeded['keys'], sq_ready='1', sq_intent=intent, mapname='zm_test')
+                    result = self.seams(keys, ['map_start'] + end, round_number=1,
+                                        adapters=[{'capture': 'ok', 'restore': 'ok'}])
+                    self.assertEqual(result['captured'], [])
+                    self.assertEqual(result['restored'], [])
+                    self.assertEqual(result['flushes'], [])
+                    self.assertEqual(result['payloadWrites'], 0)
+                    self.assertEqual(result['writes'], [])
+                    read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
+                    self.assertEqual(read['result'][0]['value'], state())
 
-    def test_gsc_integration_replacing_run_promotes_after_round_one(self):
+    def test_replacing_run_first_boundary_replaces_generation_once(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
-        pending = self.seams(keys, ['map_start'], round_number=1, adapters=[{'capture': 'ok'}])
-        self.assertEqual(pending['result'], [0])
         fresh = state(round=2, points=500)
-        promoted = self.seams(pending['keys'], ['round_boundary'], round_number=2,
-                              adapters=[{'capture': 'ok'}], value=fresh)
-        self.assertEqual(promoted['result'], [1])
-        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], promoted['keys'])
+        saved = self.seams(keys, ['map_start', 'round_boundary', 'saves'], round_number=2,
+                           adapters=[{'capture': 'ok'}], value=fresh)
+        self.assertEqual(saved['result'][:2], [0, 1])
+        self.assertEqual(saved['payloadWrites'], 1)
+        self.assertEqual(saved['storeEvents'], ['write'])
+        normal_keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
+        normal = self.seams(normal_keys, ['round_boundary'], round_number=2,
+                            adapters=[{'capture': 'ok'}], value=fresh)
+        self.assertEqual(len(saved['writes']), len(normal['writes']))
+        self.assertEqual(saved['writes'], normal['writes'])
+        invalid = state()
+        del invalid['points']
+        failed = self.seams(keys, ['map_start', 'round_boundary'], round_number=2,
+                            adapters=[{'capture': 'ok'}], value=invalid)
+        self.assertEqual(failed['result'], [0, 0])
+        self.assertEqual(self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}],
+                                       failed['keys'])['result'][0]['value'], state())
+        self.assertEqual(len(saved['result'][2]), 1)
+        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], saved['keys'])
         self.assertEqual(read['result'][0]['value'], fresh)
-
-    def test_replacing_run_without_confirmation_keeps_previous_save(self):
-        seeded = self.sequence([{'op': 'write', 'state': state()}])
-        keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
-        result = self.seams(keys, ['map_start', 'voluntary_quit'], round_number=5,
-                            adapters=[{'capture': 'ok'}])
-        self.assertEqual(result['result'], [0, 1])
-        self.assertEqual(result['captured'], ['map_start'])
-        self.assertEqual(result['exits'], ['exitlevel'])
-        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
-        self.assertEqual(read['result'][0]['value'], state())
-
-    def test_diagnostic_skip_write_can_keep_previous_save(self):
-        seeded = self.sequence([{'op': 'write', 'state': state()}])
-        keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace',
-                    sq_skip_write='1', mapname='zm_test')
-        result = self.seams(keys, ['map_start', 'round_boundary', 'keep_save'],
-                            round_number=5, adapters=[{'capture': 'ok'}], value=state(round=5))
-        self.assertEqual(result['result'], [0, 1, 1])
-        read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
-        self.assertEqual(read['result'][0]['value'], state())
 
     def test_gsc_integration_voluntary_quit_flushes_without_writing(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
@@ -927,7 +942,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result['exits'], [])
         self.assertIn('boundary save unreadable', result['error'])
 
-    def test_lifecycle_round_one_replace_requires_readable_previous_save(self):
+    def test_lifecycle_round_one_replace_requires_new_boundary_save(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
         for previous in ('missing', 'corrupt', 'valid'):
             with self.subTest(previous=previous):
@@ -1315,14 +1330,14 @@ class InterRoundPromptTests(GSCRunner):
         result = self.prompt([
             {'arm': 1, 'now': 0},
             {'tick': 1, 'now': 9999},
-            {'tick': 1, 'now': 10000},
-            {'tick': 1, 'now': 10500}])
+            {'tick': 1, 'now': 15000},
+            {'tick': 1, 'now': 15500}])
         steps = result['steps']
         self.assertEqual(steps[0]['arm'], 1)
         self.assertTrue(steps[0]['window'])
         self.assertEqual(steps[0]['status'], 'prompt')
         self.assertEqual(steps[0]['text'], 'AIM + MELEE TO SAVE')
-        self.assertEqual(steps[0]['until'], 10000)
+        self.assertEqual(steps[0]['until'], 15000)
         self.assertEqual(steps[1]['tick'], 0)
         self.assertTrue(steps[1]['window'])
         self.assertEqual(steps[2]['tick'], -1)
@@ -1451,11 +1466,11 @@ class InterRoundPromptTests(GSCRunner):
             {'arm': 1, 'now': 0},
             {'tick': 1, 'now': 5000},
             {'arm': 1, 'now': 6000},
-            {'tick': 1, 'now': 11999},
-            {'tick': 1, 'now': 16000}])
+            {'tick': 1, 'now': 15999},
+            {'tick': 1, 'now': 21000}])
         steps = result['steps']
         self.assertEqual(steps[2]['arm'], 1)
-        self.assertEqual(steps[2]['until'], 16000)
+        self.assertEqual(steps[2]['until'], 21000)
         self.assertEqual(steps[3]['tick'], 0, 'the old deadline does not fire')
         self.assertTrue(steps[3]['window'])
         self.assertEqual(steps[4]['tick'], -1)

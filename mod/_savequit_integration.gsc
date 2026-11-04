@@ -276,7 +276,7 @@ active()
 // spawner: `_zm.gsc:3527-3528` (`round_over()` then `between_round_over`).
 // A `_zm.gsc` replacement adapter may call the same entry point synchronously
 // before 3527 to get the coherent hold described in resume-sequence.md.
-// The first confirmed boundary write promotes a replacing run's pending save.
+// The first boundary write publishes a replacing run's new save.
 round_boundary()
 {
     rt = install();
@@ -311,10 +311,12 @@ round_boundary()
     if (diagnostic) logprint("sq_diag_capture_done round=" + round_number() + "\n");
     if (getdvar("sq_skip_write") == "1")
     {
+        scripts\zm\_savequit_store::profile("arm_before");
+        scripts\zm\_savequit_entry::arm( rt.map );
+        scripts\zm\_savequit_store::profile("arm_after");
         logprint("sq_diag_write_skipped round=" + round_number() + "\n");
         level.sq_diag_next_round = round_number();
         boundary_notice(1, scripts\zm\_savequit_store::number( state, "round" ));
-        scripts\zm\_savequit_entry::arm( rt.map );
         level.sq_profile = undefined;
         note( "boundary: diagnostic write skipped" );
         return 1;
@@ -327,11 +329,15 @@ round_boundary()
         boundary_notice(0);
         return 0;
     }
+    scripts\zm\_savequit_store::profile("arm_before");
+    scripts\zm\_savequit_entry::arm( rt.map );
+    scripts\zm\_savequit_store::profile("arm_after");
     if (diagnostic)
     {
         logprint("sq_diag_write_done round=" + round_number() + "\n");
         level.sq_diag_next_round = round_number();
     }
+    level.sq_replace_pending = 0;
     rt.pending = 0;
     rt.writes++;
     rt.saved_round = scripts\zm\_savequit_store::number( state, "round" );
@@ -348,9 +354,6 @@ round_boundary()
     scripts\zm\_savequit_store::profile("notice_before");
     boundary_notice(1, rt.saved_round, save_hold_ms());
     scripts\zm\_savequit_store::profile("notice_after");
-    scripts\zm\_savequit_store::profile("arm_before");
-    scripts\zm\_savequit_entry::arm( rt.map );
-    scripts\zm\_savequit_store::profile("arm_after");
     level.sq_profile = undefined;
     note( "boundary: saved round " + rt.saved_round );
     return 1;
@@ -377,35 +380,13 @@ map_start()
         note( "map_start: inert" );
         return 0;
     }
-    existing = scripts\zm\_savequit_store::read( slot_key() );
     if (rt.intent == "new_replace")
     {
-        if (!isdefined( existing ))
-        {
-            level.sq_error = "";
-            note( "map_start: replace with no prior save" );
-            return 0;
-        }
-        fresh = scripts\zm\_savequit_adapters::capture( "map_start" );
-        if (!isdefined( fresh ))
-        {
-            note( "map_start: pending capture declined" );
-            return 0;
-        }
-        if (!isdefined( scripts\zm\_savequit_store::write( fresh, 1 ) ))
-        {
-            fail( "map_start: pending write failed: " + level.sq_error );
-            return 0;
-        }
-        scripts\zm\_savequit_adapters::flush();
-        rt.pending = 1;
-        note( "map_start: pending written" );
+        level.sq_replace_pending = 1;
+        note( "map_start: replacement deferred" );
         return 0;
     }
-    // Replay only the current registry. `existing` above is a historical decode
-    // for the replace branch; loading it would apply a save whose missing fields
-    // are unknown, so the gate refuses before the pre_restore snapshot and every
-    // mutation.
+    // Replay only the current registry, after the map's wait callback.
     replay = scripts\zm\_savequit_store::read_restore( slot_key() );
     if (!isdefined( replay ))
     {
@@ -463,33 +444,17 @@ final_death()
     }
     map = slot_key();
     if (!map.size) return 0;
+    if (isdefined( level.sq_replace_pending ) && level.sq_replace_pending)
+    {
+        note( "death: previous save kept before replacement" );
+        return 0;
+    }
     if (host_ended() || rt.quitting)
     {
-        // A stock pause-menu quit writes a death stat and freezes the players,
-        // then notifies end_game. It is an abandon, not a game over: the save
-        // survives. During round 1 of a replacing run the pending marker is
-        // dropped, exactly like the reference lifecycle's quit event.
-        if (rt.intent == "new_replace" && round_number() <= 1)
-        {
-            if (!isdefined( scripts\zm\_savequit_store::discard_pending( map ) ))
-                return fail( "death: pending discard failed: " + level.sq_error );
-            rt.pending = 0;
-        }
+        // A stock pause-menu quit keeps the last boundary save.
         scripts\zm\_savequit_adapters::flush();
         note( "death: voluntary end, save kept" );
         return 0;
-    }
-    // A replacing run that dies in round 1 discards its pending marker and lets
-    // the previous committed save survive: that run never existed
-    // (tools/lib/savequit_contract.py::Store.event, 'new' + round 1).
-    if (rt.intent == "new_replace" && round_number() <= 1)
-    {
-        if (!isdefined( scripts\zm\_savequit_store::discard_pending( map ) ))
-            return fail( "death: pending discard failed: " + level.sq_error );
-        rt.pending = 0;
-        scripts\zm\_savequit_adapters::flush();
-        note( "death: pending discarded in round 1" );
-        return 1;
     }
     if (!isdefined( scripts\zm\_savequit_store::destroy( map ) ))
         return fail( "final_death: " + level.sq_error );
@@ -516,17 +481,7 @@ keep_save()
     }
     map = slot_key();
     if (!map.size) return fail( "keep: launch identity unresolved" );
-    if (rt.intent == "new_replace" && round_number() <= 1)
-    {
-        if (!isdefined( scripts\zm\_savequit_store::discard_pending( map ) ))
-            return fail( "keep: pending discard failed: " + level.sq_error );
-        rt.pending = 0;
-    }
-    // A readable save may belong to the previous run under a pending marker.
-    // Normal entry is armed after a write; sq_skip_write diagnostics also arm it
-    // without writing, so their confirmation can refer to that previous save.
-    // This acknowledges publication in the dvar store, not a durable disk flush.
-    // Discarding pending data is not evidence that a committed save exists.
+    // Confirmation requires a readable save; diagnostic paths can expose an older one.
     saved = scripts\zm\_savequit_store::read( map );
     if (!isdefined( saved )) return fail( "keep: boundary save unreadable: " + level.sq_error );
     scripts\zm\_savequit_adapters::flush();

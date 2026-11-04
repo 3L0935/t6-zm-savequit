@@ -266,7 +266,9 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual(out['gateEvents'].count('restore'),
                                  int(answer in ('resume', None)))
                 self.assertEqual(out['gateTicks'], 1800 if answer is None else 1)
-                self.assertEqual(out['gateEvents'].count('map_start'), int(answer == 'new_replace'))
+                self.assertEqual(out['gateEvents'].count('map_start'), 0)
+                if answer in ('resume', None):
+                    self.assertLess(out['gateEvents'].index('previous'), out['gateEvents'].index('restore'))
                 self.assertEqual(out['gateEvents'].count('pre_restore'), int(answer in ('resume', None)))
                 self.assertEqual(out['trace'].count('provider: choice open'), 1)
                 self.assertEqual(out['steps'][-1]['value'], 0)

@@ -226,16 +226,15 @@ class HudLintTests(unittest.TestCase):
         self.assertIsNotNone(watcher, 'sq_watch_round_boundary() not found')
         body = watcher.group(1)
         self.assertIn('level waittill( "between_round_over" );', body)
-        auto = body.index('::sq_boundary_auto()')
-        arm = body.index('::sq_boundary_prompt_arm()')
-        self.assertLess(auto, arm, 'the diagnostic branch must come first')
-        eager = body[auto:arm]
-        self.assertIn('::sq_on_round_boundary_begin()', eager)
-        self.assertIn('wait 0.1;', eager)
-        self.assertIn('::sq_on_round_boundary_write( held )', eager)
-        self.assertIn('continue;', eager)
-        self.assertNotIn('sq_on_round_boundary_write', body[arm:],
-                         'the armed path must never write by itself')
+        self.assertIn('::sq_on_round_boundary_write( held )', body)
+        self.assertNotIn('sq_boundary_prompt_arm', body)
+        prompt = re.search(r'\nsq_watch_round_prompt\(\)\s*\{(.*?)\n\}', entry, re.S)
+        self.assertIsNotNone(prompt)
+        self.assertIn('level waittill( "end_of_round" );', prompt.group(1))
+        self.assertNotIn('between_round_over', prompt.group(1))
+        self.assertEqual(prompt.group(1).count('::sq_boundary_prompt_arm()'), 1)
+        self.assertNotIn('sq_on_round_boundary_write', prompt.group(1))
+        self.assertIn('if (scripts\\zm\\_savequit_main::sq_boundary_auto())', entry)
         # The 50 ms entry loop ticks the window and runs the write on a confirm.
         loop = re.search(r'\nsq_watch_entry\(\)\s*\{(.*?)\n\}', entry, re.S)
         self.assertIsNotNone(loop, 'sq_watch_entry() not found')
@@ -258,7 +257,7 @@ class HudLintTests(unittest.TestCase):
         self.assertIn('"AIM + MELEE TO SAVE"', main)
         self.assertIn('"AIM + MELEE TO SAVE", "prompt"', main,
                       'the invitation is its own status kind, not "saving"')
-        self.assertIn('sq_prompt_ms() { return 10000; }', main)
+        self.assertIn('sq_prompt_ms() { return 15000; }', main)
 
     def test_phase_banner_has_its_own_layer_and_yields_to_the_panel(self):
         layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',

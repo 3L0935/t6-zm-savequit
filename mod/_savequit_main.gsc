@@ -138,7 +138,7 @@ sq_gate_release_tick()
 
 // --- inter-round save prompt (SPEC §3.3) ---------------------------------
 //
-// The boundary no longer writes by itself: it arms a ten second window that
+// The boundary no longer writes by itself: it arms a fifteen second window that
 // shows "AIM + MELEE TO SAVE". A held aim plus a melee rising edge runs the
 // existing write; letting the window expire writes nothing and arms nothing.
 // Both reads are the HUD's one-bit bindings (adsbuttonpressed,
@@ -146,11 +146,10 @@ sq_gate_release_tick()
 // so the gesture is available on the port as well.
 //
 // The window is ticked by the 50 ms entry loop, never by the round driver:
-// `between_round_over` is a notification and the spawning round already runs,
-// so nothing here can delay it. The capture happens at the confirmation, which
-// stays coherent because `level.round_number` and the spawn scalars describe the
-// round in progress (the state carries no zombie).
-sq_prompt_ms() { return 10000; }
+// `end_of_round` is a notification and the round driver continues,
+// so nothing here can delay it. Capture happens at confirmation; the stock
+// round increment can occur during this window (PC _zm.gsc:3477,3508).
+sq_prompt_ms() { return 15000; }
 
 // Diagnostic builds keep the eager boundary. Their probes measure the boundary
 // write itself (sq_skip_write captures then skips it, sq_diag_keys logs the
