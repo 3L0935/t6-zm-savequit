@@ -1145,6 +1145,30 @@ unverified. The historical `/tmp/opencode/t6/apk/` extraction is absent on this
 run. No native engine finding, mod change, deployment or Android acceptance
 is claimed.
 
+## Nuketown dispatch and adapter prerequisite (2026-11-04)
+
+The decompiled **PC x86** patch source
+`artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_gamemodes.gsc:11-15`
+(SHA-256 `fee6de68654df9686b4cc13089267b2486f34541e5d69213fd62a4beb052acbc`)
+registers the mode/location dispatch pair `zstandard` / `nuked`. This is a
+dispatch registration, not an observation of the raw UI dvars at the restore
+gate. The machine randomization, delivery schedule and missing runtime census
+documented in [map-compatibility.md](map-compatibility.md#nuketown-zombies-zm_nuked)
+prevent a safe player-only resume: regenerating those world states would change
+the run. No Nuketown adapter or launch allowlist entry is enabled on this basis.
+
+The originating task reports an on-device Android launch measurement on
+2026-11-04: `mapname=zm_nuked`, `ui_gametype=zstandard`,
+`ui_zm_mapstartlocation=nuked`, `level_mode=zstandard`, and `script=zm_nuked`
+(task 30b0a1bb-eb94-4ffe-af3c-39a487f71ebf; no retained device artifact
+identified here).
+
+### Unverified
+
+Loaded callbacks, machine mapping and delivery thread state,
+and runtime inventories remain unmeasured. The three experiments
+in [map-compatibility.md](map-compatibility.md#next-three-concrete-experiments)
+are the next steps; they require a separately planned device run.
 ## DLC5 alternative decompiler comparison (2026-11-04)
 
 [dlc5-decompiler.md](dlc5-decompiler.md) records copied-buffer trials for the
@@ -1158,3 +1182,35 @@ Commands, tool/input hashes and logs are retained in that report and
 `research/evidence/dlc5-decompiler/`. Next steps are targeted branch reading,
 disassembler cursor instrumentation and an exception trace; no deployment or
 Android gameplay acceptance is claimed.
+
+## Nuketown restore scheduling hazard (2026-11-04)
+
+Follow-up: [nuketown-queue-design.md](nuketown-queue-design.md) documents a
+conditional offline GSC lifecycle and queue model: the unsafe dual-owner path
+produces two recorded landings, while assumed pre-call interception yields one
+owner and at most one landing for all 32 subsets. Android replacement semantics
+and real landing-effects replay are not established; the map
+remains refused and Android testing has not been performed.
+
+The decompiled **PC x86** stock patch
+`artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc`
+(SHA-256 `2228824b0399d8af5156a7663ca8697263cbfd509b78214554e48993df0cdfad`)
+shows that `perks_from_the_sky` (lines 327–385) owns local `machines` and
+`machine_triggers` arrays. `bring_random_perk` (lines 145–156) selects and
+removes entries from those arrays after `bring_perk`; replaying a landing outside
+that thread does not remove its entry. `bring_perk` (lines 159–252) also
+changes the blocker, trigger, notifications and effects, and changes
+`original_pos` by an identity-dependent offset. `init_nuked_perks` (lines
+46–90) randomizes solo machine locations. These facts mean that positioning a
+machine alone does not establish correct subsequent delivery or interactions.
+
+### Unverified
+
+No safe interception of the stock delivery thread, restoration of its local
+queue, or relocation of its associated trigger/blocker has been established.
+Next experiments: (1) identify a supported GSC mechanism to terminate or replace
+only the delivery thread without affecting its initialization; (2) prototype
+reconstructing the remaining machine/trigger queue and stock landing effects in
+an isolated offline harness; (3) test randomized location and future deliveries
+on Android in a separately planned device run. No adapter or Android acceptance
+is claimed by this finding.

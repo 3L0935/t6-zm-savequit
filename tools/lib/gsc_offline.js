@@ -44,6 +44,9 @@ modules.probe = {source: probeSource,
 const restoreProbeSource = fs.readFileSync(path.join(root, 'tools/probe/restore-android/reader/zzz_sq_restore.gsc'), 'utf8')
   .match(/^sq_restore_status\(\)[\s\S]*?^}/m)[0];
 modules.restore_probe = {source: restoreProbeSource, names: ['sq_restore_status']};
+const nuketownSource = fs.readFileSync(path.join(root, 'tools/probe/nuketown_queue.gsc'), 'utf8');
+modules.nuketown_probe = {source: nuketownSource,
+  names: [...nuketownSource.matchAll(/^([a-zA-Z_]\w*)\([^\n]*\)\s*\{/gm)].map(x => x[1])};
 function translate(name) {
   let {source, names} = modules[name];
   // Dynamic GSC methods retain their receiver. Threads run synchronously in
@@ -437,6 +440,33 @@ function execute(input) {
   // means its handler is missing (including a block lost during a merge).
   const unhandled = Symbol('unhandled operation');
   let result = unhandled;
+  if (input.op === 'nuketown_queue') {
+    const plan = call('nuketown_probe', 'rebuild', input.machines);
+    const delivered = [];
+    for (const index of input.deliveries) {
+      const item = call('nuketown_probe', 'deliver', plan, index);
+      delivered.push(item === undefined ? null : item);
+    }
+    result = {queue: plan.queue, landed: plan.landed, delivered};
+  }
+  if (input.op === 'nuketown_lifecycle') {
+    // Explicit dispatch model: replacement is installed before the stock call.
+    // Android VM scheduling and replacefunc semantics are intentionally external.
+    const machines = input.machines;
+    const state = call('nuketown_probe', 'initialize', machines,
+                       input.intercept ? 'replacement' : 'stock');
+    const stock = call('nuketown_probe', 'rebuild', machines.map(m => ({...m, landed: false})));
+    // Both queues must address the same entities, as in the stock script.
+    stock.queue = machines.slice();
+    const replacement = call('nuketown_probe', 'rebuild', machines);
+    call('nuketown_probe', 'replay', state, replacement);
+    for (const index of input.replacement_deliveries || [])
+      call('nuketown_probe', 'step', state, replacement, 'replacement', index);
+    if (!input.intercept)
+      for (const index of input.stock_deliveries || [])
+        call('nuketown_probe', 'step', state, stock, 'stock', index);
+    result = {state, replacement, stock, active_owners: input.intercept ? ['replacement'] : ['stock', 'replacement']};
+  }
   if (input.op === 'restore_probe_gate') {
     ctx.level = {sq_runtime: {entered: 0, restored: 0}};
     const observed = [];
