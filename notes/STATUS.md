@@ -187,3 +187,21 @@ device at all (`adb: no devices/emulators found`), so the earlier lock is no
 longer the only obstacle — the lab has to be reconnected (USB or `adb connect`)
 before the port can be probed. Same task `e7a3f5fd` resumes; nothing else in the
 repo depends on the phone.
+
+**Update 2026-11-04: the phone is back and unlocked, but in personal use.**
+`adb devices` lists `R3GL800KSKV` again; `isKeyguardShowing=false`,
+`deviceLocked=0`, `mWakefulness=Awake` — so the 02/11 credential lock is gone.
+Two things stop the probe run from here rather than the lock:
+
+- The phone is being used: `topResumedActivity=com.discord/.main.MainBrandDark`.
+  The lab is serialized *and* shared with the owner; no unattended run while a
+  person is on it.
+- `dumpsys SurfaceFlinger --display-id` now reports **two** displays
+  (`4630947004648141459` / port 147 and `4630947123231501204` / port 148).
+  `screencap` without `-d` warns and picks "the first display found", and that
+  pick is not stable: a capture taken while Discord was focused showed a BO2
+  frame letterboxed inside a 1248x1972 portrait image. Always pass `-d <id>` and
+  check the result before reading coordinates.
+- The tap coordinates in `research/round-gate-android.md` assume a 2448x1848
+  internal display; today's captures come out 1248x1972. Re-measure before
+  replaying that navigation, do not reuse the old numbers blind.
