@@ -1082,7 +1082,7 @@ The report specifies per-candidate diagnostic dvars and three ordered device/
 binary experiments before any scheduling change. No arbitrary delay, mod
 change or deployment; client/second-raise correlation remains **Unverified**.
 
-## DLC5 mechanics inventory and extraction blocker (2026-11-04)
+## DLC5 mechanics inventory and body audit (2026-11-04)
 
 [dlc5-inventory.md](dlc5-inventory.md) establishes the nine player-name mappings
 from locally extracted localization/map tables and records a **partial**
@@ -1094,13 +1094,35 @@ audio extraction); the common resource FF extracts successfully. Shared
 script extraction finds one CSC whose disassembly succeeds but decompilation
 fails; this failure is not hidden. All 20 FF before/after hashes match.
 
-IWD source correctives expose Sumpf machine randomization/reveal bookkeeping,
-Nacht's paid-once cabinet latch, Kino door grouping/box reroll, Moon hacker
-slots/HUD/A51 machine signals and Five spawn gating. These are **overlay-body
-observations**, not complete map sources or proven replay APIs. Per-map tables,
-mechanic-family candidates, a conditional Nacht pilot order and three concrete
-next experiments are provided. Full state/replay inventory and Android runtime
-acceptance remain **Unverified**; no mod change, deployment or gameplay test.
+The subsequent body audit in [dlc5-inventory.md](dlc5-inventory.md) now fills
+five readable-main tables with artifact file/line evidence and generated-text
+digests: Nacht automatic power/access/cabinet; Factory switch/bridge/three linked
+pads and staged PaP door; Sumpf observed machine assignment/first-hut swap,
+zipline and dog cadence; Five carried trap repair, two named elevators, DEFCON
+window and thief cadence; Moon excavator identities with separate breach/block
+flags, NML custom driver/context and guarded retained-perk reward behavior.
+The cited source keys resolve under `artifacts/dlc5/extraction-probe/`; extraction
+buffer identities remain in `research/evidence/dlc5-extraction/`.
+
+Asylum, Cosmodrome, Temple and Theater complete mains remain unreadable; their
+mechanic NE rows are retained without cross-map inference. Families and work
+order now prioritize readable Nacht, Factory, Sumpf, Five, then Moon while the
+four failed mains stay in a conversion lane. Replay routes, complete negative
+inventories and Android acceptance remain **Unverified**. No mod change,
+deployment or gameplay test; three next offline experiments are specified.
+
+The clientscript follow-up in [dlc5-inventory.md §4.1](dlc5-inventory.md#41-clientscript-audit-2026-11-04)
+audits the nine recovered map CSC inventories: **186 buffers, 177 readable,
+nine failed conversions**, with exact missing members, manifest references,
+file:line citations and client-text SHA-256 anchors. Five normal/PaP portals
+are wired by `zm_pentagon.csc:314–319` to
+`zm_pentagon_teleporter.csc:17–78`; local `packtime` controls FX, not a new
+save field. Ascension lander dock lights, Kino camera/PaP clock, Factory link
+lamps, Moon breach/console presentation and Shangri-La geyser/Spikemore helpers
+now have body evidence. Moon local physics gravity and Temple maze movers
+remain authority/collision questions, not blanket “pure FX” claims. No visual
+phase/FX-handle persistence is proposed; server capacity, identity+useful state
+where proved, and unresolved replay/Android acceptance remain distinct.
 
 ## DLC5 script extraction route (2026-11-04)
 
@@ -1116,9 +1138,9 @@ bodies remain ignored in `artifacts/dlc5/extraction-probe/`.
 
 Asylum, Cosmodrome, Temple and Theater main GSC decompilation still fails;
 `--t6fixup` resolves none of the 16 non-Nacht failed conversions retested.
-The inventory now distinguishes source availability from its unchanged NE
-mechanic/replay claims. Ghidra was not needed for this successful extraction
-route; the port parser contract and exact OAT asset-layout divergence remain
+The inventory now cites the readable bodies while retaining NE for missing
+mechanics, completeness and unproved replay routes. Ghidra was not needed for
+this successful extraction route; the port parser contract and exact OAT asset-layout divergence remain
 unverified. The historical `/tmp/opencode/t6/apk/` extraction is absent on this
 run. No native engine finding, mod change, deployment or Android acceptance
 is claimed.
@@ -1141,3 +1163,16 @@ The Android launch tuple and loaded callbacks, machine mapping and delivery
 thread state, and runtime inventories remain unmeasured. The three experiments
 in [map-compatibility.md](map-compatibility.md#next-three-concrete-experiments)
 are the next steps; they require a separately planned device run.
+## DLC5 alternative decompiler comparison (2026-11-04)
+
+[dlc5-decompiler.md](dlc5-decompiler.md) records copied-buffer trials for the
+four unreadable mains. ACTS 3.3.0 under Wine rejects each T6-v6 header with
+`Bad vm 0x6000a0d43534780`. Separately built gsc-tool current source
+`6dc1aa3712b8b0bfda23afa304846383c18153d1` reproduces the installed
+1.6.2.364 errors, with and without `--t6fixup`: Asylum `loc_66FC`, Cosmodrome
+bad instruction size, Temple import reference `5A03`, Theater `map::at`.
+No complete main source was obtained; inventory NE rows remain unchanged.
+Commands, tool/input hashes and logs are retained in that report and
+`research/evidence/dlc5-decompiler/`. Next steps are targeted branch reading,
+disassembler cursor instrumentation and an exception trace; no deployment or
+Android gameplay acceptance is claimed.

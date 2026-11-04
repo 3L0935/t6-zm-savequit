@@ -1,0 +1,10 @@
+Upstream v0.8.0 src/GrayWolf/GrayWolf/Updater.cpp lines 993-1001
+
+void Start(bool Startup)
+{
+    if (Startup && (SettingsManager::GetSetting("auto_update", "true") != "true" || !Env("GRAYWOLF_NO_UPDATE").empty()))
+    {
+        AppLog::Log().info("updates: startup check off");
+        return;
+    }
+    Launch([] {

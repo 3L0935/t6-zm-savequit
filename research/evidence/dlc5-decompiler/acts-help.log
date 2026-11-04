@@ -1,0 +1,35 @@
+Atian tools 3.3.0 CLI
+
+Repository    : https://github.com/ate47/atian-cod-tools
+Donation page : https://ko-fi.com/ate47
+
+Usage: Z:\tmp\opencode\dlc5-decompiler\acts\acts\bin\acts.exe (OPTIONS) [TOOL] (TOOL ARGS)
+General tools:
+- list (category) : list the tools
+- search (query)  : search for a tool
+
+Options:
+ -? --help -h            : Help
+ -l --log [l]            : Set log level p(path)/t(race)/d(ebug)/i(nfo)/w(arn)/e(rror), default: i
+ -L --log-file [f]       : Set the log file
+ --log-path [p]          : Set the log path(s), semicolon separated
+ -d --debug              : Enable debug mode
+ -D --debug-data         : Enable debug mode with debug loading
+ -x --extracted [f]      : Write the extracted hashes into a file after the process
+ --extracted-unk         : with -x Extract the unknown values
+ -t --no-title           : Hide ACTS title at start
+ -p --pack [f]           : Load ACTS pack file
+ -P --profiler [f]       : Save profiler file after tool usage
+ -N --no-hash            : No default hash
+ -H --no-install         : No install hashes
+ -I --no-iw              : No IW hash (ignored with -N)
+--decrypt-mod [f]        : Use exe dump to decrypt strings
+--decrypt-t8 [v]         : Set the bo4 decryption algorithm, default 0
+ -s --strings [f]        : Set default hash file, default: 'strings.txt' (ignored with -N)
+ -D --db2-files [f]      : Load DB2 files at start, default: 'package_index'
+ -w --wni-files [f]      : Load WNI files at start, default: 'package_index'
+ --aes-keys [f]          : Set default AES keys file, default: 'keys_aes.csv'
+ --rsa-keys [f]          : Set default RSA keys file, default: 'keys_rsa.csv'
+ --archive-checksums [f] : Set default RSA keys file, default: 'keys_rsa.csv'
+ -W --work               : Tell which work to use: repl, cli
+ --noUpdater             : Disable updater

@@ -1,0 +1,180 @@
+make: Entering directory '/tmp/opencode/dlc5-decompiler/gsc-source/build'
+==== Building xsk-utils (release_amd64) ====
+==== Building xsk-arc (release_amd64) ====
+==== Building xsk-gsc (release_amd64) ====
+==== Building zlib (release_amd64) ====
+Creating obj/release/xsk-utils/amd64
+Creating bin/amd64/release
+Creating obj/release/zlib/amd64
+file.cpp
+Creating bin/amd64/release
+Creating obj/release/xsk-arc/amd64
+adler32.c
+assembler.cpp
+Creating obj/release/xsk-gsc/amd64
+assembler.cpp
+compress.c
+crc32.c
+deflate.c
+gzclose.c
+gzlib.c
+gzread.c
+gzwrite.c
+infback.c
+inffast.c
+inflate.c
+inftrees.c
+trees.c
+reader.cpp
+uncompr.c
+zutil.c
+Linking zlib
+string.cpp
+asset.cpp
+ast.cpp
+ast.cpp
+writer.cpp
+zlib.cpp
+compiler.cpp
+Linking xsk-utils
+==== Building catch2 (release_amd64) ====
+Creating obj/release/catch2/amd64
+catch_amalgamated.cpp
+compiler.cpp
+context.cpp
+decompiler.cpp
+disassembler.cpp
+context.cpp
+decompiler.cpp
+disassembler.cpp
+exception.cpp
+exception.cpp
+jup.cpp
+jup_code.cpp
+Linking catch2
+h1.cpp
+h1_code.cpp
+lexer.cpp
+lookahead.cpp
+h1_func.cpp
+parser.cpp
+preprocessor.cpp
+printer.cpp
+h1_meth.cpp
+h1_token.cpp
+h2.cpp
+t6_code.cpp
+t6_hash.cpp
+h2_code.cpp
+t6_pc.cpp
+h2_func.cpp
+t6_ps3.cpp
+t6_wiiu.cpp
+t6_xb2.cpp
+h2_meth.cpp
+t7.cpp
+h2_token.cpp
+iw5_pc.cpp
+t7_code.cpp
+iw5_pc_code.cpp
+iw5_pc_func.cpp
+t7_hash.cpp
+iw5_pc_meth.cpp
+iw5_pc_token.cpp
+iw5_ps.cpp
+iw5_ps_code.cpp
+iw5_ps_func.cpp
+t8.cpp
+iw5_ps_meth.cpp
+iw5_ps_token.cpp
+iw5_xb.cpp
+iw5_xb_code.cpp
+iw5_xb_func.cpp
+iw5_xb_meth.cpp
+t8_code.cpp
+t9.cpp
+t9_code.cpp
+iw5_xb_token.cpp
+token.cpp
+iw6_pc.cpp
+iw6_pc_code.cpp
+Linking xsk-arc
+iw6_pc_func.cpp
+iw6_pc_meth.cpp
+iw6_pc_token.cpp
+iw6_ps.cpp
+iw6_ps_code.cpp
+iw6_ps_func.cpp
+iw6_ps_meth.cpp
+iw6_ps_token.cpp
+iw6_xb.cpp
+iw6_xb_code.cpp
+iw6_xb_func.cpp
+iw6_xb_meth.cpp
+iw6_xb_token.cpp
+iw7.cpp
+iw7_code.cpp
+iw7_func.cpp
+iw7_meth.cpp
+iw7_token.cpp
+iw8.cpp
+iw8_code.cpp
+iw8_crypt.cpp
+iw8_func.cpp
+iw8_meth.cpp
+iw8_token.cpp
+iw9.cpp
+iw9_code.cpp
+iw9_func.cpp
+iw9_hash.cpp
+iw9_meth.cpp
+iw9_path.cpp
+lexer.cpp
+lookahead.cpp
+parser.cpp
+preprocessor.cpp
+printer.cpp
+s1_pc.cpp
+s1_pc_code.cpp
+s1_pc_func.cpp
+s1_pc_meth.cpp
+s1_pc_token.cpp
+s1_ps.cpp
+s1_ps_code.cpp
+s1_ps_func.cpp
+s1_ps_meth.cpp
+s1_ps_token.cpp
+s1_xb.cpp
+s1_xb_code.cpp
+s1_xb_func.cpp
+s1_xb_meth.cpp
+s1_xb_token.cpp
+s2.cpp
+s2_code.cpp
+s2_func.cpp
+s2_meth.cpp
+s2_token.cpp
+s4.cpp
+s4_code.cpp
+s4_func.cpp
+s4_meth.cpp
+s4_token.cpp
+scope.cpp
+token.cpp
+Linking xsk-gsc
+==== Building xsk-tool (release_amd64) ====
+==== Building xsk-tests (release_amd64) ====
+Creating obj/release/xsk-tool/amd64
+Creating obj/release/xsk-tests/amd64
+main.cpp
+assembler.cpp
+compiler.cpp
+engine.cpp
+lexer.cpp
+main.cpp
+preprocessor.cpp
+printer.cpp
+utils.cpp
+Linking xsk-tool
+Linking xsk-tests
+make: Leaving directory '/tmp/opencode/dlc5-decompiler/gsc-source/build'

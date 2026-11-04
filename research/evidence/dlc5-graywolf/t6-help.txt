@@ -1,0 +1,18 @@
+0044:err:vulkan:init_physical_devices Failed to enumerate physical devices, res -3
+0044:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.
+0044:err:winediag:nodrv_CreateWindow L"The explorer process failed to start."
+0044:err:systray:initialize_systray Could not create tray window
+0044:err:ole:StdMarshalImpl_MarshalInterface Failed to create ifstub, hr 0x80004002
+0044:err:ole:CoMarshalInterface Failed to marshal the interface {6d5140c1-7436-11ce-8034-00aa006009fa}, hr 0x80004002
+0044:err:ole:apartment_get_local_server_stream Failed: 0x80004002
+Call of Duty: Black Ops II from disk (same as disk-export --game bo2)
+
+
+GrayWolf t6 [OPTIONS] zones
+
+
+POSITIONALS:
+  zones TEXT REQUIRED         A zone, or an install / folder of zones
+
+OPTIONS:
+  -h,     --help              Print this help message and exit

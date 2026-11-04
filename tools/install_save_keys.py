@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (install_declarations, getfunction_probe_declarations,
                                restart_probe_declarations, panel_probe_declarations,
                                zombie_probe_declarations, latency_probe_declarations,
-                               LATENCY_PROBE_KEYS)
+                               LATENCY_PROBE_KEYS, NUKETOWN_PROBE_KEYS, nuketown_probe_declarations)
 
 MARKER = '// t6-zm-savequit: declared save keys, managed by install_save_keys.py'
 
@@ -58,15 +58,15 @@ def insert_block(text, keys, marker=MARKER):
     return '\n'.join(lines) + '\n'
 
 
-def reset_latency_values(text, run_token):
-    """Clear every latency result key and stamp the run token.
+def reset_probe_values(text, run_token, keys, token_key):
+    """Clear every selected probe key and stamp the run token.
 
     Returns `(text, present, missing)`: `present` keys were rewritten, `missing`
     keys were not declared and the caller must refuse the whole reset rather
     than start a run with half a key set. Rewriting is line by line, so order,
     unrelated lines and the file's own line endings are preserved.
     """
-    declared = set(LATENCY_PROBE_KEYS)
+    declared = set(keys)
     present = []
     lines = []
     for line in text.splitlines(keepends=True):
@@ -76,14 +76,18 @@ def reset_latency_values(text, run_token):
         key = match[1] if match else None
         if key in declared:
             present.append(key)
-            value = run_token if key == 'sq_lat_run' else ''
+            value = run_token if key == token_key else ''
             lines.append(f'seta {key} "{value}"' + ending)
         else:
             lines.append(line)
-    missing = [key for key in LATENCY_PROBE_KEYS if key not in present]
+    missing = [key for key in keys if key not in present]
     if missing:
         return text, present, missing
     return ''.join(lines), present, missing
+
+
+def reset_latency_values(text, run_token):
+    return reset_probe_values(text, run_token, LATENCY_PROBE_KEYS, 'sq_lat_run')
 
 
 def main():
@@ -105,7 +109,27 @@ def main():
     parser.add_argument('--latency-reset', action='store_true',
                         help='clear every startup latency result key and stamp a '
                              'fresh run token (app must be stopped)')
+    parser.add_argument('--nuketown-probe', action='store_true',
+                        help='declare only the opt-in Nuketown census keys')
+    parser.add_argument('--nuketown-reset', action='store_true',
+                        help='clear Nuketown census keys and stamp a fresh token (app stopped)')
     args = parser.parse_args()
+
+    if args.nuketown_reset:
+        with args.config.open(newline='') as handle:
+            text = handle.read()
+        token = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+        reset, present, missing = reset_probe_values(text, token, NUKETOWN_PROBE_KEYS, 'sq_nk_run')
+        if missing:
+            print('reset refused: missing Nuketown keys: ' + ', '.join(missing), file=sys.stderr)
+            return 1
+        if args.dry_run:
+            print(f'would clear {len(present)} Nuketown keys and stamp {token}')
+            return 0
+        with args.config.open('w', newline='') as handle:
+            handle.write(reset)
+        print(f'cleared {len(present)} Nuketown keys, run token {token}')
+        return 0
 
     if args.latency_reset:
         # Read and write without newline translation: a pulled config may be
@@ -130,7 +154,9 @@ def main():
         return 0
 
     text = args.config.read_text()
-    if args.getfunction_probe:
+    if args.nuketown_probe:
+        declared = nuketown_probe_declarations()
+    elif args.getfunction_probe:
         declared = getfunction_probe_declarations()
     elif args.restart_probe:
         declared = restart_probe_declarations()
