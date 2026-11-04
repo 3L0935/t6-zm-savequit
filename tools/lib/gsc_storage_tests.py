@@ -666,7 +666,7 @@ class GSCStorageTests(GSCRunner):
         entry = (ROOT / 'mod/main.gsc').read_text()
         self.assertNotIn('setdvar(', entry)
         self.assertNotIn('cmdexec(', entry)
-        self.assertEqual(entry.count('level thread '), 4)
+        self.assertEqual(entry.count('level thread '), 5)  # prompt and diagnostic watchers are exclusive
         self.assertIn('if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")\n        level thread sq_watch_diag_round();', entry)
 
     def test_gsc_integration_seams_are_inert_without_installer(self):
@@ -776,7 +776,7 @@ class GSCStorageTests(GSCRunner):
                     read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], result['keys'])
                     self.assertEqual(read['result'][0]['value'], state())
 
-    def test_replacing_run_first_boundary_removes_identity_then_writes_once(self):
+    def test_replacing_run_first_boundary_replaces_generation_once(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='new_replace', mapname='zm_test')
         fresh = state(round=2, points=500)
@@ -784,7 +784,19 @@ class GSCStorageTests(GSCRunner):
                            adapters=[{'capture': 'ok'}], value=fresh)
         self.assertEqual(saved['result'][:2], [0, 1])
         self.assertEqual(saved['payloadWrites'], 1)
-        self.assertEqual(saved['storeEvents'], ['destroy:' + fixture_key('zm_test'), 'write'])
+        self.assertEqual(saved['storeEvents'], ['write'])
+        normal_keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
+        normal = self.seams(normal_keys, ['round_boundary'], round_number=2,
+                            adapters=[{'capture': 'ok'}], value=fresh)
+        self.assertEqual(len(saved['writes']), len(normal['writes']))
+        self.assertEqual(saved['writes'], normal['writes'])
+        invalid = state()
+        del invalid['points']
+        failed = self.seams(keys, ['map_start', 'round_boundary'], round_number=2,
+                            adapters=[{'capture': 'ok'}], value=invalid)
+        self.assertEqual(failed['result'], [0, 0])
+        self.assertEqual(self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}],
+                                       failed['keys'])['result'][0]['value'], state())
         self.assertEqual(len(saved['result'][2]), 1)
         read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], saved['keys'])
         self.assertEqual(read['result'][0]['value'], fresh)
@@ -1311,14 +1323,14 @@ class InterRoundPromptTests(GSCRunner):
         result = self.prompt([
             {'arm': 1, 'now': 0},
             {'tick': 1, 'now': 9999},
-            {'tick': 1, 'now': 10000},
-            {'tick': 1, 'now': 10500}])
+            {'tick': 1, 'now': 15000},
+            {'tick': 1, 'now': 15500}])
         steps = result['steps']
         self.assertEqual(steps[0]['arm'], 1)
         self.assertTrue(steps[0]['window'])
         self.assertEqual(steps[0]['status'], 'prompt')
         self.assertEqual(steps[0]['text'], 'AIM + MELEE TO SAVE')
-        self.assertEqual(steps[0]['until'], 10000)
+        self.assertEqual(steps[0]['until'], 15000)
         self.assertEqual(steps[1]['tick'], 0)
         self.assertTrue(steps[1]['window'])
         self.assertEqual(steps[2]['tick'], -1)
@@ -1447,11 +1459,11 @@ class InterRoundPromptTests(GSCRunner):
             {'arm': 1, 'now': 0},
             {'tick': 1, 'now': 5000},
             {'arm': 1, 'now': 6000},
-            {'tick': 1, 'now': 11999},
-            {'tick': 1, 'now': 16000}])
+            {'tick': 1, 'now': 15999},
+            {'tick': 1, 'now': 21000}])
         steps = result['steps']
         self.assertEqual(steps[2]['arm'], 1)
-        self.assertEqual(steps[2]['until'], 16000)
+        self.assertEqual(steps[2]['until'], 21000)
         self.assertEqual(steps[3]['tick'], 0, 'the old deadline does not fire')
         self.assertTrue(steps[3]['window'])
         self.assertEqual(steps[4]['tick'], -1)

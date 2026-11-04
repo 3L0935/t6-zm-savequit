@@ -14,7 +14,10 @@ main()
 init()
 {
     if (!scripts\zm\_savequit_main::arm()) return;
-    level thread sq_watch_round_boundary();
+    if (scripts\zm\_savequit_main::sq_boundary_auto())
+        level thread sq_watch_round_boundary();
+    else
+        level thread sq_watch_round_prompt();
     if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")
         level thread sq_watch_diag_round();
     level thread sq_watch_end_game();
@@ -27,17 +30,19 @@ sq_watch_round_boundary()
     for (;;)
     {
         level waittill( "between_round_over" );
-        // Diagnostic builds keep the eager boundary: their probes measure the
-        // write, so a window would make them depend on a gesture.
-        if (scripts\zm\_savequit_main::sq_boundary_auto())
-        {
-            held = scripts\zm\_savequit_main::sq_on_round_boundary_begin();
-            // One frame draws "SAVING..." before the write freezes the engine.
-            wait 0.1;
-            scripts\zm\_savequit_main::sq_on_round_boundary_write( held );
-            continue;
-        }
-        // Arm, never write: the entry poll runs the gesture, then the write.
+        held = scripts\zm\_savequit_main::sq_on_round_boundary_begin();
+        wait 0.1;
+        scripts\zm\_savequit_main::sq_on_round_boundary_write( held );
+    }
+}
+
+// Normal play opens the invitation at the end of the round, before intermission.
+sq_watch_round_prompt()
+{
+    level endon( "end_game" );
+    for (;;)
+    {
+        level waittill( "end_of_round" );
         scripts\zm\_savequit_main::sq_boundary_prompt_arm();
     }
 }

@@ -321,16 +321,6 @@ round_boundary()
         note( "boundary: diagnostic write skipped" );
         return 1;
     }
-    if (isdefined( level.sq_replace_pending ) && level.sq_replace_pending)
-    {
-        if (!isdefined( scripts\zm\_savequit_store::destroy( slot_key() ) ))
-        {
-            level.sq_profile = undefined;
-            fail( "round_boundary: replacement failed: " + level.sq_error );
-            boundary_notice(0);
-            return 0;
-        }
-    }
     ok = scripts\zm\_savequit_store::write( state, 0 );
     if (!isdefined( ok ))
     {

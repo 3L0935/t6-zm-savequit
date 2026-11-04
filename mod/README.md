@@ -201,7 +201,7 @@ marker nothing is chained and no thread starts. Entry points:
 
 | Call | When the engine reaches it | Effect |
 |---|---|---|
-| `_savequit_main::sq_boundary_prompt_arm/tick()` | `between_round_over`, then every 50 ms of the entry loop | arm the 10 s window, confirm on held aim + melee edge, expire silently |
+| `_savequit_main::sq_boundary_prompt_arm/tick()` | `end_of_round`, then every 50 ms of the entry loop | arm the 15 s window, confirm on held aim + melee edge, expire silently |
 | `_savequit_integration::round_boundary()` | confirmed gesture inside the inter-round window (or the diagnostic branch) | capture, arm the entry, write, flush |
 | `_savequit_integration::map_start()` | chained `level.initial_round_wait_func`, before the first spawner | restore a save or defer replacement |
 | `_savequit_integration::final_death()` | `end_game` **without** `level.host_ended_game` | destroy the save (a real game over) |
@@ -221,6 +221,8 @@ is untouched: the
 save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
 at the inter-round boundary (SPEC §3.3), never a menu asset.
 
+Diagnostic modes (`sq_skip_write` and `sq_diag_keys`) retain their eager write at `between_round_over`; normal play only writes after the aim + melee gesture.
+
 ### Intent at launch and before restore
 
 A launcher can set `sq_intent` to `resume`, `new_replace`, or `new_nosave`
@@ -230,7 +232,7 @@ new_replace`). `install()` reads it once and `arm()` clears it. New-game launch 
 With a committed save and RESUME (explicit or the automatic default), the
 synchronous round callback opens the three-choice HUD BEFORE replay. The
 player can resume, start a replacing game, or start without saving. New-game
-choices apply to this launch without restoring or restarting. NEW GAME, REPLACE SAVE leaves storage untouched until the first successful boundary capture, then clears the matching launch identity and writes the new save. Quitting or dying before that first save leaves the previous save intact. NEW GAME WITHOUT SAVING leaves the slot untouched. Timeout after 90 seconds, BACK, or death
+choices apply to this launch without restoring or restarting. NEW GAME, REPLACE SAVE leaves storage untouched until the first successful boundary capture, then writes a new generation for the same identity without an explicit clear. Quitting or dying before that first save leaves the previous save intact. NEW GAME WITHOUT SAVING leaves the slot untouched. Timeout after 90 seconds, BACK, or death
 keeps the default RESUME. Warning pages cannot extend the fixed gate budget.
 The inventory is a read-only preview of the save; an unreadable payload leaves
 it empty and does not suppress the question. A subsequent RESUME still passes
@@ -627,21 +629,22 @@ recipe: [transit-power-replay.md](../research/transit-power-replay.md).
 
 ## Inter-round save window
 
-The boundary no longer writes by itself. `sq_watch_round_boundary()` arms a ten
+The boundary no longer writes by itself. `sq_watch_round_prompt()` arms a fifteen
 second window (`_savequit_main::sq_boundary_prompt_arm()`); the 50 ms entry loop
 ticks it (`sq_boundary_prompt_tick()`) and the phase banner shows
 `AIM + MELEE TO SAVE` (kind `prompt`, orange, deadline in game time). A held aim
 plus a melee rising edge runs the unchanged write path: `SAVING…` banner, one
 frame, capture, write, flush, notice, arm the entry. The capture happens at the
-confirmation and stays coherent (`level.round_number` and the spawn scalars
-already describe the round in progress; the state holds no zombie).
+confirmation; the state holds no zombie. The PC stock round counter increments
+after `end_of_round` (`_zm.gsc:3477,3508`), so an immediate gesture can capture
+the pre-increment round. Its gameplay effect remains unverified on PC and Android.
 
 Nothing else writes: expiry, a death (`isalive` false), a down
 (`player.laststand`, set at `_zm_laststand.gsc:172`, cleared at `:985`), an open
 panel or `end_game` drop the window and arm nothing. Not saving is a legitimate
 round, so it is not an error and nothing is logged. A melee already held when
 the window opens is not an edge, and a new boundary replaces a live window. No
-`wait` is added to the round driver: `between_round_over` is only a
+`wait` is added to the round driver: `end_of_round` is only a
 notification, so the spawning round keeps running.
 
 **Diagnostic exception, deliberate:** `sq_skip_write=1` and `sq_diag_keys=-1`
