@@ -1179,6 +1179,11 @@ Android gameplay acceptance is claimed.
 
 ## Nuketown restore scheduling hazard (2026-11-04)
 
+Follow-up: [nuketown-queue-design.md](nuketown-queue-design.md) documents a
+conditional offline GSC queue prototype and the interception blocker. No safe
+thread interception or stock landing-effects replay is established; the map
+remains refused and Android testing has not been performed.
+
 The decompiled **PC x86** stock patch
 `artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc`
 (SHA-256 `2228824b0399d8af5156a7663ca8697263cbfd509b78214554e48993df0cdfad`)
