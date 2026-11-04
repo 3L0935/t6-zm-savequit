@@ -4,7 +4,9 @@ Research date: 2026-11-04. **Body audit complete for this pass; mechanics/replay
 
 This revision supersedes the earlier extraction-only mechanics tables and work
 order in this file. Sections 1–3 preserve the historical extraction evidence.
-Sections 4–8 distinguish observed script behavior from proposed coarse capture
+Section 4.1 adds the clientscript audit and supersedes client-mechanic
+unknowns where explicitly cited. Sections 4–8 distinguish observed script
+behavior from proposed coarse capture
 and replay. No replay API or Android acceptance is certified by this audit.
 
 Extraction follow-up: [dlc5-extraction.md](dlc5-extraction.md) supersedes the
@@ -378,7 +380,7 @@ is transferred from another map.
 | Doors / passages | Geometry | Open callbacks and zone unlocks | NE |
 | Perks / cap >4 | Owned perks, machine state, reward-consumed flags | Grant + reward suppression | NE; special enemy/reward schedule unknown |
 | Special equipment / traps | Player core; reset transient centrifuge to safe idle if allowed | Equipment initialization / trap-safe state | E12 identifies trap entity lookups only; NE |
-| Landers / transit | Visited/unlocked stations and last stable endpoint | Docked endpoint restore | NE; lander UI witnesses only |
+| Landers / transit | Visited/unlocked stations and last stable endpoint | Docked endpoint restore | Client lander dock-light implementation C/cosmodrome/zm_cosmodrome_fx.csc:216–277 supplements UI: four named door groups, red/green FX. Station/unlock authority and replay remain NE; no lamp-state save. |
 | Position / spawn | Spawn outside rotating trap/moving platform | Safe anchor | NE |
 | Round / counters | Round core including any special-round cadence | Gate + map schedule | E1/E15 reveal intended overrides; NE |
 | One-shot secrets | Consumed durable rewards only | Prevent regrant; skip puzzle microsteps | NE |
@@ -439,7 +441,7 @@ labels must not collapse a repaired passage and a still-decompressed zone.
 | Doors / passages | Geometry + access flags | Restore door geometry and enabled zones together | P/zm_pentagon.gsc:181–204 lists conference/warroom/lab adjacency gates. P/zm_pentagon_elevators.gsc:339–342 sets `labs_enabled`/`war_room_start` on arrival. Door callback replay NE. |
 | Perks / cap >4 | Owned perks and machine readiness | Generic grant after power | P/zm_pentagon.gsc:45–51 enables revive/jugg/PaP/sleight/doubletap/additional-primary; :314–318 sends power events. QR consumption, cap-changing rewards and complete reward list NE. |
 | Special equipment / traps | Offhands + repair state above; transient effects only by safe policy | Defaults/grant plus repaired trap initialization | P/zm_pentagon.gsc:792–803 defines frag/knife defaults; :228–229 includes frag/claymore; P/zm_pentagon_traps.gsc:137–183 gates trap repair. Active-trap reset safety NE. |
-| Elevators / teleporters | Station per named elevator, durable floor access; portal capacity | Park at observed stable station; restore zone gates | P/zm_pentagon_elevators.gsc:27–50 names elevator1/2 and `station`, `travel_up/down`, `active/called`; :318–384 moves, updates station and reopens doors. P/zm_pentagon_teleporter.gsc:419–461 filters destinations by enabled zone. Exact movers need not be saved; safe replay NE. |
+| Elevators / teleporters | Station per named elevator, durable floor access; portal capacity | Park at observed stable station; restore zone gates | P/zm_pentagon_elevators.gsc:27–50 names elevator1/2 and `station`, `travel_up/down`, `active/called`; :318–384 moves, updates station and reopens doors. P/zm_pentagon_teleporter.gsc:419–461 filters destinations by enabled zone. Exact movers need not be saved; C/pentagon/zm_pentagon.csc:36,314–319 wires the portal FX callback; C/pentagon/zm_pentagon_teleporter.csc:17–78 locates normal/PaP portals and switches their effects. Portal presence is established; client packtime is not authoritative DEFCON state. Safe replay NE. |
 | Position / spawn | Floor/zone and stable anchor outside elevator/PaP closure | Restore access and station before placement | P/zm_pentagon.gsc:106–108 starts conference zone; P/zm_pentagon_elevators.gsc:18–26 initializes spawn-block flags; E9 reads them to disable spots. No validated safe player anchor/replay. |
 | Round / counters | Round core, `next_thief_round`, `prev_thief_round`, special callback state | Restore schedule after init, before boundary dispatch | P/zm_pentagon.gsc:64 sets round callback, :80–86 wires thief. P/zombies/_zm_ai_thief.gsc:248–278 waits power, randomizes next thief round, changes spawn/wait callbacks and stores previous round. Boundary ordering/replay NE. |
 | One-shot secrets | Proven consumed rewards only | Reward suppression if producer found | NE: no complete durable-secret reward producer inventory established; thief's recurring rewards are not automatically one-shot secrets. |
@@ -501,8 +503,8 @@ is transferred from another map.
 | PaP status / puzzle steps | Deliberately omitted by user scope | No exact PaP/puzzle replay proposed | Out of requested model; any safe normalization still NE |
 | Doors / passages | Geometry | Open callbacks + zones | NE |
 | Perks / random distribution / cap >4 | Observed mapping + owned perks + consumed rewards | Restore assignment, not random seed | Random distribution is user-supplied domain scope; implementation NE |
-| Special equipment | Player core including purchased Spikemore if present | Equipment init | L:217–239 is UI evidence only; runtime ownership/replay NE |
-| Slides / transit | Stable landing anchor/unlocks | End travel at safe endpoint | I/zm_temple/zzz_zm_templeslide.gsc is a corrective witness; full route NE |
+| Special equipment | Player core including purchased Spikemore if present | Equipment init | C/temple/zombies/_zm_weap_spikemore.csc:7–19,28–87 implements client detonation FX and temporary spear models. This supplements UI L:217–239; ownership, damage and replay remain NE. Do not save spear decals/models. |
+| Slides / transit | Stable landing anchor/unlocks | End travel at safe endpoint | I/zm_temple/zzz_zm_templeslide.gsc is a corrective witness; C/temple/zm_temple_geyser.csc:8–12,21–168 registers standing/prone geyser clientfields and handles rumble/fake rider models. Client transit presentation established; launch/landing authority and full route NE; no fake-player save. |
 | Position / spawn | Spawn outside active trap/slide | Restore stable geometry first | NE |
 | Round / counters | Round core; any special cadence actually persistent | Gate + map schedule | E13 actor watcher is not scheduler evidence; NE |
 | One-shot secrets | Only consumed durable rewards needed to prevent duplicates | Suppress reward regrant, not stones/water step restore | Specific reward flags NE; puzzle steps excluded |
@@ -523,14 +525,130 @@ is transferred from another map.
 | Power | Observed on/off | Activation callback | NE |
 | Buildables | Only if present | Completion/inventory route | NE |
 | Wonder weapons / box | Player core; actual chest identity if box persistence is required | Grant weapons; restore chosen chest, do not reroll | E2/E4; full wonder weapon list and chest replay NE |
-| PaP / access | Derived from stable teleporter access where sufficient | Link/access completion | UI L:184–188 only; NE |
+| PaP / access | Derived from stable teleporter access where sufficient | Link/access completion | C/theater/zm_theater_teleporter.csc:6–101 implements teleporter camera and PaP-room clock; this supplements UI L:184–188, but does not establish access/link transitions. Replay NE; no camera/clock save. |
 | Doors / passages | Geometry, not sound-latch history | Stock open callback + zone unlock | E3 exposes grouping and moving latch, not final-state replay; NE |
 | Perks / cap >4 | Owned perks, machine states and reward flags | Grant + suppression | NE |
 | Special equipment | Player core | Equipment setup | NE |
-| Teleporter | Three coarse states, or only ready/not-ready per user scope | Link completion; normalize busy/cooldown to agreed stable state | L:184–188; state machine/replay NE |
+| Teleporter | Three coarse states, or only ready/not-ready per user scope | Link completion; normalize busy/cooldown to agreed stable state | C/theater/zm_theater_teleporter.csc:12–68 implements camera_start/stop; C/theater/zm_theater_amb.csc:99–181 handles pad/beam/special-room audio. Client presentation established, server ready/link state machine and replay NE. |
 | Position / spawn | Stable main-map pad/zone; no timed room snapshot | Safe endpoint after link restore | NE |
 | Round / counters | Round core + special cadence if any | Gate + scheduler | E1 only; NE |
 | One-shot secrets | Consumed rewards, not music playback progress | Guard durable reward hooks | NE |
+
+## 4.1 Clientscript audit (2026-11-04)
+
+This pass owns this inventory and its RECON index entry. It audits recovered
+DLC5 package scripts, **T6/PC bytecode**, not Android AArch64 engine execution.
+No REA binary operation was needed: the existing gsc-tool decompiled bodies
+and conversion manifests provide the evidence. No new extraction or runtime
+execution was performed. A client consumer proves implemented presentation;
+it does not by itself prove the server producer or gameplay reachability.
+
+### Availability and reproducible source boundary
+
+`C/<short-map>/<file>` expands to
+`A/extraction-probe/maps/zm_<short-map>-verified/source/clientscripts/mp/<file>`.
+For Nacht only, `C/prototype/` expands to
+`A/extraction-probe/nacht-final/source/clientscripts/mp/`.
+The counts below include **all recovered CSC members**, including
+`aitype/clientscripts/`, `character/clientscripts/`, `createfx/` and `zombies/`;
+these are not counts of every possible package dependency. Each row is
+reproducible by filtering `research/evidence/dlc5-extraction/zm_<map>.manifest.json`
+for `name.endswith('.csc')`, then `decomp_exit == 0`. The manifests retain
+raw offsets, buffer SHA-256, source SHA-256 and conversion exit codes.
+
+| Map | Recovered / readable CSC | Unreadable members (relative to source root) |
+|---|---:|---|
+| Asylum | 11 / 10 | `clientscripts/mp/zm_asylum.csc` |
+| Cosmodrome | 23 / 22 | `clientscripts/mp/zm_cosmodrome.csc` |
+| Factory | 12 / 11 | `clientscripts/mp/zm_factory.csc` |
+| Moon | 36 / 35 | `clientscripts/mp/zm_moon.csc` |
+| Pentagon | 23 / 23 | None among recovered members |
+| Prototype | 10 / 9 | `clientscripts/mp/zm_prototype.csc` |
+| Sumpf | 17 / 15 | `clientscripts/mp/zm_sumpf.csc`, `clientscripts/mp/zm_sumpf_amb.csc` |
+| Temple | 34 / 33 | `clientscripts/mp/zm_temple.csc` |
+| Theater | 20 / 19 | `clientscripts/mp/zm_theater.csc` |
+
+Thus 186 recovered CSC buffers have 177 readable bodies, nine failures.
+All nine listed failures have `disasm_exit = 1` and `decomp_exit = 1`.
+The separate common `mod_load` CSC failure (§1) does **not** mean all map
+CSCs fail. Equally, helpers passing does not mean each map main passes.
+The readable per-map `zombies/_zm.csc` is distinct from that common-load CSC.
+Missing-source paths must not be read from the raw-buffer directories as text.
+
+The audit follows the map helper bodies below; the full recovered-member
+inventory and hashes stay in the manifests. Character/AI registration,
+createfx placement and weapon presentation helpers were screened separately
+from map access logic. This is not a dependency-complete gameplay audit or
+an absence proof for transport on Asylum/Nacht.
+
+### Per-map client mechanics and save consequences
+
+“None extra” means no independent persistent field justified by the cited
+client body. It does not waive restoration of the underlying server capacity.
+All capture choices below are proposals, not implemented schema fields.
+
+| Map / client mechanic | Observed body and file:line | Persistent capture / replay consequence |
+|---|---|---|
+| Asylum: traps, perk wiring, central-door wiring | C/asylum/zm_asylum_fx.csc:18–28 starts north/south trap, switch and perk/middle-door FX listeners; :31–74 spawns/deletes electric FX on events. C/asylum/zm_asylum_amb.csc:8–43 configures ambience. | None extra for sparks or sound. Perk/door/power gameplay authority remains NE; the `middle_door_open` FX listener alone does not prove traversability. No transport body established in these readable helpers; main CSC missing. |
+| Ascension: lander dock indicators, trap presentation, PaP-room ambience | C/cosmodrome/zm_cosmodrome_fx.csc:216–277 consumes `L_R`/`L_G`, enumerates `centrifuge_zip_door`, `base_entry_zip_door`, `storage_zip_door`, `catwalk_zip_door`, switches FX on door models. C/cosmodrome/zm_cosmodrome_amb.csc:31–35 configures PaP-room audio. | Lander presentation is implemented, beyond UI strings. No independent red/green lamp or room-audio save. Stable lander station and useful unlock capacity remain candidates, but these four indicator groups do not prove station availability or a capture field. Server route NE. |
+| Der Riese: indexed teleporter link indicators and receiver | C/factory/zm_factory_fx.csc:29–33 wires `sm_light_tp_0/1/2` to `t01/t11/t21`; :347–444 changes red to green after notifications, receiver waits `pap1`. C/factory/zm_factory_amb.csc:135–176,277–292 handles pad/power audio. | Preserve the three server pad identities and link capacity already sourced in §4, not lamp handles, flashes, PA countdown or audio phase. Receiver light is a projection, not an extra PaP unlock flag. Late initialization/event replay still needs proof. |
+| Moon: portal FX and teleport aftereffect | C/moon/zm_moon_teleporter.csc:21–56 builds portal FX models; :58–128 handles FX cooldown; :130–137 applies `flare` vision after `tfx`. | None extra for local `packtime`, FX cooldown or vision. Keep server side/NML/gate context already documented; this helper is not a replacement for it. |
+| Moon: excavator damage presentation and environment | C/moon/zm_moon_digger.csc:45–70 consumes `BIO`, swaps biodome model to broken and emits `sl9/sl10`; :248–303 drives three console lights. C/moon/zm_moon_amb.csc:311–381 tracks breached-zone audio packages. C/moon/zm_moon_gravity.csc:6–26 sets/clears local entity physics gravity from `newval`. | Keep server excavator identity + useful state and permanent breaches (§4). No extra console-light/audio-array state. Gravity is an actual local physics call, so do not label every client action “pure FX”; correct gravity must derive from restored environment/clientfields. Caller and snapshot behavior of this gravity helper remain NE. Never infer GSC `teleporter` and CSC console `tunnel` are identical keys without tracing. |
+| Moon: quest presentation | C/moon/zm_moon_sq.csc:13–36 uses local `_dte_done` for vision handling after `dte`; :62–88 animates poison-vision dvars. | No vision-dvar or wobble save. The server reward-consumed/retained-perk state remains necessary (§4); a same-named client latch is not a server reward guard. |
+| Five: normal and PaP portals | C/pentagon/zm_pentagon.csc:36 calls portal main; :314–319 registers `clientfield_pentagon_player_portalfx` as `allplayers`, with teleporter FX callback. C/pentagon/zm_pentagon_teleporter.csc:17–35 finds `pentagon_teleport_fx` and `pentagon_teleport_fx_pack`; :38–78 switches normal/PaP FX using `newval` and `level.packtime[localclientnum]`; :80–159 manages local cooldown FX/sound. | Portal implementation/presentation is established, not “NE; absence not established”. No `packtime`, local `defcon_active`, FX entity or sound-loop save: these only select presentation in this body. Capture authoritative power/floor access/DEFCON capacity from GSC (§4); no new portal-visual schema. |
+| Five: mystery-box locator screens, power/thief vision | C/pentagon/zm_pentagon.csc:149–163 defines six location screen arrays/custom monitor; :198–267 selects/animates models from supplied box state and power; :129–146 changes vision/fog technique. | None extra for screen animation or vision. Underlying actual box location/power and thief schedule are separate server concerns. Do not save the current alternating TV texture as box identity. |
+| Nacht: ambient/placed effects | C/prototype/zm_prototype_fx.csc:7–27 initializes createfx/precache; C/prototype/zm_prototype_amb.csc:8–46 defines room sound, music and fire loop. | None extra. No transport/access transition in these bodies; transport absence remains unproved because main CSC and dependencies are incomplete. Cabinet paid-once state remains the GSC concern E11. |
+| Shi No Numa: four electric-trap presentations | C/sumpf/zm_sumpf_fx.csc:8–18 starts four named trap listeners; :86–129 spawns/deletes trap FX. | None extra for electric FX. Existing GSC zipline endpoint/direction and observed perk→slot/reveal state remain candidates; the readable CSC does not replace them. Main and ambient CSC missing: no negative transport conclusion. |
+| Shangri-La: geyser rider presentation | C/temple/zm_temple_geyser.csc:8–12 registers `geyserfakestand`/`geyserfakeprone`; :21–168 applies local rumble and spawns/links/deletes fake remote rider/weapon models. | None extra for fake actors, their animations or rumble. Stable landing/unlock capacity remains the server-side target; this body does not launch the authoritative player. |
+| Shangri-La: maze wall movers | C/temple/zm_temple_maze.csc:7–48 initializes a wall, :51–83 computes active/inactive destination; :86–111 assigns nearest unassigned `maze_trap_wall`; :114–129 moves it and plays impact FX. | Not safe to call this only sparks: local geometry moves. No interpolation/nearest-wall identity snapshot proposed. Safe stationary passage capacity is the candidate if gameplay depends on it; collision authority, server pairing, producer and safe normalization remain NE. Use stable identity + state only if authoritative identity is proved; otherwise label a conservative global outcome. Do not infer identity from a client nearest-distance match. |
+| Shangri-La: Spikemore and slow-area audio | C/temple/zombies/_zm_weap_spikemore.csc:7–19 registers detonation/actor callbacks; :28–87 plays FX and creates spear models; :90–116 removes models after timeout/shutdown. C/temple/zm_temple_amb.csc:161–178 changes `step_sound` on `sle/sll`. | No spear/footstep-sound save. Spikemore presentation now has body evidence, beyond localization; acquisition, ammo/damage and deployed-equipment authority still NE. The sound callback does not prove movement speed. PaP/stone/water puzzle microsteps remain excluded by user scope. |
+| Kino: teleporter/PaP-room camera and clock, projector | C/theater/zm_theater_teleporter.csc:6–68 starts/stops extra camera on `camera_start/stop`; :70–130 rotates clock hands from `getsystemtime`, not a saved access timer. C/theater/zm_theater_amb.csc:99–181 handles teleporter/special-room audio. C/theater/zm_theater_fx.csc:204–259 switches projector effects/reels. | None extra for camera, clock hands, audio or projector phase. Client presentation is established; ready/not-ready capability remains the user model, but its authoritative link/cooldown transitions and no-charge replay remain NE. Never use wall-clock hands as remaining PaP access time. |
+
+Common callbacks are not universally cosmetic: the readable Nacht copy
+`C/prototype/zombies/_zm.csc:603–620` forwards power to `ZPO/ZPOff` and changes
+local alternate aim parameters for Deadshot. Owned perk and power restoration
+must drive coherent client presentation/behavior, rather than saving effect
+handles. `:258–268` waits for a snapshot then calls
+`processclientfieldsasifnew()`; this is evidence of a refresh path, **not** proof
+that all one-shot map notification listeners will reconstruct on resume.
+
+Policy #165 remains capacity rather than initiating-trigger identity. Policy
+#166 remains identity + useful state for distinguishable durable instances
+(Factory pads, Five elevators, Moon excavators); otherwise state the conservative
+global fallback and its limitation. No client FX instance, countdown animation,
+TV frame, projector frame or music phase is added to the save model here.
+
+### Source digest anchors for the client pass
+
+The following SHA-256 values pin cited client text. Per-member raw-buffer
+identities and conversion results remain in the nine tracked manifests above.
+
+| Source key | SHA-256 |
+|---|---|
+| `C/asylum/zm_asylum_amb.csc` | `3fc3936a49c78d39f776ab1dee1370d3d0a2e73c755c318f97c551a598f80029` |
+| `C/asylum/zm_asylum_fx.csc` | `0a2a07bdea591bf9ae996f84a0450af0d7035b29d9db94562d9d4a15c1df43bf` |
+| `C/cosmodrome/zm_cosmodrome_amb.csc` | `6a9c6491165b7b552ade6810e5d356a1512938b4b8d21ef389ee80c58e81bb9d` |
+| `C/cosmodrome/zm_cosmodrome_fx.csc` | `99547a26ba1a99021106fd0dbd20b802a3ed0db9d7f5de5006db6467afb514c9` |
+| `C/factory/zm_factory_amb.csc` | `ae853581cac72af9884e476f8a500c838d9a589d312cc2bbfd27d5195120992e` |
+| `C/factory/zm_factory_fx.csc` | `b402ddf059e07fe6cea05681ecce076c2008c5353435684756603f561c719c61` |
+| `C/moon/zm_moon_amb.csc` | `6f3748b9978f734b4766edfcb9de240a16e77071ed2a8da463e2a452826c2cef` |
+| `C/moon/zm_moon_digger.csc` | `be59ad1c7470dd3f5c7bc79a1f89e74ad86012dd7d86686d3e55f1a4f199b238` |
+| `C/moon/zm_moon_gravity.csc` | `3a916ff1fa9ca49d323e1e898b5173eeb119e61b8c7a831242210b62490997c4` |
+| `C/moon/zm_moon_sq.csc` | `a35ee2d2e0eb5b7f0e6ad0eccf5ae0b3176845f1c94d3ce174d7a5c5a8b77dd3` |
+| `C/moon/zm_moon_teleporter.csc` | `cfd2474d7159fa28887c62561dcd42c455d0d5e879ec15a3ca65940ba1dc24d6` |
+| `C/pentagon/zm_pentagon.csc` | `2a5429f46d72841e7e329d1256a8acd0e4e31213b7e7d446967766f86bd01dc5` |
+| `C/pentagon/zm_pentagon_teleporter.csc` | `580069a27d98470d0f329bd4829e25ec2fdb47b2f8f7da2755cb3a9112f3b006` |
+| `C/prototype/zm_prototype_amb.csc` | `adb81020dc67b18cfef582ce71612e8333f5bc59bec11b98fad1e5fdbc6bd071` |
+| `C/prototype/zm_prototype_fx.csc` | `45d084c7f55ceb13b3f773a96b3073a059f9a675f85e1f24fab7cb4484044ed4` |
+| `C/prototype/zombies/_zm.csc` | `8fe10d7a58ad370d9eca4c978b23c54cc96bbdb9a914551c7e4bbaccc8fe8408` |
+| `C/sumpf/zm_sumpf_fx.csc` | `565664e298ba07c5d583d6d987a78aacac084b9ba5d24757cf724003ed3ba7e0` |
+| `C/temple/zm_temple_amb.csc` | `aeceec4646f1a36d9edc5d01010c9e7c5416d8ccc60159e976b275b9a452479e` |
+| `C/temple/zm_temple_geyser.csc` | `e2395bf04e90ee811a8a87ef5f3d59dcb2043eda8a4924f7ba69b4364a0b56a3` |
+| `C/temple/zm_temple_maze.csc` | `a9fef5ed731e6bc0b46bd3dcd5b2b1eebc246eecc119a92f63a7c2ec0a58ffa6` |
+| `C/temple/zombies/_zm_weap_spikemore.csc` | `9d32ccd136bb3e67860ee9ac986dea20d32d84cf9d30404a283168e3e90cf4ea` |
+| `C/theater/zm_theater_amb.csc` | `bd1a7714ae188addb9c585319acb4c4859835e0a2942a0af5f5faddcaefb24a6` |
+| `C/theater/zm_theater_fx.csc` | `eb200117ff5b94ea616d7445b550d47b0e6acf4f522a37d8c76dcfa5e941de53` |
+| `C/theater/zm_theater_teleporter.csc` | `7ff2b807f04f9eca46476fc22c6194caa4cfb617fb0d35c3b442273fb9c27f0b` |
 
 ## 5. Mechanic families grounded in the readable bodies
 
@@ -590,6 +708,11 @@ No exact puzzle simulator, co-op, Grief or mid-round enemy snapshot is proposed.
 
 ### 7. Evidence gaps and acceptance boundary
 
+- **Client follow-up:** nine recovered CSC buffers remain unreadable (table in
+  §4.1). Trace server producers and late-snapshot/event behavior for lander
+  indicators, Kino camera/access, Moon gravity/breach models, and Temple maze
+  movers before treating those observations as a restore route. Client FX
+  latches are not authoritative gameplay capture fields.
 - **Four complete mains missing:** Asylum, Cosmodrome, Temple, Theater. Their
   error/manifests are recorded above and in the extraction report. Keep their
   mechanic NE rows; overlay names and helpers do not fill a missing main.
@@ -608,7 +731,9 @@ No exact puzzle simulator, co-op, Grief or mid-round enemy snapshot is proposed.
 
 ### 8. Next three concrete experiments
 
-1. **Repair missing-main conversion offline.** On the hashed Asylum buffer,
+1. **Repair missing-main conversion offline (GSC and CSC).** Include the nine
+   failed CSC buffers listed in §4.1; compare their manifest offsets and first
+   failing instruction with adjacent readable helpers. Then, for GSC, on the hashed Asylum buffer,
    compare the `loc_66FC` decompiler target with the successful disassembly/export
    range. On Cosmodrome/Theater/Temple, record first failing opcode/import and
    bytes from the manifests/errors, then compare a successfully decoded neighbor.
@@ -618,16 +743,23 @@ No exact puzzle simulator, co-op, Grief or mid-round enemy snapshot is proposed.
    common power/door/perk calls and E11 cabinet; enumerate actual read fields
    and no-charge/no-grant completion paths. For Factory, trace pad `active`
    locals, trigger `teleport_active`, counted flags and PaP clips, then recover
-   the actually referenced dog/mixed-round scheduler. Produce an ordered replay
+   the actually referenced dog/mixed-round scheduler. Also trace Kino server camera/link notifications and Ascension `L_R/L_G`
+   producers, distinguishing indicators from actual station/access state. Produce an ordered replay
    checklist with remaining NE before any mod changes.
 3. **Resolve Sumpf/Five/Moon capture surfaces offline.** Trace Sumpf main versus
    E5 override and first-hut swap; trace Five repaired-piece identity, DEFCON
    window and elevator arrivals; trace Moon retained reward watcher and digger
-   cadence locals/breach side effects. Define coarse final outcomes and a later
+   cadence locals/breach side effects. Trace Moon gravity clientfield registration
+   and Temple maze server mover/collision pairing, including initial snapshots. Define coarse final outcomes and a later
    Android acceptance matrix (no reroll, duplicate charge/reward or restored
    intact tunnel after breach). This task authorizes no device run.
 
 ## Verification performed for this body-audit handoff
+
+Client follow-up: recomputed nine manifest totals (186 CSC / 177 readable),
+verified all 177 readable CSC source SHA-256 values against their manifests,
+and checked all 33 explicit client file:line citation starts/ranges against
+local source bounds. Client source digest anchors above pin the cited text.
 
 - Read five mains and the cited helper/overlay bodies; kept missing-main rows NE.
 - Checked explicit body citation paths and line bounds against local artifacts;

@@ -1111,6 +1111,19 @@ four failed mains stay in a conversion lane. Replay routes, complete negative
 inventories and Android acceptance remain **Unverified**. No mod change,
 deployment or gameplay test; three next offline experiments are specified.
 
+The clientscript follow-up in [dlc5-inventory.md §4.1](dlc5-inventory.md#41-clientscript-audit-2026-11-04)
+audits the nine recovered map CSC inventories: **186 buffers, 177 readable,
+nine failed conversions**, with exact missing members, manifest references,
+file:line citations and client-text SHA-256 anchors. Five normal/PaP portals
+are wired by `zm_pentagon.csc:314–319` to
+`zm_pentagon_teleporter.csc:17–78`; local `packtime` controls FX, not a new
+save field. Ascension lander dock lights, Kino camera/PaP clock, Factory link
+lamps, Moon breach/console presentation and Shangri-La geyser/Spikemore helpers
+now have body evidence. Moon local physics gravity and Temple maze movers
+remain authority/collision questions, not blanket “pure FX” claims. No visual
+phase/FX-handle persistence is proposed; server capacity, identity+useful state
+where proved, and unresolved replay/Android acceptance remain distinct.
+
 ## DLC5 script extraction route (2026-11-04)
 
 [dlc5-extraction.md](dlc5-extraction.md) supersedes the primary-FF extraction
