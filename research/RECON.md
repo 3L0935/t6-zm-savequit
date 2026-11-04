@@ -1081,3 +1081,23 @@ no independent barrier. **No reliable Android world-ready signal is established.
 The report specifies per-candidate diagnostic dvars and three ordered device/
 binary experiments before any scheduling change. No arbitrary delay, mod
 change or deployment; client/second-raise correlation remains **Unverified**.
+
+## DLC5 mechanics inventory and extraction blocker (2026-11-04)
+
+[dlc5-inventory.md](dlc5-inventory.md) establishes the nine player-name mappings
+from locally extracted localization/map tables and records a **partial**
+mechanics inventory. OAT 0.34.0 fails to list and extract all nine primary map
+FFs with map-specific out-of-bounds block references; exact offsets, hashes,
+commands and logs are recorded in the report and ignored `artifacts/dlc5/`.
+The nine language FFs load/dump metadata with missing-audio warnings (not full
+audio extraction); the common resource FF extracts successfully. Shared
+script extraction finds one CSC whose disassembly succeeds but decompilation
+fails; this failure is not hidden. All 20 FF before/after hashes match.
+
+IWD source correctives expose Sumpf machine randomization/reveal bookkeeping,
+Nacht's paid-once cabinet latch, Kino door grouping/box reroll, Moon hacker
+slots/HUD/A51 machine signals and Five spawn gating. These are **overlay-body
+observations**, not complete map sources or proven replay APIs. Per-map tables,
+mechanic-family candidates, a conditional Nacht pilot order and three concrete
+next experiments are provided. Full state/replay inventory and Android runtime
+acceptance remain **Unverified**; no mod change, deployment or gameplay test.
