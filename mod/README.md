@@ -202,8 +202,8 @@ marker nothing is chained and no thread starts. Entry points:
 | Call | When the engine reaches it | Effect |
 |---|---|---|
 | `_savequit_main::sq_boundary_prompt_arm/tick()` | `between_round_over`, then every 50 ms of the entry loop | arm the 10 s window, confirm on held aim + melee edge, expire silently |
-| `_savequit_integration::round_boundary()` | confirmed gesture inside the inter-round window (or the diagnostic branch) | capture, write, flush, arm the entry |
-| `_savequit_integration::map_start()` | chained `level.initial_round_wait_func`, before the first spawner | read a save and restore it, or write the pending marker |
+| `_savequit_integration::round_boundary()` | confirmed gesture inside the inter-round window (or the diagnostic branch) | capture, arm the entry, write, flush |
+| `_savequit_integration::map_start()` | chained `level.initial_round_wait_func`, before the first spawner | restore a save or defer replacement |
 | `_savequit_integration::final_death()` | `end_game` **without** `level.host_ended_game` | destroy the save (a real game over) |
 | `_savequit_integration::keep_save()` | in-world entry confirmed | flush the last boundary write, keep playing |
 | `_savequit_integration::voluntary_quit()` | panel, after a confirmed Save & Quit | `keep_save()`, then leave for the menu |
@@ -230,8 +230,7 @@ new_replace`). `install()` reads it once and `arm()` clears it. New-game launch 
 With a committed save and RESUME (explicit or the automatic default), the
 synchronous round callback opens the three-choice HUD BEFORE replay. The
 player can resume, start a replacing game, or start without saving. New-game
-choices apply to this launch without restoring or restarting. The existing
-pending-save lifecycle is preserved. Timeout after 90 seconds, BACK, or death
+choices apply to this launch without restoring or restarting. NEW GAME, REPLACE SAVE leaves storage untouched until the first successful boundary capture, then clears the matching launch identity and writes the new save. Quitting or dying before that first save leaves the previous save intact. NEW GAME WITHOUT SAVING leaves the slot untouched. Timeout after 90 seconds, BACK, or death
 keeps the default RESUME. Warning pages cannot extend the fixed gate budget.
 The inventory is a read-only preview of the save; an unreadable payload leaves
 it empty and does not suppress the question. A subsequent RESUME still passes
@@ -284,9 +283,7 @@ requesting the platform flush. This confirms publication in dvars, not durable
 disk acknowledgement. A failed entry confirmation leaves the panel open with
 `level.sq_error` for its provider to display. A successful `keep_save()` does not
 set a death-protection flag: a later real game over still destroys the save.
-Normally the entry is armed by this run's boundary write. The `sq_skip_write=1`
-diagnostic also arms it without writing; in a replacing run its confirmation can
-therefore acknowledge the previous run's readable save under the pending marker.
+Normally the entry is armed after capture for this run's boundary write. The `sq_skip_write=1` diagnostic also arms it without writing; confirmation can acknowledge an older readable save.
 `panel()` forwards to its provider. Per-map behaviour is registered, never branched:
 
 ```c
@@ -332,8 +329,7 @@ if (!isdefined(ok)) { /* level.sq_error; do not quit */ }
 ```
 
 `capture_state(player)` returns the validated tree and writes nothing.
-`capture_and_write(player, pending)` writes it (pending for a fresh run's round
-one) and returns undefined with `level.sq_error` on any required-field failure;
+`capture_and_write(player, pending)` writes it and returns undefined with `level.sq_error` on any required-field failure;
 no key is written in that case. Read the field table, door identity and coverage
 limits in [research/state-capture.md](../research/state-capture.md). Highlights:
 
