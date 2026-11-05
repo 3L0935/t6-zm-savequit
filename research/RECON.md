@@ -260,6 +260,15 @@ not establish Android parity or a working restore. Remaining uncertainties
 and the next three experiments are listed in that document's **Unverified**
 section.
 
+Buried's detailed static capture study (2026-11-05) is in
+[buried-mechanics.md](buried-mechanics.md): classic identity is `zm_buried` /
+`zclassic` / `processing`; Leroy barriers have deleted and retained-hidden
+branches, maze state uses semantic blocker IDs, piano consumption uses
+`got_easter_egg_reward`, ghost rewards recur on a saved round schedule, and
+Leroy can lock the box through `magic_chest_movable`. Each finding cites the
+PC stock generated body and line range. Full actor/buildable/quest closure,
+Paralyzer heat and Android replay remain unverified; this is not acceptance.
+
 ## 3. Open questions that gate the design
 
 0. **Reference correction (user, 2026-10-29): the BO3 Zombies Save & Quit is a
