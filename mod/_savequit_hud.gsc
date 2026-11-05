@@ -512,9 +512,18 @@ confirmation_tick(player, now)
         return;
     }
     if (!isdefined(player.sq_confirmation_hud))
+    {
         player.sq_confirmation_hud = make(player, "center", 0, notice_y(), 1.2, 1, layer_notice());
+        player.sq_confirmation_text = undefined;
+    }
     e = player.sq_confirmation_hud;
-    text_elem(e, m.text, 1);
+    // settext only when the text changes (perf-audit T1): the notice is redrawn
+    // every 50 ms tick for its whole window with the same string.
+    if (!isdefined(player.sq_confirmation_text) || player.sq_confirmation_text != m.text)
+    {
+        text_elem(e, m.text, 1);
+        player.sq_confirmation_text = m.text;
+    }
     // A completed save is the green end-of-phase line; a refusal stays red.
     e.color = (0.35, 1, 0.45);
     if (!m.ok) e.color = (1, 0.3, 0.3);
@@ -524,6 +533,7 @@ confirmation_clear(player)
     if (!isdefined(player)) return;
     discard_elem(player.sq_confirmation_hud);
     player.sq_confirmation_hud = undefined;
+    player.sq_confirmation_text = undefined;
 }
 
 // Phase banner: "LOADING…" while the restore/streaming phase runs, "SAVING…"

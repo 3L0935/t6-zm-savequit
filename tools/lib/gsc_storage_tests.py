@@ -3,6 +3,7 @@
 Kept separate from the restore/capture suites (gsc_restore_tests) because each
 module must stay readable; the harness lives in gsc_testkit.
 """
+import base64
 import copy
 import hashlib
 import json
@@ -80,6 +81,19 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(result[3], self.notice(1, 0, 'ROUND 23 SAVED', shown=True))
         self.assertEqual(result[4], result[3])
         self.assertEqual(result[5], self.notice(1, 1))
+
+    def test_boundary_notice_sets_its_text_once_per_change(self):
+        # perf-audit T1: the 50 ms tick redraws the live notice; settext runs
+        # only when the string changes, including after the panel dropped it.
+        result = self.run_gsc(op='confirmation', count_settext=True, events=[
+            {'ok': 1, 'now': 0}, {'now': 1000}, {'now': 1050}, {'now': 1100},
+            {'ok': 0, 'now': 1150}, {'now': 1200}, {'now': 1250, 'panel': 1},
+            {'now': 1300, 'panel': 0}, {'now': 1350}])['result']
+        self.assertEqual([r['settexts'] for r in result], [0, 1, 1, 1, 2, 2, 2, 3, 3])
+        self.assertEqual([r['text'] for r in result],
+                         [''] + ['ROUND 23 SAVED'] * 3 + ['ROUND 23 NOT SAVED'] * 2
+                         + [''] + ['ROUND 23 NOT SAVED'] * 2)
+        self.assertEqual([r['count'] for r in result], [0, 1, 1, 1, 1, 1, 1, 2, 2])
 
     def test_boundary_notice_does_not_reappear_after_its_window(self):
         result = self.run_gsc(op='confirmation', events=[
@@ -416,6 +430,43 @@ class GSCStorageTests(GSCRunner):
         for text in ('', 'abc', 'x' * 55, 'x' * 56, 'x' * 64, 'x' * 2048):
             self.assertEqual(self.run_gsc(op='hash', text=text)['result'],
                              hashlib.sha256(text.encode()).hexdigest())
+
+    def test_char_lookup_tables_match_linear_scans_and_python(self):
+        # perf-audit P1: table lookups, the linear fallback (self-test failed)
+        # and the reference encodings agree byte for byte, absent keys included.
+        printable = ''.join(chr(c) for c in range(32, 127))
+        text = printable + '{"k":"v\\"}' + 'x' * 300
+        probes = list(printable) + ['\t', '', 'ab', 'g', 'G', '+', '/', '=']
+        runs = {mode: self.run_gsc(op='char_primitives', text=text, **flags)['result']
+                for mode, flags in (('table', {}), ('linear', {'linear': True}),
+                                    ('failed', {'selftest_fails': True}))}
+        self.assertEqual(runs['table']['ok'], 1)
+        self.assertEqual(runs['linear']['ok'], 0)
+        self.assertEqual(runs['failed']['ok'], 0)
+        self.assertEqual(runs['table']['logs'], [])
+        self.assertEqual(runs['failed']['logs'], ['sq_lookup_fallback linear scans\n'])
+        expected_ord = [ord(c) if len(c) == 1 and 32 <= ord(c) <= 126 else -1 for c in probes]
+        expected_hex = [int(c, 16) if len(c) == 1 and c in '0123456789abcdefABCDEF' else -1
+                        for c in probes]
+        raw = text.encode()
+        for mode, r in runs.items():
+            with self.subTest(mode=mode):
+                self.assertEqual(r['ord'], expected_ord)
+                self.assertEqual(r['hex_digit'], expected_hex)
+                self.assertEqual(r['hex'], raw.hex())
+                self.assertEqual(r['unhex'], text)
+                self.assertEqual(r['unhex_upper'], text)
+                self.assertEqual(r['b64'], base64.urlsafe_b64encode(raw).decode().rstrip('='))
+                self.assertEqual(r['unb64'], text)
+                self.assertIsNone(r['unb64_bad'])
+                self.assertEqual(r['sha256'], hashlib.sha256(raw).hexdigest())
+
+    def test_char_lookup_selftest_rejects_case_folded_tables(self):
+        verdicts = self.run_gsc(op='char_selftest')['result']
+        self.assertEqual(verdicts, {'built': 1, 'ord_folded': 0, 'b64_folded': 0,
+                                    # "a" and "A" carry the same hex value: harmless.
+                                    'hex_folded': 1, 'hex_extra': 0,
+                                    'ord_missing': 0, 'b64_missing': 0})
 
     def test_gsc_all_fields_and_null_weapons(self):
         for weapons in ([None, None, None], [None, None, state()['weapons'][0]], state()['weapons']):
@@ -1336,7 +1387,17 @@ class GSCStorageTests(GSCRunner):
                 self.assertEqual(refused['keys'], keys)
                 self.assertEqual(refused['result']['player'],
                                  {k: before['player'][k] for k in refused['result']['player']})
-                self.assertEqual({k: v for k, v in refused['result']['level'].items()
+                # level.sq_lookup is the per-level character-table memo built by
+                # the decode itself (json::char_tables, perf-audit P1): it holds
+                # no save state. It is excluded by name and pinned to its shape,
+                # so nothing else can hide under the exclusion.
+                level = dict(refused['result']['level'])
+                lookup = level.pop('sq_lookup', None)
+                if lookup is not None:
+                    self.assertEqual(sorted(lookup), ['b64', 'hex', 'ok', 'ord'])
+                    self.assertEqual(lookup['ok'], 1)
+                self.assertNotIn('sq_lookup', before['level'])
+                self.assertEqual({k: v for k, v in level.items()
                                   if k != 'sq_error'}, before['level'])
 
     def test_gsc_integration_listing_rejects_invalid_version_fingerprint_pair(self):
