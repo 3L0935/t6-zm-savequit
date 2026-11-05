@@ -99,6 +99,14 @@ class GSCRestoreTests(GSCRunner):
                             keys={'sq_ready': '1', 'sq_intent': 'resume',
                                   'mapname': 'zm_transit'}, publish=True)
 
+    def test_transaction_player_operation_order(self):
+        out = self.transaction()
+        operations = out['operations']
+        start = operations.index('restore__sync_perks')
+        self.assertEqual(operations[start:start + 6], [
+            'restore__sync_perks', 'restore__apply_restore', 'restore__verify_player',
+            'transit_power__replay', 'restore__apply_irreversible', 'restore__verify_player'])
+
     def test_transaction_unknown_craftable_skips(self):
         out = self.transaction(saved={'craftables': {'unknown_buildable': True, 'powerswitch': True}})
         self.assertEqual(out['steps'][0], ['map_start', 1])
@@ -879,6 +887,14 @@ class GSCLaunchIdentityTests(GSCRunner):
         return self.run_gsc(op='transaction', world=value, state=saved, publish=True,
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_nuked'},
             launch_dvars={'ui_gametype': launch['mode'], 'ui_zm_mapstartlocation': launch['location']})
+
+    def test_nuketown_player_operation_order(self):
+        out = self.nuketown_transaction()
+        operations = out['operations']
+        start = operations.index('restore__sync_perks')
+        self.assertEqual(operations[start:start + 4], [
+            'restore__sync_perks', 'restore__apply_restore', 'restore__verify_player',
+            'nuketown__report_world'])
 
     def test_nuketown_launch_tuple_is_the_measured_one(self):
         accepted = {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}
