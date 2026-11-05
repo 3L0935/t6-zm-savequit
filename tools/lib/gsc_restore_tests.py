@@ -1092,6 +1092,40 @@ class GSCLaunchIdentityTests(GSCRunner):
                 self.assertEqual(out['calls'], [])
                 self.assertFalse(out['exits'])
 
+    def test_highrise_measured_launch(self):
+        for asset, mode, location, expected in [
+            ('zm_highrise', 'zclassic', 'rooftop', 1),
+            ('zm_highrise', 'zstandard', 'rooftop', 0),
+            ('zm_highrise', 'zclassic', 'transit', 0),
+            ('zm_other', 'zclassic', 'rooftop', 0)]:
+            out = self.run_gsc(op='known_launch', asset=asset, mode=mode, location=location)
+            self.assertEqual(out['result'], expected)
+
+    def highrise_foundation(self, **changes):
+        launch = {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'}
+        saved = self.nuketown_state(launch=launch, map='zm_highrise',
+            power={'model': 'highrise.player', 'version': 1, 'data': {}}, **changes)
+        live = self.nuketown_world(); live['map'] = 'zm_highrise'; live['gametype'] = 'zclassic'
+        return self.run_gsc(op='transaction', highrise_foundation=True, world=live, state=saved,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+
+    def test_highrise_foundation_replays_and_reports_omissions(self):
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        for key in ('machines', 'power', 'buildables', 'pap', 'doors', 'debris',
+                    'quest-state', 'escape-pod', 'elevator-phase'):
+            self.assertIn('die-rise-' + key, out['report']['unsupported'])
+            self.assertIn('die-rise-' + key, out['warning'])
+
+    def test_highrise_foundation_refuses_unknown_weapon_without_mutation(self):
+        saved = restore_state()['weapons']
+        saved[0]['id'] = 'not_registered_zm'
+        out = self.highrise_foundation(weapons=saved)
+        self.assertIn('die-rise: unsupported player weapon', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+
     def test_v6_dlc_refusal_named(self):
         for asset in ('zm_highrise', 'zm_buried', 'zm_prison', 'zm_tomb'):
             with self.subTest(asset=asset):

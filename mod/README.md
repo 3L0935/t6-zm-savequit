@@ -774,3 +774,13 @@ Repeat with an unsupported saved progression fixture and confirm a named refusal
 leaves the session and save intact without an exit to lobby. Repeat for Farm and
 Bus Depot, and verify each excluded DLC map refuses before replay. Record device,
 build, logs and results; no device acceptance is claimed yet.
+
+## Die Rise player foundation (offline only)
+
+`_savequit_highrise.gsc` prepares the distinct `highrise.player` v1 profile,
+player replay, preflight and named omissions. The measured launch is
+`zm_highrise / zclassic / rooftop`. The adapter is deliberately not registered
+in production: the static registry is not yet present, and safe landing, PaP
+and revive activity predicates remain unverified. The existing highrise restore
+gate stays closed until those predicates are proven; the foundation is not
+device acceptance. See [the staged design](../research/die-rise-adapter-design.md).
