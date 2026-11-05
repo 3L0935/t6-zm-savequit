@@ -37,7 +37,7 @@ register()
     // Opened debris is recovered from this init snapshot, exactly as on
     // TranZit. Nuketown's custom debris function leaves its trigger in place,
     // so the snapshot also carries each trigger's script_flag.
-    scripts\zm\_savequit_capture::snapshot_debris();
+    scripts\zm\_savequit_core::snapshot_debris();
     rt.nuketown_registered = 1;
     return 1;
 }
@@ -52,7 +52,7 @@ validate(state)
         return scripts\zm\_savequit_diag::fail("nuketown: wrong map");
     if (progression(state))
         return scripts\zm\_savequit_diag::fail("nuketown: map progression is not restorable in this version");
-    plan = scripts\zm\_savequit_restore::plan_restore(state, sq_solo_player(), undefined);
+    plan = scripts\zm\_savequit_core::plan(state, sq_solo_player());
     if (!isdefined(plan)) return scripts\zm\_savequit_diag::fail("nuketown: " + level.sq_error);
     machines = nuketown_perks();
     for (i = 0; i < plan.perks.size; i++)
@@ -143,11 +143,11 @@ nonempty(node, field)
 
 capture(phase)
 {
-    state = scripts\zm\_savequit_capture::capture_state(sq_solo_player());
+    state = scripts\zm\_savequit_core::capture(sq_solo_player());
     if (!isdefined(state)) return undefined;
     if (!validate(state)) return undefined;
     // Encode/decode prevents a saved struct from aliasing mutable engine state.
-    copy = scripts\zm\_savequit_json::parse(scripts\zm\_savequit_json::encode(state));
+    copy = scripts\zm\_savequit_core::independent_snapshot(state);
     if (phase == "pre_restore")
     {
         rt = scripts\zm\_savequit_integration::install();
@@ -166,7 +166,7 @@ restore(state)
 {
     rt = scripts\zm\_savequit_integration::install();
     who = sq_solo_player();
-    plan = scripts\zm\_savequit_restore::plan_restore(state, who, undefined);
+    plan = scripts\zm\_savequit_core::plan(state, who);
     if (!isdefined(plan)) return scripts\zm\_savequit_diag::fail("nuketown: " + level.sq_error);
     // The adapter registry replays this same function with the pre_restore
     // snapshot on a failed apply: put the player back where the gate held him.
@@ -178,12 +178,7 @@ restore(state)
         plan.spawn_speed = rt.nuketown_speed;
         plan.spawn_delay = rt.nuketown_delay;
     }
-    // A third Quick Revive grant wakes stock effects the engine cannot undo.
-    if (plan.solo_lives_given >= 3) rt.restore_irreversible = 1;
-    scripts\zm\_savequit_restore::sync_perks(plan, who);
-    scripts\zm\_savequit_restore::apply_restore(plan, who, undefined);
-    if (rollback) level.first_round = rt.nuketown_first_round;
-    if (!scripts\zm\_savequit_restore::verify_player(plan, who, "nuketown")) return 0;
+    if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.nuketown_first_round, "nuketown")) return 0;
     if (rollback) return 1;
     report_world(plan.report, state);
     level.sq_restore_report = plan.report;

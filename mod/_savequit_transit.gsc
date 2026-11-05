@@ -13,7 +13,7 @@ register()
     a.capture = scripts\zm\_savequit_transit::capture;
     a.restore = scripts\zm\_savequit_transit::restore;
     scripts\zm\_savequit_adapters::register_adapter(a);
-    scripts\zm\_savequit_capture::snapshot_debris();
+    scripts\zm\_savequit_core::snapshot_debris();
     rt.transit_registered = 1;
     return 1;
 }
@@ -23,7 +23,7 @@ validate(state)
     if (!isdefined(scripts\zm\_savequit_codec::validate(state))) return 0;
     map = scripts\zm\_savequit_json::at(state, "map");
     if (map.value != "zm_transit") return 0;
-    plan = scripts\zm\_savequit_restore::plan_restore(state, sq_solo_player(), undefined);
+    plan = scripts\zm\_savequit_core::plan(state, sq_solo_player());
     if (!isdefined(plan)) return 0;
     if (!is_survival())
     {
@@ -36,10 +36,10 @@ validate(state)
 
 capture(phase)
 {
-    state = scripts\zm\_savequit_capture::capture_state(sq_solo_player());
+    state = scripts\zm\_savequit_core::capture(sq_solo_player());
     if (!isdefined(state)) return undefined;
     // Encode/decode prevents a saved struct from aliasing mutable engine state.
-    copy = scripts\zm\_savequit_json::parse(scripts\zm\_savequit_json::encode(state));
+    copy = scripts\zm\_savequit_core::independent_snapshot(state);
     if (phase == "pre_restore")
     {
         rt = scripts\zm\_savequit_integration::install();
@@ -63,7 +63,7 @@ restore(state)
         rt.transit_gate_diagnostic = "transit: gate elapsed=" + (gettime() - level.sq_gate_started) + " origin=" + level.sq_gate_origin + " -> " + who.origin + " angles=" + level.sq_gate_angles + " -> " + who.angles;
         scripts\zm\_savequit_diag::note(rt.transit_gate_diagnostic);
     }
-    plan = scripts\zm\_savequit_restore::plan_restore(state, who, undefined);
+    plan = scripts\zm\_savequit_core::plan(state, who);
     if (!isdefined(plan)) return 0;
     keep = [];
     for (i = 0; i < plan.report.unsupported.size; i++)
@@ -79,13 +79,7 @@ restore(state)
         plan.spawn_delay = rt.transit_delay;
     }
     scripts\zm\_savequit_diag::note("transit: reversible apply");
-    // Exhaustion wakes stock machine FX and trigger callbacks: no rollback
-    // can undo those effects. Cross the transaction boundary before granting.
-    if (plan.solo_lives_given >= 3) rt.restore_irreversible = 1;
-    scripts\zm\_savequit_restore::sync_perks(plan, who);
-    scripts\zm\_savequit_restore::apply_restore(plan, who, undefined);
-    if (rollback) level.first_round = rt.transit_first_round;
-    if (!scripts\zm\_savequit_restore::verify_player(plan, who, "transit")) return 0;
+    if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.transit_first_round, "transit")) return 0;
     scripts\zm\_savequit_diag::note("transit: reversible verified");
     if (rollback) return 1;
 
@@ -108,7 +102,7 @@ restore(state)
     for (i = 0; i < plan.doors.size; i++)
         if (!isdefined(plan.doors[i]._door_open) || !plan.doors[i]._door_open)
             return scripts\zm\_savequit_diag::fail("transit: door readback failed");
-    if (!scripts\zm\_savequit_restore::verify_player(plan, who, "transit")) return 0;
+    if (!scripts\zm\_savequit_core::verify_player(plan, who, "transit")) return 0;
     level.sq_restore_report = plan.report;
     if (!plan.survival && scripts\zm\_savequit_ids::string_in(plan.report.unsupported, "power"))
         rt.transit_skipped_power = plan.power;

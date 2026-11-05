@@ -1340,6 +1340,13 @@ function execute(input) {
       throw gateHeld;
     };
     const trace = [];
+    const operations = [];
+    for (const name of ['restore__plan_restore', 'restore__sync_perks', 'restore__apply_restore',
+                        'restore__verify_player', 'transit_power__replay', 'restore__apply_irreversible',
+                        'nuketown__report_world']) {
+      const original = ctx[name];
+      ctx[name] = (...args) => { operations.push(name); return original(...args); };
+    }
     const originalNote = ctx.diag__note;
     ctx.diag__note = tag => { trace.push(tag); return originalNote(tag); };
     if (input.world.forbid_power_access) {
@@ -1371,7 +1378,7 @@ function execute(input) {
     }
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
-    return {initial, after, steps, suspended, exits, retry, calls, keys, manual_power_on,
+    return {initial, after, steps, suspended, exits, retry, calls, keys, operations, manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
