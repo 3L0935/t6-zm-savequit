@@ -12,6 +12,11 @@
 //
 // The rows are the measured tuples already accepted by the shipped adapters.
 // They are evidence, not a universal support promise.
+//
+// v1 allows exactly one extension per asset: `_savequit_adapters::adapter`
+// matches the registered extension by asset name, and this table is the only
+// place that registers one. A future second row for the same asset must make
+// that selection tuple-aware before it can be added.
 
 entries()
 {
@@ -59,6 +64,34 @@ register_for(launch)
         return [[rows[i].register]]();
     }
     return 0;
+}
+
+// Select the extension at most once per level, as soon as the launch tuple is
+// readable. `arm()` may run before `ui_gametype`/`ui_zm_mapstartlocation` are
+// observable on the port (research/zone-discriminant.md E1), so every seam that
+// needs an adapter retries through here until the tuple resolves. A readable
+// tuple with no row is final: that map gets the core alone. Returns 1 when an
+// extension is registered.
+select()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (isdefined(rt.extension_selected)) return rt.extension_selected;
+    launch = scripts\zm\_savequit_integration::launch_identity();
+    // Not readable yet: retry at map_start/capture/adapter selection.
+    if (!isdefined(launch)) return 0;
+    id = id_for(launch);
+    rt.extension_id = id;
+    if (!id.size)
+    {
+        rt.extension_selected = 0;
+        return 0;
+    }
+    // A row that matched but whose register() declined would mean the table and
+    // the live mapname disagree; leave it unlatched so a later read can recover.
+    if (!register_for(launch)) return 0;
+    rt.extension_selected = 1;
+    scripts\zm\_savequit_diag::note("registry: extension " + id);
+    return 1;
 }
 
 // Stable extension id for diagnostics; "" when the tuple is unknown.

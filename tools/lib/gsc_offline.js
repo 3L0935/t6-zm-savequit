@@ -262,6 +262,10 @@ function makeWorld(input) {
       for (const op of ['notsolid', 'connectpaths', 'rotateto', 'moveto'])
         model[op] = (...args) => { log.push([op, model.id, ...args]); model[op + '_called'] = true; };
     }
+    // An engine that refuses the write: the script sets 1 but the field keeps
+    // reading 0, so only the readback can notice.
+    if (kind === 'door' && w.fail_door_open)
+      Object.defineProperty(ent, '_door_open', {get: () => 0, set: () => {}, configurable: true});
     ent.notify = function (event, who, force) {
       log.push(['notify', kind, ent.script_flag || ent.target || null, event, force]);
       if (kind === 'debris' && !w.fail_debris) {
@@ -1360,8 +1364,20 @@ function execute(input) {
     // test cannot leak into the next.
     const registryEntries = ctx.registry__entries;
     if (input.registry_absent) ctx.registry__entries = () => [];
+    // Init-time dvar readability on the port is measured separately
+    // (research/zone-discriminant.md E1). This models a tuple that only becomes
+    // readable after arm(): the extension selection must retry, not stay lost.
+    const absentAtArm = input.absent_at_arm || [];
+    for (const key of absentAtArm) undefinedKeys.add(key);
     try { call('main','arm'); }
-    finally { ctx.registry__entries = registryEntries; }
+    finally {
+      ctx.registry__entries = registryEntries;
+      for (const key of absentAtArm) {
+        undefinedKeys.delete(key);
+        if (input.launch_dvars && key in input.launch_dvars)
+          worldDvars[key] = input.launch_dvars[key];
+      }
+    }
     const steps = [];
     let suspended = false;
     try {

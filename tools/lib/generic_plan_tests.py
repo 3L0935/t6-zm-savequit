@@ -75,6 +75,11 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('deployed', report['retained'])
         self.assertIn('wonder-quest', report['retained'])
         self.assertIn('position', report['retained'])
+        # ...and the next capture carries that map-owned payload forward instead
+        # of replacing it with the empty live observations of a core-only map.
+        saved = self.saved()
+        for field in ('power', 'craftables', 'buildables', 'deployed', 'wonder_quest'):
+            self.assertEqual(out['after'][field], saved[field], field)
         forbidden = ('stock_power', 'stock_build', 'stock_place_callback',
                      'stock_take_piece', 'adapter_power', 'adapter_craftables')
         self.assertEqual([c for c in out['calls'] if c[0] in forbidden], [])
@@ -145,6 +150,58 @@ class GenericPlanTests(GSCRunner):
         # The recorded launch position is kept; the saved origin is not applied.
         self.assertEqual(out['after']['origin'], [10, 20, 30])
         self.assertNotIn(['setorigin', [-4835.125, -7493.5, -15]], out['calls'])
+
+    def test_unknown_power_observation_is_named_even_when_empty(self):
+        # A save produced on a map with no power provider carries `power: {}`.
+        # Unknown is not off: the report must still name the observation gap.
+        out = self.transaction(saved=self.saved(power={}))
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('power-unobserved:zm_custom_test', out['report']['unsupported'])
+        self.assertNotIn('power:unknown', out['report']['retained'])
+        self.assertFalse([c for c in out['calls'] if 'power' in c[0]])
+
+    def test_debris_apply_failure_is_terminal_not_a_reported_restore(self):
+        # A debris that refuses to clear at apply time is an unexpected failure:
+        # the report must not claim it, and the level must not resume half-applied.
+        world = self.live()
+        world['fail_debris'] = True
+        out = self.transaction(world=world)
+        self.assertTrue(out['suspended'])
+        self.assertEqual(out['exits'], ['exitlevel'])
+        self.assertEqual(out['retry'], 0)
+        self.assertEqual(out['steps'], [])
+        self.assertIn('rollback forbidden', '\n'.join(out['trace']))
+        self.assertNotIn('debris:' + DEBRIS, (out.get('report') or {}).get('restored', []))
+
+    def test_door_readback_failure_is_terminal(self):
+        # The trigger stays closed even after the script wrote the flag: only the
+        # readback can notice, and it must abort instead of resuming.
+        world = self.live()
+        world['fail_door_open'] = True
+        out = self.transaction(world=world)
+        self.assertTrue(out['suspended'])
+        self.assertEqual(out['exits'], ['exitlevel'])
+        self.assertEqual(out['retry'], 0)
+        self.assertEqual(out['steps'], [])
+        self.assertIn('rollback forbidden', '\n'.join(out['trace']))
+        self.assertNotIn('door:' + DOOR, (out.get('report') or {}).get('restored', []))
+
+    def test_extension_selection_retries_when_launch_dvars_arrive_late(self):
+        # `arm()` runs before ui_gametype/ui_zm_mapstartlocation may be readable
+        # on the port. Selecting once there must not lose the extension: the
+        # first adapter use retries and the map still gets its owned replay.
+        saved = restore_state()
+        world = restore_world()
+        world['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        world['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+        world['player']['held'] = ['knife_zm']
+        out = self.transaction(
+            saved=saved, world=world,
+            absent_at_arm=['ui_gametype', 'ui_zm_mapstartlocation'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['error'], '')
+        self.assertNotIn('map-extension-absent:zm_transit', out['report']['unsupported'])
+        self.assertIn('power-conformant', out['report']['restored'])
 
     def test_a_different_live_tuple_uses_no_other_save(self):
         saved = self.saved()

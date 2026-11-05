@@ -245,10 +245,15 @@ apply_core_world(plan, player)
 apply_world(plan, player, report)
 {
     player.score = plan.points + debris_cost(plan);
+    before = report.restored.size;
     scripts\zm\_savequit_restore_doors::restore_doors(plan, player);
-    report_entry(report, "doors");
+    // Only claim the category when at least one operation actually reached the
+    // world; per-id entries carry the real outcome and an apply failure is never
+    // presented as a successful restore.
+    if (report.restored.size > before) report_entry(report, "doors");
+    before = report.restored.size;
     restore_debris(plan, player);
-    report_entry(report, "debris");
+    if (report.restored.size > before) report_entry(report, "debris");
 }
 
 // --- shared player-state tail ------------------------------------------------

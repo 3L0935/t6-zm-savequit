@@ -51,14 +51,20 @@ capture_state(player)
     put(state, "zone", str(""));
     put(state, "doors", door_ids());
     put(state, "debris", debris_ids());
-    put(state, "power", power_flags());
-    put(state, "craftables", craftable_flags());
-    put(state, "buildables", scripts\zm\_savequit_buildables_capture::snapshot(player));
+    // A map without an extension cannot observe its own power, craftables,
+    // buildables, deployed equipment or quest state. A resume on such a map
+    // retains the saved payload; the next boundary must carry it forward
+    // instead of replacing it with empty live observations, or the map-owned
+    // data would be lost on the first save after the resume
+    // (research/generic-core-design.md §3).
+    put(state, "power", retained_or_live("power", power_flags()));
+    put(state, "craftables", retained_or_live("craftables", craftable_flags()));
+    put(state, "buildables", retained_or_live("buildables", scripts\zm\_savequit_buildables_capture::snapshot(player)));
     deployed = scripts\zm\_savequit_deployed::snapshot(player);
     if (!isdefined(deployed)) return undefined;
-    put(state, "deployed", deployed);
+    put(state, "deployed", retained_or_live("deployed", deployed));
     // Quest milestones are map-owned; v1 records none rather than guessing.
-    put(state, "wonder_quest", obj());
+    put(state, "wonder_quest", retained_or_live("wonder_quest", obj()));
     // Path-dependent spawn scalars: the driver updates both before the round
     // increment, so at the post-increment boundary they already describe the
     // round being saved. Restore must reapply them before releasing the hold.
@@ -253,6 +259,21 @@ perk_ids(player)
         push(out, str(name));
     }
     return out;
+}
+
+// Map-owned payload kept by a core-only resume: prefer the saved tree over a
+// live observation the core does not own. Only the mandatory fallback sets
+// `rt.retained_state`, and only while it is the selected adapter, so a map
+// extension and a fresh run keep their own live capture.
+retained_or_live(key, live)
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!isdefined(rt.retained_state)) return live;
+    a = scripts\zm\_savequit_adapters::adapter();
+    if (!isdefined(a) || !isdefined(a.core_only) || !a.core_only) return live;
+    node = scripts\zm\_savequit_json::at(rt.retained_state, key);
+    if (!isdefined(node)) return live;
+    return node;
 }
 
 power_flags()

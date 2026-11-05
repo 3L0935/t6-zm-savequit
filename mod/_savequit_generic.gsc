@@ -70,6 +70,10 @@ restore(state)
     who = sq_solo_player();
     plan = scripts\zm\_savequit_core::plan(state, who);
     if (!isdefined(plan)) return scripts\zm\_savequit_diag::fail("generic: " + level.sq_error);
+    // Map-owned payloads this path cannot apply are carried forward unchanged by
+    // the next capture (research/generic-core-design.md §3). Kept as an
+    // independent tree so a later save cannot alias the decoded replay payload.
+    retained = scripts\zm\_savequit_core::independent_snapshot(state);
     rollback = isdefined(rt.generic_snapshot) && state == rt.generic_snapshot;
     if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.generic_first_round, "generic")) return 0;
     if (rollback) return 1;
@@ -77,8 +81,20 @@ restore(state)
     // Only recognized doors/debris are world mutations. Unsupported payloads
     // were named during planning and are never reached here.
     rt.restore_irreversible = 1;
+    planning_skips = plan.report.skipped.size;
     if (!isdefined(scripts\zm\_savequit_restore::apply_core_world(plan, who))) return 0;
+    // Only new skips indicate a failed attempted mutation. Planning skips name
+    // unsupported identities and are reported without blocking resume.
+    if (plan.report.skipped.size != planning_skips)
+        return scripts\zm\_savequit_diag::fail("generic: world readback failed");
+    // Every resolved door must read back open and marked as opened; a plan that
+    // skipped a door during planning is already named and is not retried here.
+    for (i = 0; i < plan.doors.size; i++)
+        if (!isdefined(plan.doors[i]._door_open) || !plan.doors[i]._door_open
+            || !isdefined(plan.doors[i].has_been_opened) || !plan.doors[i].has_been_opened)
+            return scripts\zm\_savequit_diag::fail("generic: door readback failed");
     if (!scripts\zm\_savequit_core::verify_player(plan, who, "generic")) return 0;
+    if (isdefined(retained)) rt.retained_state = retained;
     level.sq_restore_report = plan.report;
     if (plan.report.unsupported.size || plan.report.skipped.size)
         scripts\zm\_savequit_buildables_report::warning(plan.report);
@@ -110,6 +126,10 @@ plan_world(plan, state, player, adapter)
         add_unsupported(plan, "power-unrecognized:" + name);
         add_retained(plan, "power:" + name);
     }
+    // Unknown is not off/empty (design §4): a save produced on a map with no
+    // power provider carries an empty node, and that observation gap is named
+    // instead of disappearing from the report.
+    else add_unsupported(plan, "power-unobserved:" + asset);
 
     craftables = scripts\zm\_savequit_json::at(state, "craftables");
     if (!isdefined(craftables) || craftables.kind != "object")

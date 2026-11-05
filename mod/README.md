@@ -112,23 +112,34 @@ core alone:
 
 - restored: round, scoreboard, weapon ids/ammo and slot order, perks,
   equipment, and recognized stock doors/debris (once per trigger group);
-- named and retained, never mutated: power (`power-unrecognized:<model>`),
+- named and retained, never mutated: power (`power-unrecognized:<model>`, or
+  `power-unobserved:<asset>` when the save carries no power observation at all),
   craftables (`craftable:<name>`), buildable tables, deployed equipment, quest
-  state, character identity, and `map-extension-absent:<asset>` when no
-  extension owns the tuple;
+  state, character identity (named `unsupported`, not retained), and
+  `map-extension-absent:<asset>` when no extension owns the tuple;
 - position: generic relocation stays disabled until a supported collision probe
   exists (`position-world-unproven`); the recorded launch position is retained.
   The map adapters keep their measured position replay through the shared
   `restore_position` clamp-and-report path.
 
 `level.sq_restore_report` carries `restored`, `skipped`, `unsupported` and
-`retained`. `retained` means the payload stays in the save untouched and is not
-presented as restored. Unsupported mutations are never attempted: a named skip
-happens during planning, while an unexpected apply/readback failure remains a
-transaction failure with the existing rollback/terminal rules. Registry absence
-is covered by `tools/lib/generic_plan_tests.py` (core fallback, exact report,
-recognized doors/debris once, unknown power named, retained position). This is
-offline evidence only; no PC or Android session was run for this step.
+`retained`. `retained` means the payload is not applied during this resume, and
+the next successful capture on that map carries the saved tree forward
+unchanged instead of replacing it with the empty live observation of a core-only
+map: power, craftables, buildables, deployed equipment and quest state survive
+the following boundary save. They are not refreshed until an extension owns
+them, which is stated in the panel/report rather than implied to be live.
+Unsupported mutations are never attempted: a named skip happens during planning,
+while an unexpected apply/readback failure remains a transaction failure with the
+existing rollback/terminal rules. After `apply_core_world` the generic path
+compares the skip count with the planning skips and reads every resolved door
+back (`_door_open`, `has_been_opened`); either difference exits with the round
+gate held. Registry absence and the retry of extension selection after late
+launch dvars are covered by `tools/lib/generic_plan_tests.py` (core fallback,
+exact report, recognized doors/debris once, unknown power named, unobserved power
+named, retained payload carried forward, apply failures terminal, retained
+position). This is offline evidence only; no PC or Android session was run for
+this step.
 
 ## Buildable progression (schema v4)
 

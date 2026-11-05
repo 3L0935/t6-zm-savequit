@@ -1,5 +1,12 @@
 # Nuketown delivery reconciliation: conditional design (2026-11-04)
 
+> **v6 refusal superseded for the player-only route (2026-11-05).** The
+> "Keep the existing `v6-map-unsupported` refusal" decision below still applies
+> to a machine-restoring adapter, but the whole-map refusal is gone with the
+> static registry: the shipped player-only `_savequit_nuketown` adapter accepts
+> the measured tuple, and the four machines and Pack-a-Punch remain named
+> omissions (`nuketown-machines`), not a resume refusal.
+
 > **Status update 2026-11-04 (later the same day).** The user scoped a first,
 > player-only Nuketown step: `mod/_savequit_nuketown.gsc` now ships that adapter
 > and the measured launch tuple is accepted. It replays the player and the round

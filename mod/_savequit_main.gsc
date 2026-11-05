@@ -38,8 +38,10 @@ arm()
 
     // Static registry v1: one exact launch tuple selects at most one extension;
     // the mandatory core fallback is always registered, so an unknown map or a
-    // missing registry row is a supported installation mode.
-    scripts\zm\_savequit_registry::register_for(scripts\zm\_savequit_integration::launch_identity());
+    // missing registry row is a supported installation mode. `select()` is
+    // retried by `adapter()`/`map_start()` when the launch dvars are not readable
+    // yet at init (research/zone-discriminant.md E1).
+    scripts\zm\_savequit_registry::select();
     scripts\zm\_savequit_generic::register();
     scripts\zm\_savequit_provider::register();
 

@@ -1397,11 +1397,39 @@ longer calls `_savequit_transit::is_survival`. `_savequit_restore::apply_world`
 splits recognized doors/debris replay from extension buildables/deployed replay.
 A core-only plan restores round, scoreboard, weapon ids/ammo, perks, equipment
 and recognized doors/debris, and reports every other capability as named
-`unsupported` plus `retained` (power, craftables, buildables, deployed, quest,
-character). Generic relocation stays disabled (`position-world-unproven`) until
-a supported collision probe exists; the launch position is retained.
+`unsupported` plus `retained` (power, craftables, buildables, deployed, quest).
+Character id is captured by the core but named `unsupported` only: it is not a
+retained payload. Generic relocation stays disabled (`position-world-unproven`)
+until a supported collision probe exists; the launch position is retained.
 
 Evidence: `tools/test_roundtrip` 367 tests green (8 new in
+`tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
+`tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
+compiles 43 sources. No deployment, no game launch, no device acceptance.
+
+### Review corrections (iteration 2)
+
+- The generic restore now treats a new `skipped` entry after
+  `apply_core_world` as a terminal world failure and reads every resolved door
+  back (`_door_open`, `has_been_opened`). `apply_world` only claims `doors` /
+  `debris` when at least one operation was resolved, so a failed application is
+  never reported as restored. Offline cover: the `fail_debris` and
+  `fail_door_open` fixtures end in the terminal path.
+- Retained map-owned payload is no longer lost on the next save: a core-only
+  resume stores an independent copy of the saved tree, and the next
+  `capture_state` reuses `power`, `craftables`, `buildables`, `deployed` and
+  `wonder_quest` from it instead of writing empty live observations
+  (research/generic-core-design.md §3).
+- Extension selection is retried by `registry::select()` from `arm()`,
+  `map_start()` (through `adapter()`) and the first adapter use, so a port that
+  cannot read `ui_gametype`/`ui_zm_mapstartlocation` at script init still gets
+  its extension at the gate. A readable tuple with no row stays core-only.
+- An empty power node on the fallback is named `power-unobserved:<asset>`
+  instead of disappearing from the report (unknown is not off/empty, design §4).
+- `id_for` is now used by the selection diagnostic; the one-extension-per-asset
+  v1 constraint is documented in `_savequit_registry` and `_savequit_adapters`.
+
+Evidence after the corrections: `tools/test_roundtrip` 371 tests green (12 in
 `tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
 `tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
 compiles 43 sources. No deployment, no game launch, no device acceptance.

@@ -1,5 +1,12 @@
 # Generic core and optional map extensions
 
+> **Status 2026-11-05 (v1 implementation).** The static registry of §3.1 is
+> implemented by `_savequit_registry.gsc` and the mandatory fallback by
+> `_savequit_generic.gsc`; `map_start` now checks tuple equality only. The
+> section-1 sentence "it does not claim that today's implementation accepts
+> unknown maps" described the pre-implementation baseline and is superseded by
+> that code and its offline tests (`tools/lib/generic_plan_tests.py`).
+
 Owner: owl. Task: d4afe188-637b-4906-ab65-ad97ae6ee7d6. 2026-11-05.
 Status: implementation design, not runtime acceptance. Scope: solo Zombies,
 inter-round saves; Android is the acceptance target, PC the development target.
