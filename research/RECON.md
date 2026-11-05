@@ -1403,3 +1403,32 @@ the gate must eventually accept exactly what capture writes, not the reverse.
 Optional extension loader/barrier behavior, generic switch recognition, safe
 position probing and unknown-map runtime compatibility require the three
 ordered experiments in the design. No new PC or Android acceptance is claimed.
+
+
+### 2026-11-05 — Generic power and switch visual feasibility (PC sources)
+
+[power-generic-visual-feasibility.md](power-generic-visual-feasibility.md)
+answers the seven questions for task ab1d9bd6. Verified in recovered PC GSC:
+`common_scripts/utility.gsc:649-659,792-812` requires initialized flags and
+makes `flag_exists` receiver-sensitive: use `level flag_exists("power_on")`.
+The shared `_zm::init_flags` declares power (`patch_zm/maps/mp/zombies/_zm.gsc:1133`).
+`_zm_game_module::turn_power_on_and_open_doors` (same tree, lines 119-140)
+sets global/local-door state and clientfield but repeats flag/door notifications;
+it has no idempotence guard. DLC5 Five/Moon use global-flag listeners; Der Riese
+is trigger-driven with additional zone connections; Temple uses two switches.
+Die Rise/Buried are also trigger-driven. Buried reads model `.angles` after
+`rotatedone` (`artifacts/map-compatibility/source/zm_buried_patch/maps/mp/zm_buried_power.gsc:18-28`).
+`flag_wait` checks current state (`utility.gsc:733-739`), so a listener reaching
+it after ON does not miss the flag; an already completed handler does not restart.
+
+The source report recommends a guarded best-effort generic ON primitive,
+optional cosmetics with entity/FX/spot guards, and rejects a claim that unchanged
+angles after 0.5 s prove safe once-only dressing. No mod or game files changed.
+
+#### Unverified
+
+Universal custom-map module/clientfield/sound support, native undefined-FX
+behavior, cross-map listener readiness, angle normalization/timed fallback
+safety and Android acceptance remain unverified. The report lists three ordered
+PC/Android experiments. Asylum/Cosmodrome/Theater main source is unavailable in
+the decoded DLC5 trees, so their global switch handlers are not inferred from FX.
