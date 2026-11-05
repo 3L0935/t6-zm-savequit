@@ -1283,3 +1283,20 @@ dvars are all unmeasured. The Nuketown route is therefore conditionally open,
 not proven, and the map keeps its refusal; a successful probe clears only the
 interception prerequisite, not the landing replay and trigger relocation owned
 by [nuketown-queue-design.md](nuketown-queue-design.md).
+
+## Die Rise mechanics and capture design (2026-11-05)
+
+[die-rise-mechanics.md](die-rise-mechanics.md) owns the sourced PC stock audit.
+The source launch candidate is `zm_highrise / zclassic / rooftop`
+(`zm_highrise_gamemodes.gsc:11-15`), not a measured Android tuple. Seven perk
+platforms are keyed `bldg1b`, `bldg1c`, `bldg1d`, `bldg3`, `bldg3b`, `bldg3c`,
+`bldg3d` (`zm_highrise_classic.gsc:56-72`). Machines are assigned at init within
+building pools, with forced Quick Revive, then linked with their triggers to
+bodies (`zm_highrise_elevators.gsc:740-912`). The proposed capture anchors each
+machine to elevator identity, never elevator coordinates. The switch is
+one-way (`zm_highrise.gsc:1112-1140`). Sliquifier box unlock follows first bench
+purchase, distinct from construction/loss (`zm_highrise_buildables.gsc:144-161`).
+The report covers Trample Steam, shared keys, quest bench, escape-pod exclusions,
+offset accumulation and callback guards. No mod or device changes were made;
+Android launch/parity, readiness ordering, reconciliation and callback replay
+remain Unverified, with three ordered experiments in the report.
