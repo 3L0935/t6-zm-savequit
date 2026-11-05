@@ -6,10 +6,10 @@
 capture()
 {
     state = "unknown";
-    if (level flag_exists("power_on"))
+    if (isdefined(level.flag) && isdefined(level.flag["power_on"]))
     {
         state = "off";
-        if (flag("power_on")) state = "on";
+        if (level.flag["power_on"]) state = "on";
     }
     data = obj();
     put(data, "state", str(state));
@@ -55,7 +55,7 @@ plan(plan, state, adapter)
         return plan;
     }
     desired = at(at(power, "data"), "state").value;
-    if (desired == "unknown" || !(level flag_exists("power_on")))
+    if (desired == "unknown" || !(isdefined(level.flag) && isdefined(level.flag["power_on"])))
     {
         scripts\zm\_savequit_generic::add_unsupported(plan, "power-unobserved:" + asset);
         return plan;
@@ -70,12 +70,12 @@ apply(plan)
     if (!isdefined(plan.generic_power) || !plan.generic_power) return;
     // Consume once, and recheck live state immediately before mutation.
     plan.generic_power = 0;
-    if (!(level flag_exists("power_on")))
+    if (!(isdefined(level.flag) && isdefined(level.flag["power_on"])))
     {
         scripts\zm\_savequit_generic::add_unsupported(plan, "power-unobserved:" + plan.power_asset);
         return;
     }
-    if (flag("power_on")) return;
+    if (level.flag["power_on"]) return;
     maps\mp\zombies\_zm_game_module::turn_power_on_and_open_doors();
     scripts\zm\_savequit_generic::add_unsupported(plan, "power-generic-flag:" + plan.power_asset);
     scripts\zm\_savequit_generic::add_unsupported(plan, "power-visual-not-replayed:" + plan.power_asset);
