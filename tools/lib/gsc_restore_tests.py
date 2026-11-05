@@ -1146,6 +1146,19 @@ class GSCLaunchIdentityTests(GSCRunner):
         value['level']['zombie_equipment_list'] = {'equip_springpad_zm': 'equip_springpad_zm'}
         return value
 
+    def highrise_farmgirl_world(self):
+        # The farmgirl draw. survival_init sets level.use_female_animations
+        # (zm_highrise.gsc:52-58); case 2 calls set_player_is_female(1)
+        # (:1178-1186), which setperks specialty_gpsjammer
+        # (_zm_utility.gsc:4679-4686). Solo draws the character index at random
+        # (:1231-1245), so one match in four plays it. setperk installs no
+        # perk_think, like the map's fastmantle.
+        value = self.highrise_world()
+        value['player']['perks'] = ['specialty_fastmantle', 'specialty_gpsjammer']
+        value['player']['perks_without_think'] = ['specialty_fastmantle',
+                                                  'specialty_gpsjammer']
+        return value
+
     def highrise_saved(self, **changes):
         launch = {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'}
         # A real Die Rise save always carries the map's stock perk: capture reads
@@ -1410,6 +1423,58 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(out['initial'], out['after'])
         self.assertEqual(out['calls'], [])
 
+    def test_highrise_farmgirl_world_saves_at_the_boundary(self):
+        # (i) Before this fix a farmgirl match could never save: capture wrote
+        # specialty_gpsjammer (a character grant, _zm_utility.gsc:4679-4686) and
+        # validate refused it as an unsupported player perk. The perk belongs to
+        # the live character, so the boundary must save and the payload must not
+        # carry it.
+        out = self.highrise_transaction(
+            self.highrise_saved(perks=['specialty_fastmantle']),
+            self.highrise_farmgirl_world())
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][1], ['boundary', 1], out)
+        written = out['steps'][2][1]
+        self.assertNotIn('specialty_gpsjammer', written['perks'], out)
+        self.assertIn('specialty_fastmantle', written['perks'], out)
+        self.assertIn('specialty_gpsjammer', out['live_perks'], out)
+        self.assertFalse(out['exits'])
+
+    def test_highrise_male_save_resumes_on_a_farmgirl_draw(self):
+        # (ii) The saved perks have no gpsjammer; the live female draw has it.
+        # The count used to differ by one and the resume rolled back. It must
+        # succeed, keep the live character perk, and grant it to nobody.
+        male_save = self.highrise_saved()
+        self.assertNotIn('specialty_gpsjammer', male_save['perks'])
+        out = self.highrise_transaction(male_save, self.highrise_farmgirl_world())
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('specialty_gpsjammer', out['live_perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], out['calls'])
+        self.assertNotIn(['player_notify', 'specialty_gpsjammer_stop'], out['calls'])
+        # A male draw on the same save never receives it either.
+        male = self.highrise_transaction(male_save, self.highrise_world())
+        self.assertEqual(male['steps'][0], ['map_start', 1], male)
+        self.assertNotIn('specialty_gpsjammer', male['live_perks'], male)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], male['calls'])
+        self.assertFalse(out['exits'])
+        self.assertFalse(male['exits'])
+
+    def test_highrise_farmgirl_save_resumes_on_a_male_draw(self):
+        # (iii) A real farmgirl save (captured at the boundary, therefore
+        # without the character perk) resumes on a male draw: nothing fails and
+        # the perk is not invented.
+        captured = self.highrise_transaction(
+            self.highrise_saved(perks=['specialty_fastmantle']),
+            self.highrise_farmgirl_world())
+        self.assertEqual(captured['steps'][1], ['boundary', 1], captured)
+        saved = captured['steps'][2][1]
+        self.assertNotIn('specialty_gpsjammer', saved['perks'], captured)
+        out = self.highrise_transaction(saved, self.highrise_world())
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertNotIn('specialty_gpsjammer', out['live_perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], out['calls'])
+        self.assertFalse(out['exits'])
+
     def test_v6_dlc_refusal_named(self):
         for asset in ('zm_buried', 'zm_prison', 'zm_tomb'):
             with self.subTest(asset=asset):
@@ -1426,3 +1491,66 @@ class GSCLaunchIdentityTests(GSCRunner):
         value = restore_state()
         del value['launch']
         self.assertIsNone(self.run_gsc(op='codec', state=value)['result'])
+
+
+class GSCCharacterPerkTests(GSCRunner):
+    """(iv) The character-perk split is generic, not a Die Rise rule.
+
+    These tests run the shared player tail with NO map extension: plan, apply,
+    then the same readback an adapter calls. A simple custom map with a female
+    model must survive a different character draw on both sides.
+    """
+
+    launch = {'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'custom'}
+
+    def map_world(self, perks):
+        # An unknown map (no adapter at all) with only the generic shape: no
+        # buildables, no power switch, no doors. The launch identity is unknown
+        # on purpose; this tail is what a generic adapter will call.
+        value = restore_world()
+        value['map'] = 'zm_custom_test'
+        value['player']['perks'] = perks
+        value['player']['perks_without_think'] = ['specialty_gpsjammer']
+        return value
+
+    def female_world(self):
+        # A female draw: set_player_is_female(1) setperks specialty_gpsjammer
+        # (the perk a male draw never receives).
+        return self.map_world(['specialty_armorvest', 'specialty_gpsjammer'])
+
+    def male_world(self):
+        return self.map_world(['specialty_armorvest'])
+
+    def capture(self, world_value):
+        out = self.run_gsc(op='capture', world=world_value,
+                           launch_dvars=dict(self.launch))
+        self.assertEqual(out['error'], '', out)
+        return out['result']
+
+    def verify(self, saved, world_value):
+        out = self.run_gsc(op='generic_verify', world=world_value, state=saved)
+        self.assertEqual(out['result']['planned'], 1, out)
+        return out
+
+    def test_generic_capture_never_carries_a_character_perk(self):
+        saved = self.capture(self.female_world())
+        self.assertNotIn('specialty_gpsjammer', saved['perks'], saved)
+        self.assertIn('specialty_armorvest', saved['perks'], saved)
+
+    def test_generic_male_save_passes_readback_on_a_female_draw(self):
+        # Before the fix: the live draw has one perk more than the save, so
+        # verify_player failed on "perk count" and every feminine-map resume
+        # from a male-draw save rolled back.
+        saved = self.capture(self.male_world())
+        self.assertNotIn('specialty_gpsjammer', saved['perks'], saved)
+        out = self.verify(saved, self.female_world())
+        self.assertEqual(out['result']['verified'], 1, out)
+        self.assertIn('specialty_gpsjammer', out['result']['live_perks'], out)
+        self.assertNotIn(['player_notify', 'specialty_gpsjammer_stop'], out['calls'])
+
+    def test_generic_female_save_passes_readback_on_a_male_draw(self):
+        saved = self.capture(self.female_world())
+        out = self.verify(saved, self.male_world())
+        self.assertEqual(out['result']['verified'], 1, out)
+        self.assertNotIn('specialty_gpsjammer', out['result']['live_perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], out['calls'])

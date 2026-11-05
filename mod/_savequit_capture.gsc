@@ -247,11 +247,16 @@ perk_ids(player)
 {
     out = arr();
     list = player getperks();
+    character = scripts\zm\_savequit_schema::character_perks();
     if (!isdefined(list) || !isarray(list)) return fail("capture: unexpected perk list");
     for (i = 0; i < list.size; i++)
     {
         name = list[i];
         if (!isdefined(name) || !name.size) continue;
+        // The character draw grants specialty_gpsjammer on a female model; it is
+        // live state, never progression, so a save must not carry it
+        // (_savequit_schema::character_perks).
+        if (scripts\zm\_savequit_ids::string_in(character, name)) continue;
         // The schema requires unique ids; a duplicate from the engine's perk
         // getter would otherwise reject every save.
         if (in_list(out, name)) continue;

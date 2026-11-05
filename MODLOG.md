@@ -1,3 +1,39 @@
+## 2026-11-05 — Die Rise: the character's gpsjammer is not save state (forge)
+
+The farmgirl draw receives `specialty_gpsjammer` from the character, not from a
+purchase: `survival_init` sets `level.use_female_animations`
+(`zm_highrise.gsc:52-58`), `case 2` calls `set_player_is_female(1)`
+(`:1178-1186`), and that helper `setperk`s the perk
+(`_zm_utility.gsc:4679-4686`); it is a real carried perk
+(`_challenges.gsc:852-853`) and solo draws the index at random (`:1231-1245`).
+Capture wrote it into `perks`, so a farmgirl match could never save and a male
+save resumed on a farmgirl draw failed the strict perk count. The fix is in the
+shared socle, not the adapter: `_savequit_schema::character_perks()` declares the
+perk once; capture drops it, `sync_perks` never stops it, `restore_perks` never
+grants it from a legacy payload, and `verify_player` excludes it on both sides.
+The Die Rise `validate` accepts it without adding it to `stock_perks()` — that
+table is for grants this map alone makes, while any map with a female model gets
+this one. This is what keeps a simple custom map working without a dedicated
+extension.
+
+Audit correction: `death_throe_zm` (`zm_highrise.gsc:759`) is the fall-animation
+grant, not the spawn lethal. The spawn lethal is `frag_grenade_zm`, declared and
+registered at `zm_highrise.gsc:787-788`, with `sticky_grenade_zm`,
+`cymbal_monkey_zm`, `emp_grenade_zm` and `claymore_zm` registered as offhand
+identities at `:789-792`. The v6 schema saves none of them. Whether
+`takeallweapons()` (`_savequit_restore.gsc::restore_weapons()`) also clears the offhand is
+**not verified in game**; it is recorded as an open risk, not claimed as safe.
+
+Verification: `tools/test_roundtrip` 382 tests passed, including the six new
+cases (farmgirl boundary save; male save on a farmgirl draw; farmgirl save on a
+male draw; generic capture exclusion; generic male save on a female draw;
+generic female save on a male draw — the last three run the shared player tail
+with no map adapter). The four Die Rise/generic guards were checked against the
+pre-fix sources and fail there. `tools/build_mod.sh --compile-gsc` compiles 42
+sources with 0 warnings and 0 errors; `git diff --check` is clean. No deployment.
+The remaining Die Rise limit is unchanged: map progression, stage 4
+("Progression") of the staged design.
+
 ## 2026-11-05 — Die Rise: the map's stock perk is not progression (forge)
 
 `specialty_fastmantle` is granted by the map with `setperk` at player connect
@@ -22,7 +58,8 @@ only save with `setperk` re-grant, unknown perk still refused without mutation,
 and fail-loud when a save contradicts the map socle);
 `tools/build_mod.sh --compile-gsc` 42 sources, 0 warnings, 0 errors;
 `git diff --check` clean. No deployment. The remaining Die Rise limit is map
-progression (a built buildable or a carried piece still refuses, step 2).
+progression (a built buildable or a carried piece still refuses; stage 4,
+"Progression", of the staged design).
 
 ## 2026-11-04 — Nuketown player-state resume (forge)
 

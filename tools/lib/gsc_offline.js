@@ -1409,7 +1409,23 @@ function execute(input) {
     return {initial, after, steps, suspended, exits, retry, calls, keys, operations, manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
-            trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
+            trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace,
+            live_perks: world.player.getperks()};
+  }
+  if (input.op === 'generic_verify') {
+    // The shared player tail with NO map extension: plan, apply, then the same
+    // readback an adapter calls. This is the code a generic adapter reaches, so
+    // a per-map defect (a character-granted perk) must be caught here.
+    const plan = call('restore','plan_restore',tree(input.state),world.player,undefined);
+    if (plan === undefined) result = {planned: 0, verified: 0, error: ctx.level.sq_error,
+                                      live_perks: world.player.getperks()};
+    else {
+      const report = call('restore','apply_restore',plan,world.player,undefined);
+      const irreversible = report === undefined ? undefined : call('restore','apply_irreversible',plan,world.player,undefined);
+      const verified = irreversible === undefined ? undefined : call('restore','verify_player',plan,world.player,'generic');
+      result = {planned: 1, verified: verified === 1 ? 1 : 0, error: ctx.level.sq_error,
+                plan_perks: plan.perks.slice(), live_perks: world.player.getperks()};
+    }
   }
   if (input.op === 'seams') {
     // Synthetic adapter fixtures use zm_test; real launch policy is exercised by transaction tests.

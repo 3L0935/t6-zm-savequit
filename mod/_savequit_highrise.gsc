@@ -33,6 +33,10 @@ validate(state)
     for (i = 0; i < plan.perks.size; i++)
     {
         perk = plan.perks[i];
+        // The female character's gpsjammer is live character state, not a
+        // purchase: the shared socle drops it from every save and readback, so
+        // accepting it here is not widening the machine allowlist.
+        if (scripts\zm\_savequit_ids::string_in(scripts\zm\_savequit_schema::character_perks(), perk)) continue;
         // Stock perks are the map's socle, not a vending-machine purchase: they
         // have no provider row and no machine. Check them before the machine
         // allowlist, never in it.

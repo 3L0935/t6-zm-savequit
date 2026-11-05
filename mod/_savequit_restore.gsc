@@ -236,9 +236,16 @@ apply_irreversible(plan, player, adapter)
 sync_perks(plan, who)
 {
     current = who getperks();
+    character = scripts\zm\_savequit_schema::character_perks();
     for (i = 0; i < current.size; i++)
+    {
+        // A character perk is live state, not a purchase: a save written on
+        // another draw must neither stop it nor notify about it
+        // (_savequit_schema::character_perks).
+        if (scripts\zm\_savequit_ids::string_in(character, current[i])) continue;
         if (!scripts\zm\_savequit_ids::string_in(plan.perks, current[i]))
             who notify(current[i] + "_stop");
+    }
     wait 0.05;
 }
 
@@ -266,9 +273,20 @@ verify_player(plan, who, tag)
     else if (!isdefined(level.solo_game_free_player_quickrevive) || level.solo_game_free_player_quickrevive != int(plan.solo_free.value))
         return readback_fail(tag, "Quick Revive free grant");
     current = who getperks();
-    if (current.size != plan.perks.size) return readback_fail(tag, "perk count");
+    // A character perk belongs to the live draw, not to the save: exclude it on
+    // BOTH sides, otherwise a male save resumed on a female draw (an extra live
+    // perk) or the reverse fails the count and rolls back an honest resume
+    // (_savequit_schema::character_perks).
+    character = scripts\zm\_savequit_schema::character_perks();
+    live = [];
+    for (i = 0; i < current.size; i++)
+        if (!scripts\zm\_savequit_ids::string_in(character, current[i])) live[live.size] = current[i];
+    saved = [];
     for (i = 0; i < plan.perks.size; i++)
-        if (!scripts\zm\_savequit_ids::string_in(current, plan.perks[i])) return readback_fail(tag, "perk");
+        if (!scripts\zm\_savequit_ids::string_in(character, plan.perks[i])) saved[saved.size] = plan.perks[i];
+    if (live.size != saved.size) return readback_fail(tag, "perk count");
+    for (i = 0; i < saved.size; i++)
+        if (!scripts\zm\_savequit_ids::string_in(live, saved[i])) return readback_fail(tag, "perk");
     primaries = who getweaponslistprimaries();
     count = 0;
     for (i = 0; i < plan.weapons.size; i++)
@@ -351,8 +369,13 @@ restore_perks(plan, player)
     // Do not seed a free grant: give_perk consumes it; reinstate it below.
     level.solo_game_free_player_quickrevive = undefined;
     level.solo_lives_given = plan.solo_lives_given;
+    character = scripts\zm\_savequit_schema::character_perks();
     for (i = 0; i < plan.perks.size; i++)
     {
+        // Capture never writes a character perk; a legacy payload that holds one
+        // must not hand it to a draw that did not grant it
+        // (_savequit_schema::character_perks).
+        if (scripts\zm\_savequit_ids::string_in(character, plan.perks[i])) continue;
         if (scripts\zm\_savequit_ids::string_in(current, plan.perks[i])) continue;
         if (plan.perks[i] == "specialty_quickrevive")
         {

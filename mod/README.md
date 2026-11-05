@@ -385,6 +385,12 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
   more than three primaries refuses the save instead of dropping one;
 - `melee` stores the held melee weapon (Bowie knife, taser knuckles, a map's
   registered melee); without one, restore grants the map's initial melee;
+- `perks` is `player getperks()` minus the perks the **character draw** grants
+  (`specialty_gpsjammer` on a female model, `set_player_is_female`,
+  `_zm_utility.gsc:4679-4686`). They are live character state, not progression:
+  `_savequit_schema::character_perks()` declares them once, restore never grants
+  or stops them, and the readback compares both sides without them, so a
+  different solo draw cannot refuse a resume;
 - `debris` is `init snapshot - still present`, because an opened debris deletes
   its own trigger and cannot be enumerated afterwards; snapshotting happens in
   `main.gsc` (or `_savequit_capture::snapshot_debris()`);
@@ -821,15 +827,31 @@ being refused:
   provider/HUD row or an elevator machine, and restore re-gives it with
   `setperk`, never `give_perk` (which would start a `perk_think` whose
   `<perk>_stop` notify removes a perk the player never bought).
+- `specialty_gpsjammer` is not map socle: `survival_init` sets
+  `level.use_female_animations` (`zm_highrise.gsc:52-58`) and the farmgirl
+  character (`case 2`, `:1178-1186`) calls `set_player_is_female(1)`, which
+  `setperk`s it (`_zm_utility.gsc:4679-4686`). Solo draws the character index at
+  random (`:1231-1245`), so one match in four carries it. It is **character
+  state**, declared once and shared by every map in
+  `_savequit_schema::character_perks()`: capture drops it, sync never stops it,
+  restore never grants it, and the perks readback ignores it on both sides.
+  A male save resumed on a farmgirl draw therefore succeeds, and a farmgirl save
+  resumed on a male draw invents nothing.
 - `zm_highrise_classic.gsc:38` writes `level.buildables_built["pap"] = 1`
   unconditionally in the zclassic/rooftop main, and
   `_zm_buildables.gsc:1259,1342-1424` creates one `level.buildable_stubs` row per
   registered trigger (springpad, slipgun, keys, ekeys, sq_common —
   `zm_highrise_buildables.gsc:88-141`) in state `none` until a piece is built.
   Both are dropped at capture, not replayed.
-- The spawn loadout needs no special case: melee `knife_zm`
-  (`zm_highrise.gsc:667`) is a registered melee id, the lethal
-  `death_throe_zm` (`zm_highrise.gsc:759`) is not a v6 field, and
+- Melee `knife_zm` (`zm_highrise.gsc:667`) needs no special case: it is a
+  registered melee id. The **spawn lethal** is `frag_grenade_zm`, declared and
+  registered at `zm_highrise.gsc:787-788` together with the offhand identities
+  `sticky_grenade_zm`, `cymbal_monkey_zm`, `emp_grenade_zm` and `claymore_zm`
+  (`:789-792`). The v6 schema carries no lethal/tactical/placeable field, so
+  none of them is saved. Whether `takeallweapons()`
+  (`_savequit_restore.gsc::restore_weapons()`) also clears the
+  offhand is **not verified in game**: open risk, not a claim. `death_throe_zm`
+  (`zm_highrise.gsc:759`) is the **fall-animation** grant, not the spawn lethal.
   `equip_springpad_zm` (`zm_highrise.gsc:797,985`) is a registered equipment id
   captured only when the player holds it.
 
@@ -837,14 +859,14 @@ A saved Die Rise state therefore carries empty `craftables` and empty
 `buildables.tables` on a fresh map, and older payloads holding only that socle
 still resume.
 
-**The remaining limit is map progression (Die Rise step 2).** As soon as the player
+**The remaining limit is map progression, stage 4 ("Progression") of
+[the staged design](../research/die-rise-adapter-design.md).** As soon as the player
 has built one piece (a springpad, the Sliquifier, the keys) or carries a piece,
 or has deployed equipment, the boundary capture is refused fail-closed with
 `die-rise: map progression is not restorable in this version`. On Die Rise, Save
 & Quit works only while nothing has been constructed, carried or deployed.
-Replaying buildables is the next player-visibility stage of
-[the staged design](../research/die-rise-adapter-design.md) (its stage 4,
-"Progression"), not part of this player-only profile. That refusal is
+Replaying buildables is that next player-visibility stage, not part of this
+player-only profile. That refusal is
 deliberate, not a bug: a half-applied buildable table would silently corrupt
 the run.
 

@@ -75,7 +75,9 @@ checked against `_savequit_capture.gsc` and `_savequit_highrise.gsc::validate`:
 | --- | --- | --- | --- |
 | `specialty_fastmantle` | `C:113` (player connect), `C:126` (post-respawn), wired at `C:32-33` | yes, `player getperks()` | `stock_perks()`; accepted without a provider row or a machine; restore re-gives it with `setperk`, never `give_perk` |
 | `knife_zm` melee | `M:667` (`givecustomloadout`) | yes, melee | no special case: `M:793-796` registers it in `level.zombie_melee_weapon_list`, so `validate` accepts it |
-| `death_throe_zm` lethal | `M:759` (fall/death thread) | no | the v6 schema has no lethal/tactical field, so it can never be mistaken for progression |
+| `frag_grenade_zm` lethal | `M:787-788` (`offhand_weapon_overrride`: `register_lethal_grenade_for_level` then `level.zombie_lethal_grenade_player_init`) | no | the v6 schema has no lethal/tactical field, so it can never be mistaken for progression. Whether the restore's `takeallweapons()` (`_savequit_restore.gsc::restore_weapons()`) also removes the offhand is **not verified in game**: open risk, not a claim |
+| `sticky_grenade_zm`, `cymbal_monkey_zm`, `emp_grenade_zm`, `claymore_zm` offhand | `M:789-792` (`register_lethal_grenade_for_level`, `register_tactical_grenade_for_level`, `register_placeable_mine_for_level`) | no | registered offhand/placeable identities only; v6 carries none of them, and the offhand question above stays open |
+| `death_throe_zm` | `M:759` (`fall_down` thread, the falling animation — not the spawn loadout) | no | v6 has no lethal field; it is a fall-animation grant, never a spawn-loadout identity |
 | `equip_springpad_zm` | `M:797` (`register_equipment_for_level`), `M:985` (`include_equipment`) | only when held (`equipment_ids`) | accepted because the id is in the live `level.zombie_equipment_list`; not a spawn grant (`M:798` sets `level.zombie_equipment_player_init = undefined`) |
 | `slipgun_zm` optional equipment | `M:797-801`, `M:985-988` | only when held | same, conditional on `level.slipgun_as_equipment` |
 | `unsetperk` quickrevive / finalstand | `C:307-310` | n/a | removal only; no restore treatment |
@@ -87,6 +89,23 @@ checked against `_savequit_capture.gsc` and `_savequit_highrise.gsc::validate`:
 purpose: `specialty_fastmantle` has no provider/HUD row and no elevator machine,
 and putting it in `highrise_perks()` would demand a `perk_entry` line it cannot
 have.
+
+### Character grant: shared socle, never a Die Rise stock perk
+
+`survival_init()` sets `level.use_female_animations = 1` (`M:52-58`), and
+`case 2` of the character switch calls `set_player_is_female(1)`
+(`M:1178-1186`) for the farmgirl. `set_player_is_female()` then
+`setperk`s `specialty_gpsjammer` (`P/maps/mp/zombies/_zm_utility.gsc:4679-4686`),
+a real carried perk credited by `perk_gpsjammer_immune_kills`
+(`P/maps/mp/_challenges.gsc:852-853`). Solo draws the character index at random
+(`M:1231-1245`), so one match in four reports it from `getperks()`.
+
+This is **character state, not map socle and not a purchase**: it belongs to the
+live draw, so every save drops it and the readback excludes it on both sides
+(`_savequit_schema::character_perks()`, one declaration read by
+`_savequit_capture::perk_ids`, `_savequit_restore::sync_perks` and
+`verify_player`). It must **not** be added to `stock_perks()`: that table is for
+grants this map alone makes, while any map with a female model gets this one.
 
 ## Minimal proposed capture (design, not implemented)
 
@@ -177,6 +196,14 @@ are NE. Android actual map/mode/location/start-location, source parity,
 function export/interception timing, real linkage safety, power replay and
 springpad replay are NE. No PC or Android session was launched by this task.
 The proposed payload is not an accepted schema or a functioning adapter.
+
+The offhand loadout is an **open risk, not a claim**: `frag_grenade_zm` is the
+spawn lethal (`M:787-788`) and `sticky_grenade_zm`, `cymbal_monkey_zm`,
+`emp_grenade_zm` and `claymore_zm` are registered as offhand identities
+(`M:789-792`), but the v6 schema carries no lethal/tactical/placeable field.
+After a resume, whether `takeallweapons()`
+(`_savequit_restore.gsc::restore_weapons()`) also clears the offhand is **NE**: it must be observed
+in game before claiming the spawn offhand survives a resume untouched.
 
 ### Work order and next three experiments
 

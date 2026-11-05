@@ -66,3 +66,23 @@ field(rows, key, source, type, fallback)
     row.fallback = fallback;
     rows.rows[rows.rows.size] = row;
 }
+
+// Perks the engine grants from the CHARACTER DRAW, never from a purchase:
+// set_player_is_female() setperks specialty_gpsjammer
+// (_zm_utility.gsc:4679-4686) once a map sets level.use_female_animations
+// (zm_highrise.gsc:58; the solo character index is drawn per match,
+// zm_highrise.gsc:1231-1245). It is a real carried perk
+// (perk_gpsjammer_immune_kills, _challenges.gsc:852-853), so getperks()
+// reports it on a female draw.
+//
+// It belongs to the live character, so it is declared once here, outside the
+// save: capture drops it (a save never carries it), sync never stops it, and
+// the perk readback ignores it on both sides, otherwise a different solo draw
+// would refuse an honest resume on any map with a female model. This is not a
+// map grant: a map's own socle is each adapter's stock_perks().
+character_perks()
+{
+    out = [];
+    out[0] = "specialty_gpsjammer";
+    return out;
+}
