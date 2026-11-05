@@ -361,7 +361,8 @@ Offline evidence: `tools/lib/generic_plan_tests.py` executes real GSC capture,
 planning, restore and repeated apply, covering declared true/false, missing flag,
 ON/OFF/unknown, already ON, extension hook/plan priority and live retention.
 `tools/test_roundtrip` also checks storage/schema round trips for all fields.
-Verification on 2026-11-05 at HEAD 52fc2d1 (main 5e0082d merged, no deployment):
+Verification re-run on 2026-11-05 in this worktree, after merging main 5e0082d
+and dropping the unused utility include (no deployment):
 
 - `timeout 600 tools/test_roundtrip`: 414 tests, OK.
 - `python3 tools/test_mod_builtins.py`: 27 tests, OK (this Android guard is what

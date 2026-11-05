@@ -758,9 +758,12 @@ it (commit 12ebe21) — do not reintroduce it. Absence is unknown, never off, an
 never causes flag initialization. Live capture wins over retained power. Only
 `wonder_quest` uses core-only unobserved retention.
 
-An adapter that deliberately captures an empty power envelope (Nuketown, Die
-Rise, TranZit survival) therefore reports `power-unobserved:<asset>` on resume:
-accurate, mutates nothing, and no generic switch is applied.
+An adapter that deliberately captures an envelope with no power state, or
+empties it during planning (Nuketown, Die Rise, TranZit survival), therefore
+reports `power-unobserved:<asset>` on resume: accurate, mutates nothing, and no
+generic switch is applied. Die Rise is the second case: its capture stores a
+`highrise.player` envelope and `player_plan` replaces it with an empty object
+before generic planning.
 
 Restore prefers `restore_power` or a nonempty extension power plan. Otherwise,
 saved ON plus a declared, currently OFF flag calls the shared
