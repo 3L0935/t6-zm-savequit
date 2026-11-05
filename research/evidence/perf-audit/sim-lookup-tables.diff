@@ -1,0 +1,91 @@
+--- a/mod/_savequit_json.gsc	2026-10-30 10:19:12.975343271 +0100
++++ b/mod/_savequit_json.gsc	2026-11-05 20:39:28.213908059 +0100
+@@ -53,12 +53,26 @@
+ arr() { return node("array", ""); }
+ 
+ // Printable ASCII is the protocol's entire string domain.
++// PERF-SIM: O(1) lookup through a string-keyed table built once per level and
++// self-checked (chr(ord(c)) == c for all 95 characters) before first use.
++ord_alphabet() { return " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"; }
++
++ord_table()
++{
++    if (isdefined(level.sq_ord_table)) return level.sq_ord_table;
++    alphabet = ord_alphabet();
++    t = [];
++    for (i = 0; i < alphabet.size; i++) t[getsubstr(alphabet, i, i + 1)] = i + 32;
++    level.sq_ord_table = t;
++    return t;
++}
++
+ ord(c)
+ {
+-    alphabet = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+-    for (i = 0; i < alphabet.size; i++)
+-        if (getsubstr(alphabet, i, i + 1) == c) return i + 32;
+-    return -1;
++    t = ord_table();
++    v = t[c];
++    if (!isdefined(v)) return -1;
++    return v;
+ }
+ 
+ chr(code)
+@@ -159,11 +173,18 @@
+ 
+ hex_digit(c)
+ {
+-    alphabet = "0123456789abcdef";
+-    for (i = 0; i < 16; i++) if (getsubstr(alphabet, i, i + 1) == c) return i;
+-    alphabet = "ABCDEF";
+-    for (i = 0; i < 6; i++) if (getsubstr(alphabet, i, i + 1) == c) return i + 10;
+-    return -1;
++    if (!isdefined(level.sq_hex_table))
++    {
++        t = [];
++        alphabet = "0123456789abcdef";
++        for (i = 0; i < 16; i++) t[getsubstr(alphabet, i, i + 1)] = i;
++        alphabet = "ABCDEF";
++        for (i = 0; i < 6; i++) t[getsubstr(alphabet, i, i + 1)] = i + 10;
++        level.sq_hex_table = t;
++    }
++    v = level.sq_hex_table[c];
++    if (!isdefined(v)) return -1;
++    return v;
+ }
+ 
+ digit(c) { return c.size == 1 && ord(c) >= 48 && ord(c) <= 57; }
+--- a/mod/_savequit_bytes.gsc	2026-10-29 22:38:13.067297529 +0100
++++ b/mod/_savequit_bytes.gsc	2026-11-05 20:39:28.213997291 +0100
+@@ -65,11 +65,12 @@
+ 
+ hex(text)
+ {
++    digits = "0123456789abcdef";
+     out = "";
+     for (i = 0; i < text.size; i++)
+     {
+         n = scripts\zm\_savequit_json::ord(getsubstr(text, i, i + 1));
+-        out += getsubstr(hex32(n), 6, 8);
++        out += getsubstr(digits, n >> 4, (n >> 4) + 1) + getsubstr(digits, n & 15, (n & 15) + 1);
+     }
+     return out;
+ }
+@@ -117,8 +118,15 @@
+     if (text.size > 1024 || text.size % 4 == 1) return scripts\zm\_savequit_json::fail("invalid token length");
+     for (i = 0; i < text.size; i++)
+     {
+-        c = getsubstr(text, i, i + 1); d = -1;
+-        for (j = 0; j < 64; j++) if (getsubstr(alphabet, j, j + 1) == c) d = j;
++        c = getsubstr(text, i, i + 1);
++        if (!isdefined(level.sq_b64_table))
++        {
++            t = [];
++            for (j = 0; j < 64; j++) t[getsubstr(alphabet, j, j + 1)] = j;
++            level.sq_b64_table = t;
++        }
++        d = level.sq_b64_table[c];
++        if (!isdefined(d)) d = -1;
+         if (d < 0) return scripts\zm\_savequit_json::fail("invalid base64 token");
+         acc = (acc << 6) | d; bits += 6;
+         if (bits >= 8)

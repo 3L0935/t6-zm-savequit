@@ -1579,3 +1579,32 @@ Full report: `research/offhand-capture.md` (task 958b88c5).
   `turn_power_on_and_open_doors` (`power_on`).
 - Unverified: common-script parity on Android, the Shangri-La hook window,
   idempotence of a `power_on`-only replay.
+
+## 2026-11-05 — Performance audit (offline counts, Android target)
+
+[perf-audit.md](perf-audit.md) (owner owl, task 278a1566). Offline only, at
+`main` `7679934`; no `mod/` or test change, no deployment. Counting tooling and
+results: `research/evidence/perf-audit/` (`count_preload.js` wraps the existing
+harness; `run_audit.py` drives the real GSC).
+
+- The 20 Hz entry tick costs 23–33 script calls, 3–4 `getplayers`, no store or
+  dvar access: not a hotspot.
+- ~90 % of the script work at save and resume is `_savequit_json::ord()`
+  (95-step linear scan, 48 `getsubstr` per char) and `_savequit_bytes::unb64()`
+  (64 steps per char, no `break`). One heavy save ≈ 1.0 M `getsubstr` in game;
+  eviction with 16 full slots 17.1 M; the gate reads ≈ 0.9 M (1 save) to
+  2.5 M (16 saves) before the startup panel can draw.
+- Lookup tables (no new builtin; `sim-lookup-tables.diff` on a disposable copy)
+  cut these by 96–98 % with identical stored bytes; 452/454 offline tests pass,
+  the 2 failures are the "refusal leaves `level` untouched" guard seeing the
+  cache field. Case sensitivity of string array keys on the guest is
+  unverified, so the change must self-test and fall back.
+- A save on the port triggers a rewrite of the whole `players/config_zm.cfg`
+  (`CL_WriteUserConfigIfModified` → `Dvar_WriteVariables`); its `sq_slot*` part
+  is 11 KB (1 save) to 181 KB (16 saves, both banks), estimated from measured
+  stored values. Its share of the freeze is unmeasured.
+- Capacity (estimate, synthetic ids): a late TranZit state with its 12 bench
+  rows serializes to 2.6–3.4 KB, above the 2048-byte bank of `store::plan`, so
+  the save would be refused. Device check E1 in the report.
+- Unverified: every device millisecond; the per-operation cost on the port
+  (E3); script versus file-rewrite share of the freeze (E2).
