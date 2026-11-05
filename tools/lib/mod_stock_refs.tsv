@@ -25,7 +25,7 @@ maps\mp\zombies\_zm_buildables	player_take_piece	Stock piece pickup used by the 
 maps\mp\zombies\_zm_buildables	onuseplantobjectuts	Stock place-piece handler used by the TranZit power replay (_savequit_transit_power.gsc:86).
 maps\mp\zombies\_zm_buildables	player_build	Stock build action used by the TranZit power replay (_savequit_transit_power.gsc:87).
 common_scripts\utility	flag_set	Stock persistent flag write used by the Quick Revive restore path (_savequit_restore.gsc:231).
-common_scripts\utility	trigger_off	Stock trigger disable used for door replay.
+common_scripts\utility	trigger_off	Stock trigger disable used for door replay, and for the clip of the quota-exhausted Nuketown solo revive, as revive_solo_fx does (ZP:1198-1202).
 maps\mp\zombies\_zm_buildables	onpickuputs	PC stock _zm_buildables.gsc:2464-2471; only generic no-op pickup callback accepted
 maps\mp\zombies\_zm_buildables	onbeginuseuts	Stock begin-use identity compared by the TranZit bench gate; never called by the replay (_savequit_buildables_replay.gsc:21, PC stock _zm_buildables.gsc:2481).
 maps\mp\zombies\_zm_buildables	onenduseuts	Stock end-use identity compared by the TranZit bench gate; never called by the replay (_savequit_buildables_replay.gsc:22, PC stock _zm_buildables.gsc:2522).

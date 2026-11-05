@@ -265,11 +265,20 @@ function makeWorld(input) {
         if (out.level.solo_game_free_player_quickrevive !== undefined)
           out.level.solo_game_free_player_quickrevive = undefined;
         else out.level.solo_lives_given = (out.level.solo_lives_given || 0) + 1;
-        if (out.level.solo_lives_given >= 3) log.push(['stock_solo_revive_flag']);
+        if (out.level.solo_lives_given >= 3) {
+          log.push(['stock_solo_revive_flag']);
+          // ZP:2029-2030 on the Nuketown world, which models the reaction.
+          if (out.nuketownEntries) out.level.flag.solo_revive = 1;
+        }
         player.maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move(perk);
       }
     },
-    maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move: perk => log.push(['stock_quickrevive_triggers', perk, out.level.solo_lives_given]),
+    maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move: perk => {
+      log.push(['stock_quickrevive_triggers', perk, out.level.solo_lives_given]);
+      // solo_revive_buy_trigger_move_trigger (ZP:1937-1949): at the quota the
+      // revive use trigger goes off for good.
+      if (out.nuketownBuyTriggerMove) out.nuketownBuyTriggerMove();
+    },
   });
   // Carried buildable pieces live on this stock field; a world that sets it is
   // captured as a real hand-carried piece instead of an empty hand.
@@ -555,11 +564,17 @@ function nuketownWorld(out, nk, log) {
   const level = out.level;
   level.flag = Object.assign({}, level.flag || {});
   if (!nk.flag_undeclared) level.flag[NUKETOWN_FLAG] = nk.flag ? 1 : 0;
+  // revive_solo_fx declares it at the first turn_revive_on pass (ZP:1149-1153).
+  if (level.flag.solo_revive === undefined) level.flag.solo_revive = 0;
   if (nk.blackscreen !== undefined) level.flag.initial_blackscreen_passed = nk.blackscreen ? 1 : 0;
   const revivePool = nk.revive_pool || [1, 2, 3, 4];
   const perkPool = nk.perk_pool || [5, 6, 7, 8, 9, 10];
   if (!nk.pools_unreadable) {
-    level.random_revive_structs = revivePool.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+    // array_randomize then index 0 becomes the solo revive override (NP:55-60).
+    const drawn = nk.draw.specialty_quickrevive;
+    const order = [drawn, ...revivePool.filter(loc => loc !== drawn)];
+    level.random_revive_structs = order.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+    if (revivePool.includes(drawn)) level.random_revive_structs[0].script_noteworthy = 'specialty_quickrevive';
     level.random_perk_structs = perkPool.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
   }
   const blockers = {};
@@ -567,7 +582,7 @@ function nuketownWorld(out, nk, log) {
     if (blockers[loc]) return blockers[loc];
     const b = {id: 'blocker_' + loc, hidden: 0, deleted: 0};
     b.hide = () => { log.push(['blocker_hide', b.id]); b.hidden = 1; };
-    b.show = () => { b.hidden = 0; };
+    b.show = () => { log.push(['blocker_show', b.id]); b.hidden = 0; };
     // A method on a deleted entity is a script error in the VM.
     b.delete = () => {
       if (b.deleted) throw new Error('delete on a deleted blocker ' + b.id);
@@ -590,17 +605,35 @@ function nuketownWorld(out, nk, log) {
     if (nk.no_loc === perk) delete machine.script_int;
     if (perk === 'specialty_weapupgrade' && nk.pap_flag) machine.target = 'pack_flag';
     machine.notify = event => log.push(['machine_notify', perk, event]);
+    machine.hide = () => { log.push(['machine_hide', perk]); machine.hidden = 1; };
+    machine.show = () => { machine.hidden = 0; };
     machine.maps_mp_zombies__zm_perks__perk_fx = (fx, off) =>
       log.push(['perk_fx', perk, fx === undefined ? null : fx, off === undefined ? null : off]);
     const clip = {origin: place.origin.slice(), angles: place.angles.slice()};
     clip.connectpaths = () => log.push(['connectpaths', perk, clip.origin.slice()]);
     clip.disconnectpaths = () => log.push(['disconnectpaths', perk, clip.origin.slice()]);
+    clip.common_scripts_utility__trigger_off = () => {
+      log.push(['clip_trigger_off', perk]);
+      if (!clip.trigger_off) {
+        clip.realorigin = clip.origin.slice();
+        clip.origin = [clip.origin[0], clip.origin[1], clip.origin[2] - 10000];
+        clip.trigger_off = 1;
+      }
+    };
     const bump = {origin: place.origin.slice()};
     const real = [place.origin[0], place.origin[1], place.origin[2] + 30];
     const trigger = {targetname: 'zombie_vending', script_noteworthy: nk.rename?.[perk] ?? perk,
                      target: vending, machine, clip, bump, blocker_model: blocker(loc),
                      realorigin: real, origin: [real[0], real[1], real[2] - 10000], trigger_off: 1};
     if (nk.no_machine === perk) delete trigger.machine;
+    trigger.common_scripts_utility__trigger_off = () => {
+      log.push(['trigger_off', perk]);
+      if (!trigger.trigger_off) {
+        trigger.realorigin = trigger.origin.slice();
+        trigger.origin = [trigger.origin[0], trigger.origin[1], trigger.origin[2] - 10000];
+        trigger.trigger_off = 1;
+      }
+    };
     trigger.common_scripts_utility__trigger_on = () => {
       log.push(['trigger_on', perk]);
       if (trigger.realorigin !== undefined) trigger.origin = trigger.realorigin.slice();
@@ -624,6 +657,54 @@ function nuketownWorld(out, nk, log) {
     log.push(['stock_landing', perk]);
   };
   for (const perk of (nk.landed || [])) stockLand(perk);
+  // The stock solo Quick Revive exhaustion (ZP = _zm_perks.gsc): at the quota
+  // the use trigger goes off (ZP:1937-1949); revive_solo_fx, waiting on flag
+  // solo_revive, flies the machine 40 units up, turns its clip off and opens
+  // the paths, shows the blocker (ZP:1158-1206); revive_hide then makes
+  // turn_revive_on replace the machine by a hidden copy with the same
+  // targetname and none of its fields (turn_perk_off, ZP:1124-1136,1496-1509).
+  const replacements = {};
+  const revive = entries.specialty_quickrevive;
+  let poofed = false;
+  out.nuketownBuyTriggerMove = () => {
+    if (revive && level.solo_lives_given >= 3) revive.trigger.common_scripts_utility__trigger_off();
+  };
+  const poof = () => {
+    if (!revive || poofed || nk.revive_fx === false) return;
+    poofed = true;
+    const {machine, trigger, clip} = revive;
+    machine.origin = [machine.origin[0], machine.origin[1], machine.origin[2] + 40];
+    clip.common_scripts_utility__trigger_off();
+    clip.connectpaths();
+    trigger.blocker_model.show();
+    log.push(['stock_revive_poof']);
+    if (nk.keep_machine) { machine.hidden = 1; machine.ishidden = 1; return; }
+    replacements.vending_revive = {targetname: machine.targetname, origin: machine.origin.slice(),
+                                   angles: machine.angles.slice(), hidden: 1, ishidden: 1, replacement: true};
+    machine.deleted = 1;
+    trigger.machine = undefined;
+  };
+  if (nk.counters) {
+    // The solo counters as a restore leaves them before the machines.
+    level.solo_lives_given = nk.counters.given;
+    if (nk.counters.flag) level.flag.solo_revive = 1;
+  }
+  if (nk.qr_exhausted) {
+    // A match saved after the third solo Quick Revive, with the QR held
+    // ('held') or every life spent ('spent'): the level side is the same.
+    if (revive.trigger.trigger_off) stockLand('specialty_quickrevive');
+    level.solo_lives_given = nk.qr_exhausted.given ?? 3;
+    if (nk.qr_exhausted.flag !== false) level.flag.solo_revive = 1;
+    out.nuketownBuyTriggerMove();
+    if (nk.qr_exhausted.flag !== false) poof();
+  }
+  const priorLookup = out.lookup;
+  out.lookup = (name, field) => {
+    if (field === 'targetname' && replacements[name]) return replacements[name];
+    if (field === 'targetname')
+      for (const e of Object.values(entries)) if (!e.machine.deleted && e.machine.targetname === name) return e.machine;
+    return priorLookup ? priorLookup(name, field) : out.powerEntities?.[name];
+  };
   out.vending = triggers;
   out.nuketownEntries = entries;
   out.nuketownBlockers = blockers;
@@ -648,6 +729,8 @@ function nuketownWorld(out, nk, log) {
       level.flag[NUKETOWN_FLAG] = 0;
       if (entries[flightPerk].trigger.trigger_off) stockLand(flightPerk);
     }
+    // revive_solo_fx reacts to the flag the restore raises (2 s + 3 s moveto).
+    if (level.flag.solo_revive && level.solo_lives_given >= 3) poof();
     if (nk.stock_revive_at !== undefined && elapsed + 1e-9 >= nk.stock_revive_at
         && !level.flag[NUKETOWN_FLAG] && entries.specialty_quickrevive.trigger.trigger_off)
       stockLand('specialty_quickrevive');
@@ -666,7 +749,10 @@ function nuketownWorld(out, nk, log) {
                     quick_revive_final_pos: level.quick_revive_final_pos ?? null,
                     blockers: Object.fromEntries(Object.entries(blockers).map(([k, b]) => [k, {hidden: b.hidden, deleted: b.deleted}]))};
     for (const [perk, e] of Object.entries(entries)) {
-      const {machine, trigger, clip, bump} = e;
+      const {trigger, clip, bump} = e;
+      const replaced = !trigger.machine && !!replacements[e.machine.targetname];
+      const machine = e.machine;
+      const live = replaced ? replacements[e.machine.targetname] : e.machine;
       const loc = machine.script_int ?? null;
       const home = loc === null ? null : nuketownLoc(loc);
       const [dx, dy] = nuketownOffset(machine.targetname, machine.original_angles);
@@ -675,14 +761,17 @@ function nuketownWorld(out, nk, log) {
       if (home) {
         const ground = [home.origin[0] + dx, home.origin[1] + dy, home.origin[2]];
         const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
-        if (landed && close(machine.origin, ground)) pose = 'landed';
-        else if (!landed && close(machine.origin, lifted(home.origin, 1))) pose = 'sky';
+        const up = [ground[0], ground[1], ground[2] + 40];
+        if (landed && close(live.origin, ground)) pose = 'landed';
+        else if (!landed && close(live.origin, lifted(home.origin, 1))) pose = 'sky';
+        else if (!landed && close(live.origin, ground)) pose = 'ground';
+        else if (!landed && close(live.origin, up)) pose = 'poofed';
         else pose = 'elsewhere';
       }
-      result.machines[perk] = {loc, landed, pose,
+      result.machines[perk] = {loc, landed, pose, hidden: !!live.hidden, replaced,
         angles: home ? machine.angles[1] === home.angles[1] && machine.original_angles[1] === home.angles[1] : null,
         trigger: keyAt(trigger.realorigin, 30), trigger_hidden: !landed && trigger.origin[2] === trigger.realorigin[2] - 10000,
-        clip: keyAt(clip.origin, 0), bump: keyAt(bump.origin, 0),
+        clip: keyAt(clip.realorigin ?? clip.origin, 0), clip_off: !!clip.trigger_off, bump: keyAt(bump.origin, 0),
         offset: home ? Math.hypot(machine.origin[0] - home.origin[0], machine.origin[1] - home.origin[1]) : null,
         blocker: trigger.blocker_model ? trigger.blocker_model.id : null};
     }
@@ -1972,6 +2061,11 @@ function execute(input) {
       if (world.nuketownSummary && JSON.stringify(world.nuketownSummary().machines) !== before)
         delivered.push([world.time, ctx.level.round_number,
           Object.entries(world.nuketownSummary().machines).filter(([, m]) => m.landed).map(([p]) => p)]);
+    }
+    // A second round boundary after the ticks: the save the next reload reads.
+    if (input.boundary_after_ticks && steps[0]?.[1]) {
+      steps.push(['boundary_after_ticks', call('main','sq_on_round_boundary')]);
+      steps.push(['readback_after_ticks', plain(call('store','read',call('store','launch_key',tree(input.state.launch))))]);
     }
     const after = plain(call('capture','capture_state',world.player));
     let manual_power_on;

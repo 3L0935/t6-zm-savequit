@@ -24,6 +24,9 @@ NOTIFY = {REVIVE: 'revive_on', SLEIGHT: 'sleight_on', DOUBLETAP: 'doubletap_on',
 OFFSETS = {REVIVE: 10, SLEIGHT: 5, DOUBLETAP: 20, JUGG: 0, PAP: 0}
 KEYS = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_nuked'}
 LAUNCH = {'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'nuked'}
+# The solo counters once the Quick Revive quota is spent: give_perk raises flag
+# solo_revive at solo_lives_given == 3 (_zm_perks.gsc:2017-2030).
+EXHAUSTED = {'given': 3, 'flag': True}
 
 
 def saved_rows(landed=(), locs=None):
@@ -239,8 +242,10 @@ class NuketownMachineTests(GSCRunner):
                 self.assertEqual(m[part], m['loc'], (perk, part, m))
             self.assertEqual(m['blocker'], 'blocker_%d' % m['loc'], (perk, m))
             self.assertTrue(m['angles'], (perk, m))
-            self.assertIn(m['pose'], ('sky', 'landed'), (perk, m))
-            if not m['landed']: self.assertTrue(m['trigger_hidden'], (perk, m))
+            # 'ground': the exhausted revive, back on its pose, use trigger off.
+            self.assertIn(m['pose'], ('sky', 'landed', 'ground', 'poofed'), (perk, m))
+            if m['pose'] == 'sky': self.assertTrue(m['trigger_hidden'], (perk, m))
+            if m['pose'] in ('ground', 'poofed'): self.assertEqual(perk, REVIVE, m)
             out[perk] = m['loc']
         return out
 
@@ -424,6 +429,106 @@ class NuketownMachineTests(GSCRunner):
         out, deliveries = self.ticks(tuple(NUKETOWN_PERKS), [(r, 120) for r in range(1, 27)])
         self.assertEqual(deliveries, [])
 
+    # --- exhausted solo Quick Revive ------------------------------------------
+    # Stock (_zm_perks.gsc, PC x86 GSC): the third purchase raises flag
+    # solo_revive (2017-2030); solo_revive_buy_trigger_move_trigger turns the
+    # revive USE trigger off for good (1937-1949); revive_solo_fx flies the
+    # machine away and turn_perk_off replaces it by a hidden copy (1141-1206,
+    # 1124-1136, 1496-1509). trigger_off is then "arrived, disabled", not "due".
+
+    def assert_disabled(self, step, pose='ground'):
+        m = step['world']['machines'][REVIVE]
+        self.assertEqual((m['landed'], m['pose'], m['hidden']), (False, pose, True), m)
+        self.assertTrue(m['clip_off'], m)
+        self.assertEqual(step['world']['blockers'][str(m['loc'])], {'hidden': 0, 'deleted': 0})
+
+    def test_capture_reads_an_exhausted_revive_as_arrived(self):
+        # Mid-departure (the machine still referenced) and after turn_perk_off
+        # replaced it (the trigger's machine is gone): the QR held after the
+        # third purchase and every life spent leave the same level state.
+        for keep in (True, False):
+            with self.subTest(keep_machine=keep):
+                world = nuketown_machines(qr_exhausted=dict(EXHAUSTED), keep_machine=keep, landed=[JUGG])
+                step = self.last(self.drive([{'do': 'capture'}], world))
+                self.assertEqual(step['error'], '')
+                self.assertEqual(step['value'], nuketown_payload(saved_rows(landed=(REVIVE, JUGG))))
+                self.assertEqual(step['world']['machines'][REVIVE]['replaced'], not keep)
+
+    def test_a_revive_trigger_off_below_the_quota_is_still_due(self):
+        # Two lives given, flag down: the off trigger is the stock lift's.
+        world = nuketown_machines(counters={'given': 2, 'flag': False})
+        step = self.last(self.drive([{'do': 'capture'}], world))
+        self.assertEqual(step['value'], nuketown_payload())
+
+    def test_resume_recalls_an_exhausted_revive_disabled(self):
+        # Saved arrived (the capture above) or, from an older payload, saved
+        # due: the restored counters prove the arrival either way.
+        for landed in ((REVIVE, SLEIGHT), (SLEIGHT,)):
+            with self.subTest(saved_landed=landed):
+                out, step = self.resume(nuketown_payload(saved_rows(landed=landed)),
+                                        nuketown_machines(counters=dict(EXHAUSTED)))
+                result = step['value']
+                self.assertEqual(result['unsupported'], [])
+                self.assertIn('machines', result['restored'])
+                self.assert_disabled(step)
+                self.assertEqual(self.placed(step), NUKETOWN_DRAW)
+                self.assertEqual(step['world']['machines'][SLEIGHT]['pose'], 'landed')
+                calls = step['calls']
+                # Never turned on, never notified, never lit, never flown.
+                self.assertNotIn(['trigger_on', REVIVE], calls)
+                self.assertFalse([c for c in calls if c[0] in ('machine_notify', 'perk_fx') and c[1] == REVIVE], calls)
+                self.assertFalse([c for c in calls if c == ['level_notify', 'revive_on']], calls)
+                self.assertIn(['machine_hide', REVIVE], calls)
+                self.assertNotIn(['blocker_hide', 'blocker_1'], calls)
+                self.assertEqual(step['world']['revive_machine_spawned'], 1)
+                self.assertIsNotNone(step['world']['quick_revive_final_pos'])
+                self.assertTrue(any('|recall-disabled|' in l for l in out['logs']), out['logs'])
+
+    def test_disabled_recall_is_idempotent_and_survives_the_stock_departure(self):
+        steps = [{'do': 'resume', 'payload': nuketown_payload(saved_rows(landed=(REVIVE,)))},
+                 {'do': 'recall', 'perk': REVIVE},
+                 # revive_solo_fx reacts to the restored flag: departure, then
+                 # turn_perk_off replaces the machine.
+                 {'do': 'tick', 'advance': 5},
+                 {'do': 'recall', 'perk': REVIVE},
+                 {'do': 'capture'}]
+        out = self.drive(steps, nuketown_machines(counters=dict(EXHAUSTED)))
+        resume, again, tick, after, capture = out['steps']
+        self.assertEqual((again['value'], again['calls']), (1, []))
+        self.assert_disabled(tick, pose='poofed')
+        self.assertTrue(tick['world']['machines'][REVIVE]['replaced'])
+        self.assertEqual((after['value'], after['calls']), (1, []))
+        self.assertEqual(capture['value'], nuketown_payload(saved_rows(landed=(REVIVE,))))
+
+    def test_an_exhausted_revive_is_never_queued_and_others_arrive(self):
+        rounds = [(r, 20) for r in range(1, 27) for _ in range(8)]
+        steps = [{'do': 'resume', 'payload': nuketown_payload(saved_rows(landed=(REVIVE, SLEIGHT)))}]
+        steps += [{'do': 'tick', 'round': wave, 'advance': seconds} for wave, seconds in rounds]
+        steps.append({'do': 'capture'})
+        out = self.drive(steps, nuketown_machines(counters=dict(EXHAUSTED)))
+        on = [c[1] for s in out['steps'][1:] for c in s['calls'] if c[0] == 'trigger_on']
+        self.assertEqual(sorted(on), sorted([DOUBLETAP, JUGG, PAP]))
+        self.assertFalse([l for l in out['logs'] if '|deliver|' + REVIVE in l or '|skip|' in l], out['logs'])
+        # Window of the landed count: one non-revive machine already landed,
+        # so the first delivery waits for the [6, 9) window.
+        first = [l for l in out['logs'] if '|deliver|' in l][0]
+        self.assertEqual(first.split('|')[4], 'round=6')
+        # Second save: every machine arrived, the revive still disabled.
+        capture = self.last(out)
+        self.assertEqual(capture['value'], nuketown_payload(saved_rows(landed=tuple(NUKETOWN_PERKS))))
+        self.assert_disabled(capture, pose='poofed')
+
+    def test_a_revive_that_cannot_be_recalled_never_starves_the_others(self):
+        # A pending revive whose machine never settles: stock-impossible, but
+        # the schedule must still deliver the four other machines.
+        rounds = [(r, 20) for r in range(1, 27) for _ in range(8)]
+        steps = [{'do': 'resume', 'payload': nuketown_payload(saved_rows())}]
+        steps += [{'do': 'tick', 'round': wave, 'advance': seconds} for wave, seconds in rounds]
+        out = self.drive(steps, nuketown_machines(lifting=[REVIVE], lift_seconds=100000))
+        on = [c[1] for s in out['steps'][1:] for c in s['calls'] if c[0] == 'trigger_on']
+        self.assertEqual(sorted(on), sorted([SLEIGHT, DOUBLETAP, JUGG, PAP]))
+        self.assertFalse(out['steps'][-1]['world']['machines'][REVIVE]['landed'])
+
     # --- probe --------------------------------------------------------------
 
     def test_probe_journals_gate_blackscreen_and_arrivals_once(self):
@@ -558,3 +663,67 @@ class NuketownTransactionTests(GSCRunner):
         self.assertEqual({p for p, m in out['nuketown']['machines'].items() if m['landed']}, set(NUKETOWN_PERKS))
         self.assertEqual(len([c for c in out['calls'] if c[0] == 'trigger_on']), 5)
         self.assertFalse([c for c in out['calls'] if c[0] == 'stock_landing'])
+
+
+class NuketownExhaustedReviveTransactionTests(GSCRunner):
+    """Full adapter path with the stock solo counters of a spent Quick Revive.
+
+    Held: the third purchase with QR held (solo_lives 1, perk held). Spent:
+    every life used without QR (solo_lives 0, no QR). Both are given 3
+    (_zm_perks.gsc:2017-2030), the restore raises flag solo_revive through
+    give_perk or flag_set, and the stock buy-trigger thread turns the revive
+    use trigger off (1937-1949).
+    """
+    nuketown_world = gsc_restore_tests.GSCLaunchIdentityTests.nuketown_world
+    nuketown_state = gsc_restore_tests.GSCLaunchIdentityTests.nuketown_state
+    CASES = {'held': dict(perks=['specialty_armorvest', REVIVE], solo_lives=1, solo_lives_given=3),
+             'spent': dict(perks=['specialty_armorvest'], solo_lives=0, solo_lives_given=3)}
+
+    def run_case(self, saved, ticks, **request):
+        world = self.nuketown_world()
+        world['nuketown'] = nuketown_machines()
+        return self.run_gsc(op='transaction', world=world, state=saved, publish=True, keys=KEYS,
+                            launch_dvars=LAUNCH, ticks=ticks, boundary_after_ticks=True, **request)
+
+    def check(self, out, landed):
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['nuketown_park'], 'parked')
+        for key in ('nuketown-machines', 'nuketown-machines-late'):
+            self.assertNotIn(key, out['report']['unsupported'])
+        self.assertIn('machines', out['report']['restored'])
+        revive = out['nuketown']['machines'][REVIVE]
+        self.assertFalse(revive['landed'], revive)
+        self.assertTrue(revive['hidden'], revive)
+        self.assertEqual(revive['loc'], NUKETOWN_DRAW[REVIVE])
+        self.assertNotIn(['trigger_on', REVIVE], out['calls'])
+        self.assertEqual({p for p, m in out['nuketown']['machines'].items() if m['landed']}, set(landed) - {REVIVE})
+        self.assertFalse([c for c in out['calls'] if c[0] == 'stock_landing'])
+
+    def test_exhausted_revive_survives_two_save_reload_cycles(self):
+        # Doubletap landed; sleight, jugg and PaP still due. The second window
+        # opens at round 6 (one non-revive arrival already done).
+        ticks = [{'round': r, 'advance': 30} for r in range(5, 10) for _ in range(6)]
+        for name, player in self.CASES.items():
+            with self.subTest(case=name):
+                payload = nuketown_payload(saved_rows(landed=(REVIVE, DOUBLETAP)))
+                saved = self.nuketown_state(power=payload, **player)
+                out = self.run_case(saved, ticks)
+                first = [s for s in out['steps'] if s[0] == 'readback'][0][1]
+                second = [s for s in out['steps'] if s[0] == 'readback_after_ticks'][0][1]
+                # First boundary right after the resume: the same machines.
+                self.assertEqual(first['power'], payload)
+                self.assertEqual((first['solo_lives_given'], first['solo_lives']),
+                                 (3, player['solo_lives']))
+                # Second boundary: one more machine arrived, the revive is still
+                # saved arrived, never as a delivery due.
+                rows = {m['perk']: m for m in second['power']['data']['machines']}
+                self.assertEqual(rows[REVIVE]['landed'], 1)
+                arrived = {p for p, m in rows.items() if m['landed']}
+                self.assertEqual(len(arrived), 3, rows)
+                self.assertIn(DOUBLETAP, arrived)
+                self.check(out, arrived)
+                # Reload of the second save: same outcome, still disabled.
+                again = self.run_case(second, [{'round': second['round'], 'advance': 30}])
+                self.check(again, arrived)
+                self.assertEqual([s for s in again['steps'] if s[0] == 'readback'][0][1]['power'],
+                                 second['power'])

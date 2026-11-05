@@ -74,7 +74,11 @@ payload `nuketown.world` v1 in the power envelope (Nuketown's power is forced
 on, so the envelope is free): `{perk, landed, loc}` for each of the five
 machines (revive, sleight, doubletap, juggernaut, Pack-a-Punch). `landed` is
 the stock arrival marker (use trigger switched back on), `loc` the location key
-the map drew (`machine.script_int`). Design and evidence:
+the map drew (`machine.script_int`). One exception: once the solo Quick Revive
+quota is spent (`solo_lives_given >= 3` and flag `solo_revive`, the counters the
+core already saves), the stock turns the revive use trigger off for good and
+flies the machine away; that revive is read **arrived and disabled**, never as a
+delivery still due. Design and evidence:
 [nuketown-perk-arrival.md](../research/nuketown-perk-arrival.md).
 
 - **Capture** refuses a missing, duplicate or unknown machine identity. A stock
@@ -100,7 +104,11 @@ the map drew (`machine.script_int`). Design and evidence:
   doubletap 20 / sleight 5 / revive 10 / jugg 0 / PaP 0, blocker hide for the
   revive and delete otherwise, `trigger_on`, `turn_on_notify`, perk lights,
   `revive_machine_spawned`, `quick_revive_final_pos`) without the fall, the
-  sounds or the landing damage. The recall is idempotent.
+  sounds or the landing damage. The recall is idempotent. An exhausted revive
+  is recalled **disabled**: put on its landing pose (`quick_revive_final_pos`)
+  in the stock disabled end state (use trigger left off, clip off and paths
+  open, blocker shown, machine hidden); it is never turned on, notified, lit or
+  flown, and never queued.
 - **Level A fallback** (named `nuketown-machine-location`): the saved key is not
   drawn by this load (six keys for four machines in the non-revive pool), it
   belongs to the other pool (the solo revive pool is separate), the pools are
@@ -112,7 +120,9 @@ the map drew (`machine.script_int`). Design and evidence:
   revive 9-19 s after the resume if it was still due, then one random pending
   machine per window (rounds 3-4, 6-8, 10-13, 15-18, 20-24 plus the stock
   wall-clock waits), starting at the window of the landed count. Arrival is a
-  recall.
+  recall. A revive that cannot be recalled yet is retried without holding the
+  windows, and only machines whose lift has settled are drawn, so no entry can
+  starve the others.
 - **Other named outcomes:** `nuketown-machines` (a saved landed machine was not
   put back, the lock could not be raised, or a player-only save),
   `nuketown-machines-late` (the stock delivery landed a machine before the lock

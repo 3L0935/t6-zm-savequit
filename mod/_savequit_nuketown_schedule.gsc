@@ -52,6 +52,8 @@ start(entries)
         e = entries[i];
         if (e.perk == "specialty_quickrevive")
         {
+            // landed covers the exhausted revive (live() reads it disabled):
+            // it is never queued as an arrival still due.
             if (!e.landed) s.revive_due = gettime() + int((randomfloatrange(5, 15) + 4) * 1000);
             continue;
         }
@@ -83,16 +85,35 @@ step(now)
     if (!isdefined(entries)) return "";
     if (isdefined(s.revive_due))
     {
+        // Stock order: no window before the solo revive (NP:357-368), a wait
+        // bounded at 19 s.
         if (now < s.revive_due) return "";
         e = scripts\zm\_savequit_nuketown_machines::entry(entries, "specialty_quickrevive");
-        if (!scripts\zm\_savequit_nuketown_machines::recall(e)) return "";
-        s.revive_due = undefined;
-        event("deliver", e.perk);
-        return e.perk;
+        if (e.landed)
+        {
+            // Already there or disabled by the quota: nothing left to deliver.
+            s.revive_due = undefined;
+            event("skip", e.perk);
+        }
+        else if (scripts\zm\_savequit_nuketown_machines::recall(e))
+        {
+            s.revive_due = undefined;
+            event("deliver", e.perk);
+            return e.perk;
+        }
+        // A revive that cannot be recalled yet is retried on the next tick but
+        // never holds the windows of the other machines.
     }
+    // Only machines the recall can satisfy now are candidates: one still mid
+    // lift never blocks a window the others could use.
     pending = [];
     for (i = 0; i < entries.size; i++)
-        if (!entries[i].landed && entries[i].perk != "specialty_quickrevive") pending[pending.size] = entries[i];
+    {
+        e = entries[i];
+        if (e.landed || e.perk == "specialty_quickrevive") continue;
+        if (!scripts\zm\_savequit_nuketown_machines::settled(e)) continue;
+        pending[pending.size] = e;
+    }
     if (!pending.size || !isdefined(s.due_round)) return "";
     if (!isdefined(s.due_time))
     {

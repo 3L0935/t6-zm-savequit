@@ -45,6 +45,9 @@ Deviations from the text below:
   stock landing, the others are recalled, and `nuketown-machines-late` names it.
 - `anglestoforward` is not called: the offset uses `cos`/`sin` of the same
   angles (degrees). `exploder(500+n)` is not replayed (§4, still to measure).
+- **`trigger_off` is not exclusive to "not arrived"** (review iter 2, see §1
+  "Exhausted solo Quick Revive"). The revive reads arrived and disabled when the
+  quota is spent; it is recalled disabled and never queued.
 
 All stock citations come from the decompiled **PC x86** patch (gsc-tool output).
 Android behaviour is inferred from shared script names (project rule: same
@@ -133,11 +136,61 @@ capture yields. Offline proof:
 `NuketownTransactionTests.test_boundary_during_a_foreign_delivery_publishes_nothing`
 (fails on the waiting version).
 
-Revive caveat: after 3 solo uses, `revive_solo_fx` makes the machine leave
-(`moveto +40`, `trigger_off` on the **clip**, blocker `show`, ZP:1141-1205). The
-use trigger stays on, so `landed` stays true, which is correct. That departure
-belongs to the quick-revive counter
-([quick-revive-counter.md](quick-revive-counter.md)), not to this payload.
+### Exhausted solo Quick Revive: `trigger_off` qualified
+
+*Corrected (review iter 2).* An earlier version of this section said the revive
+use trigger "stays on" after the third solo use. It does not. The marker is
+exact for the four other machines and for a revive below its quota, but on the
+revive `trigger_off == 1` has two stock meanings:
+
+| Stock step (ZP, PC x86) | Effect on the revive |
+|---|---|
+| `give_perk` QR in solo: `solo_lives_given++`, then `flag_set("solo_revive")` at 3 (ZP:2017-2030). The counter also grows on the power path, only for a player who holds QR (ZP:3236-3251). | — |
+| `solo_revive_buy_trigger_move_trigger`, threaded by that grant: `if (level.solo_lives_given >= 3) revive_perk_trigger trigger_off()` (ZP:1937-1949) | **use trigger off for good**, also with QR held (third purchase) |
+| `disable_quickrevive`, on a power cycle with `solo_revive` set: `trigger_off` on every revive trigger, machine `moveto +40`, `hide`, `ishidden = 1`, clip off, blocker `show` (ZP:3317-3385) | same marker |
+| `revive_solo_fx` (threaded by `turn_revive_on` in solo, waits on `solo_revive`): `moveto +40`, clip `trigger_off` + `connectpaths`, blocker `show`, `notify revive_hide` (ZP:1141-1207) | machine flown 40 up |
+| `turn_revive_on` on `revive_hide`: `turn_perk_off(1)` deletes the machine and spawns a hidden copy with the same targetname and none of its fields (ZP:1124-1136, 1496-1509) | `trigger.machine` no longer defined; `script_int` gone |
+
+Arrival proof: `solo_lives_given` only grows through a held QR, and in solo the
+revive machine is only usable once it has landed (its trigger is off while in
+the sky, NP:340), so `solo_lives_given >= 3` with flag `solo_revive` proves the
+arrival. Both counters are already in the save (`_savequit_schema`
+`solo_lives_given`, `solo_free_quickrevive`) and the core restores them before
+the machines (`restore_perks` seeds the grant so `give_perk` raises the flag
+itself, or raises it and threads the buy-trigger move when QR is not held).
+The same predicate therefore holds at capture and at resume.
+
+Implemented rules (`_savequit_nuketown_machines.gsc`):
+
+- `revive_exhausted()` = `solo_lives_given >= 3` and flag `solo_revive`. A revive
+  with `trigger_off` and that predicate is `disabled` and `landed = 1`; below
+  the quota `trigger_off` keeps meaning "not arrived".
+- After `turn_perk_off` the trigger's machine is gone; the disabled revive is
+  then read through `getent("vending_revive","targetname")` and its location
+  is the stock draw `level.random_revive_structs[0].script_int` (NP:55-60,
+  checked to carry `script_noteworthy == "specialty_quickrevive"`). It is alone
+  in its pool, so level B never moves it.
+- Resume: the disabled revive is recalled whatever its saved `landed` (an
+  older payload saved it due): landing pose and `quick_revive_final_pos`, use
+  trigger left off, clip off with paths open, blocker shown, machine hidden.
+  No `trigger_on`, no `turn_on_notify`, no lights, no `moveto`. If the stock
+  `revive_solo_fx` still runs after the restore raised the flag, it flies the
+  recalled machine 40 up and replaces it, which is the stock end state.
+- Schedule: an exhausted revive is never queued; a pending revive whose recall
+  fails is retried without holding the windows, and only settled machines are
+  drawn, so no unsatisfiable entry can starve the others.
+- Parking: "late" means a use trigger already **on**, not `landed`.
+
+Offline proof (`tools/lib/nuketown_world_tests.py`):
+`test_capture_reads_an_exhausted_revive_as_arrived` (during the departure and
+after the replacement), `test_a_revive_trigger_off_below_the_quota_is_still_due`,
+`test_resume_recalls_an_exhausted_revive_disabled` (saved arrived and saved due),
+`test_disabled_recall_is_idempotent_and_survives_the_stock_departure`,
+`test_an_exhausted_revive_is_never_queued_and_others_arrive`,
+`test_a_revive_that_cannot_be_recalled_never_starves_the_others`, and
+`NuketownExhaustedReviveTransactionTests` (third purchase with QR held, all
+lives spent without QR; remaining non-revive arrivals; a second save and a
+reload of it). They fail on the iter-2 code.
 
 ## 2. `level.nuked_perks`
 
@@ -423,7 +476,14 @@ missing:
    come first.
 2. Effective parking and release on Android (experiment 2), and the absence of
    a side effect from a thread parked for a whole session.
-3. Recall fidelity for each identity, plus the nature of `exploder(500+n)`
+3. A Quick Revive granted without the machine (a free-perk path) before the
+   solo revive lands would break the arrival proof of §1 "Exhausted solo Quick
+   Revive". The stock `free_perk` powerup (`give_random_perk`,
+   `_zm_powerups.gsc:1976-1996`) is registered with `func_should_never_drop`
+   (`_zm_powerups.gsc:103`); whether a Nuketown path makes it drop was not
+   established. Even then three such grants would be needed before the revive
+   lands (9-19 s after the blackscreen, NP:357-365).
+4. Recall fidelity for each identity, plus the nature of `exploder(500+n)`
    (experiment 3). Then extract the Nuketown mapents (`tools/extract_stock_mapents.py`
    on `zm_nuked`) to count the structs of the `solo_revive` and
    `zm_random_machine` pools, which level B requires.

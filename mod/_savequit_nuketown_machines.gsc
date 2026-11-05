@@ -8,7 +8,8 @@
 //     carries its location key in script_int (ZP:2921);
 //   - perks_from_the_sky lifts every machine 8000 units (move_perk, a 5 s
 //     moveto that records original_pos/original_angles, NP:387-393) and turns
-//     each use trigger off (NP:339-356): trigger_off == 1 means "not arrived";
+//     each use trigger off (NP:339-356): trigger_off == 1 means "not arrived",
+//     EXCEPT for an exhausted solo Quick Revive (see revive_exhausted());
 //   - every delivery enters bring_perk, whose first effectful statement is
 //     flag_waitopen("perk_vehicle_bringing_in_perk") (NP:166). Setting that flag
 //     ourselves parks the stock queue on its own lock, without replacefunc.
@@ -39,6 +40,24 @@ flag_up()
     return flag_declared() && level.flag[flag_name()];
 }
 
+// The solo Quick Revive quota is spent (ZP = _zm_perks.gsc, PC x86 GSC):
+// give_perk raises flag solo_revive once level.solo_lives_given reaches 3
+// (ZP:2017-2030); solo_revive_buy_trigger_move_trigger then turns the revive
+// USE trigger off for good (ZP:1937-1949), disable_quickrevive does the same on
+// a power cycle (ZP:3317-3329), and revive_solo_fx flies the machine 40 units
+// up, turns its clip off, shows the blocker and hides it (ZP:1141-1206). So
+// trigger_off on the revive is not exclusive to "not arrived". The counter only
+// grows through a held Quick Revive (ZP:2027 purchase, ZP:3251 power path), and
+// the solo machine can only be bought once it has landed: exhausted counters
+// prove the arrival. The same two counters are saved by the core
+// (_savequit_schema solo_lives_given) and restored before the machines, so the
+// capture and the resume read the same predicate.
+revive_exhausted()
+{
+    if (!isdefined(level.solo_lives_given) || level.solo_lives_given < 3) return 0;
+    return isdefined(level.flag) && isdefined(level.flag["solo_revive"]) && level.flag["solo_revive"];
+}
+
 // A stock delivery is in flight: the flag is up and this mod did not raise it.
 in_flight()
 {
@@ -49,7 +68,8 @@ in_flight()
 // --- live read ---------------------------------------------------------------
 
 // The five machines as the stock spawned them, or undefined with level.sq_error.
-// Each entry: perk, trigger, machine, landed (0/1), loc. Read-only.
+// Each entry: perk, trigger, machine, landed (0/1: arrived), off (use trigger
+// off), disabled (the arrived, quota-exhausted solo revive), loc. Read-only.
 live()
 {
     ids = scripts\zm\_savequit_nuketown_format::perks();
@@ -63,23 +83,51 @@ live()
             return unreadable("unknown machine " + perk);
         for (j = 0; j < out.size; j++)
             if (out[j].perk == perk) return unreadable("duplicate machine " + perk);
-        m = t.machine;
-        if (!isdefined(m)) return unreadable("machine of " + perk);
-        if (!isdefined(m.script_int)) return unreadable("location of " + perk);
         e = spawnstruct();
         e.perk = perk;
         e.trigger = t;
-        e.machine = m;
+        e.off = isdefined(t.trigger_off) && t.trigger_off;
+        // An exhausted revive arrived and stays disabled: never a delivery due.
+        e.disabled = e.off && perk == "specialty_quickrevive" && revive_exhausted();
         // An explicit 0/1, not a boolean expression: it is written as a JSON
         // number by the payload builder.
         e.landed = 1;
-        if (isdefined(t.trigger_off) && t.trigger_off) e.landed = 0;
-        e.loc = m.script_int;
+        if (e.off && !e.disabled) e.landed = 0;
+        e.replaced = 0;
+        m = t.machine;
+        loc = undefined;
+        if (isdefined(m)) loc = m.script_int;
+        // revive_hide makes turn_revive_on call turn_perk_off(1), which deletes
+        // the machine the trigger points at and spawns a hidden copy with the
+        // same targetname but none of its fields (ZP:1124-1136, 1496-1509). The
+        // location of the solo revive is then the struct the stock drew for it
+        // (level.random_revive_structs[0], NP:55-60); it is alone in its pool,
+        // so level B never moves it.
+        if (!isdefined(m) && e.disabled)
+        {
+            m = getent(vending(perk), "targetname");
+            e.replaced = 1;
+            loc = solo_revive_loc();
+        }
+        if (!isdefined(m)) return unreadable("machine of " + perk);
+        if (!isdefined(loc)) return unreadable("location of " + perk);
+        e.machine = m;
+        e.loc = loc;
         out[out.size] = e;
     }
     for (i = 0; i < ids.size; i++)
         if (!isdefined(entry(out, ids[i]))) return unreadable("missing machine " + ids[i]);
     return out;
+}
+
+// The location key the stock drew for the solo revive (NP:47-60), or undefined.
+solo_revive_loc()
+{
+    structs = level.random_revive_structs;
+    if (!isdefined(structs) || !structs.size || !isdefined(structs[0])) return undefined;
+    first = structs[0];
+    if (!isdefined(first.script_noteworthy) || first.script_noteworthy != "specialty_quickrevive") return undefined;
+    return first.script_int;
 }
 
 entry(entries, perk)
@@ -149,12 +197,13 @@ park()
     rt.nk_parked = 1;
     rt.nk_park = "parked";
     rt.nk_park_time = gettime();
-    // A machine already on the ground means the stock delivery ran first.
+    // A use trigger already on means the stock delivery ran first. Not
+    // `landed`: an exhausted revive reads arrived with its trigger off.
     entries = live();
     rt.nk_park_late = 0;
     if (isdefined(entries))
         for (i = 0; i < entries.size; i++)
-            if (entries[i].landed) rt.nk_park_late = 1;
+            if (!entries[i].off) rt.nk_park_late = 1;
     scripts\zm\_savequit_nuketown_schedule::event("park", "late=" + rt.nk_park_late);
     return 1;
 }
@@ -221,6 +270,23 @@ settled(e)
     if (!isdefined(m.original_pos) || !isdefined(m.original_angles)) return 0;
     p = m.original_pos;
     return distancesquared(m.origin, point(p[0], p[1], p[2] + top_height())) <= 1;
+}
+
+// On the ground: landed, or landed then flown 40 units by revive_solo_fx
+// (ZP:1170). A machine mid-lift or in the sky is not.
+grounded(e)
+{
+    m = e.machine;
+    if (!isdefined(m.original_pos)) return 0;
+    return m.origin[2] <= m.original_pos[2] + 100;
+}
+
+// Still in (or on its way to) the sky with its use trigger off: the stock lift
+// must finish before anything assigns its origin.
+lifting(e)
+{
+    if (e.replaced) return 0;
+    return e.off && !(e.disabled && grounded(e)) && !settled(e);
 }
 
 // A machine whose location may still be exchanged: in the sky, trigger off,
@@ -349,30 +415,15 @@ recall(e)
     t = e.trigger;
     m = e.machine;
     if (!(isdefined(t.trigger_off) && t.trigger_off)) return 1;
+    if (e.disabled) return recall_disabled(e);
     if (!settled(e)) return 0;
-    k = offset_length(m.targetname);
     is_revive = issubstr(m.targetname, "revive");
-    // NP:185-209: offset = -anglestoforward(original_angles - (0,90,0)) * k.
-    // anglestoforward is not in the inventoried guest tables; its x/y for
-    // angles (p, y, r) are cos(p)cos(y), cos(p)sin(y).
-    pitch = m.original_angles[0];
-    yaw = m.original_angles[1] - 90;
-    dx = 0 - k * cos(pitch) * cos(yaw);
-    dy = 0 - k * cos(pitch) * sin(yaw);
     if (is_revive)
     {
         if (isdefined(t.blocker_model)) t.blocker_model hide();
     }
     else if (isdefined(t.blocker_model)) t.blocker_model delete();
-    p = m.original_pos;
-    m.original_pos = point(p[0] + dx, p[1] + dy, p[2]);
-    m.origin = m.original_pos;
-    m.angles = m.original_angles;
-    if (is_revive)
-    {
-        level.quick_revive_final_pos = m.origin;
-        level.quick_revive_final_angles = m.angles;
-    }
+    land(e);
     t common_scripts\utility::trigger_on();
     if (isdefined(m.turn_on_notify))
     {
@@ -389,6 +440,59 @@ recall(e)
     else if (issubstr(m.targetname, "sleight")) m thread maps\mp\zombies\_zm_perks::perk_fx("sleight_light");
     e.landed = 1;
     scripts\zm\_savequit_nuketown_schedule::event("recall", e.perk + " loc=" + e.loc + " at=" + m.origin);
+    return 1;
+}
+
+// The landing pose of bring_perk (NP:183-221): offset along the machine's
+// facing, final origin and angles, and the revive's final position fields.
+land(e)
+{
+    m = e.machine;
+    k = offset_length(m.targetname);
+    // NP:185-209: offset = -anglestoforward(original_angles - (0,90,0)) * k.
+    // anglestoforward is not in the inventoried guest tables; its x/y for
+    // angles (p, y, r) are cos(p)cos(y), cos(p)sin(y).
+    pitch = m.original_angles[0];
+    yaw = m.original_angles[1] - 90;
+    dx = 0 - k * cos(pitch) * cos(yaw);
+    dy = 0 - k * cos(pitch) * sin(yaw);
+    p = m.original_pos;
+    m.original_pos = point(p[0] + dx, p[1] + dy, p[2]);
+    m.origin = m.original_pos;
+    m.angles = m.original_angles;
+    if (issubstr(m.targetname, "revive"))
+    {
+        level.quick_revive_final_pos = m.original_pos;
+        level.quick_revive_final_angles = m.original_angles;
+    }
+}
+
+// The exhausted solo revive: it had arrived, then the quota disabled it. Put it
+// back on its landing pose (level.quick_revive_final_pos is what the stock
+// reads afterwards, ZP:1064-1065, 3399-3400) in its stock DISABLED end state: use
+// trigger left off (ZP:1942-1944), clip off with paths open and blocker shown
+// (ZP:1198-1205), machine hidden (turn_perk_off on revive_hide, ZP:1124-1136, 1505-1506;
+// ishidden as disable_quickrevive sets it, ZP:3370-3371). It is never turned on,
+// never notified, never lit and never flown again by this module. Idempotent:
+// a machine already on the ground (the stock landed and disabled it in this
+// session) is left as the stock left it.
+recall_disabled(e)
+{
+    t = e.trigger;
+    m = e.machine;
+    if (e.replaced || grounded(e)) return 1;
+    if (!settled(e)) return 0;
+    land(e);
+    level.revive_machine_spawned = 1;
+    m hide();
+    m.ishidden = 1;
+    if (isdefined(t.clip))
+    {
+        t.clip common_scripts\utility::trigger_off();
+        t.clip connectpaths();
+    }
+    if (isdefined(t.blocker_model)) t.blocker_model show();
+    scripts\zm\_savequit_nuketown_schedule::event("recall-disabled", e.perk + " loc=" + e.loc + " at=" + m.origin);
     return 1;
 }
 
@@ -417,7 +521,7 @@ wait_settled()
         if (!isdefined(entries)) return undefined;
         ready = 1;
         for (i = 0; i < entries.size; i++)
-            if (!entries[i].landed && !settled(entries[i])) ready = 0;
+            if (lifting(entries[i])) ready = 0;
         if (ready) return entries;
         wait 0.05;
     }
@@ -459,8 +563,11 @@ resume(world, report)
     for (i = 0; i < world.rows.size; i++)
     {
         r = world.rows[i];
-        if (!r.landed) continue;
-        if (!recall(entry(entries, r.perk))) missing++;
+        e = entry(entries, r.perk);
+        // An exhausted revive is recalled disabled whatever its saved arrival:
+        // the restored counters prove it arrived, and it is never due again.
+        if (!r.landed && !e.disabled) continue;
+        if (!recall(e)) missing++;
     }
     late = isdefined(rt.nk_park_late) && rt.nk_park_late;
     location = 0;
@@ -471,7 +578,7 @@ resume(world, report)
         // A machine still due keeps a location too: stock draws it at init,
         // so a pending arrival away from its saved key is not restored either.
         if (e.loc != r.loc) location++;
-        if (!r.landed && e.landed) late = 1;
+        if (!r.landed && e.landed && !e.disabled) late = 1;
     }
     for (i = 0; i < misplaced.perks.size; i++)
         scripts\zm\_savequit_diag::note("nuketown: location " + misplaced.perks[i] + " " + misplaced.reasons[i]);
