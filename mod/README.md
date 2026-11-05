@@ -483,9 +483,8 @@ still refuses restore, and every pre-v6 revision is refused for replay.
   installed map strings; undefined means repair only.
 - `plan(state, pending)`: return encoded write rows for diagnostics/testing;
   callers normally use `write`. Full-pool allocation may repair/bury slots.
-  **Open safety issue:** eviction currently tombstones a live slot before the
-  replacement payload is written; interruption can lose the evicted save.
-  Allocation can also perform destructive repair while constructing the plan.
+  Allocation can also perform destructive repair while constructing the plan;
+  see the interruption policy under Pool and publication.
 
 Failures return undefined and leave a diagnostic in `level.sq_error`.
 `write` clears it at entry; successful repair can leave a burial diagnostic.
@@ -652,6 +651,17 @@ timestamps. The payload timestamp remains informational uptime. Counter overflow
 refuses the write. See [clock evidence](../research/restart-stable-clock.md).
 Pending-only slots stay reserved.
 All writers must be serialized; `plan`/`apply` contain no waits or threads.
+
+For an existing identity, a committed update writes the other bank and publishes
+its marker last. An interruption between assignments leaves the previous
+committed payload readable and complete until the new marker is published.
+When a full pool reuses a slot for a different identity, the oldest committed
+generation is deliberately evicted: its tombstone is written before the new
+chunks, so an interruption can leave that slot empty. The evicted save is not
+guaranteed to survive; the reader must never accept a mixture of the two saves.
+Other valid slots remain intact. Full-pool allocation can also repair metadata
+or bury an unreadable slot before the replacement plan is applied. The offline
+GSC harness exercises every write cut for both publication cases.
 
 These guarantees cover interruptions **between key assignments**. They do not
 make whole-config rewrites atomic or acknowledge durable disk flush. See
