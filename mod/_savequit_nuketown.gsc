@@ -69,6 +69,16 @@ validate(state)
         if (!known_weapon(weapon.id))
             return scripts\zm\_savequit_diag::fail("nuketown: unsupported player weapon " + weapon.id);
     }
+    // `zm_nuked.gsc:840-843` registers knife_zm, bowie_knife_zm and
+    // tazer_knuckles_zm through register_melee_weapon_for_level and declares
+    // knife_zm as the initial melee (_zm_utility.gsc:3350-3366 keeps the
+    // registry keyed by weapon name). The effective melee — saved identity, else
+    // the map's declared default — must be in that registry: giveweapon() would
+    // otherwise silently accept an id the map never registered after
+    // takeallweapons() has already mutated the player.
+    melee = scripts\zm\_savequit_restore::melee_for(plan);
+    if (!isdefined(level.zombie_melee_weapon_list) || !isdefined(level.zombie_melee_weapon_list[melee]))
+        return scripts\zm\_savequit_diag::fail("nuketown: unsupported player melee " + melee);
     for (i = 0; i < plan.equipment.size; i++)
     {
         id = plan.equipment[i];

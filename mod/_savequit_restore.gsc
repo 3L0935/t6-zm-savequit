@@ -308,6 +308,17 @@ restore_score(plan, player)
     player.headshots = plan.headshots;
 }
 
+// The melee weapon replay actually grants: the saved identity, else the map's
+// declared initial melee, else the stock knife. Map adapters validate this
+// same value before any mutation, so the fallback has a single definition.
+melee_for(plan)
+{
+    if (isdefined(plan.melee) && plan.melee.size) return plan.melee;
+    if (isdefined(level.zombie_melee_weapon_player_init) && level.zombie_melee_weapon_player_init.size)
+        return level.zombie_melee_weapon_player_init;
+    return "knife_zm";
+}
+
 restore_weapons(plan, player)
 {
     player takeallweapons();
@@ -315,13 +326,7 @@ restore_weapons(plan, player)
     // three saved primary slots. The saved melee wins (Bowie knife, taser
     // knuckles), so a purchased upgrade is not silently downgraded to the stock
     // knife; without one, the map's own initial melee is granted.
-    melee = plan.melee;
-    if (!melee.size)
-    {
-        melee = "knife_zm";
-        if (isdefined(level.zombie_melee_weapon_player_init) && level.zombie_melee_weapon_player_init.size)
-            melee = level.zombie_melee_weapon_player_init;
-    }
+    melee = scripts\zm\_savequit_restore::melee_for(plan);
     player giveweapon(melee, 0);
     // Keep the script-side melee identity in step with the granted weapon.
     player.current_melee_weapon = melee;

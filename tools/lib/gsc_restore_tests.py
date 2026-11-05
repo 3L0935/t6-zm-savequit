@@ -859,6 +859,14 @@ class GSCLaunchIdentityTests(GSCRunner):
         value = restore_world(); value['map'] = 'zm_nuked'; value['gametype'] = 'zstandard'
         value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
         value['level']['zombie_weapons'] = {'ak74u_zm': 1, 'm1911_zm': 1}
+        # `zm_nuked.gsc:840-843`: register_melee_weapon_for_level stores each
+        # name as a key of level.zombie_melee_weapon_list; the map declares
+        # knife_zm as the initial melee. The fixture carries that real table
+        # shape so validation is actually exercised, not bypassed.
+        value['level']['zombie_melee_weapon_list'] = {
+            'knife_zm': 'knife_zm', 'bowie_knife_zm': 'bowie_knife_zm',
+            'tazer_knuckles_zm': 'tazer_knuckles_zm'}
+        value['level']['zombie_melee_weapon_player_init'] = 'knife_zm'
         value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
         if debris is not None: value['debris'] = debris
         if level_flag is not None: value['level']['flag'] = level_flag
@@ -998,6 +1006,55 @@ class GSCLaunchIdentityTests(GSCRunner):
                 out = self.nuketown_transaction(**change)
                 self.assertEqual(out['steps'][0], ['map_start', 0], out)
                 self.assertIn(expected, out['error'])
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['calls'], [])
+                self.assertFalse(out['exits'])
+
+    def test_nuketown_unknown_melee_refuses_without_mutation(self):
+        # takeallweapons() runs before the melee grant, so an unregistered id
+        # must be refused by validate() while the player is still untouched.
+        out = self.nuketown_transaction(melee='unknown_melee_zm')
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('nuketown: unsupported player melee unknown_melee_zm', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertIsNone(out.get('report'))
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_registered_melees_replay(self):
+        for melee in ('knife_zm', 'bowie_knife_zm', 'tazer_knuckles_zm'):
+            with self.subTest(melee=melee):
+                out = self.nuketown_transaction(melee=melee)
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertIn(['giveweapon', melee], out['calls'])
+                self.assertEqual(out['after']['melee'], melee, out)
+                self.assertFalse(out['exits'])
+
+    def test_nuketown_empty_melee_uses_the_map_default(self):
+        cases = (('knife_zm', 'knife_zm'), ('bowie_knife_zm', 'bowie_knife_zm'))
+        for declared, granted in cases:
+            with self.subTest(declared=declared):
+                value = self.nuketown_world()
+                value['level']['zombie_melee_weapon_player_init'] = declared
+                out = self.nuketown_transaction(melee='', world=value)
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertIn(['giveweapon', granted], out['calls'])
+                self.assertEqual(out['after']['melee'], granted, out)
+                self.assertFalse(out['exits'])
+
+    def test_nuketown_unrepresentable_default_refuses_without_mutation(self):
+        # An empty saved melee falls back to the map's declared initial melee;
+        # that default must itself be in the registry, not trusted blindly.
+        for setup in ('unregistered default', 'missing registry'):
+            with self.subTest(setup=setup):
+                value = self.nuketown_world()
+                if setup == 'unregistered default':
+                    value['level']['zombie_melee_weapon_player_init'] = 'unknown_melee_zm'
+                else:
+                    del value['level']['zombie_melee_weapon_list']
+                out = self.nuketown_transaction(melee='', world=value)
+                self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                self.assertIn('nuketown: unsupported player melee', out['error'])
                 self.assertEqual(out['initial'], out['after'])
                 self.assertEqual(out['calls'], [])
                 self.assertFalse(out['exits'])

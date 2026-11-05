@@ -1163,6 +1163,24 @@ perk machines and the Pack-a-Punch stay stock-owned and a resume reports
 player loadout and any saved map progression are refused before mutation. This
 does not close the machine delivery work below.
 
+The player adapter validates the saved melee against the map's own registry
+before any mutation. Decompiled **PC x86** sources:
+`artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked.gsc:840-843`
+calls `register_melee_weapon_for_level("knife_zm")`, `("bowie_knife_zm")` and
+`("tazer_knuckles_zm")`, then sets
+`level.zombie_melee_weapon_player_init = "knife_zm"`. The registration helper
+`artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_utility.gsc:3350-3366`
+stores each name as a key *and* value of `level.zombie_melee_weapon_list`, and
+`is_melee_weapon` tests `isdefined(level.zombie_melee_weapon_list[name])`.
+`_savequit_nuketown::validate` therefore refuses a saved melee, or an empty
+melee resolving to a default, that is not a key of that list
+(`nuketown: unsupported player melee <id>`), before `takeallweapons()` runs.
+The empty-melee fallback lives in `_savequit_restore::melee_for`, shared with
+the replay, so validation and grant cannot diverge. Offline tests use the real
+keyed-table fixture (`tools/lib/gsc_restore_tests.py::nuketown_world`) and cover
+the three registered ids, both defaults, an unregistered id, an unregistered
+default and a missing registry; no Android run has exercised this registry yet.
+
 The originating task reports an on-device Android launch measurement on
 2026-11-04: `mapname=zm_nuked`, `ui_gametype=zstandard`,
 `ui_zm_mapstartlocation=nuked`, `level_mode=zstandard`, and `script=zm_nuked`

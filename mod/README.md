@@ -79,8 +79,12 @@ Validation refuses before any mutation, with a `nuketown:` reason, when a saved
 player element is not representable on this map: a perk with no machine on this
 map (the four machine perks are revive, sleight, doubletap and juggernaut; the
 Pack-a-Punch is not a player perk), a weapon the map never registered in
-`level.zombie_weapons`/`level.zombie_weapons_upgraded`, or equipment absent from
-`level.zombie_equipment_list`. Map progression that this version does not
+`level.zombie_weapons`/`level.zombie_weapons_upgraded`, a melee weapon absent
+from `level.zombie_melee_weapon_list` (Nuketown registers `knife_zm`,
+`bowie_knife_zm` and `tazer_knuckles_zm`, with `knife_zm` as the default), or
+equipment absent from `level.zombie_equipment_list`. An empty saved melee keeps
+its stock meaning — the map's declared initial melee — and that default is
+validated against the same registry. Map progression that this version does not
 replay (buildable tables or carried pieces, the power envelope, deployed
 equipment, craftables, quest state) is refused the same way; a stock Nuketown
 save carries none of it. A refusal keeps the player, the level and every entity
