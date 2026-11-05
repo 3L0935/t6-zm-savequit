@@ -2,6 +2,12 @@
 
 Date: 2026-11-05. Task: 9098672e-dbe4-4192-935d-3361e4a4fc0c.
 Status: implementation specification; no mod code, deployment or runtime acceptance.
+> **Amended 2026-11-05 (task 168fed0b):** [die-rise-step2-design.md](die-rise-step2-design.md)
+> §8 replaces, with source evidence, the per-machine `state`, the `elevators` list
+> shape, the stored `sliquifier.built`, the OFF->ON receiver and the pre-`_zm::init`
+> seam (now a pre-linkage window), and degrades an unreplayable machine layout
+> to a named warning. Everything else below stands.
+
 Owner: owl. This document owns design decisions; [die-rise-mechanics.md](die-rise-mechanics.md)
 continues to own the stock audit and its source citations.
 

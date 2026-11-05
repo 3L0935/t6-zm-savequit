@@ -1442,3 +1442,44 @@ behavior, cross-map listener readiness, angle normalization/timed fallback
 safety and Android acceptance remain unverified. The report lists three ordered
 PC/Android experiments. Asylum/Cosmodrome/Theater main source is unavailable in
 the decoded DLC5 trees, so their global switch handlers are not inferred from FX.
+
+## 2026-11-05 — Die Rise step 2 design: power, elevators, machines, benches (PC sources)
+
+[die-rise-step2-design.md](die-rise-step2-design.md) (task 168fed0b) answers
+six questions from recovered **PC x86** GSC; no game run, no mod change.
+Verified in source:
+
+- `zm_highrise.gsc:1112-1140` is the only Die Rise power path. It is a
+  one-shot listener waiting from map `main()` (`:243`). The map has no OFF
+  path (no `flag_clear("power_on")`).
+- Machines are powered by the `_zm_power` cascade on the flag
+  (`_zm_power.gsc:43-51,365-396,605-612,654-661`), not by
+  `perk_unpause_all_perks`. That call is a no-op at resume, because nothing
+  pauses perks on this map.
+- Recommended replay: `getent("use_elec_switch","targetname") notify("trigger")`
+  without an argument (VO skipped by `:1125`).
+- The machine draw happens before `_zm::init` (`zm_highrise_elevators.gsc:740-837`).
+  Machines are spawned unlinked by `_zm_perks.gsc:2842-3040`, then linked
+  once by `random_elevator_perks` (`:840-912`, no wait, sets `perks_ready`)
+  only after `initial_blackscreen_passed` (`zm_highrise_classic.gsc:73,91-92`).
+  So a pre-linkage window exists after custom `init()`.
+- `level.zombie_perk_machines` does not exist. Use `level.random_perk_structs`
+  (`script_noteworthy` + `script_linkent`), the `vending_*` targetnames and
+  `body.perk_type`.
+- The save gate wakes on the same blackscreen flag (`zm_highrise.gsc:780-783`,
+  chained), so restore must wait for `perks_ready`.
+- Sliquifier first take is the stock `stub.bought` (`_zm_buildables.gsc:2089`).
+  Keys are unbuilt and returned after use (`:2229-2268`).
+- The Die Rise build VO hook is not on the `player_build` path.
+
+Proposed payload: `highrise.world` v1 `{power, machines: perk→bldg,
+sliquifier:{bought}}`, with no coordinates and no per-machine state.
+
+### Unverified
+
+- Android init/blackscreen ordering, and which of the two blackscreen
+  wake-ups runs first.
+- Argument-less trigger receiver, pre-linkage relocation safety,
+  `slipgun_bought` replay, held springpad after the generic `giveweapon`, and
+  forced-QR key.
+- Three ordered experiments are listed in the report.
