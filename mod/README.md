@@ -762,7 +762,7 @@ The cached launch identity selects `zstandard` Town, Farm, or Transit (Bus
 Depot). The survival plan never reads or replays live power, bus or buildables.
 It restores the player, round and resolvable doors/debris. Nonempty quest,
 crafted, carried or deployed progression and unresolved doors/debris refuse
-before mutation; v6 refuses Die Rise, Buried, Mob of the Dead and Origins.
+before mutation; v6 refuses Buried, Mob of the Dead and Origins.
 The saved power envelope is ignored in survival. Character identity is reported
 as unsupported. These guarantees have only been exercised in the offline GSC VM.
 
@@ -775,12 +775,13 @@ leaves the session and save intact without an exit to lobby. Repeat for Farm and
 Bus Depot, and verify each excluded DLC map refuses before replay. Record device,
 build, logs and results; no device acceptance is claimed yet.
 
-## Die Rise player foundation (offline only)
+## Die Rise player replay (offline only)
 
 `_savequit_highrise.gsc` prepares the distinct `highrise.player` v1 profile,
 player replay, preflight and named omissions. The measured launch is
-`zm_highrise / zclassic / rooftop`. The adapter is deliberately not registered
-in production: the static registry is not yet present, and safe landing, PaP
-and revive activity predicates remain unverified. The existing highrise restore
-gate stays closed until those predicates are proven; the foundation is not
-device acceptance. See [the staged design](../research/die-rise-adapter-design.md).
+`zm_highrise / zclassic / rooftop`. The adapter is routed directly like Nuketown; TODO: connect it to the static
+extension registry when that work lands. Power, buildables, elevators, machines
+and PaP are not restored and are reported as named warnings. Unsupported player
+state is refused before mutation. Platform, PaP and revive safety predicates
+belong to the future full map profile. This player-only profile has offline
+coverage only and is not device acceptance. See [the staged design](../research/die-rise-adapter-design.md).

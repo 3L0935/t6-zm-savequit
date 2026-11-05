@@ -1106,13 +1106,19 @@ class GSCLaunchIdentityTests(GSCRunner):
         saved = self.nuketown_state(launch=launch, map='zm_highrise',
             power={'model': 'highrise.player', 'version': 1, 'data': {}}, **changes)
         live = self.nuketown_world(); live['map'] = 'zm_highrise'; live['gametype'] = 'zclassic'
-        return self.run_gsc(op='transaction', highrise_foundation=True, world=live, state=saved,
+        return self.run_gsc(op='transaction', world=live, state=saved, publish=True,
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
             launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
 
     def test_highrise_foundation_replays_and_reports_omissions(self):
         out = self.highrise_foundation()
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        expected = restore_state(); expected['weapons'][0]['upgrade'] = 0
+        for field in ('round', 'points', 'kills', 'downs', 'headshots', 'weapons', 'perks', 'equipment', 'origin', 'angles'):
+            self.assertEqual(out['after'][field], expected[field], field)
+        self.assertEqual([step[0] for step in out['steps']], ['map_start', 'boundary', 'readback'], out)
+        self.assertEqual(out['steps'][1][1], 1, out)
+        self.assertEqual(out['steps'][2][1]['power']['model'], 'highrise.player')
         for key in ('machines', 'power', 'buildables', 'pap', 'doors', 'debris',
                     'quest-state', 'escape-pod', 'elevator-phase'):
             self.assertIn('die-rise-' + key, out['report']['unsupported'])
@@ -1127,7 +1133,7 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(out['calls'], [])
 
     def test_v6_dlc_refusal_named(self):
-        for asset in ('zm_highrise', 'zm_buried', 'zm_prison', 'zm_tomb'):
+        for asset in ('zm_buried', 'zm_prison', 'zm_tomb'):
             with self.subTest(asset=asset):
                 launch = {'asset': asset, 'mode': 'zclassic', 'location': 'transit'}
                 saved = restore_state(map=asset, launch=launch)

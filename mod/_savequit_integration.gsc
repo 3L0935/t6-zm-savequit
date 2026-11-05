@@ -397,7 +397,7 @@ map_start()
     launch = scripts\zm\_savequit_json::at(replay, "launch");
     live = launch_identity();
     asset = scripts\zm\_savequit_store::string(live, "asset"); mode = scripts\zm\_savequit_store::string(live, "mode"); location = scripts\zm\_savequit_store::string(live, "location");
-    if (asset == "zm_highrise" || asset == "zm_buried" || asset == "zm_prison" || asset == "zm_tomb")
+    if (asset == "zm_buried" || asset == "zm_prison" || asset == "zm_tomb")
     {
         level.sq_restore_warning = "v6-map-unsupported: " + asset;
         return fail("map_start: v6-map-unsupported: " + asset);
@@ -547,7 +547,7 @@ boundary_notice(ok, saved_round, delay)
 // longer than this; the notice is delayed by the same value.
 save_hold_ms() { return 10000; }
 
-// Only combinations established by the stock TranZit dispatch are accepted.
+// Only measured or established launch combinations are accepted.
 known_launch(asset, mode, location)
 {
     if (asset == "zm_nuked") return mode == "zstandard" && location == "nuked";

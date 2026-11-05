@@ -1,6 +1,5 @@
-// Offline player-only foundation. TODO: connect to the static registry once it
-// exists, after the safety predicates in research/die-rise-adapter-design.md
-// are proven. The production map_start gate intentionally refuses Die Rise.
+// Player-only adapter. TODO: connect to the static extension registry when
+// the registry work lands. Map mechanics are outside this profile.
 #include scripts\zm\_savequit_players;
 
 register()

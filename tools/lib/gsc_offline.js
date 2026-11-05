@@ -1357,11 +1357,10 @@ function execute(input) {
     const initial = plain(call('capture','capture_state',world.player));
     call('store','write',tree(input.state),0);
     call('main','arm');
-    if (input.highrise_foundation) call('highrise','register');
     const steps = [];
     let suspended = false;
     try {
-      steps.push(['map_start', input.highrise_foundation ? call('adapters','apply_restore',tree(input.state)) : call('main','sq_map_start_hold')]);
+      steps.push(['map_start', call('main','sq_map_start_hold')]);
       if (input.publish && steps[0][1]) {
         steps.push(['boundary',call('main','sq_on_round_boundary')]);
         steps.push(['readback',plain(call('store','read',call('store','launch_key',tree(input.state.launch))))]);

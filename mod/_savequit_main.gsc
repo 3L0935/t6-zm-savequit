@@ -38,6 +38,8 @@ arm()
 
     scripts\zm\_savequit_transit::register();
     scripts\zm\_savequit_nuketown::register();
+    // TODO: move this direct route into the static extension registry.
+    scripts\zm\_savequit_highrise::register();
     scripts\zm\_savequit_provider::register();
 
     // Chain, never replace: the map's own wait callback still runs, then the
