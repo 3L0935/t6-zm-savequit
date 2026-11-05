@@ -124,6 +124,26 @@ available for a future compatible installation. New core observations replace
 only fields the core actually owns; retained data is marked unapplied so the UI
 cannot imply a full restore.
 
+### 3.1 Orchestrator decision (2026-11-05): static registry for v1
+
+The file-presence convention above is **not** the v1 delivery path. It stays the
+target, but it depends on a loader guarantee that no evidence establishes yet
+(see §7 stage 1 and §8). Shipping v1 behind that unproven barrier blocked the
+implementation twice, so v1 uses a **static registry** instead:
+
+- the core holds one explicit list mapping an accepted launch identity (asset,
+  mode, location) to its extension entry point;
+- adding a map with an extension is one line in that registry, not a file drop;
+- a map absent from the registry gets the core alone, with named warnings — the
+  unknown-map behaviour of §4 is unchanged;
+- no dynamic discovery, no loader bridge, no fixture, no device session is a
+  prerequisite for v1.
+
+The file-presence route and its bridge remain an explicit TODO, to be revisited
+once the loader barrier is proven on PC then Android (§7 stage 1). This section
+overrides any reading of §3, §7 stage 1 or §8 that treats that proof as a v1
+gate.
+
 ## 4. Identity, capability planning and partial coverage
 
 Freeze measured asset/mode/location at actual map readiness and reuse it for
