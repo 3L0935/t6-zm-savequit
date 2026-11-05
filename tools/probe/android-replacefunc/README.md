@@ -18,15 +18,27 @@ The stock PC x86 source
 (SHA-256 `2228824b0399d8af5156a7663ca8697263cbfd509b78214554e48993df0cdfad`)
 is the model: `zm_nuked.gsc:169` launches `perks_from_the_sky`, whose first
 statement is `level thread turn_perks_on()` (`:329`). `turn_perks_on()` waits
-3 s and calls `turn_power_on_and_open_doors()`, which runs
-`flag_set( "power_on" )` → `level.flag["power_on"] = 1`. That flag is the
-**observable effect of the original body**, read by the probe at +12 s. It is
-not a print line, and it is not the probe's own marker.
+3 s and calls `turn_power_on_and_open_doors()`
+(`zm_transit_dr_patch/maps/mp/zombies/_zm_game_module.gsc:119-141`), whose first
+two statements set `level.local_doors_stay_open = 1` and
+`level.power_local_doors_globally = 1` (`:121-122`). Those two fields are
+assigned **nowhere else** in the extracted trees, and `turn_perks_on` is their
+only Nuketown path, so `sq_rf_doors=1` (both set) is the observable effect of
+the original body. It is not a print line, and it is not the probe's own marker.
+
+`level.flag["power_on"]` is **not** usable as that observable:
+`zm_nuked_standard.gsc:21` sets it from the map gamemode, independently of
+`turn_perks_on` (`research/RECON.md` §"Nuketown"; the port runs
+`ui_gametype=zstandard`, location `nuked`). It is therefore published as
+`sq_rf_power`, a secondary key that reads `1` in every Nuketown run and must
+never be read as evidence. `StockObservable` in `test_declarations.py` fails if
+either field gains a second setter, if the Nuketown patch gains a second caller,
+or if `power_on` stops being set outside `turn_perks_on`.
 
 | # | Question | Case |
 | --- | --- | --- |
 | 1 | `replacefunc` exists and accepts a target on this build | every non-`control` case; compiled call shape |
-| 2 | does the replacement actually run **instead of** the original | `qual_nodelegate` (hit but `power=0`) |
+| 2 | does the replacement actually run **instead of** the original | `qual_nodelegate` (hit but `doors=0`) |
 | 3 | can the replacement call the original, and does install timing hold | `qual_saved`, `getfn_saved`, `late` |
 | 4 | what fails: missing target, refused install, accepted but never called | `missing`, `late`, `main_not_called` stage |
 | + | positive control independent of Nuketown load order | `utility` |
@@ -58,8 +70,8 @@ offline declaration test runs without any device:
 python3 tools/probe/android-replacefunc/test_declarations.py
 ```
 
-Expected digests for this revision: source `e7cf1e9fdd378c70…`, compiled
-`389d793026f42768…` (full values in
+Expected digests for this revision: source `91a7356c4762ebee…`, compiled
+`5dcf4c4e933b5361…` (full values in
 `research/evidence/replacefunc/identities.json`). A build that does not match
 means the source or the toolchain changed: re-run the offline test and update
 the evidence before the run.
@@ -108,24 +120,32 @@ question.
 Run order matters: `control` first (it validates the observable), then
 `utility` (does `replacefunc` redirect a call on this build at all), then
 `qual_nodelegate`, `qual_saved`, `getfn_saved`, `late`, `missing`. If
-`control` shows `sq_rf_power` empty or `0`, stop: the observable is invalid and
-every later conclusion is void.
+`control` shows `sq_rf_doors` empty or `0`, stop: the observable is invalid and
+every later conclusion is void. `sq_rf_power=1` in `control` proves nothing —
+the map gamemode sets it on its own.
 
 ## Cases
 
 | `sq_rf_when` | `sq_rf_mode` | Install | Replacement | Expected if the route works |
 | --- | --- | --- | --- | --- |
-| `main` | `control` | none | none | `main=1`, `init=1`, `stage=control`, `power=1` |
+| `main` | `control` | none | none | `main=1`, `init=1`, `stage=control`, `doors=1` |
 | `main` | `utility` | `common_scripts\utility::flag_set` literal ref | reimplements flag_set, counts | `stage=installed_utility`, `utility>0`, game continues |
-| `main` | `qual_nodelegate` | `maps\mp\zm_nuked_perks::turn_perks_on` literal ref | marker only | `stage=installed_qual`, `hit=<token>`, `calls=1`, `power=0` |
-| `main` | `qual_saved` | same literal ref | marker, then saved `getfunction` value | `found=1`, `hit=<token>`, `calls=1`, `delegate=returned`, `power=1` |
-| `main` | `getfn_saved` | `getfunction` value | marker, then that value | `found=1`, `hit=<token>`, `calls=1`, `delegate=returned`, `power=1` |
-| `init` | `qual_*` / `getfn_saved` | after stock map main | as above | `hit` empty, `stage=installed_*`, `power=1` |
-| `late` | `qual_nodelegate` | +5 s thread | marker only | `hit` empty, `stage=late_installed`, `power=1` |
-| `main` | `missing` | nonexistent export via `getfunction` | marker only | `found=0`, `stage` stops at `replacing_missing` (error) or `installed_missing` |
+| `main` | `qual_nodelegate` | `maps\mp\zm_nuked_perks::turn_perks_on` literal ref | marker only | `stage=installed_qual`, `hit=<token>`, `calls=1`, `doors=0` |
+| `main` | `qual_saved` | same literal ref | marker, then saved `getfunction` value | `found=1`, `hit=<token>`, `calls=1`, `delegate=returned`, `doors=1` |
+| `main` | `getfn_saved` | `getfunction` value | marker, then that value | `found=1`, `hit=<token>`, `calls=1`, `delegate=returned`, `doors=1` |
+| `init` | `qual_*` / `getfn_saved` | after stock map main | as above | `hit` empty, `stage=installed_*`, `doors=1` |
+| `late` | `qual_nodelegate` | +5 s thread | marker only | `hit` empty, `stage=late_installed`, `doors=1` |
+| `main` | `missing` | nonexistent export via `getfunction` | marker only | `found=0`; the `replacefunc` handler is not disassembled, so a fatal error that loses the run is possible — see below |
 
 A detoured saved address re-enters twice (so `calls=3`) before the depth guard
 fires; that pattern is the delegation failure, not a successful delegation.
+
+The `missing` case sends `undefined` to `replacefunc`. Only the `getfunction`
+handler was read (`research/getfunction-engine-semantics.md`); the `replacefunc`
+handler body was not, so an `Scr_Error` that kills the run before any dvar is
+archived is a possible outcome, not a hypothetical to dismiss. Treat "no dvar
+written, process died" as an unresolved failure mode rather than as a logged
+refusal. Run it last.
 
 `qual_*` under `sq_rf_when=main` also answers a second question: the compiled
 form is `OP_GetFunction maps/mp/zm_nuked_perks turn_perks_on`, a module+name
@@ -145,14 +165,15 @@ reports that condition explicitly through `sq_rf_found`.
 | `sq_rf_probe_run` | token copied by the first install; differs from `sq_rf_run` on a stale config. |
 | `sq_rf_repeat` | `1`: freshness guard refused (stale result or missing token). |
 | `sq_rf_main` / `sq_rf_init` | `1` when the port called that entry point of the loose script. |
-| `sq_rf_stage` | last install step: `control`, `installing_*`, `capture_original`, `installed_*`, `not_found`, `late_installed`, `main_not_called`, `invalid_mode`, `invalid_when`. |
+| `sq_rf_stage` | last install step. Full set: `control`, `installing_utility`, `installed_utility`, `lookup_missing`, `replacing_missing`, `installed_missing`, `capture_original`, `installing_qual`, `installed_qual`, `lookup`, `not_found`, `installing_getfn`, `installed_getfn`, `late_installing`, `late_installed`, `main_not_called`, `invalid_mode`, `invalid_when`. |
 | `sq_rf_found` | `isdefined` of the `getfunction` result (`missing`, `qual_saved`, `getfn_saved`). |
 | `sq_rf_hit` | run token written **by the replacement body** when it is invoked. |
 | `sq_rf_calls` | replacement invocation count at the last call. |
 | `sq_rf_recursion` | `1`: the depth guard stopped a re-entry (saved original points at the detour). |
 | `sq_rf_delegate` | `entered` / `returned` / `no_original` around the saved-original call. |
 | `sq_rf_utility` | `flag_set` replacement call count (`utility` case). |
-| `sq_rf_power` | `isdefined(level.flag["power_on"])` at +12 s — the original body's effect. |
+| `sq_rf_doors` | `1` when **both** `level.local_doors_stay_open` and `level.power_local_doors_globally` are set at +12 s — the effect of the original body only. |
+| `sq_rf_power` | `isdefined(level.flag["power_on"])` at +12 s. **Secondary, non-discriminating**: the map gamemode sets the same flag, so it reads `1` in every Nuketown run. |
 | `sq_rf_calls_final`, `sq_rf_ms`, `sq_rf_done` | final count, `gettime()` and `running`/`done` of the monitor thread. |
 
 `setdvar` archival is asynchronous and a crash loses recent writes: a missing
@@ -165,14 +186,15 @@ a silent one.
 
 - `probe_run` must equal a non-empty `run`, `repeat` must be empty, and `done`
   must be `done`; otherwise the run is unusable.
-- `hit=<token>` proves the replacement ran; `power=1` in the same run proves the
-  original body also ran. `hit` and `power` together (with `recursion` empty and
-  `calls=1`) is the only accepted proof of delegation.
-- `hit` with `power=0` in `qual_nodelegate` is the accepted proof of
+- `hit=<token>` proves the replacement ran; `doors=1` in the same run proves the
+  original body also ran. `hit` and `doors` together (with `recursion` empty and
+  `calls=1`) is the only accepted proof of delegation. `power=1` is expected in
+  every case and adds nothing.
+- `hit=<token>` with `doors=0` in `qual_nodelegate` is the accepted proof of
   **displacement** (the replacement replaced the call instead of adding one).
 - `recursion=1` or `calls>1` means a saved function value points at the detour:
-  the replacement cannot delegate that way, and a full copy of the body is
-  required.
+  the body never ran (`doors=0`), the replacement cannot delegate that way, and a
+  full copy of the body is required.
 - `main` empty with `main=1` absent and `init=1` present under `when=main`
   means the port does not call `main()` for a loose script in `scripts/zm` —
   the pre-map install point does not exist and the Nuketown route is closed.

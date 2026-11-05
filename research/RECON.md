@@ -1226,14 +1226,21 @@ documented, and the compiled install forms were inspected: a literal
 the VM resolves. Evidence: `research/evidence/replacefunc/`. A cold-launch
 probe (`tools/probe/android-replacefunc/`) measures entry-point execution,
 redirection, delegation through a saved `getfunction` value, install timing and
-the failure mode of an unresolved target, using `level.flag["power_on"]` (set by
-the stock `turn_perks_on` body) as the observable.
+the failure mode of an unresolved target. Its observable is the pair of fields
+set only by `turn_power_on_and_open_doors`
+(`level.local_doors_stay_open` and `level.power_local_doors_globally`,
+`zm_transit_dr_patch/maps/mp/zombies/_zm_game_module.gsc:121-122`), reached from
+Nuketown only through `zm_nuked_perks.gsc:324`. `level.flag["power_on"]` is **not**
+an exclusive observable: `zm_nuked_standard.gsc:21` also sets it from the map
+gamemode's `main()`, independently of `turn_perks_on`, and the port runs
+`ui_gametype=zstandard` with location `nuked` (see the Nuketown section above).
+The probe publishes it only as a secondary, non-discriminating key.
 
 ### Unverified
 
 No device run was performed. Whether the port calls `main()` for a loose script,
 whether `replacefunc` accepts those references, redirects future calls,
-tolerates delegation by a pre-install function value, and archives its 19 lab
+tolerates delegation by a pre-install function value, and archives its 20 lab
 dvars are all unmeasured. The Nuketown route is therefore conditionally open,
 not proven, and the map keeps its refusal; a successful probe clears only the
 interception prerequisite, not the landing replay and trigger relocation owned

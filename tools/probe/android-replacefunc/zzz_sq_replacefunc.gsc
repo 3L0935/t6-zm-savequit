@@ -14,9 +14,16 @@
 //   artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc
 //   zm_nuked.gsc:126 launches init_nuked_perks, then :169 launches
 //   perks_from_the_sky, whose first statement is `level thread turn_perks_on()`.
-//   turn_perks_on() waits 3 s, then calls turn_power_on_and_open_doors(), which
-//   runs `flag_set( "power_on" )`, i.e. level.flag["power_on"] = 1.
-// That flag is the observable effect of the original body.
+//   turn_perks_on() waits 3 s, then calls turn_power_on_and_open_doors(), whose
+//   first two statements set level.local_doors_stay_open and
+//   level.power_local_doors_globally
+//   (zm_transit_dr_patch/maps/mp/zombies/_zm_game_module.gsc:121-122).
+// Those two fields are assigned nowhere else in the extracted trees, and
+// turn_perks_on is their only Nuketown path: together they identify this body.
+// level.flag["power_on"] is NOT a valid observable here: zm_nuked_standard.gsc:21
+// also sets it from the map gamemode, independently of turn_perks_on, so it
+// reads 1 even when the body never ran. It stays a secondary, non-discriminating
+// key.
 
 #include common_scripts\utility;
 
@@ -84,6 +91,7 @@ sq_rf_fresh()
     keys[keys.size] = "hit"; keys[keys.size] = "calls";
     keys[keys.size] = "recursion"; keys[keys.size] = "delegate";
     keys[keys.size] = "utility"; keys[keys.size] = "power";
+    keys[keys.size] = "doors";
     keys[keys.size] = "calls_final"; keys[keys.size] = "ms";
     keys[keys.size] = "done";
     for (i = 0; i < keys.size; i++)
@@ -207,14 +215,24 @@ sq_rf_late()
 sq_rf_monitor()
 {
     setdvar("sq_rf_done", "running");
-    // turn_perks_on waits 3 s, then the original sets the flag. 12 s leaves
-    // room for a slow map start while staying inside one inter-round window.
+    // turn_perks_on waits 3 s, then the original body sets the two door fields.
+    // 12 s leaves room for a slow map start while staying inside one
+    // inter-round window.
     wait 12;
+    stay_open = 0;
+    global_doors = 0;
+    if (isdefined(level.local_doors_stay_open) && level.local_doors_stay_open) stay_open = 1;
+    if (isdefined(level.power_local_doors_globally) && level.power_local_doors_globally) global_doors = 1;
+    // 1 only when both fields of turn_power_on_and_open_doors are set: this, not
+    // power_on, is the effect that only the original body can produce.
+    setdvar("sq_rf_doors", "" + (stay_open * global_doors));
     power = 0;
     if (isdefined(level.flag))
     {
         if (isdefined(level.flag["power_on"])) power = level.flag["power_on"];
     }
+    // Secondary and non-discriminating: zm_nuked_standard.gsc:21 sets power_on
+    // from the map gamemode, so it reads 1 in every Nuketown run.
     setdvar("sq_rf_power", "" + power);
     calls = 0;
     if (isdefined(level.sq_rf_calls)) calls = level.sq_rf_calls;

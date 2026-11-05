@@ -581,7 +581,7 @@ LATENCY_PROBE_KEYS = ('sq_latency_gate',) + LATENCY_MOD_POINTS + LATENCY_PROBE_P
 REPLACEFUNC_PROBE_KEYS = tuple('sq_rf_' + name for name in (
     'gate', 'when', 'mode', 'run', 'probe_run', 'repeat', 'main', 'init',
     'stage', 'found', 'hit', 'calls', 'recursion', 'delegate', 'utility',
-    'power', 'calls_final', 'ms', 'done'))
+    'power', 'doors', 'calls_final', 'ms', 'done'))
 
 
 def replacefunc_probe_declarations():

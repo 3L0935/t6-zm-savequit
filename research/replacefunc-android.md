@@ -32,11 +32,24 @@ The stock target, on PC x86 source
 * `turn_perks_on` (`:321-325`) waits 3 s, then calls
   `turn_power_on_and_open_doors()`;
 * that function (`zm_transit_dr_patch/maps/mp/zombies/_zm_game_module.gsc:119-141`)
-  runs `flag_set( "power_on" )`, i.e. `level.flag["power_on"] = 1`.
+  starts with `level.local_doors_stay_open = 1` and
+  `level.power_local_doors_globally = 1` (`:121-122`), then runs
+  `flag_set( "power_on" )`.
 
-`level.flag["power_on"]` is therefore a measurable effect of the original body
-that does not require a print line and does not depend on the probe's own
-marker. It is the observable the probe uses.
+The two door fields are assigned nowhere else in the two extracted stock trees,
+and `turn_perks_on` is their only Nuketown path — a fact now enforced by the
+`StockObservable` guard in `tools/probe/android-replacefunc/test_declarations.py`
+(which fails, never skips, when `artifacts/` is absent). `sq_rf_doors=1` (both
+fields set) is therefore a measurable effect of the original body that does not
+require a print line and does not depend on the probe's own marker. It is the
+observable the probe uses.
+
+`level.flag["power_on"]` is **not** such an observable:
+`zm_nuked_standard.gsc:21` sets it from the map gamemode's `main()`, outside
+`turn_perks_on`, and the port runs `ui_gametype=zstandard` (location `nuked`,
+`RECON.md:1161`), so it reads `1` in every Nuketown run, including a run where
+the body never executed. The probe still publishes it as `sq_rf_power`, a
+secondary key explicitly documented as non-discriminating.
 
 ## What is established
 
@@ -74,14 +87,15 @@ marker. It is the observable the probe uses.
    code fact; whether `main()` is even called for a loose script on the guest is
    *not* established.
 6. **The probe is inert and bounded.** `tools/probe/android-replacefunc/`
-   (source SHA-256 `e7cf1e9f…`, bytecode `389d7930…`) writes only declared
+   (source SHA-256 `91a7356c…`, bytecode `5dcf4c4e…`) writes only declared
    `sq_rf_*` laboratory dvars, refuses a stale token, writes no save-pool key,
    uses no `PrintLine`/`println`/`iprintln`, and guards delegation with a depth
    limit so a detoured saved address cannot recurse without bound. Offline
-   declarations, reset, refusal-on-missing-key, source invariants and a four-outcome
-   state model pass (`tools/probe/android-replacefunc/test_declarations.py`,
-   8 tests; full `test_roundtrip`, `test_mod_builtins` and `test_install_savequit`
-   suites still green).
+   declarations, reset, refusal-on-missing-key, source invariants, the stock
+   observable guard (single setter, single Nuketown caller) and a simulation of
+   the replacement body pass (`tools/probe/android-replacefunc/test_declarations.py`,
+   16 tests; full `test_roundtrip`, `test_mod_builtins` and
+   `test_install_savequit` suites still green).
 
 ## What is not established
 
@@ -96,7 +110,7 @@ Runtime behaviour on the guest, entirely:
    thread before install;
 4. whether a function value captured by `getfunction` before install still
    reaches the original body afterwards, or re-enters the replacement;
-5. dvar archival and capacity for the 19 `sq_rf_*` keys on this build.
+5. dvar archival and capacity for the 20 `sq_rf_*` keys on this build.
 
 ## Decision rule (what the probe run decides)
 
@@ -107,15 +121,18 @@ equals the reset token, `sq_rf_repeat` is empty and `sq_rf_done` is `done`.
 
 | Observation | Conclusion |
 | --- | --- |
-| `control` gives `main=1`, `init=1`, `power=1` | the observable and both entry points are valid |
-| `control` gives `power` empty or `0` | observable invalid: stop, no conclusion is allowed |
+| `control` gives `main=1`, `init=1`, `doors=1` | the observable and both entry points are valid |
+| `control` gives `doors` empty or `0` | observable invalid: stop, no conclusion is allowed |
 | `utility` reaches `installed_utility` and `utility>0` | `replacefunc` redirects script calls on this build |
-| `qual_nodelegate` gives `stage=installed_qual`, `hit=<token>`, `power=0` | the replacement ran **instead of** the original |
-| `qual_saved`/`getfn_saved` give `hit`, `calls=1`, `delegate=returned`, `power=1`, no `recursion` | the original is reachable through the saved value: delegation is available |
-| `recursion=1` or `calls>1` | a saved value points at the detour: delegation needs a full body copy or is unavailable |
+| `qual_nodelegate` gives `stage=installed_qual`, `hit=<token>`, `doors=0` | the replacement ran **instead of** the original |
+| `qual_saved`/`getfn_saved` give `hit`, `calls=1`, `delegate=returned`, `doors=1`, no `recursion` | the original is reachable through the saved value: delegation is available |
+| `recursion=1` or `calls>1` | a saved value points at the detour (and `doors=0`): delegation needs a full body copy or is unavailable |
 | `stage=installed_*` with empty `hit` under `when=init` or `late` | accepted after the call started: install must move to `main()` |
 | `stage=main_not_called` (or `main` empty under `when=main`) with `init=1` | the port does not call `main()` for a loose script: no pre-map install point exists |
-| `stage` stops at `replacing_missing` / `lookup_missing` with a logged error | an unresolved target is a rejected install, not a silent no-op |
+| `stage` stops at `replacing_missing` / `lookup_missing` without a logged error | unresolved target: the `replacefunc` handler is not disassembled, so a fatal error that loses the run is possible; absence of dvars is not a silent no-op |
+
+`sq_rf_power=1` is expected in every Nuketown run and is never read as evidence
+(the map gamemode sets `flag("power_on")` on its own).
 
 ## Verdict on the Nuketown machine route
 
@@ -126,6 +143,15 @@ extracted stock source. But every property that decides *effectiveness* —
 `main()` execution, resolution timing, redirection, delegation — is a runtime
 property of the port, and none has been measured. The probe in this task is the
 gate, not the answer.
+
+Revision note (iter 2): the first version of this report used
+`level.flag["power_on"]` as the observable. That was wrong as an exclusive
+observable: `zm_nuked_standard.gsc:21` also sets it from the map gamemode, so
+`qual_nodelegate` could never show `power=0` and delegation could be reported
+without the original body running. The observable is now the two door fields set
+only by `turn_power_on_and_open_doors`; `StockObservable` fails if either gains a
+second setter, if the Nuketown patch gains a second caller, or if `power_on`
+stops being set outside `turn_perks_on`.
 
 Consequently:
 
