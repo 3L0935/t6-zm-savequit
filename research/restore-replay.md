@@ -179,6 +179,16 @@ are source-level shim tests, not proof of VM or engine timing.
 
 ## Review correction: map-owned power and skip taxonomy (2026-10-30)
 
+> **Superseded for the core-only path, 2026-11-05.** The generic core now owns a
+> default switch capability: `mod/_savequit_power.gsc` reads
+> `level.flag["power_on"]` without an adapter and, when the save says ON and the
+> live flag is OFF, calls `_zm_game_module::turn_power_on_and_open_doors()` once.
+> Power is therefore no longer "map-owned only", no longer "never turned on", and
+> no longer retained on a core-only resume (only `wonder_quest` is). See
+> `research/generic-core-design.md`, "Generic switch implementation". The
+> TranZit-specific statements below remain authoritative **for the TranZit
+> extension**; the general power statements do not.
+
 This section supersedes historical references below to a global boolean power
 field. The schema field remains `power`, with type `map_state`:
 
@@ -192,7 +202,8 @@ positive version, object data). The schema fingerprint changes, so older saves
 are refused rather than interpreting a boolean as a new power model.
 
 Only `_savequit_transit::live_power` reads the map's built ledger
-`level.buildables_built["powerswitch"]` and `level.flag["power_on"]`.
+`level.buildables_built["powerswitch"]` (`level.flag["power_on"]` is also read by
+the generic switch capability, `mod/_savequit_power.gsc`).
 Evidence already recorded in `research/stock-maps.md`, “TranZit: power, built
 items, quest inventory”: `T/zm_transit_power.gsc::electricswitch:42–104`,
 `T/zm_transit_buildables.gsc:43–54` and
@@ -211,9 +222,12 @@ the earlier strict-equality rule:
 | built_on | off/unbuilt | Refuse before mutation: save with power on: not replayable |
 | unknown model/version | any | Load with power skip |
 
-No branch turns power on or off. In particular built_off on a fresh world stays
-off, and built_off on an on world leaves it on, with the warning. Skipped power
-payloads remain opaque and are retained for later publication. The adapter
+The TranZit adapter never turns power on or off: built_off on a fresh world stays
+off, and built_off on an on world leaves it on, with the warning. (The generic
+core-only capability does turn power ON, once, when the save says ON and the live
+flag is OFF; that is not the TranZit path.) Skipped power payloads stay opaque in
+the save; on a core-only map power is no longer carried forward from the retained
+tree — only `wonder_quest` is. The adapter
 handles the legacy craftable:powerswitch entry as part of power, suppressing
 its duplicate generic warning. Other craftable ids are named individually as
 unsupported, never guessed or made fatal. Capture may still carry powerswitch
@@ -222,9 +236,9 @@ in the generic built ledger; its replay meaning belongs solely to TranZit.
 A foreign model or unsupported version is not interpreted or compared against
 TranZit. The rest loads, `unsupported=["power", ...]` names the skip, and
 `level.sq_restore_warning` keeps “Skipped: power ...” visible in the panel
-after cursor movement and later storage operations. Its opaque payload is
-retained for subsequent boundary publication instead of replacing it with a
-guessed local state. Actual errors take precedence over this warning.
+after cursor movement and later storage operations. Its opaque payload is kept
+in the stored save instead of being replaced by a guessed local state, but on a
+core-only resume power is re-observed live and is not part of the retained set. Actual errors take precedence over this warning.
 
 The same envelope can carry MotD afterlife/bridge milestones, Origins generator
 arrays and PaP requirements, Shangri-La's N switches plus an all-required rule,
@@ -307,7 +321,8 @@ Apply order, as measured in the runtime log and covered by
 3. perks (`_zm_perks::give_perk`), equipment;
 4. doors (`_zm_blockers::door_opened(0,1)` on one trigger per target group) and
    debris (`notify("trigger", player, 1)`, stock path, score topped up);
-5. power/craftables only through an adapter;
+5. power through the selected adapter, else through the generic switch
+   capability (core-only); craftables only through an adapter;
 6. teleport (`setorigin` + `setplayerangles`), clamped spot reported;
 7. scoreboard re-asserted (debris opening spends points);
 8. spawn speed and delay last, right before the driver is released.

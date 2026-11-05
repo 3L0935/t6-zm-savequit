@@ -1,4 +1,8 @@
 # Generic power and switch visuals: source feasibility
+> Portability note (2026-11-05, commit 12ebe21): the `level flag_exists(...)`
+> recommendation in this report is **not portable** to the Android guest; the
+> shipped guard reads `level.flag` directly. The findings below are kept as written.
+
 
 2026-11-05. Owner: owl. Task: ab1d9bd6-f4f1-4571-bac4-1754b28f663e.
 Scope: recovered PC T6 GSC and DLC5 scripts only. No game execution, native
@@ -208,9 +212,11 @@ complete functional restore from shared power plus dressing; Android behavior.
 
 ## Consequence for 5549f632
 
-**Keep:** generic on/off observation guarded by `level flag_exists("power_on")`;
-a shared primitive as **best-effort ON restore** when initialized and currently
-OFF; extension ownership for special mechanics; named omissions on unknown maps.
+**Keep:** generic on/off observation guarded by the `power_on` flag (read
+`level.flag` directly — the `level flag_exists(...)` form is PC-only, see the
+portability note at the top of this file); a shared primitive as **best-effort
+ON restore** when initialized and currently OFF; extension ownership for special
+mechanics; named omissions on unknown maps.
 Saved OFF should not force a default-on map off with this ON-only primitive.
 An absent flag is unsupported/unknown, not evidence of OFF.
 

@@ -6,6 +6,10 @@ offline runner; they are not device acceptance.
 """
 from gsc_testkit import GSCRunner, restore_state, restore_world
 
+def power(state):
+    return {'model': 'generic.switch', 'version': 1, 'data': {'state': state}}
+
+
 CUSTOM = {'asset': 'zm_custom_test', 'mode': 'zclassic', 'location': 'transit'}
 
 DOOR = 'OnGasDoorGar@-483500_-749300_-1500'
@@ -91,8 +95,8 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('craftable:custom_machine', report['unsupported'])
         self.assertIn('position-world-unproven', report['unsupported'])
         self.assertIn('character', report['unsupported'])
-        # The unsupported payloads stay in the report as retained data.
-        self.assertIn('power:custom.generator', report['retained'])
+        # Unobserved quest and unsupported world payloads are named; power is not retained.
+        self.assertNotIn('power:custom.generator', report['retained'])
         self.assertIn('buildables', report['retained'])
         self.assertIn('deployed', report['retained'])
         self.assertIn('wonder-quest', report['retained'])
@@ -104,12 +108,12 @@ class GenericPlanTests(GSCRunner):
         self.assertEqual(out['plan']['replay_power'], 0)
         self.assertIsNone(out['plan']['craftables'])
         # The next capture only carries forward what the core cannot observe
-        # (power, quest milestones). Buildables, deployed equipment and
+        # (quest milestones). Power, buildables, deployed equipment and
         # craftables are observed through stock level fields, so the live
         # observation wins and a retained substitution would drop what the
         # player did during the resumed round.
         saved = self.saved()
-        self.assertEqual(out['after']['power'], saved['power'])
+        self.assertEqual(out['after']['power'], power('unknown'))
         self.assertEqual(out['after']['wonder_quest'], saved['wonder_quest'])
         self.assertEqual(out['after']['craftables'], {})
         self.assertEqual(out['after']['buildables'], {'tables': [], 'carried': []})
@@ -164,14 +168,13 @@ class GenericPlanTests(GSCRunner):
         self.assertEqual(captured['deployed'], {'items': []})
         self.assertEqual(captured['wonder_quest'], {})
 
-    def test_core_only_capture_retains_only_power_and_quest(self):
-        # With nothing live to observe, the retained tree fills exactly the two
-        # fields the core cannot observe. Everything else is the live (empty)
+    def test_core_only_capture_retains_only_quest(self):
+        # The retained tree fills only the unobserved quest field. Everything else is the live (empty)
         # observation, not a retained substitution.
         out = self.capture_retained(self.live(), RETAINED)
         self.assertEqual(out['error'], '', out)
         captured = out['result']
-        self.assertEqual(captured['power'], RETAINED['power'])
+        self.assertEqual(captured['power'], power('unknown'))
         self.assertEqual(captured['wonder_quest'], RETAINED['wonder_quest'])
         self.assertEqual(captured['craftables'], {})
         self.assertEqual(captured['buildables'], {'tables': [], 'carried': []})
@@ -194,8 +197,8 @@ class GenericPlanTests(GSCRunner):
         self.assertEqual(captured['deployed'], {'items': [{
             'equipment': 'custom_turret_zm', 'owner': '2', 'zone': '',
             'origin': [1, 2, 3], 'angles': [0, 0, 0], 'parent': 'world'}]})
-        # The two unobserved fields still come from the retained tree.
-        self.assertEqual(captured['power'], RETAINED['power'])
+        # Power is observed (unknown here); only quest state is retained.
+        self.assertEqual(captured['power'], power('unknown'))
         self.assertEqual(captured['wonder_quest'], RETAINED['wonder_quest'])
 
     def test_recognized_doors_and_debris_replay_once(self):
@@ -209,7 +212,7 @@ class GenericPlanTests(GSCRunner):
     def test_unknown_power_is_skipped_by_name_without_mutation(self):
         out = self.transaction()
         self.assertIn('power-unrecognized:custom.generator', out['report']['unsupported'])
-        self.assertIn('power:custom.generator', out['report']['retained'])
+        self.assertNotIn('power:custom.generator', out['report']['retained'])
         self.assertFalse([c for c in out['calls'] if 'power' in c[0]])
 
     def test_registry_absent_falls_back_to_core_without_map_mutation(self):
@@ -255,7 +258,7 @@ class GenericPlanTests(GSCRunner):
         self.assertNotIn(['setorigin', [-4835.125, -7493.5, -15]], out['calls'])
 
     def test_unknown_power_observation_is_named_even_when_empty(self):
-        # A save produced on a map with no power provider carries `power: {}`.
+        # A legacy save with no power observation carries `power: {}`.
         # Unknown is not off: the report must still name the observation gap.
         out = self.transaction(saved=self.saved(power={}))
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
@@ -376,3 +379,67 @@ class GenericPlanTests(GSCRunner):
         self.assertEqual(out['calls'], [])
         self.assertEqual(out['initial'], out['after'])
         self.assertFalse(out['exits'])
+
+    def test_generic_power_envelope_roundtrips_without_schema_change(self):
+        from savequit_contract import serialize, deserialize, VERSION
+        self.assertEqual(VERSION, 6)
+        for state in ('on', 'off', 'unknown'):
+            saved = self.saved(power=power(state))
+            self.assertEqual(deserialize(serialize(saved)), saved)
+            # The actual GSC codec/store is exercised by transaction() below.
+
+    def test_generic_power_capture_flag_states(self):
+        for flag, expected in [(1, 'on'), (0, 'off'), (None, 'unknown')]:
+            value = self.live()
+            value['level']['flag'] = {} if flag is None else {'power_on': flag}
+            out = self.capture_retained(value, RETAINED)
+            self.assertEqual(out['result']['power'], power(expected), out)
+
+    def test_generic_power_restore_once_and_already_on(self):
+        for live, count in [(0, 1), (1, 0)]:
+            value = self.live()
+            value['level']['flag'] = {'power_on': live}
+            out = self.transaction(saved=self.saved(power=power('on')), world=value)
+            self.assertEqual(out['steps'][0], ['map_start', 1], out)
+            self.assertEqual(out['calls'].count(['generic_power_on']), count, out)
+            for warning in ('power-generic-flag:', 'power-visual-not-replayed:'):
+                self.assertEqual(warning + CUSTOM['asset'] in out['report']['unsupported'], bool(count))
+            self.assertFalse([x for x in out['report']['retained'] if x.startswith('power')])
+            self.assertNotIn('power', out['report']['restored'])
+            self.assertEqual(out['after']['power'], power('on'))
+
+    def test_generic_power_off_unknown_and_absent_flag(self):
+        for saved, live in [('off', 1), ('off', 0), ('unknown', 0), ('on', None)]:
+            value = self.live()
+            value['level']['flag'] = {} if live is None else {'power_on': live}
+            out = self.transaction(saved=self.saved(power=power(saved)), world=value)
+            self.assertEqual(out['steps'][0], ['map_start', 1], out)
+            self.assertNotIn(['generic_power_on'], out['calls'])
+            expected = 'unknown' if live is None else ('on' if live else 'off')
+            self.assertEqual(out['after']['power'], power(expected))
+            if saved == 'unknown' or live is None:
+                self.assertIn('power-unobserved:' + CUSTOM['asset'], out['report']['unsupported'])
+
+    def test_power_extension_hooks_take_priority(self):
+        value = self.live()
+        value['level']['flag'] = {'power_on': 0}
+        out = self.run_gsc(op='power_capability', world=value, power=power('on'),
+                           capture_override=RETAINED['power'], restore_override=True)
+        self.assertEqual(out['result']['captured'], RETAINED['power'], out)
+        self.assertEqual(out['calls'].count(['extension_capture_power']), 1)
+        self.assertEqual(out['calls'].count(['extension_restore_power']), 1)
+        self.assertNotIn(['generic_power_on'], out['calls'])
+
+    def test_power_nonempty_extension_plan_takes_priority(self):
+        value = self.live()
+        value['level']['flag'] = {'power_on': 0}
+        out = self.run_gsc(op='power_capability', world=value, power=power('on'),
+                           plan_override=RETAINED['power'])
+        self.assertNotIn(['generic_power_on'], out['calls'])
+        self.assertEqual(out['result']['report']['unsupported'], [])
+
+    def test_power_apply_consumes_request_once(self):
+        value = self.live()
+        value['level']['flag'] = {'power_on': 0}
+        out = self.run_gsc(op='power_capability', world=value, power=power('on'))
+        self.assertEqual(out['calls'].count(['generic_power_on']), 1, out)

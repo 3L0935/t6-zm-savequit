@@ -55,7 +55,7 @@ checked before construction. Missing prerequisites refuse before mutation.
 For TranZit, a foreign power model/version refuses the resume before mutation. Parsing and
 indexing still preserve opaque envelopes. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
-[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). A map without a registered extension now resumes through the generic core: the player state and recognized doors/debris are replayed, every world capability it cannot prove is named and retained. A reversible failure restores an independent snapshot;
+[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). A map without a registered extension now resumes through the generic core: the player state and recognized doors/debris are replayed, power is observed through the stock `power_on` flag (see "Generic switch power" below), and every other world capability it cannot prove is named and retained — `power` itself is no longer in the retained set. A reversible failure restores an independent snapshot;
 a failure after entering door/debris replay exits with the round gate held and
 forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
@@ -119,9 +119,10 @@ core alone:
 
 - restored: round, scoreboard, weapon ids/ammo and slot order, perks,
   equipment, and recognized stock doors/debris (once per trigger group);
-- named and retained, never mutated: power (`power-unrecognized:<model>`, or
-  `power-unobserved:<asset>` when the save carries no power observation at all),
-  craftables (`craftable:<name>`), buildable tables, deployed equipment, quest
+- power: the generic switch capability below observes the stock flag and
+  performs best-effort ON replay; foreign envelopes are named
+  `power-unrecognized:<model>`, absent observations `power-unobserved:<asset>`;
+- named and retained, never mutated: craftables (`craftable:<name>`), buildable tables, deployed equipment, quest
   state, character identity (named `unsupported`, not retained), and
   `map-extension-absent:<asset>` when no extension owns the tuple;
 - position: generic relocation stays disabled until a supported collision probe
@@ -131,8 +132,8 @@ core alone:
 
 `level.sq_restore_report` carries `restored`, `skipped`, `unsupported` and
 `retained`. `retained` means the payload is not applied during this resume. The
-next capture uses the retained tree only for the two fields a map without an
-extension cannot observe: power and quest milestones. Buildables, deployed
+next capture uses the retained tree only for quest milestones, which the core
+cannot observe. Power always uses its live observation (including unknown). Buildables, deployed
 equipment and craftables are observed through stock level fields
 (`level.buildable_stubs`, `deployed_equipment`/`level.zombie_equipment`,
 `level.buildables_built`) that also exist on a custom map, so the live
@@ -148,7 +149,7 @@ back (`_door_open`, `has_been_opened`); either difference exits with the round
 gate held. Registry absence and the retry of extension selection after late
 launch dvars are covered by `tools/lib/generic_plan_tests.py` (core fallback,
 exact report, recognized doors/debris once, unknown power named, unobserved power
-named, only power/quest retained across the next capture, live
+named, only quest retained across the next capture, live
 buildables/deployed/craftables winning over a retained tree, an extension
 ignoring the retained tree, apply failures terminal, retained position). This is
 offline evidence only; no PC or Android session was run for this step.
@@ -742,6 +743,51 @@ GSC harness exercises every write cut for both publication cases.
 These guarantees cover interruptions **between key assignments**. They do not
 make whole-config rewrites atomic or acknowledge durable disk flush. See
 [storage evidence and remaining experiments](../research/storage-core-gsc.md).
+
+## Generic switch power
+
+`_savequit_power.gsc` supplies a default capability without a registry row.
+Capture prefers the selected adapter's `capture_power`; otherwise it writes
+`{"model":"generic.switch","version":1,"data":{"state":"on"}}`, with
+`off` and `unknown` as the other states. The power schema remains an opaque
+versioned envelope under v6; extension envelopes keep their own interpretation.
+Generic reads are guarded by `isdefined(level.flag) && isdefined(level.flag["power_on"])`,
+then read `level.flag["power_on"]`. `level flag_exists(...)` is **not portable**:
+the Android guest has no such method row and `tools/test_mod_builtins.py` rejects
+it (commit 12ebe21) — do not reintroduce it. Absence is unknown, never off, and
+never causes flag initialization. Live capture wins over retained power. Only
+`wonder_quest` uses core-only unobserved retention.
+
+An adapter that deliberately captures an envelope with no power state, or
+empties it during planning (Nuketown, Die Rise, TranZit survival), therefore
+reports `power-unobserved:<asset>` on resume: accurate, mutates nothing, and no
+generic switch is applied. Die Rise is the second case: its capture stores a
+`highrise.player` envelope and `player_plan` replaces it with an empty object
+before generic planning.
+
+Restore prefers `restore_power` or a nonempty extension power plan. Otherwise,
+saved ON plus a declared, currently OFF flag calls the shared
+`turn_power_on_and_open_doors()` once before doors/debris. Already ON calls
+nothing (including the Pentagon startup case). Saved OFF never turns a map off;
+unknown or missing flags produce `power-unobserved:<asset>` without action.
+Foreign envelopes are omitted by name, never reinterpreted as a switch.
+The ON call reports both `power-generic-flag:<asset>` (best-effort capability)
+and `power-visual-not-replayed:<asset>` (no map-specific source/animation replay),
+without claiming a complete power restore. No forced lever rotation, sparks,
+sound, trigger notification or timed visual fallback is installed. State-based
+stock flag listeners may run their own sequence; completed handlers do not restart.
+
+TranZit/Trapu buildable switches, Shangri-La's two stages and Origins generators
+require extensions; asset names never opt them into the generic switch model.
+Die Rise and Factory have trigger-only handlers: generic flag replay cannot
+replay their lever or full handler. The existing Die Rise player-only extension
+keeps its own profile and named omissions pending its power extension work.
+Nuketown deliberately owns an empty power envelope; TranZit keeps its provider.
+Evidence: [source feasibility](../research/power-generic-visual-feasibility.md).
+Offline tests execute the real GSC through `tools/test_roundtrip`; they do not
+establish PC or Android runtime acceptance. Build with
+`timeout 600 tools/build_mod.sh --compile-gsc`; deployment remains a separate,
+explicitly planned game test using the deployment instructions in this document.
 
 ## TranZit power replay
 

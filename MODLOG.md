@@ -1446,6 +1446,25 @@ exercise Town, forbidden power access, refusal and DLC routing. See
 `mod/README.md` for the Android device protocol. No deployment or in-game
 acceptance was performed.
 
+## 2026-11-05 — generic switch power (forge)
+
+`mod/_savequit_power.gsc` adds a default power capability for every identity
+without an extension. Capture observes `level.flag["power_on"]` directly (guarded
+by `isdefined(level.flag) && isdefined(level.flag["power_on"])`; the Android guest
+has no `flag_exists` method row, commit 12ebe21) and stores the opaque v6 envelope
+`{"model":"generic.switch","version":1,"data":{"state":"on"|"off"|"unknown"}}`.
+An absent flag is `unknown`, never `off`, and is never initialized. Restore
+consumes the plan once: a saved OFF or `unknown` mutates nothing, and a saved ON
+with a live OFF calls the stock
+`_zm_game_module::turn_power_on_and_open_doors()` exactly once, named
+`power-generic-flag:<asset>` plus `power-visual-not-replayed:<asset>`. Extension
+hooks (`capture_power`, `restore_power`, nonempty extension power plans) keep
+priority; TranZit, Nuketown and Die Rise keep their explicit profiles. No forced
+cosmetic replay: maps that wait on the flag dress themselves. Power is now
+observed live, so only `wonder_quest` remains in the retained carry-forward.
+See `research/generic-core-design.md`, "Generic switch implementation", and the
+feasibility report `research/power-generic-visual-feasibility.md`.
+
 ## 2026-11-05 — static registry and core-only capability planning (forge)
 
 Step 4 of the generic core. `_savequit_registry.gsc` replaces the hard-coded

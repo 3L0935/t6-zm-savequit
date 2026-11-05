@@ -1378,9 +1378,15 @@ device acceptance remain open.
 > `map_start` only checks saved/live tuple equality, and
 > `_savequit_store::rebuild` carries no map-specific cleanup. A core-only resume
 > replays the player and recognized doors/debris, names every world capability
-> it cannot apply, and retains only power and quest state for the next save;
+> it cannot apply, and retains only the quest state for the next save;
 > buildables, deployed equipment and craftables stay live because the stock
-> level fields observe them on a custom map too. Offline coverage lives in
+> level fields observe them on a custom map too. **Update 2026-11-05 (generic
+> switch power):** power is now observed live (`on`/`off`/`unknown`) through
+> `level.flag["power_on"]`, so it is no longer retained either; only
+> `wonder_quest` is carried forward. A saved ON with a live OFF calls the stock
+> `_zm_game_module::turn_power_on_and_open_doors()` once and is named
+> `power-generic-flag:<asset>`; see `research/generic-core-design.md`, "Generic
+> switch implementation". Offline coverage lives in
 > `tools/lib/generic_plan_tests.py`; no PC or Android session was run for it.
 
 [generic-core-design.md](generic-core-design.md) defines the next architecture:
@@ -1410,7 +1416,11 @@ ordered experiments in the design. No new PC or Android acceptance is claimed.
 [power-generic-visual-feasibility.md](power-generic-visual-feasibility.md)
 answers the seven questions for task ab1d9bd6. Verified in recovered PC GSC:
 `common_scripts/utility.gsc:649-659,792-812` requires initialized flags and
-makes `flag_exists` receiver-sensitive: use `level flag_exists("power_on")`.
+makes `flag_exists` receiver-sensitive. **Portability constraint (2026-11-05,
+commit 12ebe21):** `level flag_exists("power_on")` is NOT available on the
+Android guest (no such method row; `tools/test_mod_builtins.py` rejects it).
+Read the table directly instead: `isdefined(level.flag) &&
+isdefined(level.flag["power_on"])`, value in `level.flag["power_on"]`.
 The shared `_zm::init_flags` declares power (`patch_zm/maps/mp/zombies/_zm.gsc:1133`).
 `_zm_game_module::turn_power_on_and_open_doors` (same tree, lines 119-140)
 sets global/local-door state and clientfield but repeats flag/door notifications;

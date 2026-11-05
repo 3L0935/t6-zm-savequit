@@ -12,6 +12,7 @@ register()
     a.validate = scripts\zm\_savequit_transit::validate;
     a.capture = scripts\zm\_savequit_transit::capture;
     a.restore = scripts\zm\_savequit_transit::restore;
+    a.capture_power = scripts\zm\_savequit_transit::capture_power;
     // Map-owned planning policy: the core routes these hooks, it never names
     // TranZit itself (research/generic-core-design.md §3.1/§6).
     a.survival = scripts\zm\_savequit_transit::is_survival;
@@ -123,14 +124,6 @@ restore(state)
 // verify_player, shared with the Nuketown adapter, so they cannot drift.
 
 // Adapter-owned versioned payload. The core never interprets these states.
-power_adapter(map)
-{
-    if (map != "zm_transit") return undefined;
-    a = spawnstruct();
-    a.capture_power = scripts\zm\_savequit_transit::capture_power;
-    return a;
-}
-
 is_survival()
 {
     launch = scripts\zm\_savequit_integration::launch_identity();

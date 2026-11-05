@@ -6,7 +6,7 @@
 // round-derived spawn scalars, and only then the caller releases the driver.
 //
 // This module never branches on a map name. What it cannot replay generically
-// (power, craftables, character identity, quest milestones) is routed to an
+// (special power mechanisms, craftables, character identity, quest milestones) is routed to an
 // optional adapter passed by the caller and, without one, reported as not
 // restored. A map without an adapter therefore loads cleanly with a report; it
 // never half-applies a field.
@@ -97,6 +97,7 @@ plan_restore(state, player, adapter)
         if (!isdefined([[adapter.plan_world]](plan, state, player, adapter))) return undefined;
     }
     else if (!isdefined(plan_world_default(plan, state, player, adapter))) return undefined;
+    if (!isdefined(scripts\zm\_savequit_power::plan(plan, state, adapter))) return undefined;
     return plan;
 }
 
@@ -119,7 +120,7 @@ plan_world_default(plan, state, player, adapter)
     if (!scripts\zm\_savequit_codec::valid("map_state", plan.power)) return restore_fail("restore: bad power");
     plan.has_power = plan.power.keys.size > 0;
     plan.replay_power = plan.has_power && isdefined(adapter) && isdefined(adapter.restore_power);
-    if (plan.has_power && !plan.replay_power)
+    if (plan.has_power && !plan.replay_power && !scripts\zm\_savequit_power::is_generic(plan.power))
         plan.report.unsupported[plan.report.unsupported.size] = "power";
 
     plan.craftables = [];
@@ -209,6 +210,7 @@ apply_irreversible(plan, player, adapter)
         [[adapter.restore_power]](player, plan.power);
         report_entry(report, "power");
     }
+    scripts\zm\_savequit_power::apply(plan);
     apply_world(plan, player, report);
 
     // 5. Map progression, only where an adapter replays the map's own sequence.
@@ -231,10 +233,11 @@ apply_irreversible(plan, player, adapter)
 }
 
 // Core world replay for a map without a world extension: recognized doors and
-// debris only. Unsupported payloads are named by the planner and never applied.
+// debris plus best-effort generic switch power. Unsupported payloads are named by the planner and never applied.
 apply_core_world(plan, player)
 {
     report = plan.report;
+    scripts\zm\_savequit_power::apply(plan);
     apply_world(plan, player, report);
     restore_solo_counters(plan, player);
     restore_score(plan, player);

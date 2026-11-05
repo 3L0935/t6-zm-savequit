@@ -12,6 +12,7 @@ register()
     a.validate = scripts\zm\_savequit_highrise::validate;
     a.capture = scripts\zm\_savequit_highrise::capture;
     a.restore = scripts\zm\_savequit_highrise::restore;
+    a.capture_power = scripts\zm\_savequit_highrise::profile;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
     rt.highrise_registered = 1;

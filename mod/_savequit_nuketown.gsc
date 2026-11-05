@@ -33,6 +33,7 @@ register()
     a.validate = scripts\zm\_savequit_nuketown::validate;
     a.capture = scripts\zm\_savequit_nuketown::capture;
     a.restore = scripts\zm\_savequit_nuketown::restore;
+    a.capture_power = scripts\zm\_savequit_nuketown::capture_power;
     scripts\zm\_savequit_adapters::register_adapter(a);
     // Opened debris is recovered from this init snapshot, exactly as on
     // TranZit. Nuketown's custom debris function leaves its trigger in place,
@@ -200,4 +201,10 @@ add(report, key)
 {
     if (!scripts\zm\_savequit_ids::string_in(report.unsupported, key))
         report.unsupported[report.unsupported.size] = key;
+}
+
+// Player-only profile deliberately owns an empty power envelope.
+capture_power()
+{
+    return scripts\zm\_savequit_json::obj();
 }
