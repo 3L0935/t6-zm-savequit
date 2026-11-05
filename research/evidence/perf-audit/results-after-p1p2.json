@@ -1,0 +1,2982 @@
+{
+ "capture_state": {
+  "builtin": {
+   "getdvar": 11,
+   "getplayers": 0,
+   "getsubstr": 1711,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 138
+  },
+  "inclusive": {
+   "capture__capture_state": {
+    "__calls": 1,
+    "getdvar": 11,
+    "getsubstr": 1094,
+    "spawnstruct": 138
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 504,
+    "spawnstruct": 47
+   },
+   "json__encode": {
+    "__calls": 1,
+    "getsubstr": 617
+   },
+   "json__ord": {
+    "__calls": 1266,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 8,
+    "getsubstr": 124,
+    "spawnstruct": 16
+   },
+   "registry__select": {
+    "__calls": 1,
+    "getdvar": 3,
+    "getsubstr": 84,
+    "spawnstruct": 20
+   },
+   "schema__fields": {
+    "__calls": 1,
+    "spawnstruct": 29
+   }
+  },
+  "js_ms": 6.36,
+  "mod_calls": 3665
+ },
+ "capture_write": {
+  "builtin": {
+   "getdvar": 49,
+   "getplayers": 0,
+   "getsubstr": 21590,
+   "newclienthudelem": 0,
+   "setdvar": 11,
+   "settext": 0,
+   "spawnstruct": 608
+  },
+  "inclusive": {
+   "bytes__b64": {
+    "__calls": 11,
+    "getsubstr": 6261
+   },
+   "bytes__hex": {
+    "__calls": 5,
+    "getsubstr": 3387
+   },
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 3672
+   },
+   "bytes__unb64": {
+    "__calls": 35
+   },
+   "capture__capture_state": {
+    "__calls": 2,
+    "getdvar": 14,
+    "getsubstr": 1712,
+    "spawnstruct": 261
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 5685,
+    "spawnstruct": 306
+   },
+   "codec__validate": {
+    "__calls": 3,
+    "getsubstr": 1512,
+    "spawnstruct": 141
+   },
+   "json__encode": {
+    "__calls": 10,
+    "getsubstr": 5847
+   },
+   "json__ord": {
+    "__calls": 15022,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 24,
+    "getsubstr": 372,
+    "spawnstruct": 48
+   },
+   "registry__select": {
+    "__calls": 2,
+    "getdvar": 5,
+    "getsubstr": 168,
+    "spawnstruct": 31
+   },
+   "schema__fields": {
+    "__calls": 5,
+    "spawnstruct": 145
+   },
+   "store__allocate": {
+    "__calls": 1,
+    "getdvar": 17,
+    "getsubstr": 34
+   },
+   "store__apply": {
+    "__calls": 1,
+    "setdvar": 11
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 16,
+    "getsubstr": 34
+   },
+   "store__next_order": {
+    "__calls": 1,
+    "getdvar": 16
+   },
+   "store__plan": {
+    "__calls": 1,
+    "getdvar": 35,
+    "getsubstr": 19261,
+    "spawnstruct": 347
+   },
+   "store__raw": {
+    "__calls": 35,
+    "getdvar": 35
+   }
+  },
+  "js_ms": 39.602,
+  "mod_calls": 34117,
+  "setdvar_rows": 11,
+  "stored_chars": 3579
+ },
+ "config_16_heavy_saves_one_bank": {
+  "seta_lines_bytes_estimate": 93879,
+  "sq_slot_keys_nonempty": 176,
+  "sq_slot_value_chars": 90135
+ },
+ "config_16_heavy_saves_two_banks": {
+  "seta_lines_bytes_estimate": 181312,
+  "sq_slot_keys_nonempty": 304,
+  "sq_slot_value_chars": 174784
+ },
+ "config_one_heavy_save_two_banks": {
+  "seta_lines_bytes_estimate": 11422,
+  "sq_slot_keys_nonempty": 19,
+  "sq_slot_value_chars": 11014
+ },
+ "deserialize_heavy": {
+  "builtin": {
+   "getdvar": 0,
+   "getplayers": 0,
+   "getsubstr": 12739,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 464
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 1,
+    "getsubstr": 2479
+   },
+   "codec__deserialize": {
+    "__calls": 1,
+    "getsubstr": 11444,
+    "spawnstruct": 464
+   },
+   "codec__fingerprint": {
+    "__calls": 1,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 1170,
+    "spawnstruct": 50
+   },
+   "json__encode": {
+    "__calls": 2,
+    "getsubstr": 3297
+   },
+   "json__ord": {
+    "__calls": 9577,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 17,
+    "getsubstr": 4806,
+    "spawnstruct": 196
+   },
+   "schema__fields": {
+    "__calls": 4,
+    "spawnstruct": 116
+   }
+  },
+  "js_ms": 21.562,
+  "mod_calls": 26569
+ },
+ "gate_16saves": {
+  "arm": {
+   "builtin": {
+    "getdvar": 9,
+    "getplayers": 0,
+    "getsubstr": 4937,
+    "newclienthudelem": 0,
+    "setdvar": 1,
+    "settext": 0,
+    "spawnstruct": 193
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 2479
+    },
+    "bytes__unb64": {
+     "__calls": 1
+    },
+    "codec__fingerprint": {
+     "__calls": 1,
+     "getsubstr": 4843,
+     "spawnstruct": 171
+    },
+    "json__encode": {
+     "__calls": 1,
+     "getsubstr": 2364,
+     "spawnstruct": 1
+    },
+    "json__ord": {
+     "__calls": 4511,
+     "getsubstr": 362,
+     "spawnstruct": 1
+    },
+    "registry__select": {
+     "__calls": 1,
+     "getdvar": 3,
+     "getsubstr": 84,
+     "spawnstruct": 20
+    },
+    "schema__fields": {
+     "__calls": 1,
+     "spawnstruct": 29
+    },
+    "store__raw": {
+     "__calls": 1,
+     "getdvar": 1
+    }
+   },
+   "js_ms": 9.16,
+   "mod_calls": 10030
+  },
+  "index_scan": {
+   "builtin": {
+    "getdvar": 48,
+    "getplayers": 0,
+    "getsubstr": 25872,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 368
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 48,
+     "getsubstr": 14105
+    },
+    "codec__fingerprint": {
+     "__calls": 16
+    },
+    "index__scan": {
+     "__calls": 1,
+     "getdvar": 48,
+     "getsubstr": 25872,
+     "spawnstruct": 368
+    },
+    "json__ord": {
+     "__calls": 5870
+    },
+    "json__parse": {
+     "__calls": 32,
+     "getsubstr": 11058,
+     "spawnstruct": 352
+    },
+    "store__json": {
+     "__calls": 32,
+     "getdvar": 32,
+     "getsubstr": 24138,
+     "spawnstruct": 352
+    },
+    "store__raw": {
+     "__calls": 48,
+     "getdvar": 48,
+     "getsubstr": 14105
+    }
+   },
+   "js_ms": 35.891,
+   "mod_calls": 38857
+  },
+  "listing_saves": {
+   "builtin": {
+    "getdvar": 48,
+    "getplayers": 0,
+    "getsubstr": 25403,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 368
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 48,
+     "getsubstr": 14105
+    },
+    "codec__fingerprint": {
+     "__calls": 16
+    },
+    "json__ord": {
+     "__calls": 5385
+    },
+    "json__parse": {
+     "__calls": 32,
+     "getsubstr": 11058,
+     "spawnstruct": 352
+    },
+    "listing__saves": {
+     "__calls": 1,
+     "getdvar": 48,
+     "getsubstr": 25403,
+     "spawnstruct": 368
+    },
+    "store__json": {
+     "__calls": 32,
+     "getdvar": 32,
+     "getsubstr": 24138,
+     "spawnstruct": 352
+    },
+    "store__marker": {
+     "__calls": 16,
+     "getdvar": 16,
+     "getsubstr": 15285,
+     "spawnstruct": 176
+    },
+    "store__raw": {
+     "__calls": 48,
+     "getdvar": 48,
+     "getsubstr": 14105
+    }
+   },
+   "js_ms": 33.765,
+   "mod_calls": 37600
+  },
+  "next_order": {
+   "builtin": {
+    "getdvar": 32,
+    "getplayers": 0,
+    "getsubstr": 16340,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 176
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 32,
+     "getsubstr": 9599
+    },
+    "json__ord": {
+     "__calls": 3340
+    },
+    "json__parse": {
+     "__calls": 16,
+     "getsubstr": 6711,
+     "spawnstruct": 176
+    },
+    "store__json": {
+     "__calls": 16,
+     "getdvar": 16,
+     "getsubstr": 15285,
+     "spawnstruct": 176
+    },
+    "store__marker": {
+     "__calls": 16,
+     "getdvar": 16,
+     "getsubstr": 15285,
+     "spawnstruct": 176
+    },
+    "store__next_order": {
+     "__calls": 1,
+     "getdvar": 32,
+     "getsubstr": 16340,
+     "spawnstruct": 176
+    },
+    "store__raw": {
+     "__calls": 32,
+     "getdvar": 32,
+     "getsubstr": 9599
+    }
+   },
+   "js_ms": 21.155,
+   "mod_calls": 23227
+  },
+  "refresh_launch": {
+   "builtin": {
+    "getdvar": 2,
+    "getplayers": 0,
+    "getsubstr": 84,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 4
+   },
+   "inclusive": {
+    "integration__refresh_launch": {
+     "__calls": 1,
+     "getdvar": 2,
+     "getsubstr": 84,
+     "spawnstruct": 4
+    },
+    "json__ord": {
+     "__calls": 84
+    }
+   },
+   "js_ms": 0.215,
+   "mod_calls": 211
+  },
+  "save_row": {
+   "builtin": {
+    "getdvar": 48,
+    "getplayers": 0,
+    "getsubstr": 25872,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 368
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 48,
+     "getsubstr": 14105
+    },
+    "codec__fingerprint": {
+     "__calls": 16
+    },
+    "index__scan": {
+     "__calls": 1,
+     "getdvar": 48,
+     "getsubstr": 25872,
+     "spawnstruct": 368
+    },
+    "json__ord": {
+     "__calls": 5870
+    },
+    "json__parse": {
+     "__calls": 32,
+     "getsubstr": 11058,
+     "spawnstruct": 352
+    },
+    "store__json": {
+     "__calls": 32,
+     "getdvar": 32,
+     "getsubstr": 24138,
+     "spawnstruct": 352
+    },
+    "store__raw": {
+     "__calls": 48,
+     "getdvar": 48,
+     "getsubstr": 14105
+    }
+   },
+   "js_ms": 40.665,
+   "mod_calls": 38859
+  },
+  "store_locate": {
+   "builtin": {
+    "getdvar": 16,
+    "getplayers": 0,
+    "getsubstr": 1059,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 16,
+     "getsubstr": 1025
+    },
+    "json__ord": {
+     "__calls": 34
+    },
+    "store__locate": {
+     "__calls": 1,
+     "getdvar": 16,
+     "getsubstr": 1059
+    },
+    "store__raw": {
+     "__calls": 16,
+     "getdvar": 16,
+     "getsubstr": 1025
+    }
+   },
+   "js_ms": 0.915,
+   "mod_calls": 1060
+  },
+  "store_read": {
+   "builtin": {
+    "getdvar": 25,
+    "getplayers": 0,
+    "getsubstr": 29631,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 336
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 1973
+    },
+    "bytes__unb64": {
+     "__calls": 25,
+     "getsubstr": 10585
+    },
+    "bytes__unhex": {
+     "__calls": 8,
+     "getsubstr": 5727
+    },
+    "codec__deserialize": {
+     "__calls": 1,
+     "getsubstr": 6601,
+     "spawnstruct": 293
+    },
+    "codec__fingerprint": {
+     "__calls": 2
+    },
+    "codec__validate": {
+     "__calls": 1,
+     "getsubstr": 1170,
+     "spawnstruct": 50
+    },
+    "json__ord": {
+     "__calls": 9983
+    },
+    "json__parse": {
+     "__calls": 26,
+     "getsubstr": 9058,
+     "spawnstruct": 238
+    },
+    "schema__fields": {
+     "__calls": 3,
+     "spawnstruct": 87
+    },
+    "store__json": {
+     "__calls": 9,
+     "getdvar": 9,
+     "getsubstr": 14174,
+     "spawnstruct": 43
+    },
+    "store__locate": {
+     "__calls": 1,
+     "getdvar": 16,
+     "getsubstr": 1059
+    },
+    "store__marker": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 957,
+     "spawnstruct": 11
+    },
+    "store__raw": {
+     "__calls": 25,
+     "getdvar": 25,
+     "getsubstr": 10585
+    },
+    "store__read_slot": {
+     "__calls": 1,
+     "getdvar": 9,
+     "getsubstr": 28572,
+     "spawnstruct": 336
+    }
+   },
+   "js_ms": 43.521,
+   "mod_calls": 51943
+  },
+  "store_read_restore": {
+   "builtin": {
+    "getdvar": 26,
+    "getplayers": 0,
+    "getsubstr": 30590,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 347
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 1973
+    },
+    "bytes__unb64": {
+     "__calls": 26,
+     "getsubstr": 11122
+    },
+    "bytes__unhex": {
+     "__calls": 8,
+     "getsubstr": 5727
+    },
+    "codec__deserialize": {
+     "__calls": 1,
+     "getsubstr": 6601,
+     "spawnstruct": 293
+    },
+    "codec__fingerprint": {
+     "__calls": 2
+    },
+    "codec__validate": {
+     "__calls": 1,
+     "getsubstr": 1170,
+     "spawnstruct": 50
+    },
+    "json__ord": {
+     "__calls": 10194
+    },
+    "json__parse": {
+     "__calls": 27,
+     "getsubstr": 9478,
+     "spawnstruct": 249
+    },
+    "schema__fields": {
+     "__calls": 3,
+     "spawnstruct": 87
+    },
+    "store__json": {
+     "__calls": 10,
+     "getdvar": 10,
+     "getsubstr": 15131,
+     "spawnstruct": 54
+    },
+    "store__locate": {
+     "__calls": 1,
+     "getdvar": 16,
+     "getsubstr": 1059
+    },
+    "store__marker": {
+     "__calls": 2,
+     "getdvar": 2,
+     "getsubstr": 1914,
+     "spawnstruct": 22
+    },
+    "store__raw": {
+     "__calls": 26,
+     "getdvar": 26,
+     "getsubstr": 11122
+    },
+    "store__read_slot": {
+     "__calls": 1,
+     "getdvar": 9,
+     "getsubstr": 28572,
+     "spawnstruct": 336
+    }
+   },
+   "js_ms": 44.663,
+   "mod_calls": 53344
+  }
+ },
+ "gate_1save": {
+  "arm": {
+   "builtin": {
+    "getdvar": 9,
+    "getplayers": 0,
+    "getsubstr": 4937,
+    "newclienthudelem": 0,
+    "setdvar": 1,
+    "settext": 0,
+    "spawnstruct": 193
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 2479
+    },
+    "bytes__unb64": {
+     "__calls": 1
+    },
+    "codec__fingerprint": {
+     "__calls": 1,
+     "getsubstr": 4843,
+     "spawnstruct": 171
+    },
+    "json__encode": {
+     "__calls": 1,
+     "getsubstr": 2364,
+     "spawnstruct": 1
+    },
+    "json__ord": {
+     "__calls": 4511,
+     "getsubstr": 362,
+     "spawnstruct": 1
+    },
+    "registry__select": {
+     "__calls": 1,
+     "getdvar": 3,
+     "getsubstr": 84,
+     "spawnstruct": 20
+    },
+    "schema__fields": {
+     "__calls": 1,
+     "spawnstruct": 29
+    },
+    "store__raw": {
+     "__calls": 1,
+     "getdvar": 1
+    }
+   },
+   "js_ms": 9.926,
+   "mod_calls": 10030
+  },
+  "index_scan": {
+   "builtin": {
+    "getdvar": 18,
+    "getplayers": 0,
+    "getsubstr": 1672,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 23
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 18,
+     "getsubstr": 921
+    },
+    "codec__fingerprint": {
+     "__calls": 1
+    },
+    "index__scan": {
+     "__calls": 1,
+     "getdvar": 18,
+     "getsubstr": 1672,
+     "spawnstruct": 23
+    },
+    "json__ord": {
+     "__calls": 382
+    },
+    "json__parse": {
+     "__calls": 2,
+     "getsubstr": 701,
+     "spawnstruct": 22
+    },
+    "store__json": {
+     "__calls": 2,
+     "getdvar": 2,
+     "getsubstr": 1542,
+     "spawnstruct": 22
+    },
+    "store__raw": {
+     "__calls": 18,
+     "getdvar": 18,
+     "getsubstr": 921
+    }
+   },
+   "js_ms": 2.922,
+   "mod_calls": 2601
+  },
+  "listing_saves": {
+   "builtin": {
+    "getdvar": 18,
+    "getplayers": 0,
+    "getsubstr": 1637,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 23
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 18,
+     "getsubstr": 921
+    },
+    "codec__fingerprint": {
+     "__calls": 1
+    },
+    "json__ord": {
+     "__calls": 346
+    },
+    "json__parse": {
+     "__calls": 2,
+     "getsubstr": 701,
+     "spawnstruct": 22
+    },
+    "listing__saves": {
+     "__calls": 1,
+     "getdvar": 18,
+     "getsubstr": 1637,
+     "spawnstruct": 23
+    },
+    "store__json": {
+     "__calls": 2,
+     "getdvar": 2,
+     "getsubstr": 1542,
+     "spawnstruct": 22
+    },
+    "store__marker": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 954,
+     "spawnstruct": 11
+    },
+    "store__raw": {
+     "__calls": 18,
+     "getdvar": 18,
+     "getsubstr": 921
+    }
+   },
+   "js_ms": 2.176,
+   "mod_calls": 2504
+  },
+  "next_order": {
+   "builtin": {
+    "getdvar": 17,
+    "getplayers": 0,
+    "getsubstr": 1035,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 11
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 17,
+     "getsubstr": 615
+    },
+    "json__ord": {
+     "__calls": 207
+    },
+    "json__parse": {
+     "__calls": 1,
+     "getsubstr": 419,
+     "spawnstruct": 11
+    },
+    "store__json": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 954,
+     "spawnstruct": 11
+    },
+    "store__marker": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 954,
+     "spawnstruct": 11
+    },
+    "store__next_order": {
+     "__calls": 1,
+     "getdvar": 17,
+     "getsubstr": 1035,
+     "spawnstruct": 11
+    },
+    "store__raw": {
+     "__calls": 17,
+     "getdvar": 17,
+     "getsubstr": 615
+    }
+   },
+   "js_ms": 1.416,
+   "mod_calls": 1566
+  },
+  "refresh_launch": {
+   "builtin": {
+    "getdvar": 2,
+    "getplayers": 0,
+    "getsubstr": 84,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 4
+   },
+   "inclusive": {
+    "integration__refresh_launch": {
+     "__calls": 1,
+     "getdvar": 2,
+     "getsubstr": 84,
+     "spawnstruct": 4
+    },
+    "json__ord": {
+     "__calls": 84
+    }
+   },
+   "js_ms": 0.286,
+   "mod_calls": 211
+  },
+  "save_row": {
+   "builtin": {
+    "getdvar": 18,
+    "getplayers": 0,
+    "getsubstr": 1672,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 23
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 18,
+     "getsubstr": 921
+    },
+    "codec__fingerprint": {
+     "__calls": 1
+    },
+    "index__scan": {
+     "__calls": 1,
+     "getdvar": 18,
+     "getsubstr": 1672,
+     "spawnstruct": 23
+    },
+    "json__ord": {
+     "__calls": 382
+    },
+    "json__parse": {
+     "__calls": 2,
+     "getsubstr": 701,
+     "spawnstruct": 22
+    },
+    "store__json": {
+     "__calls": 2,
+     "getdvar": 2,
+     "getsubstr": 1542,
+     "spawnstruct": 22
+    },
+    "store__raw": {
+     "__calls": 18,
+     "getdvar": 18,
+     "getsubstr": 921
+    }
+   },
+   "js_ms": 2.906,
+   "mod_calls": 2603
+  },
+  "store_locate": {
+   "builtin": {
+    "getdvar": 1,
+    "getplayers": 0,
+    "getsubstr": 114,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 1,
+     "getsubstr": 80
+    },
+    "json__ord": {
+     "__calls": 34
+    },
+    "store__locate": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 114
+    },
+    "store__raw": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 80
+    }
+   },
+   "js_ms": 0.165,
+   "mod_calls": 145
+  },
+  "store_read": {
+   "builtin": {
+    "getdvar": 10,
+    "getplayers": 0,
+    "getsubstr": 28683,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 336
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 1973
+    },
+    "bytes__unb64": {
+     "__calls": 10,
+     "getsubstr": 9638
+    },
+    "bytes__unhex": {
+     "__calls": 8,
+     "getsubstr": 5727
+    },
+    "codec__deserialize": {
+     "__calls": 1,
+     "getsubstr": 6601,
+     "spawnstruct": 293
+    },
+    "codec__fingerprint": {
+     "__calls": 2
+    },
+    "codec__validate": {
+     "__calls": 1,
+     "getsubstr": 1170,
+     "spawnstruct": 50
+    },
+    "json__ord": {
+     "__calls": 9981
+    },
+    "json__parse": {
+     "__calls": 26,
+     "getsubstr": 9057,
+     "spawnstruct": 238
+    },
+    "schema__fields": {
+     "__calls": 3,
+     "spawnstruct": 87
+    },
+    "store__json": {
+     "__calls": 9,
+     "getdvar": 9,
+     "getsubstr": 14171,
+     "spawnstruct": 43
+    },
+    "store__locate": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 114
+    },
+    "store__marker": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 954,
+     "spawnstruct": 11
+    },
+    "store__raw": {
+     "__calls": 10,
+     "getdvar": 10,
+     "getsubstr": 9638
+    },
+    "store__read_slot": {
+     "__calls": 1,
+     "getdvar": 9,
+     "getsubstr": 28569,
+     "spawnstruct": 336
+    }
+   },
+   "js_ms": 42.483,
+   "mod_calls": 51020
+  },
+  "store_read_restore": {
+   "builtin": {
+    "getdvar": 11,
+    "getplayers": 0,
+    "getsubstr": 29639,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 347
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 1973
+    },
+    "bytes__unb64": {
+     "__calls": 11,
+     "getsubstr": 10173
+    },
+    "bytes__unhex": {
+     "__calls": 8,
+     "getsubstr": 5727
+    },
+    "codec__deserialize": {
+     "__calls": 1,
+     "getsubstr": 6601,
+     "spawnstruct": 293
+    },
+    "codec__fingerprint": {
+     "__calls": 2
+    },
+    "codec__validate": {
+     "__calls": 1,
+     "getsubstr": 1170,
+     "spawnstruct": 50
+    },
+    "json__ord": {
+     "__calls": 10190
+    },
+    "json__parse": {
+     "__calls": 27,
+     "getsubstr": 9476,
+     "spawnstruct": 249
+    },
+    "schema__fields": {
+     "__calls": 3,
+     "spawnstruct": 87
+    },
+    "store__json": {
+     "__calls": 10,
+     "getdvar": 10,
+     "getsubstr": 15125,
+     "spawnstruct": 54
+    },
+    "store__locate": {
+     "__calls": 1,
+     "getdvar": 1,
+     "getsubstr": 114
+    },
+    "store__marker": {
+     "__calls": 2,
+     "getdvar": 2,
+     "getsubstr": 1908,
+     "spawnstruct": 22
+    },
+    "store__raw": {
+     "__calls": 11,
+     "getdvar": 11,
+     "getsubstr": 10173
+    },
+    "store__read_slot": {
+     "__calls": 1,
+     "getdvar": 9,
+     "getsubstr": 28569,
+     "spawnstruct": 336
+    }
+   },
+   "js_ms": 45.922,
+   "mod_calls": 52413
+  }
+ },
+ "index_scan_16": {
+  "builtin": {
+   "getdvar": 48,
+   "getplayers": 0,
+   "getsubstr": 30654,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 539
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 1,
+    "getsubstr": 2479
+   },
+   "bytes__unb64": {
+    "__calls": 48,
+    "getsubstr": 14424,
+    "spawnstruct": 1
+   },
+   "codec__fingerprint": {
+    "__calls": 16,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "index__scan": {
+    "__calls": 1,
+    "getdvar": 48,
+    "getsubstr": 30654,
+    "spawnstruct": 539
+   },
+   "json__encode": {
+    "__calls": 1,
+    "getsubstr": 2002
+   },
+   "json__ord": {
+    "__calls": 10269
+   },
+   "json__parse": {
+    "__calls": 32,
+    "getsubstr": 11047,
+    "spawnstruct": 352
+   },
+   "schema__fields": {
+    "__calls": 1,
+    "spawnstruct": 29
+   },
+   "store__json": {
+    "__calls": 32,
+    "getdvar": 32,
+    "getsubstr": 24101,
+    "spawnstruct": 352
+   },
+   "store__raw": {
+    "__calls": 48,
+    "getdvar": 48,
+    "getsubstr": 14424,
+    "spawnstruct": 1
+   }
+  },
+  "js_ms": 42.658,
+  "mod_calls": 48509
+ },
+ "index_scan_1save_heavy": {
+  "builtin": {
+   "getdvar": 18,
+   "getplayers": 0,
+   "getsubstr": 7100,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 202
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 1,
+    "getsubstr": 2479
+   },
+   "bytes__unb64": {
+    "__calls": 18,
+    "getsubstr": 1586,
+    "spawnstruct": 1
+   },
+   "codec__fingerprint": {
+    "__calls": 1,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "index__scan": {
+    "__calls": 1,
+    "getdvar": 18,
+    "getsubstr": 7100,
+    "spawnstruct": 202
+   },
+   "json__encode": {
+    "__calls": 1,
+    "getsubstr": 2002
+   },
+   "json__ord": {
+    "__calls": 4919
+   },
+   "json__parse": {
+    "__calls": 2,
+    "getsubstr": 983,
+    "spawnstruct": 30
+   },
+   "schema__fields": {
+    "__calls": 1,
+    "spawnstruct": 29
+   },
+   "store__json": {
+    "__calls": 2,
+    "getdvar": 2,
+    "getsubstr": 2127,
+    "spawnstruct": 30
+   },
+   "store__raw": {
+    "__calls": 18,
+    "getdvar": 18,
+    "getsubstr": 1586,
+    "spawnstruct": 1
+   }
+  },
+  "js_ms": 19.442,
+  "mod_calls": 13197
+ },
+ "index_scan_1save_light": {
+  "builtin": {
+   "getdvar": 18,
+   "getplayers": 0,
+   "getsubstr": 7100,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 202
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 1,
+    "getsubstr": 2479
+   },
+   "bytes__unb64": {
+    "__calls": 18,
+    "getsubstr": 1586,
+    "spawnstruct": 1
+   },
+   "codec__fingerprint": {
+    "__calls": 1,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "index__scan": {
+    "__calls": 1,
+    "getdvar": 18,
+    "getsubstr": 7100,
+    "spawnstruct": 202
+   },
+   "json__encode": {
+    "__calls": 1,
+    "getsubstr": 2002
+   },
+   "json__ord": {
+    "__calls": 4919
+   },
+   "json__parse": {
+    "__calls": 2,
+    "getsubstr": 983,
+    "spawnstruct": 30
+   },
+   "schema__fields": {
+    "__calls": 1,
+    "spawnstruct": 29
+   },
+   "store__json": {
+    "__calls": 2,
+    "getdvar": 2,
+    "getsubstr": 2127,
+    "spawnstruct": 30
+   },
+   "store__raw": {
+    "__calls": 18,
+    "getdvar": 18,
+    "getsubstr": 1586,
+    "spawnstruct": 1
+   }
+  },
+  "js_ms": 13.877,
+  "mod_calls": 13197
+ },
+ "payload_heavy": {
+  "bytes": 1909,
+  "chunks": 8
+ },
+ "payload_light": {
+  "bytes": 1129,
+  "chunks": 5
+ },
+ "payload_transit_late": {
+  "bytes": 3412,
+  "capacity": 2048,
+  "error": ""
+ },
+ "payload_transit_late_vs_doors": [
+  [
+   0,
+   2627,
+   ""
+  ],
+  [
+   4,
+   2754,
+   ""
+  ],
+  [
+   8,
+   2890,
+   ""
+  ],
+  [
+   12,
+   3030,
+   ""
+  ],
+  [
+   16,
+   3177,
+   ""
+  ],
+  [
+   22,
+   3412,
+   ""
+  ]
+ ],
+ "payload_vs_doors": [
+  [
+   0,
+   1124
+  ],
+  [
+   2,
+   1187
+  ],
+  [
+   4,
+   1251
+  ],
+  [
+   6,
+   1320
+  ],
+  [
+   8,
+   1387
+  ],
+  [
+   10,
+   1456
+  ],
+  [
+   12,
+   1527
+  ],
+  [
+   14,
+   1597
+  ],
+  [
+   16,
+   1674
+  ],
+  [
+   18,
+   1752
+  ],
+  [
+   20,
+   1830
+  ],
+  [
+   22,
+   1909
+  ],
+  [
+   24,
+   1973
+  ],
+  [
+   26,
+   2037
+  ],
+  [
+   28,
+   2106
+  ],
+  [
+   30,
+   2173
+  ],
+  [
+   32,
+   2242
+  ],
+  [
+   34,
+   2316
+  ],
+  [
+   36,
+   2390
+  ],
+  [
+   38,
+   2467
+  ],
+  [
+   40,
+   2542
+  ]
+ ],
+ "primitives": {
+  "arm": {
+   "builtin": {
+    "getdvar": 9,
+    "getplayers": 0,
+    "getsubstr": 4937,
+    "newclienthudelem": 0,
+    "setdvar": 1,
+    "settext": 0,
+    "spawnstruct": 193
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 2479
+    },
+    "bytes__unb64": {
+     "__calls": 1
+    },
+    "codec__fingerprint": {
+     "__calls": 1,
+     "getsubstr": 4843,
+     "spawnstruct": 171
+    },
+    "json__encode": {
+     "__calls": 1,
+     "getsubstr": 2364,
+     "spawnstruct": 1
+    },
+    "json__ord": {
+     "__calls": 4511,
+     "getsubstr": 362,
+     "spawnstruct": 1
+    },
+    "registry__select": {
+     "__calls": 1,
+     "getdvar": 3,
+     "getsubstr": 84,
+     "spawnstruct": 20
+    },
+    "schema__fields": {
+     "__calls": 1,
+     "spawnstruct": 29
+    },
+    "store__raw": {
+     "__calls": 1,
+     "getdvar": 1
+    }
+   },
+   "js_ms": 10.382,
+   "mod_calls": 10030
+  },
+  "b64_518": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 1209,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "bytes__b64": {
+     "__calls": 1,
+     "getsubstr": 1209
+    },
+    "json__ord": {
+     "__calls": 518
+    }
+   },
+   "js_ms": 0.753,
+   "mod_calls": 1038
+  },
+  "hex_256": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 768,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "bytes__hex": {
+     "__calls": 1,
+     "getsubstr": 768
+    },
+    "json__ord": {
+     "__calls": 256
+    }
+   },
+   "js_ms": 0.41,
+   "mod_calls": 513
+  },
+  "ord_x95_all_printable": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 0,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "json__ord": {
+     "__calls": 95
+    }
+   },
+   "js_ms": 0.143,
+   "mod_calls": 190
+  },
+  "sha256_256": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 320,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 320
+    },
+    "json__ord": {
+     "__calls": 256
+    }
+   },
+   "js_ms": 0.349,
+   "mod_calls": 523
+  },
+  "unb64_691": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 1209,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "bytes__unb64": {
+     "__calls": 1,
+     "getsubstr": 1209
+    }
+   },
+   "js_ms": 0.741,
+   "mod_calls": 1039
+  },
+  "unhex_512": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 768,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "bytes__unhex": {
+     "__calls": 1,
+     "getsubstr": 768
+    }
+   },
+   "js_ms": 0.842,
+   "mod_calls": 1537
+  }
+ },
+ "read_full_store_slot15": {
+  "builtin": {
+   "getdvar": 25,
+   "getplayers": 0,
+   "getsubstr": 35580,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 507
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 4442
+   },
+   "bytes__unb64": {
+    "__calls": 25,
+    "getsubstr": 10522
+   },
+   "bytes__unhex": {
+    "__calls": 8,
+    "getsubstr": 5697
+   },
+   "codec__deserialize": {
+    "__calls": 1,
+    "getsubstr": 6571,
+    "spawnstruct": 293
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 1160,
+    "spawnstruct": 50
+   },
+   "json__encode": {
+    "__calls": 2,
+    "getsubstr": 3287
+   },
+   "json__ord": {
+    "__calls": 15599,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 26,
+    "getsubstr": 9028,
+    "spawnstruct": 238
+   },
+   "schema__fields": {
+    "__calls": 4,
+    "spawnstruct": 116
+   },
+   "store__json": {
+    "__calls": 9,
+    "getdvar": 9,
+    "getsubstr": 14108,
+    "spawnstruct": 43
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 16,
+    "getsubstr": 1397,
+    "spawnstruct": 1
+   },
+   "store__marker": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 957,
+    "spawnstruct": 11
+   },
+   "store__raw": {
+    "__calls": 25,
+    "getdvar": 25,
+    "getsubstr": 10522
+   },
+   "store__read_slot": {
+    "__calls": 1,
+    "getdvar": 9,
+    "getsubstr": 32898,
+    "spawnstruct": 506
+   }
+  },
+  "js_ms": 67.935,
+  "mod_calls": 64118
+ },
+ "read_heavy": {
+  "builtin": {
+   "getdvar": 10,
+   "getplayers": 0,
+   "getsubstr": 34824,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 507
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 4452
+   },
+   "bytes__unb64": {
+    "__calls": 10,
+    "getsubstr": 9638
+   },
+   "bytes__unhex": {
+    "__calls": 8,
+    "getsubstr": 5727
+   },
+   "codec__deserialize": {
+    "__calls": 1,
+    "getsubstr": 6601,
+    "spawnstruct": 293
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 1170,
+    "spawnstruct": 50
+   },
+   "json__encode": {
+    "__calls": 2,
+    "getsubstr": 3297
+   },
+   "json__ord": {
+    "__calls": 15698,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 26,
+    "getsubstr": 9060,
+    "spawnstruct": 238
+   },
+   "schema__fields": {
+    "__calls": 4,
+    "spawnstruct": 116
+   },
+   "store__json": {
+    "__calls": 9,
+    "getdvar": 9,
+    "getsubstr": 14174,
+    "spawnstruct": 43
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 476,
+    "spawnstruct": 1
+   },
+   "store__marker": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 957,
+    "spawnstruct": 11
+   },
+   "store__raw": {
+    "__calls": 10,
+    "getdvar": 10,
+    "getsubstr": 9638
+   },
+   "store__read_slot": {
+    "__calls": 1,
+    "getdvar": 9,
+    "getsubstr": 33053,
+    "spawnstruct": 506
+   }
+  },
+  "js_ms": 64.19,
+  "mod_calls": 63547
+ },
+ "read_light": {
+  "builtin": {
+   "getdvar": 7,
+   "getplayers": 0,
+   "getsubstr": 23156,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 462
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 3672
+   },
+   "bytes__unb64": {
+    "__calls": 7,
+    "getsubstr": 5955
+   },
+   "bytes__unhex": {
+    "__calls": 5,
+    "getsubstr": 3387
+   },
+   "codec__deserialize": {
+    "__calls": 1,
+    "getsubstr": 4118,
+    "spawnstruct": 260
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 504,
+    "spawnstruct": 47
+   },
+   "json__encode": {
+    "__calls": 2,
+    "getsubstr": 2619
+   },
+   "json__ord": {
+    "__calls": 10619,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 23,
+    "getsubstr": 6208,
+    "spawnstruct": 199
+   },
+   "schema__fields": {
+    "__calls": 4,
+    "spawnstruct": 116
+   },
+   "store__json": {
+    "__calls": 6,
+    "getdvar": 6,
+    "getsubstr": 8790,
+    "spawnstruct": 31
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 476,
+    "spawnstruct": 1
+   },
+   "store__marker": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 957,
+    "spawnstruct": 11
+   },
+   "store__raw": {
+    "__calls": 7,
+    "getdvar": 7,
+    "getsubstr": 5955
+   },
+   "store__read_slot": {
+    "__calls": 1,
+    "getdvar": 6,
+    "getsubstr": 22063,
+    "spawnstruct": 461
+   }
+  },
+  "js_ms": 39.783,
+  "mod_calls": 42254
+ },
+ "serialize_heavy": {
+  "builtin": {
+   "getdvar": 0,
+   "getplayers": 0,
+   "getsubstr": 10783,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 414
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 1,
+    "getsubstr": 2479
+   },
+   "codec__fingerprint": {
+    "__calls": 1,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 7029,
+    "spawnstruct": 309
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 1170,
+    "spawnstruct": 50
+   },
+   "json__encode": {
+    "__calls": 2,
+    "getsubstr": 3380
+   },
+   "json__ord": {
+    "__calls": 8394,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 9,
+    "getsubstr": 3878,
+    "spawnstruct": 121
+   },
+   "schema__fields": {
+    "__calls": 3,
+    "spawnstruct": 87
+   }
+  },
+  "js_ms": 18.459,
+  "mod_calls": 22882
+ },
+ "sha256_2048": {
+  "builtin": {
+   "getdvar": 0,
+   "getplayers": 0,
+   "getsubstr": 2474,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 1
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 1,
+    "getsubstr": 2474,
+    "spawnstruct": 1
+   },
+   "json__ord": {
+    "__calls": 2048,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   }
+  },
+  "js_ms": 2.935,
+  "mod_calls": 4293
+ },
+ "sha256_heavy_payload": {
+  "builtin": {
+   "getdvar": 0,
+   "getplayers": 0,
+   "getsubstr": 2335,
+   "newclienthudelem": 0,
+   "setdvar": 0,
+   "settext": 0,
+   "spawnstruct": 1
+  },
+  "inclusive": {
+   "bytes__sha256": {
+    "__calls": 1,
+    "getsubstr": 2335,
+    "spawnstruct": 1
+   },
+   "json__ord": {
+    "__calls": 1909,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   }
+  },
+  "js_ms": 2.853,
+  "mod_calls": 4015
+ },
+ "snapshot_heavy": {
+  "arm": {
+   "builtin": {
+    "getdvar": 9,
+    "getplayers": 0,
+    "getsubstr": 4937,
+    "newclienthudelem": 0,
+    "setdvar": 1,
+    "settext": 0,
+    "spawnstruct": 193
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 2479
+    },
+    "bytes__unb64": {
+     "__calls": 1
+    },
+    "codec__fingerprint": {
+     "__calls": 1,
+     "getsubstr": 4843,
+     "spawnstruct": 171
+    },
+    "json__encode": {
+     "__calls": 1,
+     "getsubstr": 2364,
+     "spawnstruct": 1
+    },
+    "json__ord": {
+     "__calls": 4511,
+     "getsubstr": 362,
+     "spawnstruct": 1
+    },
+    "registry__select": {
+     "__calls": 1,
+     "getdvar": 3,
+     "getsubstr": 84,
+     "spawnstruct": 20
+    },
+    "schema__fields": {
+     "__calls": 1,
+     "spawnstruct": 29
+    },
+    "store__raw": {
+     "__calls": 1,
+     "getdvar": 1
+    }
+   },
+   "js_ms": 8.906,
+   "mod_calls": 10030
+  },
+  "codec_validate": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 1170,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 50
+   },
+   "inclusive": {
+    "codec__validate": {
+     "__calls": 1,
+     "getsubstr": 1170,
+     "spawnstruct": 50
+    },
+    "json__ord": {
+     "__calls": 1104
+    },
+    "json__parse": {
+     "__calls": 8,
+     "getsubstr": 124,
+     "spawnstruct": 16
+    },
+    "schema__fields": {
+     "__calls": 1,
+     "spawnstruct": 29
+    }
+   },
+   "js_ms": 3.95,
+   "mod_calls": 2651
+  },
+  "encode": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 1295,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {
+    "json__encode": {
+     "__calls": 1,
+     "getsubstr": 1295
+    },
+    "json__ord": {
+     "__calls": 1295
+    }
+   },
+   "js_ms": 1.916,
+   "mod_calls": 2776
+  },
+  "independent_snapshot": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 4687,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 104
+   },
+   "inclusive": {
+    "core__independent_snapshot": {
+     "__calls": 1,
+     "getsubstr": 4687,
+     "spawnstruct": 104
+    },
+    "json__encode": {
+     "__calls": 1,
+     "getsubstr": 1295
+    },
+    "json__ord": {
+     "__calls": 2790
+    },
+    "json__parse": {
+     "__calls": 1,
+     "getsubstr": 3392,
+     "spawnstruct": 104
+    }
+   },
+   "js_ms": 8.805,
+   "mod_calls": 10000
+  },
+  "parse": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 3392,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 104
+   },
+   "inclusive": {
+    "json__ord": {
+     "__calls": 1495
+    },
+    "json__parse": {
+     "__calls": 1,
+     "getsubstr": 3392,
+     "spawnstruct": 104
+    }
+   },
+   "js_ms": 4.584,
+   "mod_calls": 7223
+  },
+  "schema_fields": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 0,
+    "getsubstr": 0,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 29
+   },
+   "inclusive": {
+    "schema__fields": {
+     "__calls": 1,
+     "spawnstruct": 29
+    }
+   },
+   "js_ms": 0.072,
+   "mod_calls": 29
+  }
+ },
+ "tick": {
+  "arm": {
+   "builtin": {
+    "getdvar": 9,
+    "getplayers": 0,
+    "getsubstr": 4937,
+    "newclienthudelem": 0,
+    "setdvar": 1,
+    "settext": 0,
+    "spawnstruct": 193
+   },
+   "inclusive": {
+    "bytes__sha256": {
+     "__calls": 1,
+     "getsubstr": 2479
+    },
+    "bytes__unb64": {
+     "__calls": 1
+    },
+    "codec__fingerprint": {
+     "__calls": 1,
+     "getsubstr": 4843,
+     "spawnstruct": 171
+    },
+    "json__encode": {
+     "__calls": 1,
+     "getsubstr": 2364,
+     "spawnstruct": 1
+    },
+    "json__ord": {
+     "__calls": 4511,
+     "getsubstr": 362,
+     "spawnstruct": 1
+    },
+    "registry__select": {
+     "__calls": 1,
+     "getdvar": 3,
+     "getsubstr": 84,
+     "spawnstruct": 20
+    },
+    "schema__fields": {
+     "__calls": 1,
+     "spawnstruct": 29
+    },
+    "store__raw": {
+     "__calls": 1,
+     "getdvar": 1
+    }
+   },
+   "js_ms": 9.836,
+   "mod_calls": 10030
+  },
+  "prompt_arm": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 1,
+    "getsubstr": 0,
+    "newclienthudelem": 1,
+    "setdvar": 0,
+    "settext": 1,
+    "spawnstruct": 0
+   },
+   "inclusive": {},
+   "js_ms": 0.451,
+   "mod_calls": 18
+  },
+  "tick_confirmation_live": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 3,
+    "getsubstr": 0,
+    "newclienthudelem": 1,
+    "setdvar": 0,
+    "settext": 1,
+    "spawnstruct": 0
+   },
+   "inclusive": {},
+   "js_ms": 0.112,
+   "mod_calls": 28
+  },
+  "tick_confirmation_live_2": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 3,
+    "getsubstr": 0,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {},
+   "js_ms": 0.052,
+   "mod_calls": 22
+  },
+  "tick_idle": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 3,
+    "getsubstr": 0,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 1
+   },
+   "inclusive": {},
+   "js_ms": 0.568,
+   "mod_calls": 23
+  },
+  "tick_loading_status": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 3,
+    "getsubstr": 0,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {},
+   "js_ms": 0.102,
+   "mod_calls": 29
+  },
+  "tick_prompt_window": {
+   "builtin": {
+    "getdvar": 0,
+    "getplayers": 3,
+    "getsubstr": 0,
+    "newclienthudelem": 0,
+    "setdvar": 0,
+    "settext": 0,
+    "spawnstruct": 0
+   },
+   "inclusive": {},
+   "js_ms": 0.084,
+   "mod_calls": 27
+  }
+ },
+ "write_again_full_store": {
+  "builtin": {
+   "getdvar": 39,
+   "getplayers": 0,
+   "getsubstr": 50990,
+   "newclienthudelem": 0,
+   "setdvar": 11,
+   "settext": 0,
+   "spawnstruct": 662
+  },
+  "inclusive": {
+   "bytes__b64": {
+    "__calls": 11,
+    "getsubstr": 10135
+   },
+   "bytes__hex": {
+    "__calls": 8,
+    "getsubstr": 5697
+   },
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 4442
+   },
+   "bytes__unb64": {
+    "__calls": 39,
+    "getsubstr": 10712
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 7009,
+    "spawnstruct": 309
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 1160,
+    "spawnstruct": 50
+   },
+   "json__encode": {
+    "__calls": 12,
+    "getsubstr": 7501
+   },
+   "json__ord": {
+    "__calls": 24447,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 27,
+    "getsubstr": 11269,
+    "spawnstruct": 319
+   },
+   "schema__fields": {
+    "__calls": 3,
+    "spawnstruct": 87
+   },
+   "store__allocate": {
+    "__calls": 1,
+    "getdvar": 4,
+    "getsubstr": 279
+   },
+   "store__apply": {
+    "__calls": 1,
+    "setdvar": 11
+   },
+   "store__json": {
+    "__calls": 18,
+    "getdvar": 18,
+    "getsubstr": 16790,
+    "spawnstruct": 198
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 4,
+    "getsubstr": 279
+   },
+   "store__marker": {
+    "__calls": 17,
+    "getdvar": 17,
+    "getsubstr": 16239,
+    "spawnstruct": 187
+   },
+   "store__next_order": {
+    "__calls": 1,
+    "getdvar": 32,
+    "getsubstr": 16323,
+    "spawnstruct": 176
+   },
+   "store__plan": {
+    "__calls": 1,
+    "getdvar": 39,
+    "getsubstr": 47246,
+    "spawnstruct": 557
+   },
+   "store__raw": {
+    "__calls": 39,
+    "getdvar": 39,
+    "getsubstr": 10712
+   }
+  },
+  "js_ms": 73.782,
+  "mod_calls": 73813
+ },
+ "write_again_heavy": {
+  "builtin": {
+   "getdvar": 21,
+   "getplayers": 0,
+   "getsubstr": 35853,
+   "newclienthudelem": 0,
+   "setdvar": 11,
+   "settext": 0,
+   "spawnstruct": 497
+  },
+  "inclusive": {
+   "bytes__b64": {
+    "__calls": 11,
+    "getsubstr": 10247
+   },
+   "bytes__hex": {
+    "__calls": 8,
+    "getsubstr": 5727
+   },
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 4452
+   },
+   "bytes__unb64": {
+    "__calls": 21,
+    "getsubstr": 1616
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 7029,
+    "spawnstruct": 309
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 1170,
+    "spawnstruct": 50
+   },
+   "json__encode": {
+    "__calls": 12,
+    "getsubstr": 7553
+   },
+   "json__ord": {
+    "__calls": 21510,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 12,
+    "getsubstr": 4998,
+    "spawnstruct": 154
+   },
+   "schema__fields": {
+    "__calls": 3,
+    "spawnstruct": 87
+   },
+   "store__allocate": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 114
+   },
+   "store__apply": {
+    "__calls": 1,
+    "setdvar": 11
+   },
+   "store__json": {
+    "__calls": 3,
+    "getdvar": 3,
+    "getsubstr": 2496,
+    "spawnstruct": 33
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 114
+   },
+   "store__marker": {
+    "__calls": 2,
+    "getdvar": 2,
+    "getsubstr": 1908,
+    "spawnstruct": 22
+   },
+   "store__next_order": {
+    "__calls": 1,
+    "getdvar": 17,
+    "getsubstr": 1035,
+    "spawnstruct": 11
+   },
+   "store__plan": {
+    "__calls": 1,
+    "getdvar": 21,
+    "getsubstr": 32099,
+    "spawnstruct": 392
+   },
+   "store__raw": {
+    "__calls": 21,
+    "getdvar": 21,
+    "getsubstr": 1616
+   }
+  },
+  "js_ms": 50.361,
+  "mod_calls": 52446,
+  "setdvar_rows": 11,
+  "stored_chars": 5857
+ },
+ "write_again_light": {
+  "builtin": {
+   "getdvar": 21,
+   "getplayers": 0,
+   "getsubstr": 24992,
+   "newclienthudelem": 0,
+   "setdvar": 11,
+   "settext": 0,
+   "spawnstruct": 458
+  },
+  "inclusive": {
+   "bytes__b64": {
+    "__calls": 11,
+    "getsubstr": 6564
+   },
+   "bytes__hex": {
+    "__calls": 5,
+    "getsubstr": 3387
+   },
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 3672
+   },
+   "bytes__unb64": {
+    "__calls": 21,
+    "getsubstr": 1616
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 5685,
+    "spawnstruct": 306
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 504,
+    "spawnstruct": 47
+   },
+   "json__encode": {
+    "__calls": 9,
+    "getsubstr": 5315
+   },
+   "json__ord": {
+    "__calls": 14764,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 12,
+    "getsubstr": 3847,
+    "spawnstruct": 127
+   },
+   "schema__fields": {
+    "__calls": 3,
+    "spawnstruct": 87
+   },
+   "store__allocate": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 114
+   },
+   "store__apply": {
+    "__calls": 1,
+    "setdvar": 11
+   },
+   "store__json": {
+    "__calls": 3,
+    "getdvar": 3,
+    "getsubstr": 2496,
+    "spawnstruct": 33
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 1,
+    "getsubstr": 114
+   },
+   "store__marker": {
+    "__calls": 2,
+    "getdvar": 2,
+    "getsubstr": 1908,
+    "spawnstruct": 22
+   },
+   "store__next_order": {
+    "__calls": 1,
+    "getdvar": 17,
+    "getsubstr": 1035,
+    "spawnstruct": 11
+   },
+   "store__plan": {
+    "__calls": 1,
+    "getdvar": 21,
+    "getsubstr": 22389,
+    "spawnstruct": 380
+   },
+   "store__raw": {
+    "__calls": 21,
+    "getdvar": 21,
+    "getsubstr": 1616
+   }
+  },
+  "js_ms": 34.274,
+  "mod_calls": 37443,
+  "setdvar_rows": 11,
+  "stored_chars": 3752
+ },
+ "write_evict_full_store": {
+  "builtin": {
+   "getdvar": 355,
+   "getplayers": 0,
+   "getsubstr": 602312,
+   "newclienthudelem": 0,
+   "setdvar": 46,
+   "settext": 0,
+   "spawnstruct": 7199
+  },
+  "inclusive": {
+   "bytes__b64": {
+    "__calls": 46,
+    "getsubstr": 14420
+   },
+   "bytes__hex": {
+    "__calls": 8,
+    "getsubstr": 5700
+   },
+   "bytes__sha256": {
+    "__calls": 18,
+    "getsubstr": 35851
+   },
+   "bytes__unb64": {
+    "__calls": 355,
+    "getsubstr": 214839
+   },
+   "bytes__unhex": {
+    "__calls": 128,
+    "getsubstr": 91152
+   },
+   "codec__deserialize": {
+    "__calls": 16,
+    "getsubstr": 105136,
+    "spawnstruct": 4688
+   },
+   "codec__fingerprint": {
+    "__calls": 34,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 7011,
+    "spawnstruct": 309
+   },
+   "codec__validate": {
+    "__calls": 17,
+    "getsubstr": 19721,
+    "spawnstruct": 850
+   },
+   "json__encode": {
+    "__calls": 28,
+    "getsubstr": 8615
+   },
+   "json__ord": {
+    "__calls": 205270,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 538,
+    "getsubstr": 193329,
+    "spawnstruct": 5172
+   },
+   "schema__fields": {
+    "__calls": 51,
+    "spawnstruct": 1479
+   },
+   "store__allocate": {
+    "__calls": 1,
+    "getdvar": 320,
+    "getsubstr": 552344,
+    "setdvar": 16,
+    "spawnstruct": 6528
+   },
+   "store__apply": {
+    "__calls": 17,
+    "setdvar": 46
+   },
+   "store__json": {
+    "__calls": 257,
+    "getdvar": 257,
+    "getsubstr": 327181,
+    "spawnstruct": 1931
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 16,
+    "getsubstr": 1036
+   },
+   "store__marker": {
+    "__calls": 113,
+    "getdvar": 113,
+    "getsubstr": 107949,
+    "spawnstruct": 1243
+   },
+   "store__next_order": {
+    "__calls": 1,
+    "getdvar": 32,
+    "getsubstr": 16323,
+    "spawnstruct": 176
+   },
+   "store__plan": {
+    "__calls": 1,
+    "getdvar": 355,
+    "getsubstr": 598567,
+    "setdvar": 16,
+    "spawnstruct": 7094
+   },
+   "store__raw": {
+    "__calls": 355,
+    "getdvar": 355,
+    "getsubstr": 214839
+   },
+   "store__read_slot": {
+    "__calls": 16,
+    "getdvar": 144,
+    "getsubstr": 454645,
+    "spawnstruct": 5376
+   },
+   "store__rebuild": {
+    "__calls": 1,
+    "getdvar": 208,
+    "getsubstr": 494431,
+    "setdvar": 16,
+    "spawnstruct": 5824
+   }
+  },
+  "js_ms": 1095.911,
+  "mod_calls": 1022313,
+  "setdvar_rows": 46
+ },
+ "write_first_heavy": {
+  "builtin": {
+   "getdvar": 35,
+   "getplayers": 0,
+   "getsubstr": 32725,
+   "newclienthudelem": 0,
+   "setdvar": 11,
+   "settext": 0,
+   "spawnstruct": 464
+  },
+  "inclusive": {
+   "bytes__b64": {
+    "__calls": 11,
+    "getsubstr": 9944
+   },
+   "bytes__hex": {
+    "__calls": 8,
+    "getsubstr": 5727
+   },
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 4452
+   },
+   "bytes__unb64": {
+    "__calls": 35
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 7029,
+    "spawnstruct": 309
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 1170,
+    "spawnstruct": 50
+   },
+   "json__encode": {
+    "__calls": 12,
+    "getsubstr": 7468
+   },
+   "json__ord": {
+    "__calls": 20762,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 9,
+    "getsubstr": 3878,
+    "spawnstruct": 121
+   },
+   "schema__fields": {
+    "__calls": 3,
+    "spawnstruct": 87
+   },
+   "store__allocate": {
+    "__calls": 1,
+    "getdvar": 17,
+    "getsubstr": 34
+   },
+   "store__apply": {
+    "__calls": 1,
+    "setdvar": 11
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 16,
+    "getsubstr": 34
+   },
+   "store__next_order": {
+    "__calls": 1,
+    "getdvar": 16
+   },
+   "store__plan": {
+    "__calls": 1,
+    "getdvar": 35,
+    "getsubstr": 28971,
+    "spawnstruct": 359
+   },
+   "store__raw": {
+    "__calls": 35,
+    "getdvar": 35
+   }
+  },
+  "js_ms": 45.085,
+  "mod_calls": 48269,
+  "setdvar_rows": 11,
+  "stored_chars": 5684
+ },
+ "write_first_light": {
+  "builtin": {
+   "getdvar": 35,
+   "getplayers": 0,
+   "getsubstr": 21864,
+   "newclienthudelem": 0,
+   "setdvar": 11,
+   "settext": 0,
+   "spawnstruct": 425
+  },
+  "inclusive": {
+   "bytes__b64": {
+    "__calls": 11,
+    "getsubstr": 6261
+   },
+   "bytes__hex": {
+    "__calls": 5,
+    "getsubstr": 3387
+   },
+   "bytes__sha256": {
+    "__calls": 2,
+    "getsubstr": 3672
+   },
+   "bytes__unb64": {
+    "__calls": 35
+   },
+   "codec__fingerprint": {
+    "__calls": 2,
+    "getsubstr": 4481,
+    "spawnstruct": 170
+   },
+   "codec__serialize": {
+    "__calls": 1,
+    "getsubstr": 5685,
+    "spawnstruct": 306
+   },
+   "codec__validate": {
+    "__calls": 1,
+    "getsubstr": 504,
+    "spawnstruct": 47
+   },
+   "json__encode": {
+    "__calls": 9,
+    "getsubstr": 5230
+   },
+   "json__ord": {
+    "__calls": 14016,
+    "getsubstr": 362,
+    "spawnstruct": 1
+   },
+   "json__parse": {
+    "__calls": 9,
+    "getsubstr": 2727,
+    "spawnstruct": 94
+   },
+   "schema__fields": {
+    "__calls": 3,
+    "spawnstruct": 87
+   },
+   "store__allocate": {
+    "__calls": 1,
+    "getdvar": 17,
+    "getsubstr": 34
+   },
+   "store__apply": {
+    "__calls": 1,
+    "setdvar": 11
+   },
+   "store__locate": {
+    "__calls": 1,
+    "getdvar": 16,
+    "getsubstr": 34
+   },
+   "store__next_order": {
+    "__calls": 1,
+    "getdvar": 16
+   },
+   "store__plan": {
+    "__calls": 1,
+    "getdvar": 35,
+    "getsubstr": 19261,
+    "spawnstruct": 347
+   },
+   "store__raw": {
+    "__calls": 35,
+    "getdvar": 35
+   }
+  },
+  "js_ms": 31.622,
+  "mod_calls": 33266,
+  "setdvar_rows": 11,
+  "stored_chars": 3579
+ }
+}

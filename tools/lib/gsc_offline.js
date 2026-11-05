@@ -727,8 +727,9 @@ function execute(input) {
   }
   if (input.op === 'confirmation') {
     const allocated = [];
+    let settexts = 0;
     ctx.newclienthudelem = () => {
-      const e = {settext(t) { this.text = t; }, destroy() { this.destroyed = true; }};
+      const e = {settext(t) { settexts++; this.text = t; }, destroy() { this.destroyed = true; }};
       allocated.push(e); return e;
     };
     const player = addInvulnerability({});
@@ -739,10 +740,12 @@ function execute(input) {
         ctx.level.sq_confirmation = call('panel', 'confirmation', event.ok, 23, event.now);
       if (event.panel !== undefined) player.sq_panel_open = event.panel;
       call('hud', 'confirmation_tick', player, event.now);
-      result.push({count: allocated.length, destroyed: allocated.filter(e => e.destroyed).length,
+      const row = {count: allocated.length, destroyed: allocated.filter(e => e.destroyed).length,
         text: player.sq_confirmation_hud?.text || '',
         sort: player.sq_confirmation_hud?.sort ?? null,
-        y: player.sq_confirmation_hud?.y ?? null});
+        y: player.sq_confirmation_hud?.y ?? null};
+      if (input.count_settext) row.settexts = settexts;
+      result.push(row);
     }
   }
   if (input.op === 'boundary_prompt') {
@@ -1067,6 +1070,44 @@ function execute(input) {
   }
   if (input.op === 'highrise_profile') result = plain(call('highrise','profile'));
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
+  // perf-audit P1: the same primitives through the lookup tables or, with
+  // `linear`, through the fallback scans a failed self-test selects.
+  if (input.op === 'char_primitives') {
+    ctx.level = {sq_error: ''};
+    if (input.linear) ctx.level.sq_lookup = {ok: 0};
+    const selftest = ctx.json__lookup_selftest;
+    if (input.selftest_fails) ctx.json__lookup_selftest = () => 0;
+    const printable = call('json', 'printable');
+    const probes = [...printable, '\t', '', 'ab', 'g', 'G', '+', '/', '='];
+    const text = input.text;
+    const b64 = call('bytes', 'b64', text);
+    result = {ok: ctx.level.sq_lookup === undefined ? null : ctx.level.sq_lookup.ok,
+              ord: probes.map(c => call('json', 'ord', c)),
+              hex_digit: probes.map(c => call('json', 'hex_digit', c)),
+              hex: call('bytes', 'hex', text),
+              unhex: call('bytes', 'unhex', call('bytes', 'hex', text)),
+              unhex_upper: call('bytes', 'unhex', call('bytes', 'hex', text).toUpperCase()),
+              b64, unb64: call('bytes', 'unb64', b64) ?? null,
+              unb64_bad: call('bytes', 'unb64', 'AA+A') ?? null,
+              sha256: call('bytes', 'sha256', text),
+              logs: logs.slice()};
+    ctx.json__lookup_selftest = selftest;
+    if (ctx.level.sq_lookup) result.ok = ctx.level.sq_lookup.ok;
+  }
+  // The self-test must reject a table a case-folding VM would build.
+  if (input.op === 'char_selftest') {
+    ctx.level = {sq_error: ''};
+    const t = call('json', 'char_tables');
+    const verdicts = {built: call('json', 'lookup_selftest', t)};
+    const fold = (table, from, to) => { const copy = Object.assign([], table); copy[from] = copy[to]; return copy; };
+    verdicts.ord_folded = call('json', 'lookup_selftest', {...t, ord: fold(t.ord, 'A', 'a')});
+    verdicts.b64_folded = call('json', 'lookup_selftest', {...t, b64: fold(t.b64, 'A', 'a')});
+    verdicts.hex_folded = call('json', 'lookup_selftest', {...t, hex: fold(t.hex, 'a', 'A')});
+    verdicts.hex_extra = call('json', 'lookup_selftest', {...t, hex: Object.assign(Object.assign([], t.hex), {g: 16})});
+    verdicts.ord_missing = call('json', 'lookup_selftest', {...t, ord: Object.assign([], t.ord, {'~': undefined})});
+    verdicts.b64_missing = call('json', 'lookup_selftest', {...t, b64: undefined});
+    result = verdicts;
+  }
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
   if (input.op === 'fingerprint') result = call('codec','fingerprint', input.revision);
