@@ -1483,3 +1483,71 @@ sliquifier:{bought}}`, with no coordinates and no per-machine state.
   `slipgun_bought` replay, held springpad after the generic `giveweapon`, and
   forced-QR key.
 - Three ordered experiments are listed in the report.
+
+## 2026-11-05: Nuketown perk arrival, parking plus direct recall (PC sources)
+
+[nuketown-perk-arrival.md](nuketown-perk-arrival.md) (task `c2e75a45`) gives a
+machine route that **does not need `replacefunc`**. The stock delivery
+`bring_perk` begins with `flag_waitopen("perk_vehicle_bringing_in_perk")`
+(`zm_nuked_perks.gsc:166`, PC x86, SHA-256 `2228824b…`). No statement with an
+effect runs before it. The flag is used only by that file. Setting it at gate
+entry therefore parks the stock thread `perks_from_the_sky` for the whole
+session, so no delivery runs twice. On NEW GAME, `flag_clear` gives back the
+stock behaviour. `level.nuked_perks` is static (`:21-41`) and is not a state
+source. The exact landed marker is `trigger.trigger_off` (set to 1 by
+`trigger_off_proc`, `utility.gsc:1033-1041`, cleared by `trigger_on`, `:227`).
+The location key is `machine.script_int` (`_zm_perks.gsc:2921`). The recall
+copies `bring_perk:182-247` without the path or the landing damage. It
+reproduces the jugg quirk: `vending_jugg` does not contain `"jugger"`, so its
+offset is 0. It also sets `level.revive_machine_spawned=1`
+(`_zm_perks.gsc:3159`). The PaP takes the same route (offset 0, blocker
+deleted). Proposed payload: `nuketown.world` v1
+`{machines:[{perk,landed,loc}×5]}`, schema v6 unchanged. An old save keeps the
+`nuketown-machines` omission and skips the parking.
+
+### Unverified
+
+On the device: (1) the order of gate entry, `initial_blackscreen_passed` and
+the stock revive arrival (+9–19 s); (2) the parking holds and is released; (3)
+recall fidelity for each identity and whether `exploder(500+script_int)`
+persists. Then extract the `zm_nuked` mapents to count the location pools
+(needed for exact location, "level B").
+
+## 2026-11-05 — Offhand (lethal / tactical / placeable mine) capture
+
+Full report: `research/offhand-capture.md` (task 958b88c5).
+
+- PC `PlayerCmd_takeAllWeapons` (`t6zm.exe` `0x6263c0`, id `0x7a8`) loops over
+  the 15 held records `ps+0x248+0x1c*i` (`0x626431-0x626468`) and calls the
+  take helper `0x52c320` (the same helper `takeWeapon` `0x461b40` uses) on every
+  non-zero record. `hasWeapon` (`0x515060` → `0x6d6d10`) scans the same records.
+  ⇒ on PC, `takeallweapons()` removes held grenades and the claymore. The stock
+  scripts agree: `_zm_chugabud.gsc:278-373` saves the lethal, EMP, claymore and
+  monkey, takes everything, then gives them back. Guest: same symbol `0xa1b77c`
+  and layout, body not disassembled (APK extraction absent) — Unverified.
+- The offhand identity is script state (`player.current_lethal_grenade`,
+  `current_tactical_grenade`, `current_placeable_mine`,
+  `patch_zm/_zm_utility.gsc:3213-3345`). There is no engine getter:
+  `getlethalgrenade`/`gettacticalgrenade`/`getweaponslistoffhands` are absent
+  from both builtin tables. The read/write builtins (`hasweapon`,
+  `get/setweaponammoclip|stock`, `giveweapon`, `setactionslot`,
+  `getweaponslist`) are rows of the guest table with the PC ids.
+- Lethal and tactical counts live in the clip (every stock reader). The claymore
+  is written both as reserve (`claymore_setup`) and as clip (refill, pickup);
+  pooling is unknown.
+- Capture at `zombie_round_change_custom` (`_zm.gsc:3435`) precedes the round-N
+  grenade award (`:3448`), and so does the restore (initial-wait `:3400`). An
+  exact restore plus the stock award reproduces the original timeline, **if**
+  `current_lethal_grenade` is written to the saved identity. Otherwise the
+  award adds a second lethal. Predicted current v6 resume: initial frag ×2,
+  with tactical and claymore lost.
+- Decision: schema **v7**, one field `offhand`
+  `{lethal,tactical,mine: {id,held,clip,reserve}|null} | null`. Adding the
+  field to v6 would change `fingerprint(6)` and break every v6 save. A pre-v7
+  payload gives a named omission, not a refusal.
+
+### Unverified
+
+- Guest `takeAllWeapons` body; claymore clip/reserve pooling; a qualified
+  `claymore_setup` reference on a custom map. Experiments M1-M3 are in the
+  report.
