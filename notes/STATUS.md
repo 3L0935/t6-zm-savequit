@@ -205,3 +205,18 @@ Two things stop the probe run from here rather than the lock:
 - The tap coordinates in `research/round-gate-android.md` assume a 2448x1848
   internal display; today's captures come out 1248x1972. Re-measure before
   replaying that navigation, do not reuse the old numbers blind.
+
+**Update 2026-11-05: the paired phone drops to `offline`, and the project API is
+read-only for the orchestrator.** `adb devices` reported the device as
+`offline`; `adb reconnect offline` brought it back to `device` (use that before
+concluding the lab is gone — an asleep paired phone shows as offline, not
+absent). Once reconnected it was unlocked and awake again, with
+`topResumedActivity=com.discord/…`, i.e. still in personal use, so the probe
+still cannot run.
+
+Separately, every Timon API call from this mission now fails with
+`401 unauthorized` (`/api/tasks`, `/api/projects`), and a `kanban_update` on
+`e7a3f5fd` is silently ignored (verified with a unique marker: the write is
+returned unchanged). The ticket therefore still carries the 02/11 lock reason,
+which is obsolete: today's blockers are "phone in personal use" and "no write
+access from this mission". Requeue or edit it from a live session.
