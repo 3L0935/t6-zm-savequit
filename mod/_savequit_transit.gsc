@@ -1,5 +1,7 @@
-// TranZit lifecycle bridge. Map-owned power payload; snapshots own their trees.
-// World effects are never rolled back: the seam exits with its gate held.
+// TranZit lifecycle bridge. The map's world policy lives in plan_world/restore
+// below; the core only routes the hooks. Map-owned power payload; snapshots own
+// their trees. World effects are never rolled back: the seam exits with its gate
+// held.
 #include scripts\zm\_savequit_players;
 
 register()
@@ -17,10 +19,78 @@ register()
     // TranZit itself (research/generic-core-design.md §3.1/§6).
     a.survival = scripts\zm\_savequit_transit::is_survival;
     a.survival_plan = scripts\zm\_savequit_transit::survival_plan;
+    a.plan_world = scripts\zm\_savequit_transit::plan_world;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
     rt.transit_registered = 1;
     return 1;
+}
+
+// TranZit-owned capability planning. The core delegates every map-owned world
+// decision here (research/generic-core-design.md §2/§6): survival policy,
+// power envelope identity, craftable ownership, buildable tables, carried
+// pieces, deployed equipment and the character omission. The core only applies
+// what this plan prepared, in its dependency order.
+//
+// Power is replayed by restore() through the stock switch, not by the generic
+// switch capability, so plan.replay_power stays 0 and the envelope stays owned
+// here. A nonempty plan.power also stops the core from planning a generic
+// switch (design §4: exactly one provider owns power in a plan).
+plan_world(plan, state, player, adapter)
+{
+    plan.survival = is_survival();
+    plan.power = scripts\zm\_savequit_json::at(state, "power");
+    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power))
+        return scripts\zm\_savequit_restore::restore_fail("restore: bad power");
+    plan.has_power = plan.power.keys.size > 0;
+    plan.replay_power = 0;
+    plan.has_craftables = 0;
+    if (plan.survival) return survival_plan(state, plan);
+
+    plan.craftables = [];
+    craftables = scripts\zm\_savequit_json::at(state, "craftables");
+    if (!isdefined(craftables) || craftables.kind != "object")
+        return scripts\zm\_savequit_restore::restore_fail("restore: bad craftables");
+    for (i = 0; i < craftables.keys.size; i++)
+    {
+        name = craftables.keys[i];
+        // v4 table data owns replay; the legacy boolean ledger never replays it.
+        if (name == "powerswitch") continue;
+        payload = scripts\zm\_savequit_json::at(state, "buildables");
+        if (isdefined(payload) && payload.kind == "object")
+        {
+            tables = scripts\zm\_savequit_json::at(payload, "tables"); owned = 0;
+            if (isdefined(tables) && tables.kind == "array")
+                for (j = 0; j < tables.items.size; j++)
+                {
+                    id = scripts\zm\_savequit_json::at(tables.items[j], "id");
+                    if (isdefined(id) && id.kind == "string" && getsubstr(id.value, 0, name.size + 1) == name + "@") owned = 1;
+                }
+            if (!owned) plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+            continue;
+        }
+        // No table route: this map never replays a boolean ledger.
+        plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+    }
+
+    if (!isdefined(scripts\zm\_savequit_buildables_plan::prepare(plan, scripts\zm\_savequit_json::at(state, "buildables"), player)))
+        return undefined;
+    if (!isdefined(scripts\zm\_savequit_deployed::prepare(plan, scripts\zm\_savequit_json::at(state, "deployed"), player)))
+        return undefined;
+    plan.apply_extension_world = scripts\zm\_savequit_transit::apply_world;
+    // Character identity is map-owned; v1 records it but cannot re-apply it.
+    plan.report.unsupported[plan.report.unsupported.size] = "character";
+    return plan;
+}
+
+// Applied by the core at the map-world slot of apply_irreversible: after the
+// power switch (restore below) and after doors/debris, before the final
+// counter/score re-assertion. Returns undefined on a failed replay.
+apply_world(plan, player)
+{
+    if (!scripts\zm\_savequit_buildables_plan::apply(plan, player)) return undefined;
+    if (!scripts\zm\_savequit_deployed::apply(plan, player)) return undefined;
+    return plan;
 }
 
 validate(state)

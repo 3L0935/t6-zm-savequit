@@ -134,9 +134,9 @@ plan_world(plan, state, player, adapter)
     if (isdefined(quest) && quest.kind == "object" && quest.keys.size)
         add_retained(plan, "wonder-quest");
 
-    // A map-level custom debris callback (level.custom_debris_function, the
-    // Nuketown path) changes the stock `trigger` protocol. It is not proven for
-    // an unknown map, so the recorded debris is retained instead of invoked.
+    // A map-level custom debris callback (level.custom_debris_function) changes
+    // the stock `trigger` protocol. It is not proven for an unknown map, so the
+    // recorded debris is retained instead of invoked.
     if (isdefined(level.custom_debris_function))
     {
         for (i = 0; i < plan.debris.size; i++)

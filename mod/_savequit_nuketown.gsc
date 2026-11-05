@@ -20,7 +20,9 @@
 //
 // Everything else is the shared core: _savequit_capture builds the state,
 // _savequit_restore plans, replays and reads it back, _savequit_adapters owns
-// the transaction and the rollback. Nothing here may mutate before validate().
+// the transaction and the rollback. This file owns the map policy: plan_world
+// declares what stays with the stock map before any mutation, and restore only
+// replays the player. Nothing here may mutate before validate().
 #include scripts\zm\_savequit_players;
 
 register()
@@ -34,6 +36,7 @@ register()
     a.capture = scripts\zm\_savequit_nuketown::capture;
     a.restore = scripts\zm\_savequit_nuketown::restore;
     a.capture_power = scripts\zm\_savequit_nuketown::capture_power;
+    a.plan_world = scripts\zm\_savequit_nuketown::plan_world;
     scripts\zm\_savequit_adapters::register_adapter(a);
     // Opened debris is recovered from this init snapshot, exactly as on
     // TranZit. Nuketown's custom debris function leaves its trigger in place,
@@ -41,6 +44,25 @@ register()
     scripts\zm\_savequit_core::snapshot_debris();
     rt.nuketown_registered = 1;
     return 1;
+}
+
+// Nuketown-owned world planning. This profile replays the player and the round
+// only; the map's own machinery stays with the stock map. Every named omission
+// is declared HERE, before the first mutation, so the pre-apply warning and the
+// final report cannot disagree (research/generic-core-design.md §4).
+plan_world(plan, state, player, adapter)
+{
+    plan.survival = 0;
+    plan.power = scripts\zm\_savequit_json::at(state, "power");
+    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power))
+        return scripts\zm\_savequit_restore::restore_fail("restore: bad power");
+    plan.has_power = plan.power.keys.size > 0;
+    plan.replay_power = 0;
+    plan.has_craftables = 0;
+    // validate() refused any saved progression before this point: no buildable
+    // table, carried piece, craftable or deployed item reaches this plan.
+    report_world(plan.report, state);
+    return plan;
 }
 
 // Read-only. A refusal sets level.sq_error with a Nuketown-named reason and
@@ -181,7 +203,8 @@ restore(state)
     }
     if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.nuketown_first_round, "nuketown")) return 0;
     if (rollback) return 1;
-    report_world(plan.report, state);
+    // The map-owned omissions were declared by plan_world, before mutation; the
+    // report is published here once the player replay verified.
     level.sq_restore_report = plan.report;
     scripts\zm\_savequit_buildables_report::warning(plan.report);
     return 1;

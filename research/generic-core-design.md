@@ -382,3 +382,39 @@ PC and Android runtime acceptance remains open, including custom-map module
 availability, functional world effects, late stock listeners and visual results.
 Use the three bounded experiments in the feasibility reference before claiming
 acceptance; offline tests and compilation alone cannot establish it.
+
+
+## Stage 5 implementation — 2026-11-05
+
+Owner: forge, task 59962643. TranZit and Nuketown run as extensions selected by
+`_savequit_registry::entries()` (4 TranZit tuples, 1 Nuketown tuple); the core
+files (`_savequit_core`, `_generic`, `_capture`, `_restore`, `_main`, `_power`)
+contain no map name and no call to `_savequit_buildables_plan`,
+`_savequit_deployed::prepare/apply` or `_savequit_transit_power`
+(source guard `tools/lib/extension_tests.py::CoreHasNoMapDependencyTests`).
+
+- TranZit: `plan_world` owns survival, power envelope, craftables, benches,
+  carried pieces and deployed items, and hands the bench/deployed apply to the
+  core through `plan.apply_extension_world`. Power stays map-owned: a nonempty
+  extension power plan suppresses the generic switch (single owner), and
+  `restore` replays the stock switch before doors.
+- Nuketown: `plan_world` names `nuketown-machines`/`nuketown-debris` before any
+  mutation; machines and PaP are not restored, as before.
+- A planner-less extension's default planner names recorded bench/deployed
+  payloads `buildables`/`deployed` (unsupported + retained) rather than
+  preparing them; the TranZit transit-gate diagnostic moved from `_main` into
+  the extension.
+
+Offline evidence (no deployment): `tools/test_roundtrip` 425 tests OK, including
+`ExtensionMigrationTests` (same fixture with/without extension, absent extension
+keeps payload opaque, power envelope version mismatch refused before mutation,
+duplicate registry row registered once, unique power owner, Green Run + Town +
+Farm + Bus Depot + Nuketown tuples still select their extension, Nuketown
+omissions declared at planning); `tools/test_mod_builtins.py` 27 OK;
+`tools/build_mod.sh --compile-gsc` 45 sources; `git diff --check` clean.
+
+### Unverified
+
+Device acceptance (PC then Android) of the migrated extensions is not done here:
+Green Run bench/turbine replay and Nuketown player-only resume must be re-run in
+game before the stage is called accepted.

@@ -349,11 +349,11 @@ door_ids()
 // path, so an opened one cannot be enumerated after the fact: opened = snapshot
 // - still present. The snapshot therefore belongs to level init (main.gsc,
 // generic::register); it is taken once and never refreshed by a later adapter
-// registration. Nuketown's custom_debris_function
-// (artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked.gsc:1048-1162)
-// is different: it sets the trigger's script_flag tokens and breaks out without
-// deleting the trigger. The snapshot therefore also records each trigger's
-// script_flag, and a set flag counts as opened. Restore re-derives the same ids.
+// registration. A map-level custom_debris_function is different (measured on a
+// stock map: artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked.gsc:1048-1162):
+// it sets the trigger's script_flag tokens and breaks out without deleting the
+// trigger. The snapshot therefore also records each trigger's script_flag, and a
+// set flag counts as opened. Restore re-derives the same ids.
 snapshot_debris()
 {
     // Init snapshot is unique per level: the first caller owns it. A map
