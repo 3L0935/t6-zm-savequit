@@ -459,6 +459,15 @@ function execute(input) {
   worldDvars = {ui_gametype: "zclassic", ui_zm_mapstartlocation: "transit", ...(input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || ""} : {}), ...(input.launch_dvars || {})};
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
+  ctx.level.flag_exists = name => ctx.level.flag?.[name] !== undefined;
+  ctx.flag = name => {
+    if (!ctx.level.flag_exists(name)) throw new Error('read of undeclared flag: ' + name);
+    return ctx.level.flag[name];
+  };
+  ctx.maps_mp_zombies__zm_game_module__turn_power_on_and_open_doors = () => {
+    calls.push(['generic_power_on']);
+    ctx.level.flag.power_on = 1;
+  };
   ctx.level.sq_error = '';
   ctx.gettime = () => (world ? world.time : 0);
   ctx.getent = name => world?.powerEntities[name];
@@ -473,6 +482,22 @@ function execute(input) {
   // means its handler is missing (including a block lost during a merge).
   const unhandled = Symbol('unhandled operation');
   let result = unhandled;
+  if (input.op === 'power_capability') {
+    const adapter = {};
+    if (input.capture_override) adapter.capture_power = () => { calls.push(['extension_capture_power']); return tree(input.capture_override); };
+    if (input.restore_override) adapter.restore_power = () => calls.push(['extension_restore_power']);
+    const selectedAdapter = ctx.adapters__adapter;
+    ctx.adapters__adapter = () => adapter;
+    const captured = plain(call('capture', 'power_flags'));
+    const plan = {report: call('restore', 'new_report'), replay_power: !!input.restore_override,
+                  power: tree(input.power), has_power: true};
+    if (input.plan_override) { adapter.plan_world = () => {}; plan.power = tree(input.plan_override); }
+    call('power', 'plan', plan, tree({map: world.map, power: input.power}), adapter);
+    if (input.restore_override) call('restore', 'apply_irreversible', {...plan, survival:1, doors:[], debris:[], points:0, solo_lives:0, solo_lives_given:0, solo_free:tree(null)}, world.player, adapter);
+    else { call('power', 'apply', plan); call('power', 'apply', plan); }
+    ctx.adapters__adapter = selectedAdapter;
+    result = {captured, report: plan.report};
+  }
   if (input.op === 'nuketown_queue') {
     const plan = call('nuketown_probe', 'rebuild', input.machines);
     const delivered = [];
@@ -1443,7 +1468,6 @@ function execute(input) {
       for (const name of ['transit__live_power', 'transit__validate_power', 'transit_power__replay', 'buildables_power__check', 'buildables_power__verify'])
         ctx[name] = () => { throw new Error('forbidden power access: ' + name); };
     }
-    const initial = plain(call('capture','capture_state',world.player));
     call('store','write',tree(input.state),0);
     // A v1 installation may ship without any registry row: core alone must
     // still run. The override is restored before the request returns so one
@@ -1483,6 +1507,7 @@ function execute(input) {
       call('registry', 'select');
       call('registry', 'select'); // Repeated positive reads stay idempotent.
     }
+    const initial = plain(call('capture','capture_state',world.player));
     const steps = [];
     let suspended = false;
     try {

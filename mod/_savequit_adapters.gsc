@@ -139,10 +139,3 @@ flush()
     if (!isdefined( rt.flusher )) return 0;
     return [[rt.flusher]]();
 }
-
-// Optional field-level replay extension; separate from the lifecycle registry.
-// Map-owned power capture/validation; replay stays unavailable until proven.
-replay_adapter(map)
-{
-    return scripts\zm\_savequit_transit::power_adapter(map);
-}

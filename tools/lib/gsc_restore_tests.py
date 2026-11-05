@@ -640,7 +640,7 @@ class GSCCaptureTests(GSCRunner):
         empty.update(launch={'asset': 'zm_test', 'mode': 'zclassic', 'location': 'transit'}, map='zm_test', round=1, timestamp=1, character='0',
                      points=0, kills=0, downs=0, headshots=0, perks=[], equipment=[],
                      weapons=[None, None, None], melee='', origin=[0, 0, 0], angles=[0, 0, 0],
-                     doors=[], power={}, craftables={}, spawn_speed=1, spawn_delay=2)
+                     doors=[], power={"model": "generic.switch", "version": 1, "data": {"state": "unknown"}}, craftables={}, spawn_speed=1, spawn_delay=2)
         self.assertEqual(captured['result'], empty)
         self.assertEqual(captured['skipped'], 0)
 

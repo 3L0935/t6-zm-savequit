@@ -51,12 +51,8 @@ capture_state(player)
     put(state, "zone", str(""));
     put(state, "doors", door_ids());
     put(state, "debris", debris_ids());
-    // A map without an extension cannot observe its own power or quest state:
-    // `power_flags` has no capture hook there and the core has no quest getter.
-    // A core-only resume therefore carries the saved payload forward on the
-    // next boundary for those two fields only
-    // (research/generic-core-design.md §3).
-    put(state, "power", retained_unobserved("power", power_flags()));
+    // Power is observed live, including an explicit unknown when undeclared.
+    put(state, "power", power_flags());
     put(state, "craftables", craftable_flags());
     put(state, "buildables", scripts\zm\_savequit_buildables_capture::snapshot(player));
     deployed = scripts\zm\_savequit_deployed::snapshot(player);
@@ -269,7 +265,7 @@ perk_ids(player)
 }
 
 // Map-owned payload kept by a core-only resume, for fields the core cannot
-// observe at all (power, quest milestones). Only the mandatory fallback sets
+// observe at all (quest milestones). Only the mandatory fallback sets
 // `rt.retained_state`, and only while it is the selected adapter, so a map
 // extension and a fresh run keep their own live capture.
 //
@@ -281,6 +277,7 @@ perk_ids(player)
 // resume.
 retained_unobserved(key, live)
 {
+    if (key != "wonder_quest") return live;
     rt = scripts\zm\_savequit_integration::install();
     if (!isdefined(rt.retained_state)) return live;
     a = scripts\zm\_savequit_adapters::adapter();
@@ -292,8 +289,9 @@ retained_unobserved(key, live)
 
 power_flags()
 {
-    adapter = scripts\zm\_savequit_adapters::replay_adapter(getdvar("mapname"));
-    if (!isdefined(adapter) || !isdefined(adapter.capture_power)) return obj();
+    adapter = scripts\zm\_savequit_adapters::adapter();
+    if (!isdefined(adapter) || !isdefined(adapter.capture_power))
+        return scripts\zm\_savequit_power::capture();
     return [[adapter.capture_power]]();
 }
 

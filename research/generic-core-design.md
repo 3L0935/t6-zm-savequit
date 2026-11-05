@@ -9,8 +9,8 @@
 >
 > **Retention narrowed 2026-11-05 (iteration 3).** The §3 rule "retained ...
 > never erase it on the next save" is scoped to data the core cannot observe.
-> On the core-only path the next capture keeps the saved tree for power and
-> quest milestones only; buildables, deployed equipment and craftables are
+> On the core-only path the next capture keeps the saved tree for
+> quest milestones only (power retention superseded below); buildables, deployed equipment and craftables are
 > re-observed from stock level fields (`level.buildable_stubs`,
 > `deployed_equipment`/`level.zombie_equipment`, `level.buildables_built`),
 > because substituting the retained tree would silently drop what the player
@@ -198,8 +198,9 @@ or reuse an occupied slot on hash equality alone. Legacy map-only saves remain
 inspectable and are never assigned a guessed tuple. Remove allowlists from
 capture, restore, listing, resume launch and store rebuild together.
 
-Capture observed facts, with unknown distinct from off/empty. Power records
-observed flags, candidate mechanism identity and confidence/protocol version.
+Capture observed facts, with unknown distinct from off/empty. The original
+mechanism-recognition proposal below is superseded for the default switch
+capability by the 2026-11-05 implementation note below.
 `power_on` alone is insufficient to recognize a global switch. A provider must
 match the actual live mechanism, prove the action's effects, and verify them.
 Multiple/local/generator mechanisms or a transition get named omissions. Never
@@ -315,3 +316,62 @@ Next three concrete experiments, in order:
    regression including its named machine limitations. Capture exact readbacks,
    save survival/deletion and next-round progression; do not equate player-only
    Nuketown success with acceptance of the separate machine queue replay.
+
+
+## Generic switch implementation — 2026-11-05
+
+Owner: forge, task 5549f632. This section supersedes power retention and the
+requirement to recognize a switch model before any generic power observation.
+Authority for engine behavior is `research/power-generic-visual-feasibility.md`
+(PC 32-bit T6 recovered scripts; no new Android claim).
+
+`mod/_savequit_power.gsc::capture/plan/apply` implements the default capability;
+`_savequit_capture::power_flags` first consults the selected adapter's
+`capture_power`. Generic capture keeps the existing v6 opaque envelope contract:
+`model="generic.switch", version=1, data={state:"on"|"off"|"unknown"}`.
+Every generic read uses `level flag_exists("power_on")` first. No missing flag
+is initialized or presented as OFF. Only `wonder_quest` uses
+`retained_unobserved`; power always reflects the live capture, including unknown.
+Foreign/legacy envelopes remain readable but are omitted by name, never converted
+to a generic switch or reported as retained power on a core-only resume.
+
+Planning follows the extension hook first. `restore_power`, or a nonempty power
+plan from an extension's `plan_world`, suppresses generic planning. Existing
+TranZit envelopes remain map-owned; its survival policy and Nuketown's empty
+power capture keep their behavior. Die Rise retains its player-only profile.
+A generic ON request is consumed once and rechecks existence/live state at apply:
+only OFF calls `maps/mp/zombies/_zm_game_module::turn_power_on_and_open_doors`.
+Already ON never calls it. Saved OFF never forces power off. Unknown or absent
+flags report `power-unobserved:<asset>`. The shared primitive is not assumed
+idempotent; the implementation neither polls nor repeats it.
+
+After a generic call, warnings are `power-generic-flag:<asset>` and
+`power-visual-not-replayed:<asset>`; no unqualified `power` restored entry is
+added. No cosmetic fallback is implemented: state-based stock listeners can
+continue, but completed/trigger-only handlers are not restarted. Die Rise and
+Factory need map extensions for their lever/full handler; TranZit/Trapu,
+Shangri-La and Origins need extensions for their specific power mechanisms.
+No map name is used to infer a generic replay protocol.
+
+Offline evidence: `tools/lib/generic_plan_tests.py` executes real GSC capture,
+planning, restore and repeated apply, covering declared true/false, missing flag,
+ON/OFF/unknown, already ON, extension hook/plan priority and live retention.
+`tools/test_roundtrip` also checks storage/schema round trips for all fields.
+Verification on 2026-11-05 (this worktree, no deployment):
+
+- `timeout 600 tools/test_roundtrip`: 408 tests, OK (180.897 s).
+- `timeout 600 tools/build_mod.sh --compile-gsc`: 45 GSC sources compiled;
+  zone build reports 0 warnings and 0 errors.
+- `git diff --check`: clean.
+
+The minimal-world fixture now expects unknown power. The transaction harness
+captures its comparison snapshot after adapter arming, so observing power cannot
+select an extension before the registry-absence/late-dvar fixtures are installed.
+Existing foreign-envelope warnings and map adapter profiles remain covered.
+
+### Unverified
+
+PC and Android runtime acceptance remains open, including custom-map module
+availability, functional world effects, late stock listeners and visual results.
+Use the three bounded experiments in the feasibility reference before claiming
+acceptance; offline tests and compilation alone cannot establish it.

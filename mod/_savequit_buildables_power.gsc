@@ -14,7 +14,7 @@ check(plan, payload, graph, player)
             return conflict("buildable-table:power-model-mismatch");
         if (!scripts\zm\_savequit_transit::validate_power(power)) return conflict("buildable-table:power-conflict");
     }
-    if (power.keys.size && !transit)
+    if (power.keys.size && !transit && !scripts\zm\_savequit_power::is_generic(power))
         return conflict("buildable-table:power-model-mismatch");
     for (i = 0; i < graph.nodes.size; i++)
     {

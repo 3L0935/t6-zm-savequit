@@ -2,7 +2,7 @@
 //
 // Every map gets this adapter. It replays only the capabilities the core owns
 // and can verify: round, scoreboard, weapons/ammo, perks, equipment and
-// recognized doors/debris. Map-owned payloads (power, craftables, buildables,
+// recognized doors/debris. Map-owned payloads (craftables, buildables,
 // deployed equipment, quest state, character identity) are named and retained,
 // never mutated. The static registry in _savequit_registry may register a map
 // extension in addition; adapters::adapter prefers the exact map entry.
@@ -114,22 +114,6 @@ plan_world(plan, state, player, adapter)
     plan.map = asset;
     add_unsupported(plan, "map-extension-absent:" + asset);
     add_unsupported(plan, "map-private-state-unobserved:" + asset);
-
-    power = scripts\zm\_savequit_json::at(state, "power");
-    if (!scripts\zm\_savequit_codec::valid("map_state", power))
-        return scripts\zm\_savequit_restore::restore_fail("restore: bad power");
-    if (power.keys.size)
-    {
-        model = scripts\zm\_savequit_json::at(power, "model");
-        name = "unknown";
-        if (isdefined(model) && model.kind == "string" && model.value.size) name = model.value;
-        add_unsupported(plan, "power-unrecognized:" + name);
-        add_retained(plan, "power:" + name);
-    }
-    // Unknown is not off/empty (design §4): a save produced on a map with no
-    // power provider carries an empty node, and that observation gap is named
-    // instead of disappearing from the report.
-    else add_unsupported(plan, "power-unobserved:" + asset);
 
     craftables = scripts\zm\_savequit_json::at(state, "craftables");
     if (!isdefined(craftables) || craftables.kind != "object")
