@@ -136,6 +136,16 @@ equals the reset token, `sq_rf_repeat` is empty and `sq_rf_done` is `done`.
 
 ## Verdict on the Nuketown machine route
 
+> **Revision note 2026-11-05 (static registry, task `9ae71744`).** The first
+> bullet of the conclusion below is superseded. The global
+> `v6-map-unsupported` refusal no longer exists: an unknown map resumes through
+> the mandatory generic core and names its omissions, and Nuketown has a
+> player-only adapter (`mod/_savequit_nuketown.gsc`, static registry row
+> `nuketown / zm_nuked / zstandard / nuked`). What stays refused on Nuketown is
+> its map **progression** — the four randomized perk machines and the
+> Pack-a-Punch — reported as `nuketown-machines`. The probe verdict on machine
+> interception itself is unchanged by this revision.
+
 **The route is not closed. It is conditionally open, and still unproven.** No
 static fact forbids it: the guest registers the builtin, the compiler emits the
 documented call, and the target call and its observable are identified on the

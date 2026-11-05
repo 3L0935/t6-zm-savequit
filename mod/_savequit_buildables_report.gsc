@@ -44,6 +44,8 @@ warning(report)
         for (i = 0; i < report.buildables.size; i++)
             message += " " + report.buildables[i].key + " " + label(report.buildables[i].key) + " [" + report.buildables[i].context + "]";
     for (i = 0; i < report.skipped.size; i++) message += " " + report.skipped[i];
+    if (isdefined(report.retained))
+        for (i = 0; i < report.retained.size; i++) message += " retained:" + report.retained[i];
     level.sq_restore_warning = message;
 }
 

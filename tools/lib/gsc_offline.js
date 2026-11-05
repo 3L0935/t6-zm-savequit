@@ -288,6 +288,10 @@ function makeWorld(input) {
       for (const op of ['notsolid', 'connectpaths', 'rotateto', 'moveto'])
         model[op] = (...args) => { log.push([op, model.id, ...args]); model[op + '_called'] = true; };
     }
+    // An engine that refuses the write: the script sets 1 but the field keeps
+    // reading 0, so only the readback can notice.
+    if (kind === 'door' && w.fail_door_open)
+      Object.defineProperty(ent, '_door_open', {get: () => 0, set: () => {}, configurable: true});
     ent.notify = function (event, who, force) {
       log.push(['notify', kind, ent.script_flag || ent.target || null, event, force]);
       if (kind === 'debris' && !w.fail_debris) {
@@ -1230,10 +1234,55 @@ function execute(input) {
   }
   if (input.op === 'capture' || input.op === 'capture_write') {
     if (!world) throw new Error('capture requires a world');
+    // Init-time dvar readability on the port (research/zone-discriminant.md
+    // E1): arm() runs with the launch tuple unreadable, then the dvars resolve
+    // before the first adapter use. The init debris snapshot therefore comes
+    // from arm(), never from the capture that follows.
+    const absentAtArm = input.absent_at_arm || [];
+    if (absentAtArm.length) {
+      for (const key of absentAtArm) undefinedKeys.add(key);
+      try { call('main','arm'); }
+      finally {
+        for (const key of absentAtArm) {
+          undefinedKeys.delete(key);
+          if (input.launch_dvars && key in input.launch_dvars)
+            worldDvars[key] = input.launch_dvars[key];
+        }
+      }
+    }
     if (input.snapshot) call('capture','snapshot_debris');
     for (const flag of (input.open_debris || [])) {
       const index = world.debris.findIndex(ent => ent.script_flag === flag);
       if (index >= 0) world.debris.splice(index, 1);
+    }
+    // The first adapter use after the tuple resolved: registry::select retries
+    // here, so a tuple that was unreadable at arm() still registers its
+    // extension at the boundary.
+    if (absentAtArm.length) call('adapters','adapter');
+    // A capture that follows a core-only resume sees the payload the runtime
+    // retained. Seed it before capture_state, but only after the real arming
+    // path registered the mandatory fallback, so a map extension still wins.
+    if (input.retained !== undefined) {
+      call('main','arm');
+      call('integration','install').retained_state = tree(input.retained);
+    }
+    // Optional live deployed-equipment fixture: the stock registry holds
+    // placement functions, so a JSON world cannot carry it. Shape matches the
+    // deployed_capture fixture; `owner: "player"` resolves to the world player.
+    if (input.equipment) {
+      const spec = input.equipment;
+      ctx.level.turbine_name = spec.turbine_name || 'equip_turbine_zm';
+      ctx.level.zombie_equipment = {};
+      for (const name of (spec.registered || []))
+        ctx.level.zombie_equipment[name] = {place_fn: () => undefined};
+      ctx.level.destructible_equipment = [];
+      (spec.models || []).map(model => ({...model})).forEach((model, index) => {
+        if (model.owner === 'player') model.owner = world.player;
+        if (model.original_owner === 'player') model.original_owner = world.player;
+        ctx.level.destructible_equipment.push(model);
+        if (spec.turbine === index) world.player.buildableturbine = model;
+      });
+      world.player.deployed_equipment = (spec.deployed || []).slice();
     }
     state = call('capture','capture_state',world.player);
     if (input.op === 'capture') result = plain(state);
@@ -1369,6 +1418,20 @@ function execute(input) {
     };
     const trace = [];
     const operations = [];
+    let planView = null;
+    const planRestore = ctx.restore__plan_restore;
+    ctx.restore__plan_restore = (...args) => {
+      const value = planRestore(...args);
+      if (value !== undefined)
+        // Projection only: the plan carries live entity references, which are
+        // never serialized. Tests assert what planning decided, not the world.
+        planView = {has_craftables: value.has_craftables, has_power: value.has_power,
+                    replay_power: value.replay_power,
+                    craftables: value.craftables ? value.craftables.slice() : null,
+                    world: ['power', 'craftables', 'buildables', 'deployed']
+                      .filter(key => value[key] !== undefined)};
+      return value;
+    };
     for (const name of ['restore__plan_restore', 'restore__sync_perks', 'restore__apply_restore',
                         'restore__verify_player', 'transit_power__replay', 'restore__apply_irreversible',
                         'nuketown__report_world']) {
@@ -1383,7 +1446,36 @@ function execute(input) {
     }
     const initial = plain(call('capture','capture_state',world.player));
     call('store','write',tree(input.state),0);
-    call('main','arm');
+    // A v1 installation may ship without any registry row: core alone must
+    // still run. The override is restored before the request returns so one
+    // test cannot leak into the next.
+    const registryEntries = ctx.registry__entries;
+    if (input.registry_absent) ctx.registry__entries = () => [];
+    // Init-time dvar readability on the port is measured separately
+    // (research/zone-discriminant.md E1). This models a tuple that only becomes
+    // readable after arm(): the extension selection must retry, not stay lost.
+    const absentAtArm = input.absent_at_arm || [];
+    for (const key of absentAtArm) undefinedKeys.add(key);
+    // A previous game can leave a readable but stale UI tuple. Model it by
+    // installing those values for arm() only; the launch_dvars take over once
+    // the level is up. Selection must not latch the stale answer.
+    const staleAtArm = input.stale_at_arm || {};
+    for (const [key, value] of Object.entries(staleAtArm)) worldDvars[key] = value;
+    try { call('main','arm'); }
+    finally {
+      for (const key of absentAtArm) {
+        undefinedKeys.delete(key);
+        if (input.launch_dvars && key in input.launch_dvars)
+          worldDvars[key] = input.launch_dvars[key];
+      }
+      for (const [key, value] of Object.entries(staleAtArm))
+        worldDvars[key] = input.launch_dvars && key in input.launch_dvars
+          ? input.launch_dvars[key] : value;
+    }
+    if (input.reselect_after_arm) {
+      call('registry', 'select');
+      call('registry', 'select'); // Repeated positive reads stay idempotent.
+    }
     const steps = [];
     let suspended = false;
     try {
@@ -1406,7 +1498,16 @@ function execute(input) {
     }
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
-    return {initial, after, steps, suspended, exits, retry, calls, keys, operations, manual_power_on,
+    // The absent-registry installation stays absent for the whole request: a
+    // late `select()` retry must see the same table, not the real one.
+    ctx.registry__entries = registryEntries;
+    return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
+            extension_selected:ctx.level.sq_runtime
+              ? (ctx.level.sq_runtime.extension_selected ?? null) : null,
+            extension_id:ctx.level.sq_runtime.extension_id ?? null,
+            extension_key:ctx.level.sq_runtime.extension_key ?? null,
+            extension_disagreement:ctx.level.sq_runtime.extension_disagreement ?? null,
+            manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace,
@@ -1428,9 +1529,8 @@ function execute(input) {
     }
   }
   if (input.op === 'seams') {
-    // Synthetic adapter fixtures use zm_test; real launch policy is exercised by transaction tests.
-    const realKnownLaunch = ctx.integration__known_launch;
-    ctx.integration__known_launch = (asset, mode, location) => asset === 'zm_test' ? mode === 'zclassic' && location === 'transit' : realKnownLaunch(asset, mode, location);
+    // Synthetic adapter fixtures use zm_test; the launch gate now compares the
+    // complete tuple, so no support allowlist is stubbed here.
     ctx.level = {sq_error: input.stale_error || ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.script) ctx.level.script = input.script;

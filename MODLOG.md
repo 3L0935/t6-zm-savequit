@@ -1445,3 +1445,92 @@ the four dynamic-power DLC assets receive a named v6 refusal. Offline GSC tests
 exercise Town, forbidden power access, refusal and DLC routing. See
 `mod/README.md` for the Android device protocol. No deployment or in-game
 acceptance was performed.
+
+## 2026-11-05 — static registry and core-only capability planning (forge)
+
+Step 4 of the generic core. `_savequit_registry.gsc` replaces the hard-coded
+TranZit/Nuketown dispatch with one static table: exact `(asset, mode, location)`
+→ extension entry point. `_savequit_generic.gsc` is the mandatory fallback for
+every identity without an extension. `map_start` now checks only full tuple
+equality; the `v6-map-unsupported` refusal and the launch allowlist are gone.
+
+The core planner takes map-owned survival policy from an adapter hook
+(`survival`/`survival_plan`) and map-owned world work from `plan_world`; it no
+longer calls `_savequit_transit::is_survival`. `_savequit_restore::apply_world`
+splits recognized doors/debris replay from extension buildables/deployed replay.
+A core-only plan restores round, scoreboard, weapon ids/ammo, perks, equipment
+and recognized doors/debris, and reports every other capability as named
+`unsupported` plus `retained` (power, craftables, buildables, deployed, quest).
+Character id is captured by the core but named `unsupported` only: it is not a
+retained payload. Generic relocation stays disabled (`position-world-unproven`)
+until a supported collision probe exists; the launch position is retained.
+
+Evidence: `tools/test_roundtrip` 367 tests green (8 new in
+`tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
+`tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
+compiles 43 sources. No deployment, no game launch, no device acceptance.
+
+### Review corrections (iteration 2)
+
+- The generic restore now treats a new `skipped` entry after
+  `apply_core_world` as a terminal world failure and reads every resolved door
+  back (`_door_open`, `has_been_opened`). `apply_world` only claims `doors` /
+  `debris` when at least one operation was resolved, so a failed application is
+  never reported as restored. Offline cover: the `fail_debris` and
+  `fail_door_open` fixtures end in the terminal path.
+- Retained map-owned payload is no longer lost on the next save: a core-only
+  resume stores an independent copy of the saved tree, and the next
+  `capture_state` reuses `power`, `craftables`, `buildables`, `deployed` and
+  `wonder_quest` from it instead of writing empty live observations
+  (research/generic-core-design.md §3).
+- Extension selection is retried by `registry::select()` from `arm()`,
+  `map_start()` (through `adapter()`) and the first adapter use, so a port that
+  cannot read `ui_gametype`/`ui_zm_mapstartlocation` at script init still gets
+  its extension at the gate. A readable tuple with no row stays core-only.
+- An empty power node on the fallback is named `power-unobserved:<asset>`
+  instead of disappearing from the report (unknown is not off/empty, design §4).
+- `id_for` is now used by the selection diagnostic; the one-extension-per-asset
+  v1 constraint is documented in `_savequit_registry` and `_savequit_adapters`.
+
+Evidence after the corrections: `tools/test_roundtrip` 371 tests green (12 in
+`tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
+`tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
+compiles 43 sources. No deployment, no game launch, no device acceptance.
+
+### Review corrections (iteration 3)
+
+- **Retention narrowed to genuinely unobservable fields.** A core-only resume
+  still records the saved tree, but `_savequit_capture::retained_unobserved`
+  substitutes it only for `power` and `wonder_quest`. Buildables, deployed
+  equipment and craftables now always use the live observation: the stock level
+  fields (`level.buildable_stubs`, `deployed_equipment`/`level.zombie_equipment`,
+  `level.buildables_built`) exist on a custom map too, and a retained
+  substitution silently discarded what the player built, deployed or crafted in
+  the round after a generic resume. A fresh game still writes the live
+  observation (empty when the map has nothing).
+- Non-resurrection coverage: the capture harness accepts a `retained` seed,
+  applied after the real arming path so an extension still wins. Three tests
+  execute it: a Transit extension ignores the retained tree, a core-only map
+  takes only power/quest from it, and a core-only map with live
+  buildables/deployed/craftables writes those live values.
+- The core-only tests no longer assert on call names the harness cannot emit.
+  They assert the actually emitted buildables/power names and, at plan level,
+  that no `power`/`craftables`/`buildables`/`deployed` field was planned and
+  `has_craftables`/`has_power`/`replay_power` are zero (the transaction now
+  exposes a projection of the plan).
+- The weapon-registry test now ships `level.zombie_weapons` and
+  `level.zombie_weapons_upgraded` entries instead of popping fields the fixture
+  never defined; the custom asset id is asserted to survive beside a stock
+  registry.
+- `research/RECON.md` carries dated notes on both stale sections: the Nuketown
+  tuple is a static-registry row (not `known_launch`), and the "current source
+  still selects complete adapters / no mod behavior changed" paragraph is
+  superseded by the registry, the core-only path and the narrowed retention.
+  `research/generic-core-design.md`'s status block records the narrowed
+  retention so the design authority no longer contradicts the code.
+
+Evidence after the corrections: `tools/test_roundtrip` 374 tests green (15 in
+`tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
+`tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
+compiles 43 sources, `git diff --check` clean. No deployment, no game launch,
+no device acceptance.

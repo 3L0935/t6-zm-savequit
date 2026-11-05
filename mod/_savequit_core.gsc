@@ -18,7 +18,7 @@ independent_snapshot(state)
 
 plan(state, player)
 {
-    return scripts\zm\_savequit_restore::plan_restore(state, player, undefined);
+    return scripts\zm\_savequit_restore::plan_restore(state, player, scripts\zm\_savequit_adapters::adapter());
 }
 
 apply_player(plan, player, rollback, first_round, tag)

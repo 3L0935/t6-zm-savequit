@@ -1156,6 +1156,15 @@ is claimed.
 
 ## Nuketown dispatch and adapter prerequisite (2026-11-04)
 
+> **Update 2026-11-05 (static registry).** The sentence below about the launch
+> allowlist (`_savequit_integration::known_launch`) describes the pre-registry
+> implementation: that function is gone. The measured `zstandard` / `nuked`
+> tuple is now one row of `_savequit_registry::entries`, and
+> `_savequit_adapters::adapter` selects the extension by exact tuple. Any
+> identity absent from that table is a supported core-only resume
+> (`_savequit_generic`), not a refusal. See
+> [generic-core-design.md](generic-core-design.md) and `mod/README.md`.
+
 The decompiled **PC x86** patch source
 `artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_gamemodes.gsc:11-15`
 (SHA-256 `fee6de68654df9686b4cc13089267b2486f34541e5d69213fd62a4beb052acbc`)
@@ -1349,6 +1358,19 @@ transitions such as elevator floors, nor any replay path; world support and
 device acceptance remain open.
 
 ## Generic core and optional map extensions (2026-11-05)
+
+> **Update 2026-11-05 (v1 implemented).** The "current source" paragraph below
+> is superseded by the static registry diff. `_savequit_registry.gsc` holds the
+> table; `_savequit_adapters::adapter` registers at most one exact-tuple
+> extension and otherwise returns the mandatory `_savequit_generic` fallback.
+> `_savequit_integration::known_launch` and the hard-coded dispatch are gone,
+> `map_start` only checks saved/live tuple equality, and
+> `_savequit_store::rebuild` carries no map-specific cleanup. A core-only resume
+> replays the player and recognized doors/debris, names every world capability
+> it cannot apply, and retains only power and quest state for the next save;
+> buildables, deployed equipment and craftables stay live because the stock
+> level fields observe them on a custom map too. Offline coverage lives in
+> `tools/lib/generic_plan_tests.py`; no PC or Android session was run for it.
 
 [generic-core-design.md](generic-core-design.md) defines the next architecture:
 mandatory generic player/inventory/door/debris lifecycle plus optional

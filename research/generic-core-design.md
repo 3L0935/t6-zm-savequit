@@ -1,5 +1,23 @@
 # Generic core and optional map extensions
 
+> **Status 2026-11-05 (v1 implementation).** The static registry of §3.1 is
+> implemented by `_savequit_registry.gsc` and the mandatory fallback by
+> `_savequit_generic.gsc`; `map_start` now checks tuple equality only. The
+> section-1 sentence "it does not claim that today's implementation accepts
+> unknown maps" described the pre-implementation baseline and is superseded by
+> that code and its offline tests (`tools/lib/generic_plan_tests.py`).
+>
+> **Retention narrowed 2026-11-05 (iteration 3).** The §3 rule "retained ...
+> never erase it on the next save" is scoped to data the core cannot observe.
+> On the core-only path the next capture keeps the saved tree for power and
+> quest milestones only; buildables, deployed equipment and craftables are
+> re-observed from stock level fields (`level.buildable_stubs`,
+> `deployed_equipment`/`level.zombie_equipment`, `level.buildables_built`),
+> because substituting the retained tree would silently drop what the player
+> built, deployed or crafted after the resume. Implementation:
+> `_savequit_capture::retained_unobserved`; offline cover in
+> `tools/lib/generic_plan_tests.py` and `mod/README.md`.
+
 Owner: owl. Task: d4afe188-637b-4906-ab65-ad97ae6ee7d6. 2026-11-05.
 Status: implementation design, not runtime acceptance. Scope: solo Zombies,
 inter-round saves; Android is the acceptance target, PC the development target.
@@ -138,6 +156,16 @@ implementation twice, so v1 uses a **static registry** instead:
   unknown-map behaviour of §4 is unchanged;
 - no dynamic discovery, no loader bridge, no fixture, no device session is a
   prerequisite for v1.
+
+Selection is **retried until it resolves positively**. Only a matching row is
+latched (`rt.extension_selected = 1`); a readable tuple with no row — or an
+unreadable tuple — leaves the selection unresolved, because stale
+`ui_gametype`/`ui_zm_mapstartlocation` from a previous game would otherwise
+downgrade a map that owns an extension to core-only. A later read that matches a
+row is adopted. A later read that matches a *different* row than an already
+latched one is a contradiction between two reads of the same level: the first
+extension is kept and the disagreement is named in the trace
+(`registry: disagreement <a> vs <b>`), never swapped silently.
 
 The file-presence route and its bridge remain an explicit TODO, to be revisited
 once the loader barrier is proven on PC then Android (§7 stage 1). This section

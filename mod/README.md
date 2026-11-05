@@ -12,6 +12,8 @@ playable release. Android runtime acceptance is still required.
 | `main.gsc` | engine entry point, the three loops |
 | `_savequit_main.gsc` | arming: gate, callback chain, PC flush, intent dvar |
 | `_savequit_integration.gsc` | the seams and the intent contract |
+| `_savequit_registry.gsc` | static v1 registry: exact launch tuple → extension entry point |
+| `_savequit_generic.gsc` | mandatory core fallback: player/doors/debris only, named world omissions |
 | `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
@@ -53,8 +55,7 @@ checked before construction. Missing prerequisites refuse before mutation.
 For TranZit, a foreign power model/version refuses the resume before mutation. Parsing and
 indexing still preserve opaque envelopes. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
-[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). Other maps without
-adapters refuse cleanly. A reversible failure restores an independent snapshot;
+[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). A map without a registered extension now resumes through the generic core: the player state and recognized doors/debris are replayed, every world capability it cannot prove is named and retained. A reversible failure restores an independent snapshot;
 a failure after entering door/debris replay exits with the round gate held and
 forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
@@ -94,6 +95,63 @@ untouched and never exits to the lobby.
 The gate, the post-resume invulnerability window, the aim + melee invitation
 and the 90 s deadline are the shared `_savequit_main.gsc` ones; this adapter
 adds no hook and no timing. Nothing in this section is device-accepted yet.
+
+## Generic core and the static extension registry (v1)
+
+`_savequit_registry.gsc` is the only place that decides which extension a launch
+gets. Its table maps the complete measured tuple (`asset`, `mode`, `location`)
+to one registration entry point; adding an extension is one row. There is **no**
+map support allowlist and no dynamic file discovery in v1: an identity absent
+from the table is a supported installation mode, not a refusal. The dynamic
+file-presence route remains a backlog item until a loader guarantee is measured
+on PC then Android.
+
+A positive selection latches the complete `asset/mode/location` registry key.
+Later positive reads of a different row keep the first extension, even when both
+rows share an extension id. `extension_disagreement` and the
+`registry: disagreement <first tuple> vs <later tuple>` trace name both tuples;
+repeated reads do not replace the selection or repeat the diagnostic.
+
+`_savequit_generic.gsc` is the mandatory fallback adapter, always registered.
+`map_start` only checks that the saved tuple equals the live one; it no longer
+asks whether the map is "supported". An unknown map therefore resumes with the
+core alone:
+
+- restored: round, scoreboard, weapon ids/ammo and slot order, perks,
+  equipment, and recognized stock doors/debris (once per trigger group);
+- named and retained, never mutated: power (`power-unrecognized:<model>`, or
+  `power-unobserved:<asset>` when the save carries no power observation at all),
+  craftables (`craftable:<name>`), buildable tables, deployed equipment, quest
+  state, character identity (named `unsupported`, not retained), and
+  `map-extension-absent:<asset>` when no extension owns the tuple;
+- position: generic relocation stays disabled until a supported collision probe
+  exists (`position-world-unproven`); the recorded launch position is retained.
+  The map adapters keep their measured position replay through the shared
+  `restore_position` clamp-and-report path.
+
+`level.sq_restore_report` carries `restored`, `skipped`, `unsupported` and
+`retained`. `retained` means the payload is not applied during this resume. The
+next capture uses the retained tree only for the two fields a map without an
+extension cannot observe: power and quest milestones. Buildables, deployed
+equipment and craftables are observed through stock level fields
+(`level.buildable_stubs`, `deployed_equipment`/`level.zombie_equipment`,
+`level.buildables_built`) that also exist on a custom map, so the live
+observation is authoritative. Substituting the retained tree there would
+silently discard what the player built, deployed or crafted during the resumed
+round. A fresh game on the same identity writes the live observation (empty when
+the map has nothing). Unsupported mutations are never attempted: a named skip
+happens during planning,
+while an unexpected apply/readback failure remains a transaction failure with the
+existing rollback/terminal rules. After `apply_core_world` the generic path
+compares the skip count with the planning skips and reads every resolved door
+back (`_door_open`, `has_been_opened`); either difference exits with the round
+gate held. Registry absence and the retry of extension selection after late
+launch dvars are covered by `tools/lib/generic_plan_tests.py` (core fallback,
+exact report, recognized doors/debris once, unknown power named, unobserved power
+named, only power/quest retained across the next capture, live
+buildables/deployed/craftables winning over a retained tree, an extension
+ignoring the retained tree, apply failures terminal, retained position). This is
+offline evidence only; no PC or Android session was run for this step.
 
 ## Buildable progression (schema v4)
 
@@ -338,6 +396,11 @@ spec.exit = ::my_exit;         // optional: leave the match without exitlevel
 scripts\zm\_savequit_adapters::register_adapter( spec );
 ```
 
+An extension is installed only through `_savequit_registry.gsc` (static v1):
+the registry row selects it by exact launch tuple. The mandatory
+`_savequit_generic` fallback is registered by `_savequit_main::arm` for every
+identity and is never an alternative whole-map adapter.
+
 `validate` is mandatory and must not mutate the world. Before calling `restore`,
 the seam requires an independent `capture("pre_restore")` snapshot covering every
 world field restore can change. Missing validation or snapshot refuses before any
@@ -392,8 +455,10 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
   or stops them, and the readback compares both sides without them, so a
   different solo draw cannot refuse a resume;
 - `debris` is `init snapshot - still present`, because an opened debris deletes
-  its own trigger and cannot be enumerated afterwards; snapshotting happens in
-  `main.gsc` (or `_savequit_capture::snapshot_debris()`);
+  its own trigger and cannot be enumerated afterwards; the snapshot is taken
+  once per level at init (`main.gsc` → `arm()`, or
+  `_savequit_capture::snapshot_debris()`), and a later adapter registration
+  (launch tuple readable only after `arm()`) must not retake it;
 - coordinates/angles are written as fixed 3-decimal strings chosen by the
   adapter, not by engine float formatting;
 - path-dependent spawn scalars (`spawn_speed`, `spawn_delay`) are captured and
@@ -420,11 +485,15 @@ first write, so a bad save never half-applies. Apply order is round and
 scoreboard, weapons + ammo + melee, perks and equipment, doors/debris, adapter
 power/craftables, position, scoreboard re-assert, then the spawn speed/delay
 last. The result is `level.sq_restore_report` with `restored`, `skipped`,
-`unsupported`; use it to tell the player what stayed manual. Doors replay trigger disable, open flags, notification and model activation once per target group; unsupported model types are named in the skip report. Debris uses the stock forced-purchase notification.
+`unsupported` and `retained`; use it to tell the player what stayed manual.
+Doors replay trigger disable, open flags, notification and model activation once per target group; unsupported model types are named in the skip report. Debris uses the stock forced-purchase notification.
 
-What is not generic goes through `_savequit_adapters::adapter(map)`, which
-returns undefined in v1. The core never branches on a map name; a map without an
-adapter loads with its unsupported fields named in the report.
+What is not generic goes through the static registry then the selected
+adapter; `_savequit_generic` is always the fallback, so `adapter(map)` never
+returns undefined. The core planner does not branch on a map name: map-owned
+survival policy is an extension hook (`survival`/`survival_plan`) and map-owned
+world work stays in the extension's `plan_world`/`restore`. A map without an
+extension loads with its unsupported fields named in the report.
 
 Saving arms `_savequit_boundary::arm(player)`. The hook replaces
 `level.zombie_round_change_custom` for one round, captures synchronously at the
