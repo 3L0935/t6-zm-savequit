@@ -56,8 +56,12 @@ grep -rl "set_player_is_female" maps/*-verified nacht-final
 2. **Runtime behaviour of these ports.** Their mains are T6-mode bytecode but
    the package is a PC port of cancelled DLC5; Android execution parity is not
    established anywhere in this repository.
-3. **Replay consequences per map** (power, box, PaP, quest state). The generic
-   path does not replay those anyway: it names them as omissions.
+3. **Replay consequences per map** (box, PaP, quest state). The generic path
+   does not replay those: it names them as omissions. **Power is the exception**
+   since 2026-11-05: the core captures the `power_on` flag and, when the save says
+   ON and the live flag is OFF, calls the stock
+   `_zm_game_module::turn_power_on_and_open_doors()` once (named
+   `power-generic-flag:<asset>`, plus `power-visual-not-replayed:<asset>`).
 
 ## Consequence for acceptance
 
@@ -66,8 +70,11 @@ If (1) holds, the cheapest custom-map acceptance is:
 1. launch one of the five maps whose main is fully recovered (Factory is the
    simplest: no special equipment, no buildables);
 2. let round 1 start, save with the usual gesture, quit, resume;
-3. expected: player state replayed, `map-extension-absent:<asset>` named, world
-   payloads listed as retained, no mutation outside the player.
+3. expected: player state replayed, `map-extension-absent:<asset>` named, power
+   re-observed live, and — if the save says ON while the live flag is OFF — the
+   stock power primitive called once and named `power-generic-flag:<asset>` plus
+   `power-visual-not-replayed:<asset>`. Everything else map-owned is listed as
+   retained; outside the player and that named power call, no mutation.
 
 If (1) fails, the identity rule must be widened before any custom map can be
 save-enabled, and that is a code change with its own review — not a doc fix.
@@ -114,6 +121,6 @@ Not established here: an actual capture, write and resume on the usermap
 2. At the round boundary use the usual save gesture, quit.
 3. Relaunch, choose RESUME.
 4. Expected: player state replayed, `map-extension-absent:<asset>` named among
-   the omissions, world payloads listed as retained, no mutation outside the
-   player; the next save keeps `power` and the quest node and re-observes the
-   rest (generic-core-design §3, narrowed retention).
+   the omissions, power re-observed live (on/off/unknown) with the best-effort ON
+   restore named `power-generic-flag:<asset>`, only `wonder_quest` listed as
+   retained, and no mutation outside the player plus that named power call.

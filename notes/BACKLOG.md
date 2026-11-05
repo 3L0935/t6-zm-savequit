@@ -193,7 +193,9 @@ explicit GO.
   Power capture distinguishes unbuilt/built_off/built_on in an opaque
   model/version/data envelope. A saved built_off loads with a craft-not-replayable
   warning and never toggles live power. A saved built_on refuses only when live
-  power is off. Unknown models skip visibly and retain their opaque payload.
+  power is off. Unknown models skip visibly and keep their opaque payload in the
+  save; since 2026-11-05 the core-only path re-observes power live instead of
+  retaining it (only `wonder_quest` is retained).
   Prove switch construction first, then optional activation and consumers,
   preserving built_off without activation; prove buildable creation/placement
   before replacing warnings with replay. No native patch is justified yet.

@@ -55,7 +55,7 @@ checked before construction. Missing prerequisites refuse before mutation.
 For TranZit, a foreign power model/version refuses the resume before mutation. Parsing and
 indexing still preserve opaque envelopes. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
-[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). A map without a registered extension now resumes through the generic core: the player state and recognized doors/debris are replayed, every world capability it cannot prove is named and retained. A reversible failure restores an independent snapshot;
+[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). A map without a registered extension now resumes through the generic core: the player state and recognized doors/debris are replayed, power is observed through the stock `power_on` flag (see "Generic switch power" below), and every other world capability it cannot prove is named and retained — `power` itself is no longer in the retained set. A reversible failure restores an independent snapshot;
 a failure after entering door/debris replay exits with the round gate held and
 forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
