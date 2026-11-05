@@ -13,7 +13,7 @@ const modules = {};
 // GSC entity-method builtins. The translator rewrites `player <builtin>()` to
 // the JS mock's method form.
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
-  'getweaponammostock', 'hasweapon', 'getperks', 'setperk', 'takeallweapons', 'giveweapon',
+  'getweaponammostock', 'hasweapon', 'getweaponslist', 'getperks', 'setperk', 'takeallweapons', 'giveweapon',
   'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
   'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'playsound', 'showpart', 'hidepart', 'show', 'delete', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
 // Modules whose VM loops (threads, button polling) cannot run here. They are
@@ -235,12 +235,45 @@ function makeWorld(input) {
     getweaponammoclip: name => (w.player.ammo && name in w.player.ammo) ? w.player.ammo[name][0] : undefined,
     getweaponammostock: name => (w.player.ammo && name in w.player.ammo) ? w.player.ammo[name][1] : undefined,
     hasweapon: name => (w.player.held || []).includes(name),
+    // Every held record: the primaries plus everything else held (melee,
+    // equipment, offhands). Offhands live only in `held`, like the engine.
+    getweaponslist: () => [...new Set([...(Array.isArray(w.player.primaries) ? w.player.primaries : []), ...(w.player.held || [])])],
     getperks: () => Array.isArray(w.player.perks) ? w.player.perks.slice() : w.player.perks,
-    takeallweapons: () => { log.push(['takeallweapons']); w.player.held = []; w.player.primaries = []; w.player.ammo = {}; },
-    giveweapon: (name) => { log.push(['giveweapon', name]); if (!(w.player.held || []).includes(name)) (w.player.held = w.player.held || []).push(name); if (w.primary_ids && w.primary_ids.includes(name)) w.player.primaries.push(name); },
-    setweaponammoclip: (name, n) => { log.push(['setweaponammoclip', name, n]); (w.player.ammo[name] ||= [0,0])[0] = n; },
+    takeallweapons: () => { log.push(['takeallweapons']); w.player.held = []; w.player.primaries = []; w.player.ammo = {};
+      // A map that hands an offhand back right after the take (a respawn-time
+      // grant): the restore must neither give it twice nor leave an extra one.
+      for (const name of (w.regrant_after_take || [])) { w.player.held.push(name); w.player.ammo[name] = [0, 0]; } },
+    giveweapon: (name) => { log.push(['giveweapon', name]); if (!(w.player.held || []).includes(name)) (w.player.held = w.player.held || []).push(name); if (w.primary_ids && w.primary_ids.includes(name)) w.player.primaries.push(name);
+      // An engine grant comes with the asset's default ammunition; a fixture
+      // declares it so the restore must overwrite it with the saved count.
+      if (w.give_ammo && w.give_ammo[name]) (w.player.ammo ||= {})[name] = w.give_ammo[name].slice(); },
+    setweaponammoclip: (name, n) => { log.push(['setweaponammoclip', name, n]);
+      // An engine that clamps the write (offhand_clip_cap): only readback sees it.
+      if (w.offhand_clip_cap && name in w.offhand_clip_cap) n = Math.min(n, w.offhand_clip_cap[name]);
+      (w.player.ammo[name] ||= [0,0])[0] = n; },
     setweaponammostock: (name, n) => { log.push(['setweaponammostock', name, n]); (w.player.ammo[name] ||= [0,0])[1] = n; },
     switchtoweaponimmediate: (name) => log.push(['switchtoweaponimmediate', name]),
+    // Stock offhand helpers, bodies as read (research/offhand-capture.md Q2):
+    // set_player_tactical_grenade (_zm_utility.gsc:3297-3301),
+    // player_give_cymbal_monkey (_zm_weap_cymbal_monkey.gsc:31-36),
+    // claymore_setup (_zm_weap_claymore.gsc:198-207, every map patch).
+    maps_mp_zombies__zm_utility__set_player_tactical_grenade: (name) => {
+      log.push(['player_notify', 'new_tactical_grenade', name]);
+      player.current_tactical_grenade = name;
+    },
+    maps_mp_zombies__zm_weap_cymbal_monkey__player_give_cymbal_monkey: () => {
+      log.push(['stock_give_cymbal_monkey']);
+      player.giveweapon('cymbal_monkey_zm');
+      player.maps_mp_zombies__zm_utility__set_player_tactical_grenade('cymbal_monkey_zm');
+      log.push(['stock_monkey_watcher']);
+    },
+    maps_mp_zombies__zm_weap_claymore__claymore_setup: () => {
+      log.push(['stock_claymore_setup']);
+      log.push(['stock_claymore_watch']);
+      player.giveweapon('claymore_zm');
+      player.current_placeable_mine = 'claymore_zm';
+      player.setweaponammostock('claymore_zm', 2);
+    },
     setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
     setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
     notify: event => {
@@ -284,6 +317,9 @@ function makeWorld(input) {
   // captured as a real hand-carried piece instead of an empty hand.
   if (w.player.current_buildable_pieces)
     player.current_buildable_pieces = w.player.current_buildable_pieces;
+  // Script-side offhand identities (_zm_utility.gsc:3213-3345).
+  for (const field of ['current_lethal_grenade', 'current_tactical_grenade', 'current_placeable_mine'])
+    if (w.player[field] !== undefined) player[field] = w.player[field];
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
     get: () => scoreValue,
@@ -291,6 +327,16 @@ function makeWorld(input) {
   });
   const out = {level: Object.assign({}, w.level || {}), players: [player], player,
                time: w.time};
+  // Moon's offhand give hook (zm_moon.gsc:1150-1173): a level function pointer,
+  // so a JSON world can only ask for it.
+  if (w.offhand_override)
+    out.level.zombiemode_offhand_weapon_give_override = function (name) {
+      log.push(['map_offhand_override', name]);
+      if (name !== 'zombie_black_hole_bomb' && name !== 'zombie_quantum_bomb') return 0;
+      player.giveweapon(name);
+      player.maps_mp_zombies__zm_utility__set_player_tactical_grenade(name);
+      return 1;
+    };
   const entities = (list, kind) => (list || []).map(e => {
     const ent = e;
     ent.common_scripts_utility__trigger_off = () => {
@@ -2196,16 +2242,43 @@ function execute(input) {
     // The shared player tail with NO map extension: plan, apply, then the same
     // readback an adapter calls. This is the code a generic adapter reaches, so
     // a per-map defect (a character-granted perk) must be caught here.
+    // Mutant switch: drop the offhand identity-field writes, so a test can
+    // prove its assertion fails without them (research/offhand-capture.md Q7).
+    const writeField = ctx.offhand__write_field;
+    if (input.mutant_no_offhand_fields) ctx.offhand__write_field = () => undefined;
     const plan = call('restore','plan_restore',tree(input.state),world.player,undefined);
+    // The mock keeps held records and ammunition on the input player.
+    const live = input.world.player;
+    const offhandView = () => ({
+      held: (live.held || []).slice(), ammo: JSON.parse(JSON.stringify(live.ammo || {})),
+      lethal: world.player.current_lethal_grenade ?? null,
+      tactical: world.player.current_tactical_grenade ?? null,
+      mine: world.player.current_placeable_mine ?? null});
     if (plan === undefined) result = {planned: 0, verified: 0, error: ctx.level.sq_error,
-                                      live_perks: world.player.getperks()};
+                                      live_perks: world.player.getperks(), offhand: offhandView()};
     else {
       const report = call('restore','apply_restore',plan,world.player,undefined);
       const irreversible = report === undefined ? undefined : call('restore','apply_irreversible',plan,world.player,undefined);
       const verified = irreversible === undefined ? undefined : call('restore','verify_player',plan,world.player,'generic');
+      const restored = offhandView();
+      // The stock round-start award threaded after the hold
+      // (award_grenades_for_survivors, _zm.gsc:3533-3563); `input.award` is
+      // the asset's maximum, standing in for getfractionmaxammo.
+      let award = null;
+      if (input.award) {
+        const player = world.player;
+        const lethal = player.current_lethal_grenade ?? '';
+        if (!player.hasweapon(lethal)) { player.giveweapon(lethal); player.setweaponammoclip(lethal, 0); }
+        const fraction = (live.ammo[lethal] || [0, 0])[0] / input.award;
+        player.setweaponammoclip(lethal, fraction < 0.25 ? 2 : fraction < 0.5 ? 3 : 4);
+        award = offhandView();
+      }
       result = {planned: 1, verified: verified === 1 ? 1 : 0, error: ctx.level.sq_error,
-                plan_perks: plan.perks.slice(), live_perks: world.player.getperks()};
+                plan_perks: plan.perks.slice(), live_perks: world.player.getperks(),
+                unsupported: plan.report.unsupported.slice(), restored_entries: plan.report.restored.slice(),
+                warning: ctx.level.sq_restore_warning ?? null, offhand: restored, award};
     }
+    ctx.offhand__write_field = writeField;
   }
   if (input.op === 'seams') {
     // Synthetic adapter fixtures use zm_test; the launch gate now compares the

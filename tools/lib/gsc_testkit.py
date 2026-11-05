@@ -13,6 +13,11 @@ from savequit_contract import ROWS, declarations, decode_token, write_call
 ROOT = Path(__file__).resolve().parents[2]
 
 
+# A current-registry save observed with no offhand identity at all. A missing
+# row (None) is a pre-v7 legacy payload, named `offhand` by the restore.
+EMPTY_OFFHAND = {'lethal': None, 'tactical': None, 'mine': None}
+
+
 def state(map='zm_test', **changes):
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
     result.update(launch={'asset': map, 'mode': 'zclassic', 'location': 'transit'})
@@ -24,7 +29,7 @@ def state(map='zm_test', **changes):
     result.update(solo_lives=0, solo_lives_given=0)
     # A current-registry fixture always carries the observed deployed row; a
     # missing row is a pre-v5 legacy payload, never assumed empty.
-    result.update(deployed={"items": []})
+    result.update(deployed={"items": []}, offhand=dict(EMPTY_OFFHAND))
     result.update(changes)
     return result
 
@@ -107,7 +112,7 @@ def world():
 def expected_capture():
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
     result.update(buildables={"tables": [], "carried": []})
-    result.update(deployed={"items": []})
+    result.update(deployed={"items": []}, offhand=dict(EMPTY_OFFHAND))
     result.update(solo_lives=0, solo_lives_given=0)
     result.update(
         launch={'asset': 'zm_transit', 'mode': 'zclassic', 'location': 'transit'},
@@ -143,7 +148,8 @@ def restore_state(**changes):
         debris=['junk@100_100_100'],
         power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}}, craftables={}, wonder_quest={},
         spawn_speed=1.15, spawn_delay=1.197474)
-    result.update(solo_lives=0, solo_lives_given=0, deployed={"items": []})
+    result.update(solo_lives=0, solo_lives_given=0, deployed={"items": []},
+                  offhand=dict(EMPTY_OFFHAND))
     result.update(changes)
     return result
 

@@ -30,6 +30,8 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_store/codec/bytes/json/schema.gsc` | storage core |
 | `_savequit_deployed.gsc` | deployed-equipment capture and stock-path replay |
 | `_savequit_deployed_format.gsc` | structural validation of the `deployed` row |
+| `_savequit_offhand.gsc` | offhand (lethal, tactical, mine): capture, plan, restore, readback |
+| `_savequit_offhand_format.gsc` | structural validation of the `offhand` row |
 
 The seam contract, the exact engine moments and the degradation matrix are in
 [research/integration-seams.md](../research/integration-seams.md).
@@ -269,12 +271,66 @@ before mutation with `buildable-table:deployed-unsupported`.
 
 Schema v6 freezes earlier fingerprints and requires a launch identity. Older saves still decode for inspection
 (`deployed` is unknown, never an inferred empty list), but the load gate
-`read_restore` refuses any revision other than 6 before the pre-restore snapshot
-and every mutation, and a null `deployed` row is refused the same way.
+`read_restore` refuses any revision other than 6 and 7 (`_savequit_schema::replayable`)
+before the pre-restore snapshot and every mutation, and a null `deployed` row is
+refused the same way.
 Operational turbine health, decay phase, local power and EMP duration are not
 reconstructed: stock defaults and stock threads rebuild them. The transform
 staging and watcher handshake are unverified in game; the device protocol is in
 [research/buildables.md](../research/buildables.md).
+
+## Offhand: lethal, tactical, placeable mine (schema v7)
+
+`takeallweapons()` empties every held record, offhands included (PC
+`PlayerCmd_takeAllWeapons` 0x6263c0), so before v7 a resume ended with the
+map's initial lethal handed back by the round-start award, and lost the
+tactical and the claymore. The `offhand` row (`_savequit_offhand.gsc`) records
+the three stock classes:
+
+```json
+"offhand": {"lethal":   {"id":"sticky_grenade_zm","held":true,"clip":3,"reserve":0},
+            "tactical": {"id":"cymbal_monkey_zm","held":true,"clip":0,"reserve":0},
+            "mine":     null}
+```
+
+- **Capture** (read-only, after melee/equipment): the identity is the stock
+  script field `current_lethal_grenade` / `current_tactical_grenade` /
+  `current_placeable_mine`; undefined or `""` is `null`. `held` is
+  `hasweapon(id)`; `clip`/`reserve` are read only when held (0 otherwise; a held
+  0-count monkey is kept, the box depends on it). An identity the codec cannot
+  carry, or one already claimed by an earlier class, is a counted skip. A held
+  weapon claimed by no row (not a primary, the melee, an equipment or an
+  offhand identity, e.g. `death_throe_zm`) is counted too and named in
+  `level.sq_capture_unclaimed`.
+- **Plan** (before any mutation): a slot is replayed only when the current map
+  registers the identity in its stock list (`level.zombie_lethal_grenade_list`,
+  `zombie_tactical_grenade_list`, `zombie_placeable_mine_list`) **and** the core
+  knows its give path: frag, semtex and EMP raw (`giveweapon`), the cymbal
+  monkey through `player_give_cymbal_monkey()`, the claymore through
+  `claymore_setup()`, Moon's black hole and quantum bombs through the map hook
+  `level.zombiemode_offhand_weapon_give_override`. Anything else (time bomb,
+  beacon, tomahawk, bouncing betty, a custom grenade, a map without the
+  registry) is the named omission `offhand:<class>:<id>`, never a bare grant.
+- **Apply** (after `restore_weapons` and `restore_equipment`): the three
+  identity fields first (the tactical through the stock setter, with its
+  `new_tactical_grenade` notify; the monkey give writes it itself), so the
+  stock round-start award reads the saved lethal and does not hand out a second
+  one; then each held slot through its route (never re-granted when already
+  held); then `setweaponammoclip` and `setweaponammostock` last. A `null` slot
+  clears the field.
+- **Readback** (`verify_player`, shared by every extension): the offhand capture
+  is rerun and must equal the plan on every planned slot; an omitted slot is
+  excluded on both sides. Any held weapon registered as an offhand of a class
+  must be that class's identity, so an extra lethal fails the readback
+  (fail-closed rollback).
+- **v6 saves stay replayable.** Their offhand decodes as `null`: the restore
+  names `offhand` ("offhand not recorded in this save") and does not touch the
+  offhand; the stock award then gives the initial lethal back as before.
+  Losing grenades does not justify refusing every existing save.
+
+Planted claymores (world objects in `self.claymores`) are not saved. Design,
+binary and source evidence: [research/offhand-capture.md](../research/offhand-capture.md).
+Offline-tested only; the in-game checks M1-M3 of that document are pending.
 
 ## Build and offline checks
 
@@ -621,12 +677,13 @@ matching Python's ordered JSON objects.
 they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. Exact
 v1 fingerprints migrate two weapon slots to three; v1/v2 normalize unknown solo
-counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v6;
-legacy storage is not rewritten on read. A future v7 opaque per-map state remains TODO when a map first needs it; v6 remains the current schema. The metadata-only list recognizes all
-six versions, but replay is refused for every revision below the current one:
+counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v7;
+legacy storage is not rewritten on read. The metadata-only list recognizes all
+seven versions, but replay is refused for every revision below v6:
 `read_restore` is the map-start load gate and names the mismatch before any
-mutation. Legacy saves stay visible and selectable; missing Quick Revive history
-still refuses restore, and every pre-v6 revision is refused for replay.
+mutation. A v6 save replays with its unknown offhand named (`offhand`). Legacy
+saves stay visible and selectable; missing Quick Revive history still refuses
+restore, and every pre-v6 revision is refused for replay.
 
 `_savequit_store` exports:
 
@@ -1133,10 +1190,9 @@ being refused:
   registered melee id. The **spawn lethal** is `frag_grenade_zm`, declared and
   registered at `zm_highrise.gsc:787-788` together with the offhand identities
   `sticky_grenade_zm`, `cymbal_monkey_zm`, `emp_grenade_zm` and `claymore_zm`
-  (`:789-792`). The v6 schema carries no lethal/tactical/placeable field, so
-  none of them is saved. Whether `takeallweapons()`
-  (`_savequit_restore.gsc::restore_weapons()`) also clears the
-  offhand is **not verified in game**: open risk, not a claim. `death_throe_zm`
+  (`:789-792`). Since schema v7 they are saved and restored by the shared
+  offhand row (see "Offhand" above); `takeallweapons()` clearing the offhand
+  is proven on the PC binary and still to be measured on Android. `death_throe_zm`
   (`zm_highrise.gsc:759`) is the **fall-animation** grant, not the spawn lethal.
   `equip_springpad_zm` (`zm_highrise.gsc:797,985`) is a registered equipment id
   captured only when the player holds it.

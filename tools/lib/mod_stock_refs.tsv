@@ -15,7 +15,14 @@
 # data, so a helper that exists in patch_zm exists on both targets. A helper that
 # only the Plutonium client ships does not belong here.
 #
-# Columns: path<TAB>function<TAB>reason
+# Columns: path<TAB>function<TAB>reason[<TAB>tree]
+#
+# tree is `patch_zm` (default, the shared stock zone) or `map-patch`: the script
+# ships in each map's own patch (`<map>_patch/`), not in patch_zm. A map-patch
+# row is verified against every extracted map-patch tree that carries the file
+# (default artifacts/map-compatibility/source and
+# artifacts/deployed-replay-transit/source); every copy must define the function
+# and all copies must be byte-identical.
 maps\mp\zombies\_zm_audio	change_zombie_music	Stock round-start music switch replayed by the boundary hook (_savequit_boundary.gsc:77).
 maps\mp\zombies\_zm	round_one_up	Stock round-one banner, replayed after the boundary hook replays the stock branch (_savequit_boundary.gsc:78).
 maps\mp\zombies\_zm_perks	give_perk	Stock perk grant used by restore for every saved perk (_savequit_restore.gsc:224).
@@ -37,3 +44,6 @@ maps\mp\zombies\_zm_game_module	turn_power_on_and_open_doors	Stock power ON prim
 common_scripts\utility	flag_clear	Stock flag release; gives the parked Nuketown delivery lock back on NEW GAME or a refused resume (_savequit_nuketown_machines.gsc release(), stock body CU:760-772).
 common_scripts\utility	trigger_on	Stock trigger re-enable (origin = realorigin, trigger_off cleared, CU:1011-1017) used by the Nuketown machine recall, as bring_perk does (NP:227).
 maps\mp\zombies\_zm_perks	perk_fx	Stock perk light FX (ZP:1525-1537) replayed by the Nuketown machine recall, as bring_perk does (NP:235-247).
+maps\mp\zombies\_zm_utility	set_player_tactical_grenade	Stock tactical identity setter (notify new_tactical_grenade, then the field; _zm_utility.gsc:3297-3301) used by the offhand restore (_savequit_offhand.gsc:252).
+maps\mp\zombies\_zm_weap_cymbal_monkey	player_give_cymbal_monkey	Stock monkey grant (giveweapon, tactical setter, attraction watcher; _zm_weap_cymbal_monkey.gsc:31-36), the offhand restore route for cymbal_monkey_zm (_savequit_offhand.gsc:258).
+maps\mp\zombies\_zm_weap_claymore	claymore_setup	Stock claymore grant (watcher claymore_watch, giveweapon, mine setter, action slot 4, 2 in reserve; synchronous) used by the offhand restore (_savequit_offhand.gsc:259). Ships in each map patch, byte-identical (md5 209429aa... on buried, highrise, nuked, prison, tomb, transit_dr, transit); _zm_weapons.gsc:2440 holds the same static reference.	map-patch

@@ -40,6 +40,8 @@ warning(report)
         else if (key == "nuketown-doors") message += " nuketown-doors: open doors not restored";
         else if (key == "nuketown-debris") message += " nuketown-debris: cleared debris not restored";
         else if (getsubstr(key, 0, 9) == "die-rise-") message += " " + key + ": " + die_rise_label(key);
+        else if (key == "offhand") message += " offhand: offhand not recorded in this save (grenades, tactical and mine left to the map)";
+        else if (getsubstr(key, 0, 8) == "offhand:") message += " " + key + ": offhand item not restorable on this map";
         else message += " " + key;
     }
     if (isdefined(report.buildables))
