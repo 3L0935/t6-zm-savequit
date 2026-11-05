@@ -13,7 +13,7 @@ const modules = {};
 // GSC entity-method builtins. The translator rewrites `player <builtin>()` to
 // the JS mock's method form.
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
-  'getweaponammostock', 'hasweapon', 'getperks', 'takeallweapons', 'giveweapon',
+  'getweaponammostock', 'hasweapon', 'getperks', 'setperk', 'takeallweapons', 'giveweapon',
   'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
   'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'playsound', 'showpart', 'hidepart', 'show', 'delete', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
 // Modules whose VM loops (threads, button polling) cannot run here. They are
@@ -208,6 +208,15 @@ function plain(x) { return x === undefined ? null : JSON.parse(call('json','enco
 function makeWorld(input) {
   const w = input;
   const log = calls;
+  // A perk_think exists only for a perk granted by give_perk
+  // (_zm_perks.gsc:2062,2152-2176). The map's setperk (Die Rise fastmantle)
+  // installs none, so a "<perk>_stop" notify is inert for that perk. A fixture
+  // may declare think-less initial perks; by default every perk already held
+  // was bought from a machine earlier in this session and has a think.
+  const noThink = new Set(Array.isArray(w.player.perks_without_think)
+    ? w.player.perks_without_think : []);
+  const withThink = new Set((Array.isArray(w.player.perks) ? w.player.perks : [])
+    .filter(perk => !noThink.has(perk)));
   const player = addInvulnerability({
     lives: w.player.lives,
     current_melee_weapon: w.player.current_melee_weapon,
@@ -226,10 +235,23 @@ function makeWorld(input) {
     switchtoweaponimmediate: (name) => log.push(['switchtoweaponimmediate', name]),
     setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
     setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
-    notify: event => { log.push(['player_notify', event]); w.player.perks = w.player.perks.filter(p => event !== p + '_stop'); },
+    notify: event => {
+      log.push(['player_notify', event]);
+      w.player.perks = w.player.perks.filter(perk => {
+        if (event !== perk + '_stop' || !withThink.has(perk)) return true;
+        withThink.delete(perk);
+        return false;
+      });
+    },
+    setperk: perk => {
+      // Stock map grant: installs no perk_think, so notify cannot remove it.
+      log.push(['setperk', perk]);
+      if (!w.player.perks.includes(perk)) w.player.perks.push(perk);
+    },
     maps_mp_zombies__zm_perks__give_perk: (perk) => {
       log.push(['give_perk', perk]);
       if (!w.player.perks.includes(perk)) w.player.perks.push(perk);
+      withThink.add(perk);
       if (perk === 'specialty_quickrevive') {
         player.lives = 1;
         if (out.level.solo_game_free_player_quickrevive !== undefined)

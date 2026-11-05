@@ -810,22 +810,39 @@ named only when the save holds some).
 
 ### Die Rise limits (player-only profile)
 
-The map's own stock socle is not player progression and is dropped at capture,
-not replayed: `zm_highrise_classic.gsc:38` writes
-`level.buildables_built["pap"] = 1` unconditionally in the zclassic/rooftop
-main, and `_zm_buildables.gsc:1259,1342-1424` creates one
-`level.buildable_stubs` row per registered trigger (springpad, slipgun, keys,
-ekeys, sq_common — `zm_highrise_buildables.gsc:88-141`) in state `none` until a
-piece is built. A saved Die Rise state therefore carries empty `craftables`
-and empty `buildables.tables` on a fresh map, and older payloads holding only
-that socle still resume.
+The map's own stock socle is not player progression and is handled instead of
+being refused:
 
-**A real buildable refuses the save.** As soon as the player has built one
-piece (a springpad, the Sliquifier, the keys) or carries a piece, or has
-deployed equipment, the boundary capture is refused fail-closed with
-`die-rise: map progression is not restorable in this version`. On Die Rise,
-Save & Quit works only while nothing has been constructed, carried or
-deployed. Replaying buildables is the next player-visibility stage of
+- `specialty_fastmantle` is granted by the map with `setperk` at connect
+  (`zm_highrise_classic.gsc:113`), after every respawn (`:126`, wired at
+  `:32-33`), so `player getperks()` always reports it (`t6zm.exe`
+  `PlayerCmd_SetPerk` `0x828740` / `PlayerCmd_GetPerks` `0x828900`, image base
+  `0x400000`). `stock_perks()` declares it once: validation accepts it without a
+  provider/HUD row or an elevator machine, and restore re-gives it with
+  `setperk`, never `give_perk` (which would start a `perk_think` whose
+  `<perk>_stop` notify removes a perk the player never bought).
+- `zm_highrise_classic.gsc:38` writes `level.buildables_built["pap"] = 1`
+  unconditionally in the zclassic/rooftop main, and
+  `_zm_buildables.gsc:1259,1342-1424` creates one `level.buildable_stubs` row per
+  registered trigger (springpad, slipgun, keys, ekeys, sq_common —
+  `zm_highrise_buildables.gsc:88-141`) in state `none` until a piece is built.
+  Both are dropped at capture, not replayed.
+- The spawn loadout needs no special case: melee `knife_zm`
+  (`zm_highrise.gsc:667`) is a registered melee id, the lethal
+  `death_throe_zm` (`zm_highrise.gsc:759`) is not a v6 field, and
+  `equip_springpad_zm` (`zm_highrise.gsc:797,985`) is a registered equipment id
+  captured only when the player holds it.
+
+A saved Die Rise state therefore carries empty `craftables` and empty
+`buildables.tables` on a fresh map, and older payloads holding only that socle
+still resume.
+
+**The remaining limit is map progression (Die Rise step 2).** As soon as the player
+has built one piece (a springpad, the Sliquifier, the keys) or carries a piece,
+or has deployed equipment, the boundary capture is refused fail-closed with
+`die-rise: map progression is not restorable in this version`. On Die Rise, Save
+& Quit works only while nothing has been constructed, carried or deployed.
+Replaying buildables is the next player-visibility stage of
 [the staged design](../research/die-rise-adapter-design.md) (its stage 4,
 "Progression"), not part of this player-only profile. That refusal is
 deliberate, not a bug: a half-applied buildable table would silently corrupt

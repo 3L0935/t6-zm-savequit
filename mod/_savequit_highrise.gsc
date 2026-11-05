@@ -33,6 +33,10 @@ validate(state)
     for (i = 0; i < plan.perks.size; i++)
     {
         perk = plan.perks[i];
+        // Stock perks are the map's socle, not a vending-machine purchase: they
+        // have no provider row and no machine. Check them before the machine
+        // allowlist, never in it.
+        if (stock_perk(perk)) continue;
         if (!isdefined(scripts\zm\_savequit_provider::perk_entry(perk)) || !scripts\zm\_savequit_ids::string_in(highrise_perks(), perk))
             return scripts\zm\_savequit_diag::fail("die-rise: unsupported player perk " + perk);
     }
@@ -77,6 +81,24 @@ highrise_perks()
     out[4] = "specialty_rof";
     out[5] = "specialty_additionalprimaryweapon";
     return out;
+}
+
+// Perks the map itself grants at spawn. The classic callbacks setperk
+// specialty_fastmantle on connect (zm_highrise_classic.gsc:113) and after every
+// respawn (:126, wired at :32-33). player getperks() therefore always reports it
+// (t6zm.exe PlayerCmd_SetPerk 0x828740 / PlayerCmd_GetPerks 0x828900, image
+// base 0x400000, sha256 2aff340f...afc3). It has no provider/HUD row and no
+// elevator machine: it is map socle, like level.buildables_built["pap"].
+stock_perks()
+{
+    out = [];
+    out[0] = "specialty_fastmantle";
+    return out;
+}
+
+stock_perk(perk)
+{
+    return scripts\zm\_savequit_ids::string_in(stock_perks(), perk);
 }
 
 known_weapon(id)
@@ -276,6 +298,18 @@ restore(state)
         plan.angles = rt.highrise_angles;
         plan.spawn_speed = rt.highrise_speed;
         plan.spawn_delay = rt.highrise_delay;
+    }
+    // Stock perks belong to the map, not to the save: re-give each one the plan
+    // carries that the player does not hold. setperk, never give_perk —
+    // give_perk starts perk_think (_zm_perks.gsc:2062,2152-2176) and a later
+    // <perk>_stop notify would then remove a perk the player never bought.
+    stock = stock_perks();
+    held = who getperks();
+    for (i = 0; i < stock.size; i++)
+    {
+        perk = stock[i];
+        if (!scripts\zm\_savequit_ids::string_in(plan.perks, perk)) continue;
+        if (!scripts\zm\_savequit_ids::string_in(held, perk)) who setperk(perk);
     }
     if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.highrise_first_round, "highrise")) return 0;
     if (rollback) return 1;

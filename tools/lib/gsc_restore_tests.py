@@ -1122,11 +1122,17 @@ class GSCLaunchIdentityTests(GSCRunner):
         #    state "none" until a piece is built (_zm_buildables.gsc:1259,
         #    1342-1424; triggers in zm_highrise_buildables.gsc:88-141);
         #  * the map registers equip_springpad_zm (zm_highrise.gsc:797) and only
-        #    springpad/slipgun are equipment (zm_highrise.gsc:982-994).
+        #    springpad/slipgun are equipment (zm_highrise.gsc:982-994);
+        #  * the connect callback setperks specialty_fastmantle
+        #    (zm_highrise_classic.gsc:113,124-128), so player getperks() always
+        #    reports it. setperk installs no perk_think, hence
+        #    perks_without_think: a "<perk>_stop" notify must not remove it.
         # Without this socle the stock/progression split is never exercised and
         # a green suite proves nothing.
         value = self.nuketown_world()
         value['map'] = 'zm_highrise'; value['gametype'] = 'zclassic'
+        value['player']['perks'] = ['specialty_fastmantle']
+        value['player']['perks_without_think'] = ['specialty_fastmantle']
         value['level']['buildables_built'] = {'pap': 1}
         value['level']['buildable_stubs'] = [{
             'equipname': 'springpad_zm', 'origin': [0, 0, 0], 'built': 0,
@@ -1142,7 +1148,11 @@ class GSCLaunchIdentityTests(GSCRunner):
 
     def highrise_saved(self, **changes):
         launch = {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'}
-        fields = dict(power=self.highrise_profile(), equipment=['equip_springpad_zm'])
+        # A real Die Rise save always carries the map's stock perk: capture reads
+        # player getperks() after the connect callback granted it
+        # (zm_highrise_classic.gsc:113). The default save models that.
+        fields = dict(perks=['specialty_fastmantle', 'specialty_armorvest'],
+                      power=self.highrise_profile(), equipment=['equip_springpad_zm'])
         fields.update(changes)
         return self.nuketown_state(launch=launch, map='zm_highrise', **fields)
 
@@ -1160,6 +1170,9 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
         expected = restore_state(); expected['weapons'][0]['upgrade'] = 0
         expected['equipment'] = ['equip_springpad_zm']
+        # The map grants specialty_fastmantle at connect (zm_highrise_classic.gsc
+        # :113); the resume keeps it and adds nothing else.
+        expected['perks'] = ['specialty_fastmantle', 'specialty_armorvest']
         for field in ('round', 'points', 'kills', 'downs', 'headshots', 'weapons', 'perks', 'equipment', 'origin', 'angles'):
             self.assertEqual(out['after'][field], expected[field], field)
         self.assertEqual([step[0] for step in out['steps']], ['map_start', 'boundary', 'readback'], out)
@@ -1225,6 +1238,8 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertFalse(any(piece['built'] for piece in stubs[0]['buildablezone']['pieces']))
         self.assertEqual(world['level']['zombie_equipment_list'],
                          {'equip_springpad_zm': 'equip_springpad_zm'})
+        self.assertEqual(world['player']['perks'], ['specialty_fastmantle'])
+        self.assertEqual(world['player']['perks_without_think'], ['specialty_fastmantle'])
 
     def test_highrise_stock_socle_saves_at_the_boundary(self):
         # (a) The stock world must save: level.buildables_built["pap"] = 1
@@ -1238,6 +1253,73 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(written['buildables'], {'tables': [], 'carried': []}, out)
         self.assertIn('die-rise-machines', out['report']['unsupported'])
         self.assertEqual(out['after']['round'], restore_state()['round'])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_stock_perk_saves_at_the_boundary(self):
+        # (a) The map setperks specialty_fastmantle at connect
+        # (zm_highrise_classic.gsc:113,124-128), so player getperks() always
+        # reports it and every honest boundary capture carries it. It is map
+        # socle: no provider row, no elevator machine, not progression.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][1], ['boundary', 1], out)
+        written = out['steps'][2][1]
+        self.assertIn('specialty_fastmantle', written['perks'], out)
+        self.assertFalse(out['exits'])
+
+    def test_highrise_resume_keeps_the_stock_and_machine_perks(self):
+        # (b) A resume in the stock world keeps the map's own perk and the
+        # machine perk the save holds. The stock perk has no provider row or
+        # machine, so the machine allowlist alone would refuse every Die Rise
+        # save.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('specialty_fastmantle', out['after']['perks'], out)
+        self.assertIn('specialty_armorvest', out['after']['perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_fastmantle'], out['calls'])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_stock_only_save_resumes_and_regrants_with_setperk(self):
+        # (c) A save whose only perk is the map's stock perk resumes. When the
+        # live player lost it, restore re-gives it with setperk, never
+        # give_perk: give_perk starts perk_think (_zm_perks.gsc:2062,2152-2176)
+        # and a later <perk>_stop notify would remove a perk nobody bought.
+        out = self.highrise_foundation(perks=['specialty_fastmantle'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['after']['perks'], ['specialty_fastmantle'], out)
+        world = self.highrise_world()
+        world['player']['perks'] = []
+        out = self.highrise_transaction(
+            self.highrise_saved(perks=['specialty_fastmantle']), world)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn(['setperk', 'specialty_fastmantle'], out['calls'])
+        self.assertNotIn(['give_perk', 'specialty_fastmantle'], out['calls'])
+        self.assertEqual(out['after']['perks'], ['specialty_fastmantle'], out)
+        self.assertFalse(out['exits'])
+
+    def test_highrise_unknown_player_perk_refuses_without_mutation(self):
+        # (d) The stock allowlist must not widen the gate to an unknown id.
+        out = self.highrise_foundation(
+            perks=['specialty_fastmantle', 'unknown_perk'])
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('die-rise: unsupported player perk unknown_perk',
+                      out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_save_missing_the_stock_perk_fails_loud(self):
+        # The harness now models perk_think: a perk granted by setperk (the
+        # map's fastmantle) cannot be removed by "<perk>_stop"
+        # (_zm_perks.gsc:2062,2152-2176). A save that contradicts the map socle
+        # therefore fails the perk readback instead of silently dropping the
+        # map's own perk; the rollback reinstates the pre-restore state.
+        out = self.highrise_foundation(perks=['specialty_armorvest'])
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn(['player_notify', 'specialty_fastmantle_stop'], out['calls'])
+        self.assertIn('perk count', out['error'])
+        self.assertIn('rollback succeeded', out['error'])
+        self.assertEqual(out['after']['perks'], ['specialty_fastmantle'], out)
         self.assertFalse(out['exits'])
 
     def test_highrise_legacy_stock_payload_is_accepted(self):

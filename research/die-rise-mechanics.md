@@ -64,6 +64,30 @@ remain NE.
 | Escape pod | `C:642-645,670-811` is a separate bldg1a controller with home origin, state, animation, blockers, path links, falling and reset (`escape_pod_needs_reset`). It is not an eighth perk elevator. Keys reset it (`B:196-199`). |
 | Client effects | `H/clientscripts/mp/zm_highrise_classic.csc:13-18,34-94` initializes client buildables and floor indicators; `:98-146` handles escape-pod FX. `H/clientscripts/mp/zm_highrise_buildables.csc:8-16` includes springpad/keys client buildables. Server-only relinking is not evidence that indicator/FX state remains correct after replay. |
 
+## Stock grants: what the map gives for free
+
+The map grants a few items without any player purchase. They reach the same
+getters the generic capture reads, so an adapter that treats them as progression
+refuses every honest save. Audit of every grant in the recovered sources,
+checked against `_savequit_capture.gsc` and `_savequit_highrise.gsc::validate`:
+
+| Grant | Source | Captured? | Adapter treatment |
+| --- | --- | --- | --- |
+| `specialty_fastmantle` | `C:113` (player connect), `C:126` (post-respawn), wired at `C:32-33` | yes, `player getperks()` | `stock_perks()`; accepted without a provider row or a machine; restore re-gives it with `setperk`, never `give_perk` |
+| `knife_zm` melee | `M:667` (`givecustomloadout`) | yes, melee | no special case: `M:793-796` registers it in `level.zombie_melee_weapon_list`, so `validate` accepts it |
+| `death_throe_zm` lethal | `M:759` (fall/death thread) | no | the v6 schema has no lethal/tactical field, so it can never be mistaken for progression |
+| `equip_springpad_zm` | `M:797` (`register_equipment_for_level`), `M:985` (`include_equipment`) | only when held (`equipment_ids`) | accepted because the id is in the live `level.zombie_equipment_list`; not a spawn grant (`M:798` sets `level.zombie_equipment_player_init = undefined`) |
+| `slipgun_zm` optional equipment | `M:797-801`, `M:985-988` | only when held | same, conditional on `level.slipgun_as_equipment` |
+| `unsetperk` quickrevive / finalstand | `C:307-310` | n/a | removal only; no restore treatment |
+
+`player getperks()` is the engine's `PlayerCmd_GetPerks`, and the map's grant is
+`PlayerCmd_SetPerk` in the PC client (`t6zm.exe`, image base `0x400000`, sha256
+`2aff340f…afc3`): `PlayerCmd_SetPerk` `0x828740`, `PlayerCmd_GetPerks`
+`0x828900`. A stock perk is accepted **outside** the machine allowlist on
+purpose: `specialty_fastmantle` has no provider/HUD row and no elevator machine,
+and putting it in `highrise_perks()` would demand a `perk_entry` line it cannot
+have.
+
 ## Minimal proposed capture (design, not implemented)
 
 Use a versioned Die Rise payload under the generic map-owned state, with:

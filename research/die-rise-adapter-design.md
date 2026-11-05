@@ -249,6 +249,18 @@ this profile disabled in production. Clearly label it partial support, and
 state the practical limit: a real buildable in progress refuses the save while
 progression replay remains stage 4.
 
+The stock perk `specialty_fastmantle` follows the same rule: the map grants it
+with `setperk` at connect and after every respawn (`C:113,126`, wired at
+`C:32-33`), so `player getperks()` reports it on every honest capture
+(`t6zm.exe` `PlayerCmd_SetPerk` `0x828740` / `PlayerCmd_GetPerks` `0x828900`,
+image base `0x400000`). Declare it once in `stock_perks()`
+(`_savequit_highrise.gsc`): `validate` accepts it without a provider/HUD row or
+an elevator machine, and `restore` re-gives it with `setperk`, never
+`give_perk` — `give_perk` starts a `perk_think`, and a later `<perk>_stop`
+notify would remove a perk the player never bought (`_zm_perks.gsc:2062,
+2152-2176`). Never add it to `highrise_perks()`: that list is the machine
+allowlist and requires a `provider::perk_entry` row.
+
 ## 5. Deliverable stages and release gates
 
 1. **Offline player foundation, no device measure required to write it:**

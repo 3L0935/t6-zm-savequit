@@ -1,3 +1,29 @@
+## 2026-11-05 — Die Rise: the map's stock perk is not progression (forge)
+
+`specialty_fastmantle` is granted by the map with `setperk` at player connect
+and after every respawn (`zm_highrise_classic.gsc:113,126`, wired `:32-33`), so
+`player getperks()` reports it and the Die Rise adapter previously refused every
+honest save with `die-rise: unsupported player perk`. The adapter now declares
+it once in `stock_perks()`: `validate` accepts it outside `highrise_perks()`
+(no provider/HUD row and no machine, by design) and `restore` re-gives it with
+`setperk` — never `give_perk`, whose `perk_think` would let a later
+`<perk>_stop` notify remove a perk nobody bought (`_zm_perks.gsc:2062,
+2152-2176`). The audit of the other spawn grants found nothing else to change:
+`knife_zm` is a registered melee id, `death_throe_zm` is not a v6 field, and
+`equip_springpad_zm`/`slipgun_zm` are registered equipment captured only when
+held. The offline harness now models `perk_think`, so a `setperk` perk survives
+`<perk>_stop`. `_savequit_adapters::apply_restore` surfaces a named
+`level.sq_error` from a failed pre-restore capture instead of replacing it with
+"pre_restore snapshot absent".
+
+Verification: `tools/test_roundtrip` 376 tests passed (five new Die Rise tests:
+boundary save with the stock perk, resume keeping stock + machine perk, stock
+only save with `setperk` re-grant, unknown perk still refused without mutation,
+and fail-loud when a save contradicts the map socle);
+`tools/build_mod.sh --compile-gsc` 42 sources, 0 warnings, 0 errors;
+`git diff --check` clean. No deployment. The remaining Die Rise limit is map
+progression (a built buildable or a carried piece still refuses, step 2).
+
 ## 2026-11-04 — Nuketown player-state resume (forge)
 
 `_savequit_integration::known_launch` now accepts the on-device measured
