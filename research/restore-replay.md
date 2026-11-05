@@ -226,8 +226,8 @@ The TranZit adapter never turns power on or off: built_off on a fresh world stay
 off, and built_off on an on world leaves it on, with the warning. (The generic
 core-only capability does turn power ON, once, when the save says ON and the live
 flag is OFF; that is not the TranZit path.) Skipped power payloads stay opaque in
-the save; on a core-only map power is no longer among the retained fields — only
-`wonder_quest` is. The adapter
+the save; on a core-only map power is no longer carried forward from the retained
+tree — only `wonder_quest` is. The adapter
 handles the legacy craftable:powerswitch entry as part of power, suppressing
 its duplicate generic warning. Other craftable ids are named individually as
 unsupported, never guessed or made fatal. Capture may still carry powerswitch

@@ -1378,9 +1378,15 @@ device acceptance remain open.
 > `map_start` only checks saved/live tuple equality, and
 > `_savequit_store::rebuild` carries no map-specific cleanup. A core-only resume
 > replays the player and recognized doors/debris, names every world capability
-> it cannot apply, and retains only power and quest state for the next save;
+> it cannot apply, and retains only the quest state for the next save;
 > buildables, deployed equipment and craftables stay live because the stock
-> level fields observe them on a custom map too. Offline coverage lives in
+> level fields observe them on a custom map too. **Update 2026-11-05 (generic
+> switch power):** power is now observed live (`on`/`off`/`unknown`) through
+> `level.flag["power_on"]`, so it is no longer retained either; only
+> `wonder_quest` is carried forward. A saved ON with a live OFF calls the stock
+> `_zm_game_module::turn_power_on_and_open_doors()` once and is named
+> `power-generic-flag:<asset>`; see `research/generic-core-design.md`, "Generic
+> switch implementation". Offline coverage lives in
 > `tools/lib/generic_plan_tests.py`; no PC or Android session was run for it.
 
 [generic-core-design.md](generic-core-design.md) defines the next architecture:

@@ -122,5 +122,8 @@ Not established here: an actual capture, write and resume on the usermap
 3. Relaunch, choose RESUME.
 4. Expected: player state replayed, `map-extension-absent:<asset>` named among
    the omissions, power re-observed live (on/off/unknown) with the best-effort ON
-   restore named `power-generic-flag:<asset>`, only `wonder_quest` listed as
-   retained, and no mutation outside the player plus that named power call.
+   restore named `power-generic-flag:<asset>` and `power-visual-not-replayed:<asset>`.
+   `power` no longer appears in `retained`; the other map-owned payloads still do
+   (`buildables`, `deployed`, `craftables`, `position`), and only `wonder_quest` is
+   carried forward into the next save. No mutation outside the player plus that
+   named power call.
