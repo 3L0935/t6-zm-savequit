@@ -463,7 +463,7 @@ they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. Exact
 v1 fingerprints migrate two weapon slots to three; v1/v2 normalize unknown solo
 counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v6;
-legacy storage is not rewritten on read. The metadata-only list recognizes all
+legacy storage is not rewritten on read. A future v7 opaque per-map state remains TODO when a map first needs it; v6 remains the current schema. The metadata-only list recognizes all
 six versions, but replay is refused for every revision below the current one:
 `read_restore` is the map-start load gate and names the mismatch before any
 mutation. Legacy saves stay visible and selectable; missing Quick Revive history
@@ -483,6 +483,8 @@ still refuses restore, and every pre-v6 revision is refused for replay.
   installed map strings; undefined means repair only.
 - `plan(state, pending)`: return encoded write rows for diagnostics/testing;
   callers normally use `write`. Full-pool allocation may repair/bury slots.
+  Allocation can also perform destructive repair while constructing the plan;
+  see the interruption policy under Pool and publication.
 
 Failures return undefined and leave a diagnostic in `level.sq_error`.
 `write` clears it at entry; successful repair can leave a burial diagnostic.
@@ -649,6 +651,17 @@ timestamps. The payload timestamp remains informational uptime. Counter overflow
 refuses the write. See [clock evidence](../research/restart-stable-clock.md).
 Pending-only slots stay reserved.
 All writers must be serialized; `plan`/`apply` contain no waits or threads.
+
+For an existing identity, a committed update writes the other bank and publishes
+its marker last. An interruption between assignments leaves the previous
+committed payload readable and complete until the new marker is published.
+When a full pool reuses a slot for a different identity, the oldest committed
+generation is deliberately evicted: its tombstone is written before the new
+chunks, so an interruption can leave that slot empty. The evicted save is not
+guaranteed to survive; the reader must never accept a mixture of the two saves.
+Other valid slots remain intact. Full-pool allocation can also repair metadata
+or bury an unreadable slot before the replacement plan is applied. The offline
+GSC harness exercises every write cut for both publication cases.
 
 These guarantees cover interruptions **between key assignments**. They do not
 make whole-config rewrites atomic or acknowledge durable disk flush. See
