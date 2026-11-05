@@ -19,8 +19,9 @@ relative. Abbreviations used in the citations:
 
 These are xensik/gsc-tool decompilations (headers at each file:1-2).
 Relevant server and client scripts are present; map entity/struct values not
-contained in those scripts and measured Android launch dvars are **NE** (not
-established). No REA binary session was needed for this source-only question.
+contained in those scripts remain **NE** (not established). Android launch dvars
+were measured separately on 2026-11-05 (see "Launch identity" below). No REA
+binary session was needed for this source-only question.
 The sibling `raw/` and `assembly/` trees retain compiled/disassembled inputs.
 
 ## Launch identity
@@ -31,10 +32,13 @@ identifies `zm_highrise_patch` and its `zm_highrise` data dependency.
 `H/maps/mp/zm_highrise_gamemodes.gsc:11-15` registers `zclassic`, with
 location `rooftop`, against this map's classic precache/main callbacks;
 `C:42` calls `setup_standard_objects("rooftop")`.
-Thus the **source launch candidate** is map `zm_highrise`, gametype `zclassic`,
-location `rooftop`. This is not a measured port launch tuple: do not whitelist
-Android solely from it (compare the measured Nuketown discrepancy indexed in
-RECON). Start location/extra launch discriminants on Android remain NE.
+Thus the launch tuple is `zm_highrise` / `zclassic` / `rooftop`: registered by
+the stock PC x86 dispatch, then measured concordant on the Android port on
+2026-11-05 at script init and at the start of round 1
+([measurement](evidence/die-rise-android-launch-2026-11-05.md)). Those two
+instants are the whole measurement; later transitions such as elevator floors
+are not covered. Launch discriminants beyond the five measured identity fields
+remain NE.
 
 ## Sourced mechanics
 

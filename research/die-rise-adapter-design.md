@@ -12,9 +12,12 @@ none establishes Android aarch64 parity. Use the evidence aliases of the
 mechanics report: `E` = `zm_highrise_elevators.gsc`, `M` = `zm_highrise.gsc`,
 `C` = `zm_highrise_classic.gsc`, `B` = `zm_highrise_buildables.gsc`, under
 `artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/`.
-The source launch candidate is `zm_highrise / zclassic / rooftop`
-(`zm_highrise_gamemodes.gsc:11-15`). It MUST NOT become an Android allowlist
-entry without the already merged generic identity probe's measured output.
+The launch tuple is `zm_highrise / zclassic / rooftop`
+(`zm_highrise_gamemodes.gsc:11-15`), registered by the stock PC x86 dispatch. It
+became an Android allowlist entry only after the merged generic identity probe
+measured the same tuple on 2026-11-05
+([measurement](evidence/die-rise-android-launch-2026-11-05.md)); that run covers
+the five identity fields at script init and at the start of round 1 only.
 
 Product invariant: capture **which elevator owns each machine and its state**.
 Never capture or replay an elevator world position, floor, path phase, door
@@ -245,14 +248,15 @@ keeps this profile disabled in production. Clearly label it partial support.
    implement profile format/fixtures, adapter registration scaffold, pure
    validation, capture/player replay/readback, snapshot and rollback using
    Nuketown's pattern. Exercise synthetic registered-map weapons/perks/equipment
-   and warnings. Keep launch allowlist and production route closed; no claim
-   that Die Rise is supported. Existing integration explicitly blocks highrise
-   (`_savequit_integration.gsc::map_start`, around line 400).
-2. **Measured launch and safety:** separately planned generic identity probe
-   on Android, record full launch identity and stock parity; inspect safe static
-   player landing plus PaP/revive/default-state detection. Only then permit the
-   matching player-only profile with explicit omissions. PC then Android
-   save/quit/resume/lifecycle acceptance is required.
+   and warnings. The measured launch tuple is now allowlisted for the
+   player-only profile; the full-world production route stays closed and no
+   claim that Die Rise world replay is supported.
+2. **Measured launch and safety:** the generic identity probe measured the
+   launch tuple on Android on 2026-11-05
+   ([evidence](evidence/die-rise-android-launch-2026-11-05.md)). Before the full
+   profile, still inspect safe static player landing plus PaP/revive/default-
+   state detection. Only then permit the matching full profile with explicit
+   omissions. PC then Android save/quit/resume/lifecycle acceptance is required.
 3. **Elevators/machines:** measure all seven key/body/override mappings, forced
    QR anchor, timing relative to gate, callable early seam and stock single
    linkage. Deliver full envelope capture + early assignment + power replay,
@@ -335,12 +339,13 @@ tables or builtin inventories MUST fail loudly, never skip to green.
 
 ## Unverified
 
-No new runtime observations were made. Android launch tuple, forced QR mapping,
-source parity, safe anchor/default quest detection, callable early seam, gate
-ordering, stock switch listener readiness, QR exhaustion mapping, physical
-linkage/client effects, callback replay and realistic total payload headroom
-remain unverified. Design choices above are settled fail-closed contracts;
-these unknowns block activation, not document completion.
+No new runtime observations were made beyond the 2026-11-05 launch-identity
+measurement. Android identity at later transitions (elevator floors), forced
+QR mapping, source parity, safe anchor/default quest detection, callable early
+seam, gate ordering, stock switch listener readiness, QR exhaustion mapping,
+physical linkage/client effects, callback replay and realistic total payload
+headroom remain unverified. Design choices above are settled fail-closed
+contracts; these unknowns block activation, not document completion.
 
 Next three concrete experiments, in order:
 

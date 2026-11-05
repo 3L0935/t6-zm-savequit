@@ -547,7 +547,8 @@ boundary_notice(ok, saved_round, delay)
 // longer than this; the notice is delayed by the same value.
 save_hold_ms() { return 10000; }
 
-// Only measured or established launch combinations are accepted.
+// Only stock-registered or Android-measured launch combinations are accepted.
+// Die Rise: research/evidence/die-rise-android-launch-2026-11-05.md.
 known_launch(asset, mode, location)
 {
     if (asset == "zm_nuked") return mode == "zstandard" && location == "nuked";

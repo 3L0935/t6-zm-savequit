@@ -153,6 +153,15 @@ an old launch dvar or an empty default. Startup UI values must be checked agains
 runtime observations where available; source disagreement is named and prevents
 using another tuple's save, while ordinary NEW GAME remains possible.
 
+**TODO (stages 4/5): capture/restore identity agreement.** Today capture is
+generic: `_savequit_capture::capture_and_write` records any well-formed identity
+(and its unknown-tuple contract is tested), while the load gate
+`_savequit_integration::known_launch` still refuses unregistered tuples. A save
+written on an unknown tuple is therefore stored but cannot be resumed. The
+registry/replay work in stages 4 and 5 owns the fix: make the gate accept exactly
+the identities capture can write, rather than adding a second allowlist to the
+write path. Do not narrow capture in the meantime.
+
 Keep v6 keys for existing valid identities. Audit the current character and
 length restrictions and introduce a versioned, injective length-prefixed encoding
 for previously unrepresentable tuples if necessary. Compare the complete tuple

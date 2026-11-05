@@ -1093,6 +1093,9 @@ class GSCLaunchIdentityTests(GSCRunner):
                 self.assertFalse(out['exits'])
 
     def test_highrise_measured_launch(self):
+        # Tuple registered by the stock PC x86 dispatch (zm_highrise_gamemodes.gsc
+        # :11-15) and measured concordant on the Android port at script init and
+        # at the start of round 1: research/evidence/die-rise-android-launch-2026-11-05.md.
         for asset, mode, location, expected in [
             ('zm_highrise', 'zclassic', 'rooftop', 1),
             ('zm_highrise', 'zstandard', 'rooftop', 0),
@@ -1101,11 +1104,27 @@ class GSCLaunchIdentityTests(GSCRunner):
             out = self.run_gsc(op='known_launch', asset=asset, mode=mode, location=location)
             self.assertEqual(out['result'], expected)
 
+    def highrise_profile(self):
+        # The adapter's own builder, so the fixture cannot drift from capture.
+        out = self.run_gsc(op='highrise_profile')
+        self.assertEqual(out['error'], '')
+        return out['result']
+
+    def test_highrise_profile_is_declared_once(self):
+        self.assertEqual(self.highrise_profile(),
+                         {'model': 'highrise.player', 'version': 1, 'data': {}})
+
+    def highrise_world(self):
+        value = self.nuketown_world()
+        value['map'] = 'zm_highrise'; value['gametype'] = 'zclassic'
+        return value
+
     def highrise_foundation(self, **changes):
         launch = {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'}
-        saved = self.nuketown_state(launch=launch, map='zm_highrise',
-            power={'model': 'highrise.player', 'version': 1, 'data': {}}, **changes)
-        live = self.nuketown_world(); live['map'] = 'zm_highrise'; live['gametype'] = 'zclassic'
+        fields = dict(power=self.highrise_profile())
+        fields.update(changes)
+        saved = self.nuketown_state(launch=launch, map='zm_highrise', **fields)
+        live = self.highrise_world()
         return self.run_gsc(op='transaction', world=live, state=saved, publish=True,
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
             launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
@@ -1118,11 +1137,65 @@ class GSCLaunchIdentityTests(GSCRunner):
             self.assertEqual(out['after'][field], expected[field], field)
         self.assertEqual([step[0] for step in out['steps']], ['map_start', 'boundary', 'readback'], out)
         self.assertEqual(out['steps'][1][1], 1, out)
-        self.assertEqual(out['steps'][2][1]['power']['model'], 'highrise.player')
-        for key in ('machines', 'power', 'buildables', 'pap', 'doors', 'debris',
-                    'quest-state', 'escape-pod', 'elevator-phase'):
+        # The boundary re-captures through the adapter; the readback proves the
+        # writer used the same single profile declaration.
+        self.assertEqual(out['steps'][2][1]['power'], self.highrise_profile())
+        sentences = {
+            'machines': 'die-rise-machines: perk machines and Pack-a-Punch assignments not restored (stock elevators redraw them)',
+            'power': 'die-rise-power: power switch not restored',
+            'buildables': 'die-rise-buildables: buildables and carried pieces not restored',
+            'pap': 'die-rise-pap: Pack-a-Punch weapon processing not restored',
+            'doors': 'die-rise-doors: open doors not restored',
+            'debris': 'die-rise-debris: cleared debris not restored',
+            'quest-state': 'die-rise-quest-state: quest milestones not restored',
+            'escape-pod': 'die-rise-escape-pod: escape pod state not restored',
+            'elevator-phase': 'die-rise-elevator-phase: elevator floors and travel phase restart on stock routes',
+        }
+        for key, sentence in sentences.items():
             self.assertIn('die-rise-' + key, out['report']['unsupported'])
-            self.assertIn('die-rise-' + key, out['warning'])
+            self.assertIn(sentence, out['warning'])
+
+    def test_highrise_capture_and_restore_agree_on_the_measured_tuple(self):
+        # Step 3 captures unknown tuples; for Die Rise the measured tuple is in
+        # known_launch, so the boundary capture and the load gate must agree.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        written = out['steps'][2][1]
+        self.assertEqual(written['launch'],
+                         {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'})
+        self.assertEqual(written['power'], self.highrise_profile())
+        replay = self.run_gsc(op='transaction', world=self.highrise_world(), state=written,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+        self.assertEqual(replay['steps'][0], ['map_start', 1], replay)
+
+    def test_highrise_progression_refuses_without_mutation(self):
+        profile = self.highrise_profile()
+        cases = [
+            ('craftables', dict(craftables={'slipgun_zm': True})),
+            ('power model', dict(power=dict(profile, model='transit.switch'))),
+            ('power version', dict(power=dict(profile, version=2))),
+            ('power data', dict(power=dict(profile, data={'state': 'on'}))),
+            ('wonder quest', dict(wonder_quest={'step': True})),
+            ('buildable tables', dict(buildables={'tables': [
+                {'id': 'powerswitch@0_0_0', 'state': 'partial',
+                 'counts': {'p6_zm_buildable_pswitch_hand': 1}}], 'carried': []})),
+            ('carried pieces', dict(buildables={'tables': [], 'carried': [
+                {'slot': 'default', 'buildable': 'slipgun',
+                 'model': 'p6_zm_buildable_slipgun_1'}]})),
+            ('deployed items', dict(deployed={'items': [
+                {'equipment': 'equip_springpad_zm', 'owner': '2', 'zone': '',
+                 'origin': [0, 0, 0], 'angles': [0, 0, 0], 'parent': 'world'}]})),
+        ]
+        for name, change in cases:
+            with self.subTest(name):
+                out = self.highrise_foundation(**change)
+                self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                self.assertIn('die-rise: map progression is not restorable in this version',
+                              out['error'])
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['calls'], [])
+                self.assertFalse(out['exits'])
 
     def test_highrise_foundation_refuses_unknown_weapon_without_mutation(self):
         saved = restore_state()['weapons']

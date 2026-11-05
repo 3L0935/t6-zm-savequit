@@ -71,6 +71,11 @@ capture_state(player)
 
 // Caller contract: only quit after this returns 1. undefined means the save
 // was refused and level.sq_error holds the reason.
+// TODO (stages 4/5, research/generic-core-design.md section 4): capture records
+// any well-formed identity, while the load gate known_launch still refuses
+// unregistered tuples. The registry/replay work owns the fix: make the gate
+// accept exactly what capture writes. Do not add a second allowlist here; the
+// unknown-tuple capture/write contract is tested and must keep working.
 capture_and_write(player, pending)
 {
     state = capture_state(player);

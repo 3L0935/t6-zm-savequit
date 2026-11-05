@@ -37,6 +37,7 @@ warning(report)
         if (key == "nuketown-machines") message += " nuketown-machines: perk machines and Pack-a-Punch not restored (revive, sleight, doubletap, jugg, pack-a-punch)";
         else if (key == "nuketown-doors") message += " nuketown-doors: open doors not restored";
         else if (key == "nuketown-debris") message += " nuketown-debris: cleared debris not restored";
+        else if (getsubstr(key, 0, 9) == "die-rise-") message += " " + key + ": " + die_rise_label(key);
         else message += " " + key;
     }
     if (isdefined(report.buildables))
@@ -44,4 +45,21 @@ warning(report)
             message += " " + report.buildables[i].key + " " + label(report.buildables[i].key) + " [" + report.buildables[i].context + "]";
     for (i = 0; i < report.skipped.size; i++) message += " " + report.skipped[i];
     level.sq_restore_warning = message;
+}
+
+// One user-facing sentence per Die Rise omission (design section 4). The keys
+// stay stable identifiers; this is the only place the player-facing wording
+// lives.
+die_rise_label(key)
+{
+    if (key == "die-rise-machines") return "perk machines and Pack-a-Punch assignments not restored (stock elevators redraw them)";
+    if (key == "die-rise-power") return "power switch not restored";
+    if (key == "die-rise-buildables") return "buildables and carried pieces not restored";
+    if (key == "die-rise-pap") return "Pack-a-Punch weapon processing not restored";
+    if (key == "die-rise-doors") return "open doors not restored";
+    if (key == "die-rise-debris") return "cleared debris not restored";
+    if (key == "die-rise-quest-state") return "quest milestones not restored";
+    if (key == "die-rise-escape-pod") return "escape pod state not restored";
+    if (key == "die-rise-elevator-phase") return "elevator floors and travel phase restart on stock routes";
+    return "map state not restored";
 }

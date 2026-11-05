@@ -18,6 +18,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state only, named world warnings |
+| `_savequit_highrise.gsc` | Die Rise adapter: measured launch tuple, player state only, named world warnings |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
 | `_savequit_latency.gsc` | opt-in startup timeline, inert unless armed by the latency probe |
@@ -791,10 +792,20 @@ build, logs and results; no device acceptance is claimed yet.
 ## Die Rise player replay (offline only)
 
 `_savequit_highrise.gsc` prepares the distinct `highrise.player` v1 profile,
-player replay, preflight and named omissions. The measured launch is
-`zm_highrise / zclassic / rooftop`. The adapter is routed directly like Nuketown; TODO: connect it to the static
-extension registry when that work lands. Power, buildables, elevators, machines
-and PaP are not restored and are reported as named warnings. Unsupported player
-state is refused before mutation. Platform, PaP and revive safety predicates
-belong to the future full map profile. This player-only profile has offline
-coverage only and is not device acceptance. See [the staged design](../research/die-rise-adapter-design.md).
+player replay, preflight and named omissions. The launch tuple
+`zm_highrise / zclassic / rooftop` is the stock PC x86 dispatch registration
+(`zm_highrise_gamemodes.gsc:11-15`) and was then measured concordant on the
+Android port on 2026-11-05 at map open and at the start of round 1
+([measurement](../research/evidence/die-rise-android-launch-2026-11-05.md)).
+Those two instants are the whole measurement; later transitions such as
+elevator floors are not covered. The adapter is routed directly like Nuketown;
+TODO: connect it to the static extension registry when that work lands. Capture
+and restore share one `profile()` declaration, and the offline test proves that
+a capture written under the measured tuple is accepted by the load gate for the
+same tuple. Power, buildables, elevators, machines and PaP are not restored and
+are reported as named warnings with user-facing sentences (machines, power,
+buildables, pap, doors, debris, quest state, escape pod, elevator phase).
+Unsupported player state is refused before mutation. Platform, PaP and revive
+safety predicates belong to the future full map profile. This player-only
+profile has offline coverage only and is not device acceptance. See
+[the staged design](../research/die-rise-adapter-design.md).

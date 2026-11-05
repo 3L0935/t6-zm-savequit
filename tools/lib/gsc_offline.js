@@ -842,6 +842,7 @@ function execute(input) {
               trace: ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : []};
   }
   if (input.op === 'known_launch') result = call('integration','known_launch',input.asset,input.mode,input.location);
+  if (input.op === 'highrise_profile') result = plain(call('highrise','profile'));
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
@@ -1360,7 +1361,7 @@ function execute(input) {
     const steps = [];
     let suspended = false;
     try {
-      steps.push(['map_start', call('main','sq_map_start_hold')]);
+      steps.push(['map_start',call('main','sq_map_start_hold')]);
       if (input.publish && steps[0][1]) {
         steps.push(['boundary',call('main','sq_on_round_boundary')]);
         steps.push(['readback',plain(call('store','read',call('store','launch_key',tree(input.state.launch))))]);
