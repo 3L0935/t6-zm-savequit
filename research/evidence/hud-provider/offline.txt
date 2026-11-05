@@ -1,41 +1,42 @@
 # Offline evidence for the HUD provider (task f1034dff)
 
-Generated 2026-11-03T19:21:45Z on the host.
-git: ebb3f7f-dirty
+Generated 2026-11-05T09:13:03Z on the host.
+git: 4960d7b-dirty
 The digests below identify the exact files these results come from; verify
 with 'sha256sum -c' after the commit that adds them.
 
 ## Digests of the files touched
-2236dc718788e801cc17bf5c63c546caf146743e03e19aa664f4765b76ad8104  mod/_savequit_provider.gsc
-5fe0686e5d8c6067921aeb0fe9e649cd9b215440c1d7dad1dc2bf10f775ef97c  mod/_savequit_hud.gsc
-76e379c2b3b647dd38537ee573858d94f2a4b71557e4bcaa313445864951613f  mod/_savequit_panel.gsc
-1952853e01043697c2c966731731053f07df325c22fb7e059708a0ddcbb2203e  mod/_savequit_players.gsc
-84e12cd95279363a1169aab872a26b89424d349fd94a3bbfae2b88e745202773  mod/_savequit_main.gsc
-70982757f47bc7bd1aa15b130e140d4e6956d194468e3ed7328eca3f4584bd86  tools/lib/provider_tests.py
-aedad755559671bfbdc67da275666e3e81b01be18e897d27e483f22ab169adfa  tools/lib/hud_lint.py
-6c77a4f9784fe934235b8fcaa06a48beb6525c8697bcecca7f858847626a8d7f  tools/lib/gsc_offline.js
+c0395d5e1a7542cec0391577c3a7fcb2ad36eed92c380fc777c192278e737cd6  mod/_savequit_provider.gsc
+6f4c16d438e2734c97fdefdb7cda5cc03844bad588689237671c15a2898f1049  mod/_savequit_hud.gsc
+752cdb160065c1c8fc31529dfc2ad1bc5c52415ae8bc8e6824b5db59d659e20e  mod/_savequit_panel.gsc
+f6ee84a06eb91d7a13ac65492dfecc8141a758d1893316183eeae875060dfdfa  mod/_savequit_players.gsc
+ab94b5bb4c12a322ebc15cf8ef074f041def311559788781fa3421902e6e6a53  mod/_savequit_main.gsc
+d3ed4be95cabbd4ffb2437db822cc4f825ccdc3c4962dfff4f07af38f93be733  tools/lib/provider_tests.py
+698eed4dcd9ee86903613deb455ac465b7f6d01498140032b72dbe4881ad58a4  tools/lib/hud_lint.py
+6e43a8eeafe6fed95cf971cb9a79015d826097e52bcd971d8309ec917fd9e80d  tools/lib/gsc_offline.js
 41e65372e5615ba0bec942c2e1141e90fe7d2b2760472ba59bcefd9ef9dfc3eb  tools/collect_hud_provider_evidence.sh
 a1c37d95880fbcc9f7eeda3af405ce09dde08b50486867b0f2a35007c77de7c7  tools/collect_perk_evidence.sh
 
 ## Round-trip suite (provider and HUD lint included)
-Ran 305 tests in 119.305s
+Ran 353 tests in 127.884s
 OK
 
 ## Compiled GSC build
 Finished with 0 warnings, 0 errors
 c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d    mod.ff
-f2f0805128f49e1b0e37ea2b030c87d5bc21ec19409438dfd6a28abb21a27b37    mod.iwd
+5717b822c3f6ee1f7a2301aaa36c65b7986686f49ac0cfb0550537b61830cde1    mod.iwd
 0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da    mod.json
 
 ## Build guard and installer
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts
-Ran 22 tests in 0.598s
+Ran 22 tests in 0.570s
 OK
 
 ## Provider cases
 test_an_unknown_map_never_draws_a_material (provider_tests.ProviderTests.test_an_unknown_map_never_draws_a_material) ... ok
 test_android_restore_probe_observes_canonical_gate (provider_tests.ProviderTests.test_android_restore_probe_observes_canonical_gate) ... ok
 test_android_restore_probe_waits_for_gate_completion (provider_tests.ProviderTests.test_android_restore_probe_waits_for_gate_completion) ... ok
+test_choice_header_names_each_zone_from_the_stored_identity (provider_tests.ProviderTests.test_choice_header_names_each_zone_from_the_stored_identity) ... ok
 test_choice_opens_for_a_committed_save_and_reports_one (provider_tests.ProviderTests.test_choice_opens_for_a_committed_save_and_reports_one) ... ok
 test_choice_redraw_replaces_rows_and_hides_destroyed_elements (provider_tests.ProviderTests.test_choice_redraw_replaces_rows_and_hides_destroyed_elements) ... ok
 test_choice_zones_and_perks_do_not_overlap (provider_tests.ProviderTests.test_choice_zones_and_perks_do_not_overlap) ... ok
@@ -71,7 +72,7 @@ test_unknown_perk_falls_back_to_its_name (provider_tests.ProviderTests.test_unkn
 test_unreadable_inventory_does_not_prevent_gate_question (provider_tests.ProviderTests.test_unreadable_inventory_does_not_prevent_gate_question) ... ok
 test_upgraded_perk_shares_its_base_row (provider_tests.ProviderTests.test_upgraded_perk_shares_its_base_row) ... ok
 test_warning_reading_refreshes_the_startup_timeout (provider_tests.ProviderTests.test_warning_reading_refreshes_the_startup_timeout) ... ok
-Ran 38 tests in 5.531s
+Ran 39 tests in 5.855s
 OK
 
 ## HUD and provider lint
@@ -80,12 +81,14 @@ test_boundary_watcher_is_wired_only_for_lists (hud_lint.HudLintTests.test_bounda
 test_event_dispatch_is_guarded_before_every_handle (hud_lint.HudLintTests.test_event_dispatch_is_guarded_before_every_handle) ... ok
 test_every_bound_button_has_a_polling_branch (hud_lint.HudLintTests.test_every_bound_button_has_a_polling_branch) ... ok
 test_every_engine_call_is_registered_on_both_builds (hud_lint.HudLintTests.test_every_engine_call_is_registered_on_both_builds) ... ok
+test_inter_round_save_is_prompted_not_written (hud_lint.HudLintTests.test_inter_round_save_is_prompted_not_written) ... ok
 test_layers_clear_every_observed_stock_sort (hud_lint.HudLintTests.test_layers_clear_every_observed_stock_sort) ... ok
 test_no_mod_script_calls_the_stock_player_helper (hud_lint.HudLintTests.test_no_mod_script_calls_the_stock_player_helper) ... ok
 test_perk_icons_share_the_bounded_pool_and_require_a_material (hud_lint.HudLintTests.test_perk_icons_share_the_bounded_pool_and_require_a_material) ... ok
+test_phase_banner_has_its_own_layer_and_yields_to_the_panel (hud_lint.HudLintTests.test_phase_banner_has_its_own_layer_and_yields_to_the_panel) ... ok
 test_spare_text_lines_drop_their_alpha (hud_lint.HudLintTests.test_spare_text_lines_drop_their_alpha) ... ok
 test_the_provider_engine_surface_is_exactly_what_is_documented (hud_lint.HudLintTests.test_the_provider_engine_surface_is_exactly_what_is_documented) ... ok
 test_the_shared_player_lookup_calls_the_guest_builtin (hud_lint.HudLintTests.test_the_shared_player_lookup_calls_the_guest_builtin) ... ok
 test_undecided_exit_hands_control_back (hud_lint.HudLintTests.test_undecided_exit_hands_control_back) ... ok
-Ran 12 tests in 0.024s
+Ran 14 tests in 0.026s
 OK
