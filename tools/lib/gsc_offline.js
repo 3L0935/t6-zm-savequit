@@ -1206,11 +1206,31 @@ function execute(input) {
   }
   if (input.op === 'capture' || input.op === 'capture_write') {
     if (!world) throw new Error('capture requires a world');
+    // Init-time dvar readability on the port (research/zone-discriminant.md
+    // E1): arm() runs with the launch tuple unreadable, then the dvars resolve
+    // before the first adapter use. The init debris snapshot therefore comes
+    // from arm(), never from the capture that follows.
+    const absentAtArm = input.absent_at_arm || [];
+    if (absentAtArm.length) {
+      for (const key of absentAtArm) undefinedKeys.add(key);
+      try { call('main','arm'); }
+      finally {
+        for (const key of absentAtArm) {
+          undefinedKeys.delete(key);
+          if (input.launch_dvars && key in input.launch_dvars)
+            worldDvars[key] = input.launch_dvars[key];
+        }
+      }
+    }
     if (input.snapshot) call('capture','snapshot_debris');
     for (const flag of (input.open_debris || [])) {
       const index = world.debris.findIndex(ent => ent.script_flag === flag);
       if (index >= 0) world.debris.splice(index, 1);
     }
+    // The first adapter use after the tuple resolved: registry::select retries
+    // here, so a tuple that was unreadable at arm() still registers its
+    // extension at the boundary.
+    if (absentAtArm.length) call('adapters','adapter');
     // A capture that follows a core-only resume sees the payload the runtime
     // retained. Seed it before capture_state, but only after the real arming
     // path registered the mandatory fallback, so a map extension still wins.
@@ -1408,14 +1428,21 @@ function execute(input) {
     // readable after arm(): the extension selection must retry, not stay lost.
     const absentAtArm = input.absent_at_arm || [];
     for (const key of absentAtArm) undefinedKeys.add(key);
+    // A previous game can leave a readable but stale UI tuple. Model it by
+    // installing those values for arm() only; the launch_dvars take over once
+    // the level is up. Selection must not latch the stale answer.
+    const staleAtArm = input.stale_at_arm || {};
+    for (const [key, value] of Object.entries(staleAtArm)) worldDvars[key] = value;
     try { call('main','arm'); }
     finally {
-      ctx.registry__entries = registryEntries;
       for (const key of absentAtArm) {
         undefinedKeys.delete(key);
         if (input.launch_dvars && key in input.launch_dvars)
           worldDvars[key] = input.launch_dvars[key];
       }
+      for (const [key, value] of Object.entries(staleAtArm))
+        worldDvars[key] = input.launch_dvars && key in input.launch_dvars
+          ? input.launch_dvars[key] : value;
     }
     const steps = [];
     let suspended = false;
@@ -1439,7 +1466,12 @@ function execute(input) {
     }
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
+    // The absent-registry installation stays absent for the whole request: a
+    // late `select()` retry must see the same table, not the real one.
+    ctx.registry__entries = registryEntries;
     return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
+            extension_selected:ctx.level.sq_runtime
+              ? (ctx.level.sq_runtime.extension_selected ?? null) : null,
             manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,

@@ -442,8 +442,10 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
 - `melee` stores the held melee weapon (Bowie knife, taser knuckles, a map's
   registered melee); without one, restore grants the map's initial melee;
 - `debris` is `init snapshot - still present`, because an opened debris deletes
-  its own trigger and cannot be enumerated afterwards; snapshotting happens in
-  `main.gsc` (or `_savequit_capture::snapshot_debris()`);
+  its own trigger and cannot be enumerated afterwards; the snapshot is taken
+  once per level at init (`main.gsc` → `arm()`, or
+  `_savequit_capture::snapshot_debris()`), and a later adapter registration
+  (launch tuple readable only after `arm()`) must not retake it;
 - coordinates/angles are written as fixed 3-decimal strings chosen by the
   adapter, not by engine float formatting;
 - path-dependent spawn scalars (`spawn_speed`, `spawn_delay`) are captured and

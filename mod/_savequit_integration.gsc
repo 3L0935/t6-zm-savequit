@@ -211,14 +211,27 @@ launch_identity()
 {
     rt = install();
     if (isdefined(rt.launch)) return rt.launch;
-    asset = map_key(); mode = getdvar("ui_gametype"); location = getdvar("ui_zm_mapstartlocation");
+    launch = live_launch();
+    if (!isdefined(launch)) return undefined;
+    rt.launch = launch;
+    return launch;
+}
+
+// Fresh read of the launch tuple, never cached and never stored: the registry
+// uses it to notice a UI tuple that changed after a positive match. The asset
+// stays the level's resolved map (map_key is cached); only mode and location are
+// re-read, because those are the values a previous game can leave behind
+// (research/zone-discriminant.md C2/C4).
+live_launch()
+{
+    asset = map_key();
+    mode = getdvar("ui_gametype"); location = getdvar("ui_zm_mapstartlocation");
     if (!isdefined(mode) || !isdefined(location)) return undefined;
     launch = scripts\zm\_savequit_json::obj();
     scripts\zm\_savequit_json::put(launch, "asset", scripts\zm\_savequit_json::str(asset));
     scripts\zm\_savequit_json::put(launch, "mode", scripts\zm\_savequit_json::str(mode));
     scripts\zm\_savequit_json::put(launch, "location", scripts\zm\_savequit_json::str(location));
     if (!isdefined(scripts\zm\_savequit_store::launch_key(launch))) return undefined;
-    rt.launch = launch;
     return launch;
 }
 

@@ -223,6 +223,9 @@ class GenericPlanTests(GSCRunner):
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
         self.assertIn('map-extension-absent:zm_transit', out['report']['unsupported'])
         self.assertIn('power-unrecognized:transit.switch', out['report']['unsupported'])
+        # No row is not a final answer: a later tuple may still resolve one, so
+        # the selection stays unresolved (null) instead of latching core-only.
+        self.assertIsNone(out['extension_selected'])
         self.assertEqual([c for c in out['calls']
                           if c[0] in ('take', 'build', 'place', 'built_notify',
                                       'stock_power_trigger', 'adapter_power',
@@ -300,6 +303,44 @@ class GenericPlanTests(GSCRunner):
             absent_at_arm=['ui_gametype', 'ui_zm_mapstartlocation'])
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
         self.assertEqual(out['error'], '')
+        self.assertNotIn('map-extension-absent:zm_transit', out['report']['unsupported'])
+        self.assertIn('power-conformant', out['report']['restored'])
+
+    def test_init_debris_snapshot_survives_a_late_adapter_registration(self):
+        # arm() ran while the launch tuple was unreadable, so the mandatory
+        # generic fallback took the init debris snapshot. The first adapter use
+        # at the boundary then resolves TranZit and registers its extension.
+        # Retaking the snapshot there would lose an opened debris: its trigger
+        # is already deleted, so the next save would write debris: [] and the
+        # resume would restore it closed (README.md, research/state-capture.md).
+        out = self.run_gsc(
+            op='capture', world=restore_world(),
+            keys={'sq_ready': '1'},
+            absent_at_arm=['ui_gametype', 'ui_zm_mapstartlocation'],
+            launch_dvars={'ui_gametype': 'zclassic',
+                          'ui_zm_mapstartlocation': 'transit'},
+            open_debris=['junk'])
+        self.assertEqual(out['error'], '')
+        self.assertEqual(out['result']['debris'], [DEBRIS])
+
+    def test_a_stale_launch_tuple_does_not_latch_the_core_alone(self):
+        # A previous game leaves a readable tuple that matches no row. Latching
+        # core-only there would silently downgrade a map that owns an extension;
+        # the first adapter use must re-read the tuple and adopt the real row.
+        saved = restore_state()
+        world = restore_world()
+        world['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        world['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+        world['player']['held'] = ['knife_zm']
+        out = self.transaction(
+            saved=saved, world=world,
+            stale_at_arm={'ui_gametype': 'zstandard',
+                          'ui_zm_mapstartlocation': 'other'},
+            launch_dvars={'ui_gametype': 'zclassic',
+                          'ui_zm_mapstartlocation': 'transit'})
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['error'], '')
+        self.assertEqual(out['extension_selected'], 1, out)
         self.assertNotIn('map-extension-absent:zm_transit', out['report']['unsupported'])
         self.assertIn('power-conformant', out['report']['restored'])
 

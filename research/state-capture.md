@@ -66,6 +66,23 @@ is not shared with the caller, while a struct is. The schema and store builders
 now carry arrays in a struct and return them. Evidence and the runtime proof are
 in `research/restore-replay.md`.
 
+## 2026-11-05 addendum (static registry, task `9ae71744`)
+
+The init snapshot is unique **per level**, not per caller. `snapshot_debris()`
+returns immediately once `level.sq_debris_all` is defined, and the first call —
+`arm()` through `main.gsc` — owns it. This matters on the port: the launch tuple
+can be unreadable at `arm()` (research/zone-discriminant.md E1), so only the
+mandatory generic fallback snapshots there; the map extension registers later,
+at the first `adapter()` use (boundary or restore). Retaking the snapshot there
+would scan a world where an opened debris has already deleted its trigger and
+would replace the init set with a shorter one: the next save writes a truncated
+`debris` and the resume leaves that debris closed. Offline regression:
+`tools/lib/generic_plan_tests.py`
+`test_init_debris_snapshot_survives_a_late_adapter_registration` arms with
+`absent_at_arm`, restores the dvars, removes the opened trigger, then captures —
+the opened id must still be reported. Runtime acceptance on PC and Android
+remains open.
+
 ## Capture contract
 
 `capture_state(player)` builds the schema tree; `capture_and_write(player,

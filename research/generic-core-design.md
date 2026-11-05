@@ -157,6 +157,16 @@ implementation twice, so v1 uses a **static registry** instead:
 - no dynamic discovery, no loader bridge, no fixture, no device session is a
   prerequisite for v1.
 
+Selection is **retried until it resolves positively**. Only a matching row is
+latched (`rt.extension_selected = 1`); a readable tuple with no row — or an
+unreadable tuple — leaves the selection unresolved, because stale
+`ui_gametype`/`ui_zm_mapstartlocation` from a previous game would otherwise
+downgrade a map that owns an extension to core-only. A later read that matches a
+row is adopted. A later read that matches a *different* row than an already
+latched one is a contradiction between two reads of the same level: the first
+extension is kept and the disagreement is named in the trace
+(`registry: disagreement <a> vs <b>`), never swapped silently.
+
 The file-presence route and its bridge remain an explicit TODO, to be revisited
 once the loader barrier is proven on PC then Android (§7 stage 1). This section
 overrides any reading of §3, §7 stage 1 or §8 that treats that proof as a v1

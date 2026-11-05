@@ -66,32 +66,53 @@ register_for(launch)
     return 0;
 }
 
-// Select the extension at most once per level, as soon as the launch tuple is
-// readable. `arm()` may run before `ui_gametype`/`ui_zm_mapstartlocation` are
-// observable on the port (research/zone-discriminant.md E1), so every seam that
-// needs an adapter retries through here until the tuple resolves. A readable
-// tuple with no row is final: that map gets the core alone. Returns 1 when an
-// extension is registered.
+// Select the extension for this level, retrying until the launch tuple resolves
+// positively. `arm()` may run before `ui_gametype`/`ui_zm_mapstartlocation` are
+// observable on the port (research/zone-discriminant.md E1), or while they still
+// carry the previous game's values, so every seam that needs an adapter retries
+// through here and `live_launch()` re-reads them instead of trusting a cached
+// copy.
+//
+// Only a POSITIVE match is latched. A readable tuple with no row is not final:
+// it can be stale or unreadable, and latching core-only there would silently
+// downgrade a map that owns an extension. The selection stays unresolved and is
+// retried by `adapter()`/`map_start()`. Returns 1 when an extension is
+// registered.
 select()
 {
     rt = scripts\zm\_savequit_integration::install();
-    if (isdefined(rt.extension_selected)) return rt.extension_selected;
-    launch = scripts\zm\_savequit_integration::launch_identity();
-    // Not readable yet: retry at map_start/capture/adapter selection.
-    if (!isdefined(launch)) return 0;
+    launch = scripts\zm\_savequit_integration::live_launch();
+    if (!isdefined(launch)) return latched(rt);
     id = id_for(launch);
-    rt.extension_id = id;
-    if (!id.size)
+    if (!id.size) return latched(rt);
+    // Already resolved: the same row is idempotent, a different one is a
+    // disagreement between two reads of the same level. Keep the first
+    // extension and name the conflict instead of swapping silently.
+    if (isdefined(rt.extension_selected) && rt.extension_selected)
     {
-        rt.extension_selected = 0;
-        return 0;
+        if (!isdefined(rt.extension_id)) rt.extension_id = id;
+        if (rt.extension_id != id && !isdefined(rt.extension_disagreement))
+        {
+            rt.extension_disagreement = id;
+            scripts\zm\_savequit_diag::note("registry: disagreement "
+                + rt.extension_id + " vs " + id + " (kept " + rt.extension_id + ")");
+        }
+        return 1;
     }
     // A row that matched but whose register() declined would mean the table and
     // the live mapname disagree; leave it unlatched so a later read can recover.
     if (!register_for(launch)) return 0;
+    rt.extension_id = id;
     rt.extension_selected = 1;
     scripts\zm\_savequit_diag::note("registry: extension " + id);
     return 1;
+}
+
+// Positive selection only; an unresolved level has no answer yet.
+latched(rt)
+{
+    if (!isdefined(rt.extension_selected)) return 0;
+    return rt.extension_selected;
 }
 
 // Stable extension id for diagnostics; "" when the tuple is unknown.
