@@ -1,7 +1,9 @@
 # Offhand capture and restore: lethal, tactical, placeable mine
 
 Task 958b88c5, 2026-11-05. Research only: no change to `mod/` or tests, no
-deployment. This file owns the offhand topic. It answers the open risk recorded
+deployment. This file owns the offhand topic. **Implemented in schema v7 by
+task d00d473c (2026-11-05)**: see "Implementation" at the end for where the code
+follows this design and where it makes a choice the design left open. It answers the open risk recorded
 in `research/die-rise-mechanics.md:78-80,200-206` and `MODLOG.md:24`.
 
 Source abbreviations used below:
@@ -424,3 +426,59 @@ names: no table row and no load-time risk, guarded by `isdefined`.
 - Planted claymores (world objects) are lost on resume: only a named
   omission. Persisting them is out of scope (`notes/BACKLOG.md` to be filed by
   whoever implements this).
+
+## Implementation (task d00d473c, schema v7)
+
+Code: `mod/_savequit_offhand.gsc` (capture, plan, apply, verify) and
+`mod/_savequit_offhand_format.gsc` (row validation), wired into
+`_savequit_capture::capture_state`, `_savequit_restore::plan_restore`,
+`apply_restore` (after `restore_equipment`) and `verify_player`. Every extension
+(TranZit, Nuketown, Die Rise, generic) goes through these, so no adapter has an
+offhand path of its own. Offline tests: `tools/lib/offhand_tests.py`.
+
+The design is followed as written, with these precisions:
+
+- **Replay gate.** `_savequit_schema::replayable()` accepts revisions 6 and 7.
+  Before v7, `read_restore` refused every revision other than the current one,
+  so the bump alone would have made v6 saves unloadable; the gate now lets v6
+  through and the plan names `offhand`. `fingerprint(6)` is pinned in the tests
+  (`a8c84803…`, the value `main` shipped). Store `rebuild()` reindexes v6 too.
+- **Skipped identity.** A `current_*` value the codec cannot carry, or an id
+  already claimed by an earlier class, is a counted skip and the slot is
+  recorded `null`. `null` means "no identity" and the restore clears that field:
+  this is a choice for a case the stock never produces (identities are short
+  ASCII asset names and the stock give path takes the old offhand first).
+- **Unclaimed held weapons** are counted in `level.sq_capture_skipped` and
+  their names kept in `level.sq_capture_unclaimed` (`unclaimed:<name>`);
+  a held melee registered in `level.zombie_melee_weapon_list` is claimed.
+- **Tactical notify.** The field write uses the stock
+  `set_player_tactical_grenade` (notify, then field). For a held monkey the
+  field is not pre-written when the monkey give will run:
+  `player_give_cymbal_monkey` calls the same setter, so the listeners see
+  exactly one `new_tactical_grenade`. A monkey the map already handed back is
+  not given again (next point), so its identity goes through the setter like
+  any other tactical: field and notify are always written exactly once.
+- **Map hook.** The override route is planned only for Moon's
+  `zombie_black_hole_bomb` and `zombie_quantum_bomb` (the two ids its body
+  handles, `zm_moon.gsc:1150-1173`), and only when the hook is defined. Calling
+  it for another id would return false and grant nothing.
+- **No second grant.** A slot whose weapon is already held when the restore
+  reaches it (a map that hands an offhand back after the take) is not given
+  again; only its ammunition is written. Skipping the grant never skips the
+  identity write.
+- **Readback.** Besides strict equality per planned slot, every held weapon
+  that a class registers must be that class's live identity; this is the check
+  that catches an extra lethal (`offhand extra lethal <id>`).
+- **Tooling.** `tools/lib/mod_stock_refs.tsv` takes an optional fourth column
+  `map-patch`. Such a row is verified by `tools/lib/mod_builtins.py` against
+  every extracted `<map>_patch` zone carrying the script
+  (`artifacts/map-compatibility/source`, `artifacts/deployed-replay-transit/source`):
+  all copies must define the function and be byte-identical. With those trees
+  present, `_zm_weap_claymore::claymore_setup` verifies on the seven patches
+  (md5 `209429aac9a1abddae4ef0ec4a1c717a` each); with `patch_zm` present but no
+  map patch, the repository test fails on the mixed verified/declared set.
+
+Still open: M1-M3 in game (PC then Android), especially the claymore
+clip/reserve pooling (a clamped write fails the readback and rolls back) and
+the guest `takeAllWeapons` body. Planted claymores and map-owned tacticals are
+in `notes/BACKLOG.md`.

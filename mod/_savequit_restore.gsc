@@ -74,6 +74,9 @@ plan_restore(state, player, adapter)
     if (!isdefined(plan.melee)) return restore_fail("restore: bad melee");
 
     plan.report = new_report();
+    // Offhand slots are decided here, before the first mutation; a v1-v6 save
+    // is a named omission, never a refusal (_savequit_offhand::plan).
+    if (!isdefined(scripts\zm\_savequit_offhand::plan(plan, state))) return undefined;
     character_node = at(state, "character");
     if (!isdefined(character_node) || character_node.kind != "string") return restore_fail("restore: bad character");
     plan.character = character_node.value;
@@ -204,6 +207,9 @@ apply_restore(plan, player, adapter)
     report_entry(report, "perks");
     restore_equipment(plan, player);
     report_entry(report, "equipment");
+    // After takeallweapons() and the equipment: the saved lethal, tactical and
+    // mine, with their identity fields (research/offhand-capture.md Q7).
+    if (scripts\zm\_savequit_offhand::apply(plan, player)) report_entry(report, "offhand");
 
     // A core-only plan has no evidenced collision probe: relocation stays
     // disabled and the recorded launch position is retained (design §5).
@@ -354,6 +360,8 @@ verify_player(plan, who, tag)
     if (equipment.items.size != plan.equipment.size) return readback_fail(tag, "equipment count");
     for (i = 0; i < plan.equipment.size; i++)
         if (!who hasweapon(plan.equipment[i])) return readback_fail(tag, "equipment");
+    offhand = scripts\zm\_savequit_offhand::verify(plan, who);
+    if (offhand.size) return readback_fail(tag, offhand);
     return 1;
 }
 

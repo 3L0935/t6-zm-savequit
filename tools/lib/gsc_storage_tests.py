@@ -322,7 +322,7 @@ class GSCStorageTests(GSCRunner):
         payload = dump({'version': 2, 'schema': V2_SCHEMA,
                         'fields': [[r[0], value[r[0]]] for r in V2_ROWS]})
         expected = dict(value, solo_lives=None, solo_lives_given=None, solo_free_quickrevive=None, launch=None,
-                        buildables=None, deployed=None)
+                        buildables=None, deployed=None, offhand=None)
         self.assertEqual(deserialize(payload), expected)
         self.assertEqual(self.run_gsc(op='deserialize', payload=payload)['result'], expected)
         out = self.run_gsc(op='restore', state=expected, world=restore_world())
@@ -333,7 +333,7 @@ class GSCStorageTests(GSCRunner):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])
         expected['weapons'].append(None)
-        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed', 'launch')})
+        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed', 'launch', 'offhand')})
         model = Store(); model.keys = fixture['keys']
         self.assertEqual(model.read('zm_test'), expected)
         self.assertIn('zm_test', model.list_saves())
@@ -389,14 +389,14 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(V4_SCHEMA, 'd9a58b92b92dea5fae46a4204c08f300270d6ccb5d0670d54d786601ee981d2b')
         legacy = dump({'version': 3, 'schema': V3_SCHEMA,
                        'fields': [[r[0], state()[r[0]]] for r in V3_ROWS]})
-        legacy_expected = dict(state(), deployed=None, launch=None)
+        legacy_expected = dict(state(), deployed=None, launch=None, offhand=None)
         self.assertEqual(deserialize(legacy), legacy_expected)
         self.assertEqual(self.run_gsc(op='deserialize', payload=legacy)['result'], legacy_expected)
         value = state(buildables={'tables': [{'id': 'bench@0_0_0', 'state': 'partial', 'counts': {'m': 1}}],
                                   'carried': []})
         v4 = dump({'version': 4, 'schema': V4_SCHEMA,
                    'fields': [[r[0], value[r[0]]] for r in V4_ROWS]})
-        expected = dict(value, deployed=None, launch=None)
+        expected = dict(value, deployed=None, launch=None, offhand=None)
         self.assertEqual(deserialize(v4), expected)
         self.assertEqual(self.run_gsc(op='deserialize', payload=v4)['result'], expected)
         for status, counts in [('none', {}), ('partial', {'m': 1}), ('complete', {'m': 2})]:
@@ -1334,7 +1334,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(read['result'][0]['error'], '')
         self.assertIsNone(read['result'][1]['value'])
         self.assertIn('revision 4', read['result'][1]['error'])
-        self.assertIn('schema v6', read['result'][1]['error'])
+        self.assertIn('schema v7', read['result'][1]['error'])
         self.assertIn('fresh run', read['result'][1]['error'])
         # The map-start gate refuses with zero mutations: no adapter snapshot, no
         # restore call, no store write and an unchanged world.
@@ -1351,7 +1351,7 @@ class GSCStorageTests(GSCRunner):
         keys = dict(tokens(frozen_v4_keys(revision=5)), sq_ready='1', sq_intent='resume', mapname='zm_test')
         result = self.sequence([{'op': 'read_restore', 'map': 'zm_test'}], keys)
         self.assertIsNone(result['result'][0]['value'])
-        self.assertIn('revision 5 is not replayable by schema v6', result['result'][0]['error'])
+        self.assertIn('revision 5 is not replayable by schema v7', result['result'][0]['error'])
         before = state()
         out = self.run_gsc(op='seams', keys=keys, actions=['map_start'], restore_world=before)
         self.assertEqual(out['result'][0], 0)

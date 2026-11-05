@@ -112,6 +112,7 @@ valid(kind, n)
     }
     if (kind == "optional_buildables") return scripts\zm\_savequit_buildables_format::valid(n);
     if (kind == "optional_deployed") return scripts\zm\_savequit_deployed_format::valid(n);
+    if (kind == "optional_offhand") return scripts\zm\_savequit_offhand_format::valid(n);
     if (kind == "optional_natural") return n.kind == "null" || natural(n);
     if (kind == "natural") return natural(n);
     if (kind == "positive") return natural(n) && n.value != "0";
@@ -224,16 +225,16 @@ deserialize(payload)
         push(weapons, null_node());
     }
     // Every revision registry is a prefix of the current one: fields added
-    // after it (solo_*, buildables, deployed) decode as unknown, never as an
+    // after it (solo_*, buildables, deployed, launch, offhand) decode as unknown, never as an
     // inferred empty value.
     current = scripts\zm\_savequit_schema::fields();
     for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
-    if (int(version.value) < 6) return state;
+    if (int(version.value) < 7) return state;
     return validate(state);
 }
 
 compatible(revision, schema)
 {
-    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != 5 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != 5 && revision != 6 && revision != scripts\zm\_savequit_schema::version()) return 0;
     return schema == fingerprint(revision);
 }

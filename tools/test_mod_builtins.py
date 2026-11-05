@@ -22,9 +22,9 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
-from mod_builtins import (DEFAULT_STOCK, EXCEPTIONS, GUEST_EXTENSIONS, GUEST_TABLE,
-                          MOD, PC_TABLE, STOCK_REFS, analyse, calls,
-                          check_repository, read_exceptions,
+from mod_builtins import (DEFAULT_MAP_PATCHES, DEFAULT_STOCK, EXCEPTIONS, GUEST_EXTENSIONS,
+                          GUEST_TABLE, MOD, PC_TABLE, STOCK_REFS, analyse, calls,
+                          check_repository, map_patch_lookup, read_exceptions,
                           read_extension_table, read_stock_refs, read_table)
 
 class ScannerTests(unittest.TestCase):
@@ -198,6 +198,69 @@ class ScannerTests(unittest.TestCase):
         self.assertIn('not used', report.failures[0])
 
 
+class MapPatchTreeTests(unittest.TestCase):
+    """A `map-patch` row is verified against every map patch that ships it."""
+
+    CLAYMORE = 'maps\\mp\\zombies\\_zm_weap_claymore'
+    BODY = 'claymore_setup()\n{\n    self giveweapon( "claymore_zm" );\n}\n'
+
+    def tree(self, root, zones):
+        for zone, body in zones.items():
+            path = Path(root) / zone / 'maps/mp/zombies/_zm_weap_claymore.gsc'
+            path.parent.mkdir(parents=True)
+            path.write_text(body)
+        return map_patch_lookup([root])
+
+    def test_identical_copies_defining_the_function_verify(self):
+        with tempfile.TemporaryDirectory() as root:
+            lookup = self.tree(root, {'zm_a_patch': self.BODY, 'zm_b_patch': self.BODY})
+            self.assertIs(lookup(self.CLAYMORE, 'claymore_setup'), True)
+            self.assertIs(lookup(self.CLAYMORE, 'claymore_setupp'), False)
+
+    def test_divergent_copies_are_a_failure_detail(self):
+        with tempfile.TemporaryDirectory() as root:
+            lookup = self.tree(root, {'zm_a_patch': self.BODY, 'zm_b_patch': self.BODY + '\n'})
+            detail = lookup(self.CLAYMORE, 'claymore_setup')
+            self.assertIsInstance(detail, str)
+            self.assertIn('differ', detail)
+            self.assertIn('zm_b_patch', detail)
+
+    def test_script_absent_from_every_patch_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            lookup = self.tree(root, {'zm_a_patch': self.BODY})
+            self.assertIs(lookup('maps\\mp\\zombies\\_zm_weap_nothing', 'x'), False)
+
+    def test_no_extracted_patch_is_unverified(self):
+        self.assertIsNone(map_patch_lookup(['/nonexistent-map-patch']))
+
+    def test_the_row_uses_the_map_patch_lookup_not_patch_zm(self):
+        name = self.CLAYMORE + '::claymore_setup'
+        files = {'offhand.gsc': f'give() {{ player {name}(); }}\n'}
+        guest, methods = read_table(GUEST_TABLE)
+        for verdict, ok, kind in ((True, True, 'stock-verified'), (None, True, 'stock-declared'),
+                                  (False, False, 'stock-declared'),
+                                  ('its copies differ', False, 'stock-declared')):
+            with self.subTest(verdict=verdict):
+                report = analyse(files, guest, methods, set(), {},
+                                 stock_lookup=lambda target, function: False,
+                                 stock_refs={name: 'claymore'},
+                                 stock_trees={name: 'map-patch'},
+                                 map_patch_lookup=lambda target, function, v=verdict: v)
+                self.assertEqual(report.ok, ok, report.failures)
+                self.assertEqual(report.resolved[name], kind)
+
+    def test_the_tree_column_is_parsed_and_checked(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'refs.tsv'
+            path.write_text('a\\b\tf\treason\na\\c\tg\treason\tmap-patch\n')
+            trees = {}
+            read_stock_refs(path, trees)
+            self.assertEqual(trees, {'a\\b::f': 'patch_zm', 'a\\c::g': 'map-patch'})
+            path.write_text('a\\b\tf\treason\tsomewhere\n')
+            with self.assertRaises(ValueError):
+                read_stock_refs(path)
+
+
 class RepositoryTests(unittest.TestCase):
     # Set by --stock-source before the tests run.
     stock_source = None
@@ -255,6 +318,26 @@ class RepositoryTests(unittest.TestCase):
         self.assertIn(kinds,
                       ({'stock-declared'}, {'stock-verified'}))
 
+    def test_the_claymore_row_is_a_map_patch_reference(self):
+        trees = {}
+        read_stock_refs(STOCK_REFS, trees)
+        name = 'maps\\mp\\zombies\\_zm_weap_claymore::claymore_setup'
+        self.assertEqual(trees[name], 'map-patch')
+        self.assertIn(name, self.report.used_stock_refs)
+
+    def test_a_missing_map_patch_tree_next_to_the_stock_tree_fails_loudly(self):
+        # Half the evidence is not evidence: with patch_zm extracted but no
+        # map patch, the claymore row stays unverified next to verified rows,
+        # and the all-or-nothing kind check above must refuse that mix.
+        report = check_repository(stock_source=self.stock_source,
+                                  map_patch_sources=['/nonexistent-map-patch'])
+        name = 'maps\\mp\\zombies\\_zm_weap_claymore::claymore_setup'
+        self.assertEqual(report.resolved[name], 'stock-declared')
+        kinds = {kind for name, kind in report.resolved.items() if kind.startswith('stock')}
+        self.assertNotIn(kinds, ({'stock-verified'},))
+        if (self.stock_source or DEFAULT_STOCK).is_dir():
+            self.assertEqual(kinds, {'stock-declared', 'stock-verified'})
+
     def test_the_pc_flush_extension_is_registered_on_the_guest(self):
         # cmdexec is absent from the conventional table but present in the
         # guest's Plutonium extension resolver; it must not be allowlisted.
@@ -287,6 +370,10 @@ if __name__ == '__main__':
         parser.error(f'--stock-source is not a directory: {options.stock_source}')
     stock_source = options.stock_source
     RepositoryTests.stock_source = stock_source
+    if not any(Path(root).is_dir() for root in DEFAULT_MAP_PATCHES):
+        print('note: no extracted map-patch tree '
+              f'({", ".join(str(root) for root in DEFAULT_MAP_PATCHES)}); '
+              'map-patch stock references are not re-verified')
     if not (stock_source or DEFAULT_STOCK).is_dir():
         declared = ', '.join(sorted(read_stock_refs(STOCK_REFS)))
         print(f'note: stock source tree absent ({stock_source or DEFAULT_STOCK}); '

@@ -54,6 +54,12 @@ capture_state(player)
     // Power is observed live, including an explicit unknown when undeclared.
     put(state, "power", power_flags());
     put(state, "craftables", craftable_flags());
+    // Offhand after melee/equipment and after door_ids() reset the skip
+    // counter: a skipped identity or an unclaimed held weapon is counted.
+    offhand = scripts\zm\_savequit_offhand::capture(player);
+    if (!isdefined(offhand)) return undefined;
+    put(state, "offhand", offhand);
+    scripts\zm\_savequit_offhand::cross_check(player, state);
     put(state, "buildables", scripts\zm\_savequit_buildables_capture::snapshot(player));
     deployed = scripts\zm\_savequit_deployed::snapshot(player);
     if (!isdefined(deployed)) return undefined;

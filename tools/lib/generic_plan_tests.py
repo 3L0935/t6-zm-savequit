@@ -381,8 +381,10 @@ class GenericPlanTests(GSCRunner):
         self.assertFalse(out['exits'])
 
     def test_generic_power_envelope_roundtrips_without_schema_change(self):
-        from savequit_contract import serialize, deserialize, VERSION
-        self.assertEqual(VERSION, 6)
+        from savequit_contract import serialize, deserialize, ROWS
+        # Generic power rides in the existing envelope: the power row is the
+        # same opaque map_state it was before (v7 only added the offhand row).
+        self.assertEqual([r[2] for r in ROWS if r[0] == 'power'], ['map_state'])
         for state in ('on', 'off', 'unknown'):
             saved = self.saved(power=power(state))
             self.assertEqual(deserialize(serialize(saved)), saved)

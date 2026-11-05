@@ -117,7 +117,9 @@ read(map)
 // Load gate: only the registry this build replays can be restored. A payload
 // from an older revision still decodes for inspection (its missing fields are
 // unknown, never an inferred empty value), but replaying it would half-apply a
-// save, so the map-start gate must refuse it before the first mutation.
+// save, so the map-start gate must refuse it before the first mutation. The one
+// exception is v6 (_savequit_schema::replayable): its only missing row is the
+// offhand, which the restore names and leaves untouched.
 read_restore(map)
 {
     slot = locate(map);
@@ -127,7 +129,7 @@ read_restore(map)
     revision = number(h, "version");
     current = scripts\zm\_savequit_schema::version();
     if (!isdefined(revision)) return fail("save revision missing; start a fresh run");
-    if (revision != current)
+    if (!scripts\zm\_savequit_schema::replayable(revision))
         return fail("save revision " + revision + " is not replayable by schema v" + current + "; start a fresh run");
     return read_slot(slot, map);
 }
@@ -242,7 +244,7 @@ rebuild()
         if (!isdefined(h)) { fail("unloadable slot buried: " + map); apply(clear_plan(slot)); continue; }
         if (!live(h)) continue;
         // Preserve pre-v6 payloads; they cannot provide a launch key.
-        if (number(h, "version") != scripts\zm\_savequit_schema::version()) continue;
+        if (!scripts\zm\_savequit_schema::replayable(number(h, "version"))) continue;
         state = read_slot(slot, map);
         if (!isdefined(state))
         {

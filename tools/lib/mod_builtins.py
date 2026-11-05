@@ -21,7 +21,11 @@ Rules, applied to every `mod/*.gsc` call site:
 * `path::name`      -> a mod module must define `name`; a stock module must be
                        declared in `tools/lib/mod_stock_refs.tsv` and, when the
                        extracted PC source tree is present, must define `name`
-                       there (the port loads the same PC game data). A stock
+                       there (the port loads the same PC game data). A row
+                       marked `map-patch` names a script that ships in each
+                       map patch instead of `patch_zm`: it is verified against
+                       every extracted map-patch tree that carries the file,
+                       which must all define `name` and be byte-identical. A stock
                        reference that is not declared fails, and so does a
                        declared row no call uses;
 * `::name`          -> a relative function pointer, with or without `(`: the
@@ -58,6 +62,11 @@ PC_TABLE = EVIDENCE / 'pc-builtins.tsv'
 EXCEPTIONS = ROOT / 'tools' / 'lib' / 'mod_builtins_exceptions.tsv'
 STOCK_REFS = ROOT / 'tools' / 'lib' / 'mod_stock_refs.tsv'
 DEFAULT_STOCK = ROOT / 'artifacts' / 'pc-round-source-recovered' / 'source'
+# Extracted per-map patch zones (`<map>_patch/`): scripts the stock loads from
+# the map's own patch, not from patch_zm (e.g. _zm_weap_claymore).
+DEFAULT_MAP_PATCHES = (ROOT / 'artifacts' / 'map-compatibility' / 'source',
+                       ROOT / 'artifacts' / 'deployed-replay-transit' / 'source')
+STOCK_TREES = ('patch_zm', 'map-patch')
 
 GLOBAL_TABLES = {'functions', 'common_functions'}
 # A name absent from the guest cannot be justified: an exception row may only
@@ -280,16 +289,25 @@ def read_exceptions(path):
     return rows
 
 
-def read_stock_refs(path):
-    """{ 'path::function': reason } for the declared stock script references."""
+def read_stock_refs(path, trees=None):
+    """{ 'path::function': reason } for the declared stock script references.
+
+    An optional fourth column names the tree the row is verified against:
+    `patch_zm` (the default) or `map-patch`. When `trees` is a dict it receives
+    `path::function -> tree` for every row.
+    """
     rows = {}
     for number, line in enumerate(path.read_text().splitlines(), 1):
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         columns = line.split('\t')
-        if len(columns) != 3:
-            raise ValueError(f'{path}:{number}: expected path, function, reason')
-        target, function, reason = (column.strip() for column in columns)
+        if len(columns) not in (3, 4):
+            raise ValueError(f'{path}:{number}: expected path, function, reason[, tree]')
+        tree = columns[3].strip() if len(columns) == 4 else 'patch_zm'
+        if tree not in STOCK_TREES:
+            raise ValueError(f'{path}:{number}: unknown stock tree {tree!r} '
+                             f'(expected one of {", ".join(STOCK_TREES)})')
+        target, function, reason = (column.strip() for column in columns[:3])
         if '::' in target or '\\' not in target:
             raise ValueError(f'{path}:{number}: {target!r} is not a qualified '
                              'script path (expected path\\to\\script)')
@@ -300,12 +318,15 @@ def read_stock_refs(path):
         if name in rows:
             raise ValueError(f'{path}:{number}: duplicate row {name}')
         rows[name] = reason
+        if trees is not None:
+            trees[name] = tree
     return rows
 
 
 def analyse(files, guest, methods, pc_globals, exceptions, stock_lookup=None,
             stock_names=None, guest_extension=frozenset(),
-            extension_methods=frozenset(), pc_names=None, stock_refs=None):
+            extension_methods=frozenset(), pc_names=None, stock_refs=None,
+            stock_trees=None, map_patch_lookup=None):
     """Check a set of scripts. `files` maps a bare filename to its source.
 
     `guest`/`methods` are the conventional guest tables (global, method names);
@@ -315,6 +336,9 @@ def analyse(files, guest, methods, pc_globals, exceptions, stock_lookup=None,
     extracted PC stock tree defines, used only to sharpen a failure message;
     `stock_refs` maps `path::function` to a reason for every declared stock
     script reference (empty means every stock reference is undeclared).
+    `stock_trees` maps a declared reference to its tree; a `map-patch` row is
+    checked with `map_patch_lookup(path, function)` instead, which returns
+    True, None (no map-patch tree extracted), False, or a failure detail.
     Returns a populated Report.
     """
     report = Report(exceptions=exceptions, stock_refs=stock_refs or {})
@@ -388,8 +412,16 @@ def analyse(files, guest, methods, pc_globals, exceptions, stock_lookup=None,
                         'use a portable call')
                     continue
                 report.used_stock_refs.add(call.name)
-                verified = stock_lookup(target, function) if stock_lookup else None
-                if verified is False:
+                lookup = stock_lookup
+                if (stock_trees or {}).get(call.name) == 'map-patch':
+                    lookup = map_patch_lookup
+                verified = lookup(target, function) if lookup else None
+                if isinstance(verified, str):
+                    report.failures.append(
+                        f'{call.path}:{call.line}: {call.name} is declared in '
+                        f'{STOCK_REFS.name} as map-patch but {verified}')
+                    report.resolved[call.name] = 'stock-declared'
+                elif verified is False:
                     report.failures.append(
                         f'{call.path}:{call.line}: {call.name} is declared in '
                         f'{STOCK_REFS.name} but the extracted stock source tree '
@@ -482,7 +514,33 @@ def stock_source_lookup(root):
     return lookup
 
 
-def check_repository(stock_source=None, files=None):
+def map_patch_lookup(roots):
+    """Verify `path::function` against every extracted `<map>_patch` zone.
+
+    None when no root exists (nothing extracted). Otherwise every zone that
+    ships the script must define the function, and all copies must be
+    byte-identical: one reference then means the same body on every map.
+    """
+    roots = [Path(root) for root in roots if Path(root).is_dir()]
+    if not roots:
+        return None
+    zones = sorted(zone for root in roots for zone in root.iterdir()
+                   if zone.is_dir() and zone.name.endswith('_patch'))
+
+    def lookup(path, function):
+        relative = path.replace('\\', '/') + '.gsc'
+        copies = [zone / relative for zone in zones if (zone / relative).is_file()]
+        if not copies:
+            return False
+        if len({copy.read_bytes() for copy in copies}) != 1:
+            return ('its copies differ between map patches ('
+                    + ', '.join(copy.parts[-len(Path(relative).parts) - 1] for copy in copies) + ')')
+        return function in definitions(copies[0].read_text())
+
+    return lookup
+
+
+def check_repository(stock_source=None, files=None, map_patch_sources=None):
     if files is None:
         files = {path.name: path.read_text() for path in sorted(MOD.glob('*.gsc'))}
     guest, methods = read_table(GUEST_TABLE)
@@ -492,9 +550,13 @@ def check_repository(stock_source=None, files=None):
         stock_source = DEFAULT_STOCK
     lookup = stock_source_lookup(stock_source)
     stock_names = stock_function_index(stock_source) if lookup is not None else None
+    trees = {}
+    refs = read_stock_refs(STOCK_REFS, trees)
     report = analyse(files, guest, methods, pc_globals, read_exceptions(EXCEPTIONS),
                      lookup, stock_names, extension, extension_methods,
                      pc_names=pc_globals | pc_methods,
-                     stock_refs=read_stock_refs(STOCK_REFS))
+                     stock_refs=refs, stock_trees=trees,
+                     map_patch_lookup=map_patch_lookup(
+                         DEFAULT_MAP_PATCHES if map_patch_sources is None else map_patch_sources))
     report.stock_verified = lookup is not None
     return report

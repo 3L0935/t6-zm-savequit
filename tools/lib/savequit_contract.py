@@ -17,7 +17,9 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
-V5_ROWS = [r for r in ROWS if r[0] != "launch"]
+V6_ROWS = [r for r in ROWS if r[0] != "offhand"]
+V6_SCHEMA = hashlib.sha256(json.dumps(V6_ROWS, separators=(',', ':')).encode()).hexdigest()
+V5_ROWS = [r for r in V6_ROWS if r[0] != "launch"]
 V5_SCHEMA = hashlib.sha256(json.dumps(V5_ROWS, separators=(',', ':')).encode()).hexdigest()
 V4_ROWS = [r for r in V5_ROWS if r[0] != "deployed"]
 V4_SCHEMA = hashlib.sha256(json.dumps(V4_ROWS, separators=(',', ':')).encode()).hexdigest()
@@ -32,11 +34,17 @@ LEGACY_SCHEMA = hashlib.sha256(json.dumps(LEGACY_ROWS, separators=(',', ':')).en
 
 def compatible(version, schema):
     return type(version) is int and ((version == VERSION and schema == SCHEMA)
+                                       or (version == 6 and schema == V6_SCHEMA)
                                        or (version == 5 and schema == V5_SCHEMA)
                                        or (version == 4 and schema == V4_SCHEMA)
                                        or (version == 3 and schema == V3_SCHEMA)
                                        or (version == 2 and schema == V2_SCHEMA)
                                        or (version == 1 and schema == LEGACY_SCHEMA))
+
+
+# Revisions the load gate replays (_savequit_schema::replayable): v6 lacks only
+# the offhand row, which the restore names instead of refusing.
+REPLAYABLE = (6, VERSION)
 
 
 CHUNK_SIZE = 256  # Hex payload, then base64: 512 -> ~710 stored chars, under the port's 1024.
@@ -91,6 +99,22 @@ def valid(kind, value):
                 return False
         return (len({(r['equipment'], r['owner']) for r in value['items']})
                 == len(value['items']))
+    if kind == 'optional_offhand':
+        if value is None:
+            return True
+        if type(value) is not dict or set(value) != {'lethal', 'tactical', 'mine'}:
+            return False
+        ids = []
+        for slot in (value['lethal'], value['tactical'], value['mine']):
+            if slot is None:
+                continue
+            if (type(slot) is not dict or set(slot) != {'id', 'held', 'clip', 'reserve'}
+                    or not text(slot['id']) or not slot['id'] or type(slot['held']) is not bool
+                    or not natural(slot['clip']) or not natural(slot['reserve'])
+                    or (not slot['held'] and (slot['clip'] or slot['reserve']))):
+                return False
+            ids.append(slot['id'])
+        return len(set(ids)) == len(ids)
     if kind == 'optional_natural':
         return value is None or natural(value)
     if kind == 'natural':
@@ -149,6 +173,7 @@ def deserialize(payload):
         if set(envelope) != {'version', 'schema', 'fields'} or not compatible(envelope['version'], envelope['schema']):
             raise ValueError('incompatible version/schema')
         rows = ROWS if envelope['version'] == VERSION else (
+            V6_ROWS if envelope['version'] == 6 else
             V5_ROWS if envelope['version'] == 5 else
             V4_ROWS if envelope['version'] == 4 else
             V3_ROWS if envelope['version'] == 3 else V2_ROWS if envelope['version'] == 2 else LEGACY_ROWS)
@@ -443,7 +468,7 @@ class Store:
                 if not self.live(slot):
                     continue
                 head = self.marker(slot)
-                if head.get('version') != VERSION:
+                if head.get('version') not in REPLAYABLE:
                     continue
                 state = self.read(map_key)
                 meta = {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}

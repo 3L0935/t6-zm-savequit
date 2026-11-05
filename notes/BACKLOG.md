@@ -202,3 +202,10 @@ explicit GO.
 - **Transactional runtime acceptance:** run the three experiments in
   `research/restore-replay.md` before calling the installed pipeline playable;
   offline rollback and terminal-gate tests do not establish engine recovery.
+- **Planted claymores and map-owned offhands (schema v7 follow-up):** the
+  `offhand` row restores the held lethal, tactical and claymore, but claymores
+  planted in the world (`player.claymores`, stock `claymore_watch`) are not
+  saved, and map-owned tacticals (Buried time bomb, Origins beacon, Mob
+  tomahawk, Der Riese bouncing betty) are named omissions
+  `offhand:<class>:<id>`. Each needs its own give path read from the stock
+  before it joins the known routes (research/offhand-capture.md Q5).

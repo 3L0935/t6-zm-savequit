@@ -1,7 +1,16 @@
-// Declarative v6 contract. Capture and replay use this shared field registry.
+// Declarative v7 contract. Capture and replay use this shared field registry.
 // source records the verified getter or the
 // remaining TODO; it is never an instruction to raw-write memory.
-version() { return 6; }
+version() { return 7; }
+
+// Revisions the load gate can replay. v6 carries the launch identity the gate
+// needs; its missing offhand row decodes as unknown and the restore names it
+// instead of refusing (research/offhand-capture.md Q6). v1-v5 stay readable
+// for inspection only.
+replayable(revision)
+{
+    return isdefined(revision) && (revision == 6 || revision == version());
+}
 
 // A plain array passed to a function is not reliably shared on the T6Requiem
 // VM (measured 2026-10-29: appending inside the callee left the caller's array
@@ -46,6 +55,8 @@ fields(revision)
         field(rows, "deployed", "player.deployed_equipment models with a stock place_fn; name, saved owner, zone, transform, world|bus parent", "optional_deployed", "null");
     if (!isdefined(revision) || revision >= 6)
         field(rows, "launch", "getdvar mapname/ui_gametype/ui_zm_mapstartlocation", "launch", "null");
+    if (!isdefined(revision) || revision >= 7)
+        field(rows, "offhand", "player.current_lethal_grenade/current_tactical_grenade/current_placeable_mine;hasweapon;getweaponammoclip/getweaponammostock", "optional_offhand", "null");
     // Reconstruct the exact v1 registry for fingerprint validation only.
     if (isdefined(revision) && revision == 1)
         for (i = 0; i < rows.rows.size; i++)
