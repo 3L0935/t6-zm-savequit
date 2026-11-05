@@ -1115,38 +1115,67 @@ class GSCLaunchIdentityTests(GSCRunner):
                          {'model': 'highrise.player', 'version': 1, 'data': {}})
 
     def highrise_world(self):
+        # Stock-shaped Die Rise, not a relabelled Nuketown:
+        #  * level.buildables_built["pap"] = 1 is written unconditionally by the
+        #    zclassic/rooftop main (zm_highrise_classic.gsc:38);
+        #  * every registered trigger gets a level.buildable_stubs row with
+        #    state "none" until a piece is built (_zm_buildables.gsc:1259,
+        #    1342-1424; triggers in zm_highrise_buildables.gsc:88-141);
+        #  * the map registers equip_springpad_zm (zm_highrise.gsc:797) and only
+        #    springpad/slipgun are equipment (zm_highrise.gsc:982-994).
+        # Without this socle the stock/progression split is never exercised and
+        # a green suite proves nothing.
         value = self.nuketown_world()
         value['map'] = 'zm_highrise'; value['gametype'] = 'zclassic'
+        value['level']['buildables_built'] = {'pap': 1}
+        value['level']['buildable_stubs'] = [{
+            'equipname': 'springpad_zm', 'origin': [0, 0, 0], 'built': 0,
+            'buildablezone': {'pieces': [
+                {'buildablename': 'springpad_zm',
+                 'modelname': 'p6_zm_buildable_tramplesteam_door', 'built': 0},
+                {'buildablename': 'springpad_zm',
+                 'modelname': 'p6_zm_buildable_tramplesteam_bellows', 'built': 0},
+            ]},
+        }]
+        value['level']['zombie_equipment_list'] = {'equip_springpad_zm': 'equip_springpad_zm'}
         return value
 
-    def highrise_foundation(self, **changes):
+    def highrise_saved(self, **changes):
         launch = {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'}
-        fields = dict(power=self.highrise_profile())
+        fields = dict(power=self.highrise_profile(), equipment=['equip_springpad_zm'])
         fields.update(changes)
-        saved = self.nuketown_state(launch=launch, map='zm_highrise', **fields)
-        live = self.highrise_world()
-        return self.run_gsc(op='transaction', world=live, state=saved, publish=True,
+        return self.nuketown_state(launch=launch, map='zm_highrise', **fields)
+
+    def highrise_transaction(self, saved, world=None):
+        value = world if world is not None else self.highrise_world()
+        return self.run_gsc(op='transaction', world=value, state=saved, publish=True,
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
             launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+
+    def highrise_foundation(self, **changes):
+        return self.highrise_transaction(self.highrise_saved(**changes))
 
     def test_highrise_foundation_replays_and_reports_omissions(self):
         out = self.highrise_foundation()
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
         expected = restore_state(); expected['weapons'][0]['upgrade'] = 0
+        expected['equipment'] = ['equip_springpad_zm']
         for field in ('round', 'points', 'kills', 'downs', 'headshots', 'weapons', 'perks', 'equipment', 'origin', 'angles'):
             self.assertEqual(out['after'][field], expected[field], field)
         self.assertEqual([step[0] for step in out['steps']], ['map_start', 'boundary', 'readback'], out)
         self.assertEqual(out['steps'][1][1], 1, out)
         # The boundary re-captures through the adapter; the readback proves the
-        # writer used the same single profile declaration.
-        self.assertEqual(out['steps'][2][1]['power'], self.highrise_profile())
+        # writer used the same single profile declaration and dropped the map
+        # socle instead of publishing it as player progression.
+        written = out['steps'][2][1]
+        self.assertEqual(written['power'], self.highrise_profile())
+        self.assertEqual(written['craftables'], {}, out)
+        self.assertEqual(written['buildables'], {'tables': [], 'carried': []}, out)
         sentences = {
             'machines': 'die-rise-machines: perk machines and Pack-a-Punch assignments not restored (stock elevators redraw them)',
             'power': 'die-rise-power: power switch not restored',
             'buildables': 'die-rise-buildables: buildables and carried pieces not restored',
             'pap': 'die-rise-pap: Pack-a-Punch weapon processing not restored',
-            'doors': 'die-rise-doors: open doors not restored',
-            'debris': 'die-rise-debris: cleared debris not restored',
             'quest-state': 'die-rise-quest-state: quest milestones not restored',
             'escape-pod': 'die-rise-escape-pod: escape pod state not restored',
             'elevator-phase': 'die-rise-elevator-phase: elevator floors and travel phase restart on stock routes',
@@ -1154,6 +1183,21 @@ class GSCLaunchIdentityTests(GSCRunner):
         for key, sentence in sentences.items():
             self.assertIn('die-rise-' + key, out['report']['unsupported'])
             self.assertIn(sentence, out['warning'])
+        # Doors and debris are conditional, like Nuketown: this save holds none.
+        self.assertNotIn('die-rise-doors', out['report']['unsupported'])
+        self.assertNotIn('die-rise-debris', out['report']['unsupported'])
+        self.assertNotIn('die-rise-doors:', out['warning'])
+        self.assertNotIn('die-rise-debris:', out['warning'])
+
+    def test_highrise_open_door_and_debris_are_reported_when_saved(self):
+        # The conditional report must still name what the save actually holds.
+        out = self.highrise_foundation(doors=['OnGasDoorGar@-483500_-749300_-1500'],
+                                       debris=['junk@100_100_100'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('die-rise-doors', out['report']['unsupported'])
+        self.assertIn('die-rise-debris', out['report']['unsupported'])
+        self.assertIn('die-rise-doors: open doors not restored', out['warning'])
+        self.assertIn('die-rise-debris: cleared debris not restored', out['warning'])
 
     def test_highrise_capture_and_restore_agree_on_the_measured_tuple(self):
         # Step 3 captures unknown tuples; for Die Rise the measured tuple is in
@@ -1168,6 +1212,85 @@ class GSCLaunchIdentityTests(GSCRunner):
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
             launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
         self.assertEqual(replay['steps'][0], ['map_start', 1], replay)
+
+    def test_highrise_fixture_carries_the_real_stock_socle(self):
+        # Guard the guard: if the fixture loses its stock socle again, the
+        # boundary test becomes green without proving the split it exists for.
+        world = self.highrise_world()
+        self.assertEqual(world['level']['buildables_built'], {'pap': 1})
+        stubs = world['level']['buildable_stubs']
+        self.assertEqual(len(stubs), 1)
+        self.assertEqual(stubs[0]['equipname'], 'springpad_zm')
+        self.assertTrue(stubs[0]['buildablezone']['pieces'])
+        self.assertFalse(any(piece['built'] for piece in stubs[0]['buildablezone']['pieces']))
+        self.assertEqual(world['level']['zombie_equipment_list'],
+                         {'equip_springpad_zm': 'equip_springpad_zm'})
+
+    def test_highrise_stock_socle_saves_at_the_boundary(self):
+        # (a) The stock world must save: level.buildables_built["pap"] = 1
+        # (zm_highrise_classic.gsc:38) and one "none" springpad row
+        # (_zm_buildables.gsc:1259,1342-1424) are the map, not the player.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][1], ['boundary', 1], out)
+        written = out['steps'][2][1]
+        self.assertEqual(written['craftables'], {}, out)
+        self.assertEqual(written['buildables'], {'tables': [], 'carried': []}, out)
+        self.assertIn('die-rise-machines', out['report']['unsupported'])
+        self.assertEqual(out['after']['round'], restore_state()['round'])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_legacy_stock_payload_is_accepted(self):
+        # Payloads written before the socle was stripped carry the stock marker
+        # and a "none" table. They must still resume; only real progression is
+        # refused.
+        saved = self.highrise_saved()
+        saved['craftables'] = {'pap': True}
+        saved['buildables'] = {'tables': [
+            {'id': 'springpad_zm@0_0_0', 'state': 'none', 'counts': {}}], 'carried': []}
+        out = self.highrise_transaction(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['after']['round'], saved['round'])
+        self.assertIn('die-rise-machines', out['report']['unsupported'])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_built_table_refuses_before_mutation(self):
+        # (b) An honest captured payload from a world with one springpad piece
+        # built must be refused before any mutation.
+        world = self.highrise_world()
+        world['level']['buildable_stubs'][0]['buildablezone']['pieces'][0]['built'] = 1
+        captured = self.run_gsc(op='capture', world=world,
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+        self.assertEqual(captured['error'], '', captured)
+        saved = captured['result']
+        self.assertEqual(saved['craftables'], {'pap': True}, saved['craftables'])
+        self.assertEqual(saved['buildables']['tables'][0]['state'], 'partial')
+        out = self.highrise_transaction(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('die-rise: map progression is not restorable in this version',
+                      out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_carried_piece_refuses_before_mutation(self):
+        # (b) A piece in hand is real progression, captured through the stock
+        # player.current_buildable_pieces field.
+        world = self.highrise_world()
+        world['player']['current_buildable_pieces'] = {'default': {
+            'buildablename': 'springpad_zm', 'modelname': 'p6_zm_buildable_tramplesteam_door'}}
+        captured = self.run_gsc(op='capture', world=world,
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+        self.assertEqual(captured['error'], '', captured)
+        saved = captured['result']
+        self.assertEqual(len(saved['buildables']['carried']), 1, saved['buildables'])
+        out = self.highrise_transaction(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('die-rise: map progression is not restorable in this version',
+                      out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
 
     def test_highrise_progression_refuses_without_mutation(self):
         profile = self.highrise_profile()

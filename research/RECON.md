@@ -1336,7 +1336,9 @@ progression callbacks/capacity. This is a design, not Android acceptance.
 [evidence/die-rise-android-launch-2026-11-05.md](evidence/die-rise-android-launch-2026-11-05.md)
 records an on-device run of the merged generic probe
 `tools/probe/android-map-identity` (Samsung Fold SM-F971B, T6Requiem app
-`com.t6requiem.bo2arm`, gate armed, run token `20261105T105505028145Z`). Two
+`com.t6requiem.bo2arm`, gate armed, run token `20261105T105505028145Z`). The raw
+`sq_mi_*` lines of `players/config_zm.cfg` are committed as
+[the probe extract](evidence/die-rise-android-launch-2026-11-05.cfg.txt). Two
 snapshots were valid and identical (`sq_mi_repeat` empty, `sq_mi_ticks` 49,
 `sq_mi_round_done` 1): `mapname = zm_highrise`, `ui_gametype = zclassic`,
 `ui_zm_mapstartlocation = rooftop`, `level_mode = zclassic`,

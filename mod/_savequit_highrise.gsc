@@ -101,15 +101,95 @@ profile()
 // Refuse map-owned progression that this profile cannot replay. The power
 // envelope must be exactly the declared profile: a different model, version or
 // nonempty data would be applied by nobody and must not silently pass.
+//
+// Die Rise stock is not player progression. The zclassic/rooftop main writes
+// level.buildables_built["pap"] = 1 unconditionally
+// (zm_highrise_classic.gsc:38), and _zm_buildables.gsc:1259,1342-1424 registers
+// one level.buildable_stubs row per trigger — springpad, slipgun, keys, ekeys
+// and sq_common (zm_highrise_buildables.gsc:88-141) — with state "none" until a
+// piece is built. A payload carrying only those two is a fresh map, not a
+// played one; refusing it would reject every honest Die Rise boundary.
+// Everything else stays a named refusal.
 progression(state)
 {
-    if (nonempty(state, "craftables")) return 1;
+    if (real_craftable(state)) return 1;
     if (!matches_profile(scripts\zm\_savequit_json::at(state, "power"))) return 1;
     if (nonempty(state, "wonder_quest")) return 1;
     buildables = scripts\zm\_savequit_json::at(state, "buildables");
-    if (nonempty(buildables, "tables") || nonempty(buildables, "carried")) return 1;
+    if (real_table(buildables) || nonempty(buildables, "carried")) return 1;
     deployed = scripts\zm\_savequit_json::at(state, "deployed");
     return nonempty(deployed, "items");
+}
+
+// The "pap" ledger key is the map's unconditional stock marker
+// (zm_highrise_classic.gsc:38), never something the player constructed here.
+stock_craftable(name)
+{
+    return name == "pap";
+}
+
+// Any truthy non-stock craftable is real progression. A malformed ledger
+// (missing or non-object) counts as progression so it is refused, not guessed.
+real_craftable(state)
+{
+    craftables = scripts\zm\_savequit_json::at(state, "craftables");
+    if (!isdefined(craftables) || craftables.kind != "object") return 1;
+    for (i = 0; i < craftables.keys.size; i++)
+    {
+        if (stock_craftable(craftables.keys[i])) continue;
+        if (craftables.items[i].value == "true") return 1;
+    }
+    return 0;
+}
+
+// A table with a built piece has state partial/complete
+// (_savequit_buildables_capture.gsc:66-70). Only state "none" is the stock
+// stub row created for every registered trigger; a malformed row counts as
+// progression so it is refused instead of half-applied.
+real_table(buildables)
+{
+    if (!isdefined(buildables) || buildables.kind != "object") return 1;
+    tables = scripts\zm\_savequit_json::at(buildables, "tables");
+    if (!isdefined(tables) || tables.kind != "array") return 1;
+    for (i = 0; i < tables.items.size; i++)
+    {
+        row = tables.items[i];
+        state = scripts\zm\_savequit_json::at(row, "state");
+        if (!isdefined(state) || state.kind != "string" || state.value != "none") return 1;
+    }
+    return 0;
+}
+
+// Strip the two stock sources before validate(): the writer publishes what the
+// loader will read, so a saved Die Rise state never carries the map socle as if
+// the player had built it. Buildable tables with a built piece, carried pieces,
+// deployed items and quest state are left untouched, and progression() still
+// refuses them.
+strip_stock(state)
+{
+    craftables = scripts\zm\_savequit_json::at(state, "craftables");
+    kept = scripts\zm\_savequit_json::obj();
+    if (isdefined(craftables) && craftables.kind == "object")
+        for (i = 0; i < craftables.keys.size; i++)
+            if (!stock_craftable(craftables.keys[i]))
+                scripts\zm\_savequit_json::put(kept, craftables.keys[i], craftables.items[i]);
+    scripts\zm\_savequit_json::put(state, "craftables", kept);
+
+    buildables = scripts\zm\_savequit_json::at(state, "buildables");
+    if (isdefined(buildables) && buildables.kind == "object")
+    {
+        tables = scripts\zm\_savequit_json::at(buildables, "tables");
+        kept_tables = scripts\zm\_savequit_json::arr();
+        if (isdefined(tables) && tables.kind == "array")
+            for (i = 0; i < tables.items.size; i++)
+            {
+                row = tables.items[i];
+                current = scripts\zm\_savequit_json::at(row, "state");
+                if (isdefined(current) && current.kind == "string" && current.value == "none") continue;
+                scripts\zm\_savequit_json::push(kept_tables, row);
+            }
+        scripts\zm\_savequit_json::put(buildables, "tables", kept_tables);
+    }
 }
 
 // Exact structural equality against profile(). Three declared keys and nothing
@@ -161,6 +241,9 @@ capture(phase)
     state = scripts\zm\_savequit_core::capture(sq_solo_player());
     if (!isdefined(state)) return undefined;
     scripts\zm\_savequit_json::put(state, "power", profile());
+    // Stock map socle is dropped before validation and publication: without
+    // this every honest Die Rise boundary is refused (see progression()).
+    strip_stock(state);
     if (!validate(state)) return undefined;
     // Encode/decode prevents a saved struct from aliasing mutable engine state.
     copy = scripts\zm\_savequit_core::independent_snapshot(state);
@@ -196,7 +279,7 @@ restore(state)
     }
     if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.highrise_first_round, "highrise")) return 0;
     if (rollback) return 1;
-    report_world(plan.report);
+    report_world(plan.report, state);
     level.sq_restore_report = plan.report;
     scripts\zm\_savequit_buildables_report::warning(plan.report);
     return 1;
@@ -205,14 +288,17 @@ restore(state)
 // Name every map-owned element this version leaves to the stock map. Each
 // die-rise-* key has a user-facing sentence in _savequit_buildables_report::
 // warning(); the panel renders that sentence, never the raw token.
-report_world(report)
+// Doors and debris are reported only when the save holds some, mirroring
+// _savequit_nuketown.gsc:191-196: an empty list is a measured "none open", not
+// an omission. The other keys are capability notices and are always emitted.
+report_world(report, state)
 {
     add(report, "die-rise-machines");
     add(report, "die-rise-power");
     add(report, "die-rise-buildables");
     add(report, "die-rise-pap");
-    add(report, "die-rise-doors");
-    add(report, "die-rise-debris");
+    if (nonempty(state, "doors")) add(report, "die-rise-doors");
+    if (nonempty(state, "debris")) add(report, "die-rise-debris");
     add(report, "die-rise-quest-state");
     add(report, "die-rise-escape-pod");
     add(report, "die-rise-elevator-phase");

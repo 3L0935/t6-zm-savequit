@@ -235,12 +235,19 @@ omission; it never authorizes replay of a hazardous saved state.
 | Unverified springpad/Sliquifier callbacks or bench/carried pieces | Refuse `die-rise: buildable-callback-unsupported`; diagnostic `die-rise-buildables`. Never bypass the shared guards. |
 
 Player-only profile always warns `die-rise-machines`, `die-rise-power`,
-`die-rise-doors`, `die-rise-debris`, `die-rise-quest-state`,
-`die-rise-escape-pod`, `die-rise-elevator-phase`: fresh world is stock, even
-if saved player stats/round are restored. It refuses nonempty buildables,
-deployed, craftables or wonder_quest rather than claiming progression replay.
-Its platform/PaP/revive safety checks still apply; missing safety evidence
-keeps this profile disabled in production. Clearly label it partial support.
+`die-rise-quest-state`, `die-rise-escape-pod`, `die-rise-elevator-phase`, and
+adds `die-rise-doors` / `die-rise-debris` only when the save holds some: fresh
+world is stock, even if saved player stats/round are restored. It drops the
+map's own stock socle instead of treating it as progression — the
+unconditional `level.buildables_built["pap"] = 1` (`C:38`) and the state-`none`
+`level.buildable_stubs` rows created for every trigger (`_zm_buildables.gsc`
+:1259,1342-1424) — while still refusing any non-stock craftable, any
+table with state `partial`/`complete`, any carried piece, any deployed item and
+any nonempty `wonder_quest` rather than claiming progression replay. Its
+platform/PaP/revive safety checks still apply; missing safety evidence keeps
+this profile disabled in production. Clearly label it partial support, and
+state the practical limit: a real buildable in progress refuses the save while
+progression replay remains stage 4.
 
 ## 5. Deliverable stages and release gates
 

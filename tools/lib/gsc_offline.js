@@ -241,6 +241,10 @@ function makeWorld(input) {
     },
     maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move: perk => log.push(['stock_quickrevive_triggers', perk, out.level.solo_lives_given]),
   });
+  // Carried buildable pieces live on this stock field; a world that sets it is
+  // captured as a real hand-carried piece instead of an empty hand.
+  if (w.player.current_buildable_pieces)
+    player.current_buildable_pieces = w.player.current_buildable_pieces;
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
     get: () => scoreValue,

@@ -49,5 +49,6 @@ Quick Revive lift, or about any replay path. It clears the launch-identity
 prerequisite only; world replay, safety predicates and Save & Quit device
 acceptance remain open (`research/die-rise-adapter-design.md`).
 
-The repository keeps the transcribed values above, not the device
-`config_zm.cfg` file.
+The raw `sq_mi_*` lines of `players/config_zm.cfg` are committed beside this
+note as `die-rise-android-launch-2026-11-05.cfg.txt`, with their provenance
+header. No other dvar of the device config is reproduced.

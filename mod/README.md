@@ -796,7 +796,8 @@ player replay, preflight and named omissions. The launch tuple
 `zm_highrise / zclassic / rooftop` is the stock PC x86 dispatch registration
 (`zm_highrise_gamemodes.gsc:11-15`) and was then measured concordant on the
 Android port on 2026-11-05 at map open and at the start of round 1
-([measurement](../research/evidence/die-rise-android-launch-2026-11-05.md)).
+([measurement](../research/evidence/die-rise-android-launch-2026-11-05.md),
+[raw dvars](../research/evidence/die-rise-android-launch-2026-11-05.cfg.txt)).
 Those two instants are the whole measurement; later transitions such as
 elevator floors are not covered. The adapter is routed directly like Nuketown;
 TODO: connect it to the static extension registry when that work lands. Capture
@@ -804,7 +805,32 @@ and restore share one `profile()` declaration, and the offline test proves that
 a capture written under the measured tuple is accepted by the load gate for the
 same tuple. Power, buildables, elevators, machines and PaP are not restored and
 are reported as named warnings with user-facing sentences (machines, power,
-buildables, pap, doors, debris, quest state, escape pod, elevator phase).
+buildables, pap, quest state, escape pod, elevator phase; doors and debris are
+named only when the save holds some).
+
+### Die Rise limits (player-only profile)
+
+The map's own stock socle is not player progression and is dropped at capture,
+not replayed: `zm_highrise_classic.gsc:38` writes
+`level.buildables_built["pap"] = 1` unconditionally in the zclassic/rooftop
+main, and `_zm_buildables.gsc:1259,1342-1424` creates one
+`level.buildable_stubs` row per registered trigger (springpad, slipgun, keys,
+ekeys, sq_common — `zm_highrise_buildables.gsc:88-141`) in state `none` until a
+piece is built. A saved Die Rise state therefore carries empty `craftables`
+and empty `buildables.tables` on a fresh map, and older payloads holding only
+that socle still resume.
+
+**A real buildable refuses the save.** As soon as the player has built one
+piece (a springpad, the Sliquifier, the keys) or carries a piece, or has
+deployed equipment, the boundary capture is refused fail-closed with
+`die-rise: map progression is not restorable in this version`. On Die Rise,
+Save & Quit works only while nothing has been constructed, carried or
+deployed. Replaying buildables is the next player-visibility stage of
+[the staged design](../research/die-rise-adapter-design.md) (its stage 4,
+"Progression"), not part of this player-only profile. That refusal is
+deliberate, not a bug: a half-applied buildable table would silently corrupt
+the run.
+
 Unsupported player state is refused before mutation. Platform, PaP and revive
 safety predicates belong to the future full map profile. This player-only
 profile has offline coverage only and is not device acceptance. See
