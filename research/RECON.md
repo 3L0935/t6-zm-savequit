@@ -1327,3 +1327,23 @@ staged delivery, concrete refactor criteria and advance test cases including
 Green Run/Nuketown regressions. No mod changes or device runs; the next three
 experiments are identity/readiness, early assignment/linkage, then safety and
 progression callbacks/capacity. This is a design, not Android acceptance.
+
+## Generic core and optional map extensions (2026-11-05)
+
+[generic-core-design.md](generic-core-design.md) defines the next architecture:
+mandatory generic player/inventory/door/debris lifecycle plus optional
+self-registering map extensions; unknown measured launch tuples use the core
+with named omissions. It specifies ownership, registration and loader fallback,
+transaction failure rules, exact identity guards, v6 migration, and staged tests.
+Current source still selects complete adapters (`_savequit_adapters::adapter`)
+and rejects identities (`_savequit_integration::{map_start,known_launch}`);
+`_savequit_store::rebuild` also contains map-specific cleanup to remove.
+No mod behavior was changed. File presence is not itself dynamic loading:
+Android guest `scrpluto_getFunction` VA `0x90b540` searches loaded objects only
+(see [getfunction-engine-semantics.md](getfunction-engine-semantics.md)).
+
+### Unverified
+
+Optional extension loader/barrier behavior, generic switch recognition, safe
+position probing and unknown-map runtime compatibility require the three
+ordered experiments in the design. No new PC or Android acceptance is claimed.
