@@ -343,7 +343,9 @@ class GSCRestoreTests(GSCRunner):
         result = self.restore()
         self.assertEqual(result['error'], '')
         report = result['result']['report']
-        self.assertEqual(report['unsupported'], ['power', 'buildable-table:missing', 'character'])
+        # Without a world planner the core never prepares bench data; this
+        # fixture records none (legacy null), so nothing is named for it.
+        self.assertEqual(report['unsupported'], ['power', 'character'])
         self.assertEqual(report['skipped'], [])
         for entry in ('round', 'scoreboard', 'weapons', 'perks', 'equipment',
                       'doors', 'debris', 'position'):
@@ -509,19 +511,36 @@ class GSCRestoreTests(GSCRunner):
                 self.assertEqual(result['writes'], [])
                 self.assertEqual(result['result']['level']['round_number'], 1)
 
+    def test_default_planner_names_but_never_prepares_map_world(self):
+        # Stage 5: benches and deployed items belong to the extension that
+        # plans them. Without a world planner the core names them retained and
+        # opaque, and makes no bench/deployed call.
+        state = restore_state(buildables={'tables': [{'id': 'turbine@0_0_0', 'state': 'complete',
+                                                      'counts': {'part': 1}}], 'carried': []},
+                              deployed={'items': [{'equipment': 'equip_turbine_zm', 'owner': '2',
+                                                   'zone': 'z', 'origin': [1, 2, 3],
+                                                   'angles': [0, 0, 0], 'parent': 'world'}]})
+        out = self.restore(state=state)
+        self.assertEqual(out['error'], '')
+        report = out['result']['report']
+        for key in ('buildables', 'deployed'):
+            self.assertIn(key, report['unsupported'])
+            self.assertIn(key, report['retained'])
+        self.assertFalse([c for c in out['calls'] if c[0] in ('build', 'place', 'take', 'built_notify')])
+
     def test_restore_routes_map_state_through_an_adapter(self):
         state = restore_state(power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}},
                               craftables={'turbine': True, 'jetgun_zm': True})
         without = self.restore(state=state)
         self.assertEqual(without['result']['report']['unsupported'],
-                         ['power', 'craftable:turbine', 'craftable:jetgun_zm', 'buildable-table:missing', 'character'])
+                         ['power', 'craftable:turbine', 'craftable:jetgun_zm', 'character'])
         self.assertFalse([call for call in without['calls']
                           if call[0].startswith('adapter_') or call[0] == 'craftable_known'])
 
         with_adapter = self.restore(state=state,
                                     adapter={'name': 'fake',
                                              'known': ['turbine', 'jetgun_zm']})
-        self.assertEqual(with_adapter['result']['report']['unsupported'], ['buildable-table:missing', 'character'])
+        self.assertEqual(with_adapter['result']['report']['unsupported'], ['character'])
         calls = with_adapter['calls']
         self.assertIn(['adapter_power'], calls)
         self.assertIn(['adapter_craftables', ['turbine', 'jetgun_zm']], calls)
@@ -898,9 +917,11 @@ class GSCLaunchIdentityTests(GSCRunner):
         out = self.nuketown_transaction()
         operations = out['operations']
         start = operations.index('restore__sync_perks')
-        self.assertEqual(operations[start:start + 4], [
-            'restore__sync_perks', 'restore__apply_restore', 'restore__verify_player',
-            'nuketown__report_world'])
+        self.assertEqual(operations[start:start + 3], [
+            'restore__sync_perks', 'restore__apply_restore', 'restore__verify_player'])
+        # The extension declares its world omissions during planning, before the
+        # first mutation, not as a patch after the readback.
+        self.assertLess(operations.index('nuketown__report_world'), start)
 
     def test_nuketown_extension_is_selected_by_the_measured_tuple(self):
         accepted = {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}

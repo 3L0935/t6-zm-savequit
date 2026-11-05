@@ -86,8 +86,8 @@ plan_restore(state, player, adapter)
     plan.debris = resolve_debris(saved_debris, plan);
 
     // Map-owned capability planning is delegated to the selected extension.
-    // Without an extension-owned hook, the legacy default keeps the shipped
-    // TranZit/Nuketown behaviour; the core itself never names a map.
+    // An extension without a world planner gets the compatibility default
+    // below; the core itself never names or branches on a map.
     plan.survival = 0;
     plan.has_power = 0;
     plan.replay_power = 0;
@@ -101,8 +101,10 @@ plan_restore(state, player, adapter)
     return plan;
 }
 
-// Core capability planning for an extension that only supplies a survival
-// policy (TranZit today). Map-owned world work stays behind the adapter hooks.
+// Compatibility planner for an extension that supplies no world planner: it
+// routes the capability hooks the adapter does expose and prepares the shared
+// buildable/deployed operations. A map extension owns its own plan_world; the
+// mandatory generic adapter owns a different one. Nothing here names a map.
 plan_world_default(plan, state, player, adapter)
 {
     plan.survival = 0;
@@ -161,14 +163,26 @@ plan_world_default(plan, state, player, adapter)
     }
     plan.has_craftables = has_craftables;
 
-    if (!isdefined(scripts\zm\_savequit_buildables_plan::prepare(plan, at(state, "buildables"), player))) return undefined;
-    if (!isdefined(scripts\zm\_savequit_deployed::prepare(plan, at(state, "deployed"), player))) return undefined;
+    // Buildable tables, carried pieces and deployed items are map-owned
+    // (design §2): an extension without a world planner never replays them, so
+    // a recorded payload stays opaque and is named, never dropped silently.
+    builds = at(state, "buildables");
+    if (scripts\zm\_savequit_generic::has_payload(builds, "tables") || scripts\zm\_savequit_generic::has_payload(builds, "carried"))
+    {
+        scripts\zm\_savequit_generic::add_unsupported(plan, "buildables");
+        scripts\zm\_savequit_generic::add_retained(plan, "buildables");
+    }
+    if (scripts\zm\_savequit_generic::has_payload(at(state, "deployed"), "items"))
+    {
+        scripts\zm\_savequit_generic::add_unsupported(plan, "deployed");
+        scripts\zm\_savequit_generic::add_retained(plan, "deployed");
+    }
     // Character identity is map-owned; v1 records it but cannot re-apply it.
     plan.report.unsupported[plan.report.unsupported.size] = "character";
     return plan;
 }
 
-// Survival has no replayable TranZit machinery. The policy lives with the map
+// Survival has no replayable world machinery. The policy lives with the map
 // extension (_savequit_transit::survival_plan); the core only routes the hook.
 
 apply_restore(plan, player, adapter)
@@ -220,11 +234,11 @@ apply_irreversible(plan, player, adapter)
         if (plan.has_craftables) report_entry(report, "craftables");
     }
 
-    if (!isdefined(plan.survival) || !plan.survival)
-    {
-        if (!scripts\zm\_savequit_buildables_plan::apply(plan, player)) return undefined;
-        if (!scripts\zm\_savequit_deployed::apply(plan, player)) return undefined;
-    }
+    // Map-owned world operations (benches, carried pieces, deployed items) are
+    // prepared and applied by the extension that planned them; the core only
+    // keeps their slot in the dependency order, after doors and debris.
+    if (isdefined(plan.apply_extension_world))
+        if (!isdefined([[plan.apply_extension_world]](plan, player))) return undefined;
     if (report.unsupported.size || report.skipped.size) scripts\zm\_savequit_buildables_report::warning(report);
     // Power replay may call stock reenable_quickrevive; saved counters win.
     restore_solo_counters(plan, player);
@@ -262,8 +276,8 @@ apply_world(plan, player, report)
 // --- shared player-state tail ------------------------------------------------
 //
 // A map adapter that owns (or deliberately skips) world replay still applies the
-// same player state and reads back the same fields. `transit` and `nuketown`
-// both call these, so the replay order and the readback cannot drift apart.
+// same player state and reads back the same fields. Every extension calls these,
+// so the replay order and the readback cannot drift apart.
 sync_perks(plan, who)
 {
     current = who getperks();

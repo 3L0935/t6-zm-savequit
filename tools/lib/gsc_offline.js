@@ -1461,21 +1461,32 @@ function execute(input) {
         planView = {has_craftables: value.has_craftables, has_power: value.has_power,
                     replay_power: value.replay_power,
                     craftables: value.craftables ? value.craftables.slice() : null,
+                    // The planning report proves a capability omission was named
+                    // BEFORE the first mutation, not patched in after apply.
+                    report: value.report ? {unsupported: value.report.unsupported.slice(),
+                                            retained: value.report.retained.slice()} : null,
                     world: ['power', 'craftables', 'buildables', 'deployed']
                       .filter(key => value[key] !== undefined)};
       return value;
     };
+    const wrapped = {};
     for (const name of ['restore__plan_restore', 'restore__sync_perks', 'restore__apply_restore',
                         'restore__verify_player', 'transit_power__replay', 'restore__apply_irreversible',
                         'nuketown__report_world']) {
       const original = ctx[name];
+      wrapped[name] = original;
       ctx[name] = (...args) => { operations.push(name); return original(...args); };
     }
     const originalNote = ctx.diag__note;
     ctx.diag__note = tag => { trace.push(tag); return originalNote(tag); };
+    // The guard is scoped to its request: leaving a throwing override installed
+    // would poison every later request in the same runner process.
+    const forbidden = {};
     if (input.world.forbid_power_access) {
-      for (const name of ['transit__live_power', 'transit__validate_power', 'transit_power__replay', 'buildables_power__check', 'buildables_power__verify'])
+      for (const name of ['transit__live_power', 'transit__validate_power', 'transit_power__replay', 'buildables_power__check', 'buildables_power__verify']) {
+        forbidden[name] = ctx[name];
         ctx[name] = () => { throw new Error('forbidden power access: ' + name); };
+      }
     }
     call('store','write',tree(input.state),0);
     // A v1 installation may ship without any registry row: core alone must
@@ -1543,6 +1554,8 @@ function execute(input) {
     // late `select()` retry must see the same table, not the real one.
     const selectedAdapter = call('adapters', 'adapter');
     ctx.registry__entries = registryEntries;
+    for (const name of Object.keys(wrapped)) ctx[name] = wrapped[name];
+    for (const name of Object.keys(forbidden)) ctx[name] = forbidden[name];
     return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
             core_only: !!selectedAdapter?.core_only,
             extension_selected:ctx.level.sq_runtime

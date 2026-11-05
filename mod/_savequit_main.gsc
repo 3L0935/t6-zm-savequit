@@ -71,20 +71,19 @@ sq_map_start_hold()
         level.sq_gate_origin = player.origin;
         level.sq_gate_angles = player.angles;
         level.sq_gate_started = gettime();
-        // The gate holds the player's controls but not the TranZit sleepers that
-        // stand in the bus-depot spawn: without this, a restore into that spot
-        // dies while the panel is open. Stock builtins, used the same way by
+        // The gate holds the player's controls but not the stock sleepers that
+        // stand in a spawn area: without this, a restore into that spot dies
+        // while the panel is open. Stock builtins, used the same way by
         // _zm_chugabud.gsc. Cleared below, before the gate returns.
         player enableinvulnerability();
         level.sq_gate_protected = 1;
     }
-    // Ask before the map's own wait callback runs. On TranZit that callback is
-    // only `flag_wait("initial_blackscreen_passed")` (zm_transit.gsc:2035), so
-    // asking first stops the intro blackscreen from being dead time in front of
-    // the panel. The callback still runs before map_start() and the replay still
-    // happens after it, so the restore order is unchanged. The player already
-    // exists here: this callback is called from round_think after the level
-    // spawned him.
+    // Ask before the map's own wait callback runs. That callback can be a
+    // single flag wait, so asking first stops the intro blackscreen from being
+    // dead time in front of the panel. The callback still runs before
+    // map_start() and the replay still happens after it, so the restore order
+    // is unchanged. The player already exists here: this callback is called
+    // from round_think after the level spawned him.
     scripts\zm\_savequit_integration::refresh_launch();
     scripts\zm\_savequit_provider::hold_choice();
     previous = level.sq_previous_round_wait;
@@ -107,7 +106,6 @@ sq_map_start_hold()
         }
     }
     rt = level.sq_runtime;
-    if (isdefined(rt.transit_gate_diagnostic)) note(rt.transit_gate_diagnostic);
     // Observers must not mistake an entered gate for a completed replay: the
     // restore adapter may yield before map_start returns.
     level.sq_map_start_complete = 1;

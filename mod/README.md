@@ -496,6 +496,22 @@ survival policy is an extension hook (`survival`/`survival_plan`) and map-owned
 world work stays in the extension's `plan_world`/`restore`. A map without an
 extension loads with its unsupported fields named in the report.
 
+TranZit and Nuketown are registered extensions (stage 5 of
+`research/generic-core-design.md`). `_savequit_transit::plan_world` owns the
+survival policy, the `transit.switch`/`transit.always_on` power envelopes,
+craftable ownership, bench tables, carried pieces and deployed items; it sets
+`plan.apply_extension_world` so the core runs the bench/deployed replay at its
+slot (after the switch is built and powered, after doors/debris, before the
+final counter/score re-assertion) without naming those helpers. Its `restore`
+replays the stock switch before calling the core world apply, so construction
+still precedes doors. `_savequit_nuketown::plan_world` declares the
+`nuketown-machines`/`nuketown-debris` omissions before the first mutation; the
+private delivery queue stays in the extension. A planner-less extension gets
+`plan_world_default`, which names recorded bench/deployed payloads as
+`buildables`/`deployed` (unsupported + retained) instead of preparing them.
+`tools/lib/extension_tests.py` guards that the core files name no map and call
+no TranZit-owned helper.
+
 Saving arms `_savequit_boundary::arm(player)`. The hook replaces
 `level.zombie_round_change_custom` for one round, captures synchronously at the
 top of the next round loop (after the increment and the speed/delay update,

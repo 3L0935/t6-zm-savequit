@@ -147,10 +147,13 @@ class BuildablesReplayTests(GSCRunner):
         body = restore.split('apply_irreversible(plan, player, adapter)\n{', 1)[1].split('// Core world replay', 1)[0]
         # Core world replay (doors/debris) runs through apply_world before the
         # buildable/deployed tables; the body of apply_world owns restore_debris.
-        self.assertLess(body.index('apply_world(plan'), body.index('_savequit_buildables_plan::apply'))
+        self.assertLess(body.index('apply_world(plan'), body.index('plan.apply_extension_world'))
+        self.assertNotIn('_savequit_buildables_plan', body)
+        self.assertNotIn('_savequit_deployed', body)
+        self.assertIn('plan.apply_extension_world = scripts\\zm\\_savequit_transit::apply_world', transit)
         world_body = restore.split('apply_world(plan, player, report)\n{', 1)[1].split('// --- shared', 1)[0]
         self.assertIn('restore_debris(plan', world_body)
-        self.assertLess(body.index('_savequit_buildables_plan::apply'), body.index('restore_solo_counters(plan'))
+        self.assertLess(body.index('plan.apply_extension_world'), body.index('restore_solo_counters(plan'))
         self.assertLess(body.index('restore_solo_counters(plan'), body.index('restore_score(plan'))
 
     def test_shared_power_component_refuses_before_mutation(self):
