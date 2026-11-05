@@ -1,3 +1,45 @@
+## 2026-11-04 — Nuketown player-state resume (forge)
+
+`_savequit_integration::known_launch` now accepts the on-device measured
+Nuketown tuple `zm_nuked` + `zstandard` + `nuked` (and no other combination), and
+the new `_savequit_nuketown.gsc` registers on it. The adapter replays the player
+and the round only: scoreboard, weapons and ammo, perks, equipment, position and
+the spawn scalars, through the shared `plan_restore` / `apply_restore` /
+`verify_player` path. It never touches the map's world.
+
+The five perk machines and the Pack-a-Punch are stock-owned (`perks_from_the_sky`
+delivery is not intercepted); a successful resume therefore always names
+`nuketown-machines: perk machines and Pack-a-Punch not restored (...)` in the
+restore warnings, shown under VIEW WARNINGS. Opened doors and cleared debris are
+captured faithfully but not replayed by this version either, and are named
+(`nuketown-doors`, `nuketown-debris`) instead of disappearing. The closed
+`buildable-table:*` vocabulary is untouched; these keys are handled outside it.
+
+Validation refuses before any mutation, with a `nuketown:` reason and no lobby
+exit, when a saved player element cannot be represented on this map: a perk
+absent from the Nuketown zone table, a weapon absent from
+`level.zombie_weapons`/`level.zombie_weapons_upgraded`, or equipment absent from
+`level.zombie_equipment_list`. Saved map progression this version does not
+replay (buildable tables/carried pieces, power envelope, deployed equipment,
+craftables, quest state) is refused the same way; a stock Nuketown save carries
+none of it. The gate, post-resume invulnerability, aim + melee invitation and
+90 s deadline are the unchanged `_savequit_main.gsc` ones.
+
+The shared `sync_perks` / `verify_player` / `readback_fail` moved from
+`_savequit_transit.gsc` into `_savequit_restore.gsc` so the transit and Nuketown
+readbacks cannot drift; the transit restore calls the same functions and its
+behaviour is unchanged.
+
+Verification: `tools/test_roundtrip` 345 tests passed (Nuketown tuple acceptance
+and rejection, nominal player replay with the machine warning, door/debris
+warnings, unknown perk/weapon/equipment refusal without mutation, progression
+refusal without mutation, plus the unchanged Green Run suites);
+`tools/test_mod_builtins.py` 27 tests passed; `tools/build_mod.sh --compile-gsc`
+40 sources, 0 warnings, 0 errors; `tools/test_build_mod.sh` passed;
+`git diff --check` clean. No deployment: Android device acceptance of
+save/quit/resume on Nuketown is the next gate, then the machine/Pack-a-Punch
+delivery work described in `research/nuketown-queue-design.md`.
+
 ## 2026-11-04 — Prompt review follow-up (forge)
 
 Clarified that a replacing run promotes its pending save at its first confirmed

@@ -175,6 +175,19 @@ if all six generators happen to be ON in a particular save.
 
 ## Nuketown Zombies (`zm_nuked`)
 
+> **Shipped 2026-11-04: player-state-only adapter.** The measured launch tuple
+> `zm_nuked` + `zstandard` + `nuked` is accepted and
+> `mod/_savequit_nuketown.gsc` replays the player and the round (scoreboard,
+> weapons, perks, equipment, position, spawn scalars). Machines/Pack-a-Punch are
+> not restored and are named (`nuketown-machines`); doors and debris are named
+> (`nuketown-doors`, `nuketown-debris`). Debris capture reads the `script_flag`
+> the stock custom debris function sets, because Nuketown keeps the trigger in
+> place; the mapents extraction in `RECON.md` shows every Nuketown debris
+> declares one. Unrepresentable player loadout and all
+> saved map progression are refused before mutation. The table below still
+> describes the work needed for a full world restore; none of its U rows is
+> closed by this step.
+
 | Element | Classification, evidence and required work | Remaining in-game measurement |
 |---|---|---|
 | Power | A small map model: standard mode sets `power_on` (`N/zm_nuked_standard.gsc:21`); machine availability still independent. Proposed v6 gate `refuse:nuked-machine-state`, not a fabricated buildable power switch. | Fresh solo power and every delivered machine; actual port mode selection. |

@@ -52,11 +52,12 @@ Semantics used by the entry:
   filter, and `players[0]` is the first client. `_zm.gsc:176` is *not* one of
   those sites: it reads `get_players().size` through the stock helper;
 * the mod already used this primitive in `_savequit_resume::sq_first_player` and
-  `_savequit_transit::player`. The lookup now lives once in
-  `mod/_savequit_players.gsc` (`sq_players()` / `sq_first_player()`), which the
-  entry, the resume hook and the transit adapter `#include`. The entry had its
-  own copy of the same four lines, and so did resume; there is now one
-  definition and one behaviour to maintain.
+  the map adapters. The lookup now lives once in `mod/_savequit_players.gsc`
+  (`sq_players()` / `sq_first_player()` / `sq_solo_player()`), which the entry,
+  the resume hook and the map adapters `#include`. The entry had its own copy of
+  the same four lines, and so did resume and each map adapter; there is now one
+  definition and one behaviour to maintain. `sq_solo_player()` is the adapter
+  contract: one connected client, `undefined` otherwise.
 
 Why not `getentarray("player", "classname")` (the fix left uncommitted in the
 main working tree): it is registered on both targets, but it enumerates

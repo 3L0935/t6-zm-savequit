@@ -1154,14 +1154,51 @@ registers the mode/location dispatch pair `zstandard` / `nuked`. This is a
 dispatch registration, not an observation of the raw UI dvars at the restore
 gate. The machine randomization, delivery schedule and missing runtime census
 documented in [map-compatibility.md](map-compatibility.md#nuketown-zombies-zm_nuked)
-prevent a safe player-only resume: regenerating those world states would change
-the run. No Nuketown adapter or launch allowlist entry is enabled on this basis.
+keep a **full world** resume unsafe: regenerating those world states would change
+the run. On 2026-11-04 the user accepted a narrower step: the measured tuple is
+now in the launch allowlist (`_savequit_integration::known_launch`), and
+`mod/_savequit_nuketown.gsc` replays the player and the round only. The four
+perk machines and the Pack-a-Punch stay stock-owned and a resume reports
+`nuketown-machines`; doors and debris are reported the same way; unrepresentable
+player loadout and any saved map progression are refused before mutation. This
+does not close the machine delivery work below.
+
+The player adapter validates the saved melee against the map's own registry
+before any mutation. Decompiled **PC x86** sources:
+`artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked.gsc:840-843`
+calls `register_melee_weapon_for_level("knife_zm")`, `("bowie_knife_zm")` and
+`("tazer_knuckles_zm")`, then sets
+`level.zombie_melee_weapon_player_init = "knife_zm"`. The registration helper
+`artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/_zm_utility.gsc:3350-3366`
+stores each name as a key *and* value of `level.zombie_melee_weapon_list`, and
+`is_melee_weapon` tests `isdefined(level.zombie_melee_weapon_list[name])`.
+`_savequit_nuketown::validate` therefore refuses a saved melee, or an empty
+melee resolving to a default, that is not a key of that list
+(`nuketown: unsupported player melee <id>`), before `takeallweapons()` runs.
+The empty-melee fallback lives in `_savequit_restore::melee_for`, shared with
+the replay, so validation and grant cannot diverge. Offline tests use the real
+keyed-table fixture (`tools/lib/gsc_restore_tests.py::nuketown_world`) and cover
+the three registered ids, both defaults, an unregistered id, an unregistered
+default and a missing registry; no Android run has exercised this registry yet.
 
 The originating task reports an on-device Android launch measurement on
 2026-11-04: `mapname=zm_nuked`, `ui_gametype=zstandard`,
 `ui_zm_mapstartlocation=nuked`, `level_mode=zstandard`, and `script=zm_nuked`
 (task 30b0a1bb-eb94-4ffe-af3c-39a487f71ebf; no retained device artifact
 identified here).
+
+A read-only mapents extraction of the owned PC fastfile
+`/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_nuked.ff` (SHA-256
+`c23854d5e39d2905f5df5d87ac4a9a16dabb379fb0ef337dabd2d5f556545cbf`, OAT
+Unlinker `--include-assets mapents`, no write into the game tree) lists ten
+`zombie_debris` `trigger_use_touch` entities and six `zombie_door` entities in
+`maps/mp/zm_nuked.d3dbsp.ents` (SHA-256
+`101b17866e9abcd30940ed8bbd953af495aca067a86a145c1bdafd2f10760146`). Every
+debris trigger declares a `script_flag`, and the triggers of one debris group
+share it (for example `openhouse1_backyard_2_openhouse1_f2`). Nuketown's
+`custom_debris_function` sets those flags and leaves the trigger in place, so
+debris capture reads the flag in addition to the generic trigger-disappearance
+diff (`_savequit_capture::snapshot_debris`).
 
 ### Unverified
 
@@ -1189,8 +1226,9 @@ Follow-up: [nuketown-queue-design.md](nuketown-queue-design.md) documents a
 conditional offline GSC lifecycle and queue model: the unsafe dual-owner path
 produces two recorded landings, while assumed pre-call interception yields one
 owner and at most one landing for all 32 subsets. Android replacement semantics
-and real landing-effects replay are not established; the map
-remains refused and Android testing has not been performed.
+and real landing-effects replay are not established; a machine-restoring adapter
+remains unjustified and Android testing has not been performed. The shipped
+player-only adapter (above) does not replay machines.
 
 The decompiled **PC x86** stock patch
 `artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked_perks.gsc`

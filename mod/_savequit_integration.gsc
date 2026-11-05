@@ -550,6 +550,7 @@ save_hold_ms() { return 10000; }
 // Only combinations established by the stock TranZit dispatch are accepted.
 known_launch(asset, mode, location)
 {
+    if (asset == "zm_nuked") return mode == "zstandard" && location == "nuked";
     if (asset != "zm_transit") return 0;
     if (mode == "zclassic" && location == "transit") return 1;
     return mode == "zstandard" && (location == "transit" || location == "town" || location == "farm");

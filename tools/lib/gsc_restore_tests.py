@@ -846,6 +846,236 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual(out['calls'], [])
         self.assertFalse(out['exits'])
 
+    def nuketown_state(self, launch=None, **changes):
+        launch = launch or {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}
+        fields = dict(map='zm_nuked', launch=launch,
+                      buildables={'tables': [], 'carried': []}, power={}, doors=[], debris=[])
+        fields.update(changes)
+        saved = restore_state(**fields)
+        saved['weapons'][0]['upgrade'] = 0
+        return saved
+
+    def nuketown_world(self, debris=None, level_flag=None):
+        value = restore_world(); value['map'] = 'zm_nuked'; value['gametype'] = 'zstandard'
+        value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        value['level']['zombie_weapons'] = {'ak74u_zm': 1, 'm1911_zm': 1}
+        # `zm_nuked.gsc:840-843`: register_melee_weapon_for_level stores each
+        # name as a key of level.zombie_melee_weapon_list; the map declares
+        # knife_zm as the initial melee. The fixture carries that real table
+        # shape so validation is actually exercised, not bypassed.
+        value['level']['zombie_melee_weapon_list'] = {
+            'knife_zm': 'knife_zm', 'bowie_knife_zm': 'bowie_knife_zm',
+            'tazer_knuckles_zm': 'tazer_knuckles_zm'}
+        value['level']['zombie_melee_weapon_player_init'] = 'knife_zm'
+        value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
+        if debris is not None: value['debris'] = debris
+        if level_flag is not None: value['level']['flag'] = level_flag
+        return value
+
+    def nuketown_transaction(self, launch=None, world=None, **changes):
+        launch = launch or {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}
+        saved = self.nuketown_state(launch=launch, **changes)
+        value = world if world is not None else self.nuketown_world()
+        return self.run_gsc(op='transaction', world=value, state=saved, publish=True,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_nuked'},
+            launch_dvars={'ui_gametype': launch['mode'], 'ui_zm_mapstartlocation': launch['location']})
+
+    def test_nuketown_launch_tuple_is_the_measured_one(self):
+        accepted = {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}
+        for launch, ok in [(accepted, True),
+                           ({**accepted, 'mode': 'zclassic'}, False),
+                           ({**accepted, 'location': 'town'}, False),
+                           ({**accepted, 'location': 'transit'}, False)]:
+            with self.subTest(launch=launch):
+                out = self.nuketown_transaction(launch=launch)
+                if ok:
+                    self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                else:
+                    self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                    self.assertIn('launch-identity-mismatch', out['error'])
+                    self.assertEqual(out['calls'], [])
+                    self.assertEqual(out['initial'], out['after'])
+                    self.assertFalse(out['exits'])
+
+    def test_nuketown_player_replay_and_warning(self):
+        out = self.nuketown_transaction()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        expected = restore_state(); expected['weapons'][0]['upgrade'] = 0
+        for field in ('round', 'points', 'kills', 'downs', 'headshots', 'weapons', 'perks', 'equipment', 'origin', 'angles'):
+            self.assertEqual(out['after'][field], expected[field], field)
+        self.assertIn('nuketown-machines', out['report']['unsupported'])
+        self.assertIn('nuketown-machines: perk machines and Pack-a-Punch not restored', out['warning'])
+        self.assertNotIn('nuketown-doors', out['report']['unsupported'])
+        self.assertNotIn('nuketown-debris', out['report']['unsupported'])
+        self.assertFalse(out['exits'])
+        # The round boundary after the resume runs the adapter's own capture and
+        # writes it: the player-only state must round-trip through the store.
+        self.assertEqual([step[0] for step in out['steps']], ['map_start', 'boundary', 'readback'], out)
+        self.assertEqual(out['steps'][1][1], 1, out)
+        self.assertEqual(out['steps'][2][1]['round'], expected['round'], out)
+
+    def test_nuketown_opened_debris_keeps_its_trigger(self):
+        # Nuketown's custom_debris_function sets the trigger's script_flag and
+        # breaks without deleting the trigger (zm_nuked.gsc:1048-1162). Capture
+        # must read that flag; the generic "snapshot minus still present" diff
+        # would report nothing here.
+        world_value = self.nuketown_world(
+            debris=[{'script_flag': 'nuked_junk', 'origin': [1, 1, 1],
+                     'zombie_cost': 1000}],
+            level_flag={'nuked_junk': 1})
+        captured = self.run_gsc(op='capture', world=world_value, snapshot=True,
+            launch_dvars={'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'nuked'})
+        self.assertEqual(captured['error'], '')
+        self.assertEqual(captured['result']['debris'], ['nuked_junk@100_100_100'])
+
+    def test_nuketown_captured_debris_is_named_on_resume(self):
+        # End-to-end: the saved state produced by capture carries the opened
+        # debris, and resuming from it names `nuketown-debris` instead of
+        # silently dropping the world element.
+        world_value = self.nuketown_world(
+            debris=[{'script_flag': 'nuked_junk', 'origin': [1, 1, 1],
+                     'zombie_cost': 1000}],
+            level_flag={'nuked_junk': 1})
+        launch_dvars = {'ui_gametype': 'zstandard',
+                        'ui_zm_mapstartlocation': 'nuked'}
+        captured = self.run_gsc(op='capture', world=world_value, snapshot=True,
+                                launch_dvars=launch_dvars)
+        self.assertEqual(captured['error'], '')
+        saved = captured['result']
+        self.assertEqual(saved['debris'], ['nuked_junk@100_100_100'])
+        out = self.run_gsc(op='transaction', world=self.nuketown_world(),
+            state=saved, publish=True,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_nuked'},
+            launch_dvars=launch_dvars)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('nuketown-debris', out['report']['unsupported'])
+        self.assertIn('nuketown-debris: cleared debris not restored', out['warning'])
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_boundary_capture_recovers_surviving_debris(self):
+        # The adapter register takes the init snapshot itself. Without that call
+        # level.sq_debris_all is absent, the boundary save writes debris: [] and
+        # an opened Nuketown debris would vanish with no warning.
+        world_value = self.nuketown_world(
+            debris=[{'script_flag': 'nuked_junk', 'origin': [1, 1, 1],
+                     'zombie_cost': 1000}],
+            level_flag={'nuked_junk': 1})
+        out = self.nuketown_transaction(world=world_value,
+                                        debris=['nuked_junk@100_100_100'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][-1][1]['debris'],
+                         ['nuked_junk@100_100_100'], out)
+        self.assertIn('nuketown-debris', out['report']['unsupported'])
+        self.assertIn('nuketown-debris: cleared debris not restored', out['warning'])
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_world_rows_are_named_not_dropped(self):
+        out = self.nuketown_transaction(doors=['OnGasDoorGar@-483500_-749300_-1500'],
+                                        debris=['junk@100_100_100'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('nuketown-doors', out['report']['unsupported'])
+        self.assertIn('nuketown-debris', out['report']['unsupported'])
+        self.assertIn('nuketown-doors: open doors not restored', out['warning'])
+        self.assertIn('nuketown-debris: cleared debris not restored', out['warning'])
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_perk_without_a_machine_refuses_without_mutation(self):
+        # specialty_finalstand has an HUD icon row for zm_nuked but the map ships
+        # no Who's Who machine. The provider's zones column is material
+        # availability, not the machine list, so it cannot be the gate.
+        out = self.nuketown_transaction(perks=['specialty_finalstand'])
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('nuketown: unsupported player perk', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_unknown_player_perk_refuses_without_mutation(self):
+        out = self.nuketown_transaction(perks=['unknown_perk'])
+        self.assertIn('nuketown: unsupported player perk', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_unknown_loadout_refuses_without_mutation(self):
+        cases = [(dict(equipment=['equip_turbine_zm']), 'nuketown: unsupported player equipment'),
+                 (dict(weapons=[{'id': 'unknown_weapon_zm', 'clip': 1, 'reserve': 1, 'upgrade': 0}, None, None]),
+                  'nuketown: unsupported player weapon')]
+        for change, expected in cases:
+            with self.subTest(expected=expected):
+                out = self.nuketown_transaction(**change)
+                self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                self.assertIn(expected, out['error'])
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['calls'], [])
+                self.assertFalse(out['exits'])
+
+    def test_nuketown_unknown_melee_refuses_without_mutation(self):
+        # takeallweapons() runs before the melee grant, so an unregistered id
+        # must be refused by validate() while the player is still untouched.
+        out = self.nuketown_transaction(melee='unknown_melee_zm')
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('nuketown: unsupported player melee unknown_melee_zm', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertIsNone(out.get('report'))
+        self.assertFalse(out['exits'])
+
+    def test_nuketown_registered_melees_replay(self):
+        for melee in ('knife_zm', 'bowie_knife_zm', 'tazer_knuckles_zm'):
+            with self.subTest(melee=melee):
+                out = self.nuketown_transaction(melee=melee)
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertIn(['giveweapon', melee], out['calls'])
+                self.assertEqual(out['after']['melee'], melee, out)
+                self.assertFalse(out['exits'])
+
+    def test_nuketown_empty_melee_uses_the_map_default(self):
+        cases = (('knife_zm', 'knife_zm'), ('bowie_knife_zm', 'bowie_knife_zm'))
+        for declared, granted in cases:
+            with self.subTest(declared=declared):
+                value = self.nuketown_world()
+                value['level']['zombie_melee_weapon_player_init'] = declared
+                out = self.nuketown_transaction(melee='', world=value)
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertIn(['giveweapon', granted], out['calls'])
+                self.assertEqual(out['after']['melee'], granted, out)
+                self.assertFalse(out['exits'])
+
+    def test_nuketown_unrepresentable_default_refuses_without_mutation(self):
+        # An empty saved melee falls back to the map's declared initial melee;
+        # that default must itself be in the registry, not trusted blindly.
+        for setup in ('unregistered default', 'missing registry'):
+            with self.subTest(setup=setup):
+                value = self.nuketown_world()
+                if setup == 'unregistered default':
+                    value['level']['zombie_melee_weapon_player_init'] = 'unknown_melee_zm'
+                else:
+                    del value['level']['zombie_melee_weapon_list']
+                out = self.nuketown_transaction(melee='', world=value)
+                self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                self.assertIn('nuketown: unsupported player melee', out['error'])
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['calls'], [])
+                self.assertFalse(out['exits'])
+
+    def test_nuketown_progression_refuses_without_mutation(self):
+        cases = [dict(craftables={'turbine': True}),
+                 dict(power={'model': 'transit.always_on', 'version': 1, 'data': {'state': 'on'}}),
+                 dict(wonder_quest={'step': True}),
+                 dict(buildables={'tables': [{'id': 'powerswitch@0_0_0', 'state': 'partial',
+                                              'counts': {'p6_zm_buildable_pswitch_hand': 1}}], 'carried': []}),
+                 dict(deployed={'items': [{'equipment': 'equip_turbine_zm', 'owner': '2', 'zone': '',
+                                            'origin': [0, 0, 0], 'angles': [0, 0, 0], 'parent': 'world'}]})]
+        for change in cases:
+            with self.subTest(change=change):
+                out = self.nuketown_transaction(**change)
+                self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                self.assertIn('nuketown: map progression is not restorable', out['error'])
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['calls'], [])
+                self.assertFalse(out['exits'])
+
     def test_v6_dlc_refusal_named(self):
         for asset in ('zm_highrise', 'zm_buried', 'zm_prison', 'zm_tomb'):
             with self.subTest(asset=asset):

@@ -37,6 +37,7 @@ arm()
     }
 
     scripts\zm\_savequit_transit::register();
+    scripts\zm\_savequit_nuketown::register();
     scripts\zm\_savequit_provider::register();
 
     // Chain, never replace: the map's own wait callback still runs, then the

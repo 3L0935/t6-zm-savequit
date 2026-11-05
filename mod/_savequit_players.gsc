@@ -1,4 +1,4 @@
-// Shared player lookups for the entry, the resume hook and the transit adapter.
+// Shared player lookups for the entry, the resume hook and the map adapters.
 //
 // `get_players()` is a stock *script* helper (`maps/mp/_utility.gsc`:
 // `players = getplayers(); return players;`), not a builtin: the Android guest
@@ -24,5 +24,14 @@ sq_first_player()
 {
     players = sq_players();
     if (!isdefined( players )) return undefined;
+    return players[0];
+}
+
+// The solo map adapters replay one player. A co-op level is not a solo player,
+// so an adapter that needs the solo contract refuses instead of picking one.
+sq_solo_player()
+{
+    players = sq_players();
+    if (!isdefined( players ) || players.size != 1) return undefined;
     return players[0];
 }

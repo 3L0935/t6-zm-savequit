@@ -34,7 +34,10 @@ warning(report)
     {
         key = report.unsupported[i];
         if (getsubstr(key, 0, 16) == "buildable-table:") continue;
-        message += " " + key;
+        if (key == "nuketown-machines") message += " nuketown-machines: perk machines and Pack-a-Punch not restored (revive, sleight, doubletap, jugg, pack-a-punch)";
+        else if (key == "nuketown-doors") message += " nuketown-doors: open doors not restored";
+        else if (key == "nuketown-debris") message += " nuketown-debris: cleared debris not restored";
+        else message += " " + key;
     }
     if (isdefined(report.buildables))
         for (i = 0; i < report.buildables.size; i++)
