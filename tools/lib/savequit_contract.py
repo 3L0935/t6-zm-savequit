@@ -572,6 +572,22 @@ LATENCY_PROBE_POINTS = tuple('sq_lat_' + name for name in (
 LATENCY_PROBE_KEYS = ('sq_latency_gate',) + LATENCY_MOD_POINTS + LATENCY_PROBE_POINTS
 
 
+# Standalone replacefunc semantics probe (tools/probe/android-replacefunc).
+# `main`/`init` record which of the two custom-script entry points the port
+# called at all; `stage` is the last install step reached; `hit` is the token a
+# replacement writes only when it is actually invoked; `calls`/`recursion` and
+# `delegate` describe the saved-original call; `utility` counts a replaced
+# stock flag_set; `power` is the observable original effect at the end.
+REPLACEFUNC_PROBE_KEYS = tuple('sq_rf_' + name for name in (
+    'gate', 'when', 'mode', 'run', 'probe_run', 'repeat', 'main', 'init',
+    'stage', 'found', 'hit', 'calls', 'recursion', 'delegate', 'utility',
+    'power', 'doors', 'calls_final', 'ms', 'done'))
+
+
+def replacefunc_probe_declarations():
+    return {key: '' for key in REPLACEFUNC_PROBE_KEYS}
+
+
 # Standalone Nuketown census: a bounded ring of timestamped change events.
 NUKETOWN_PROBE_KEYS = tuple('sq_nk_' + name for name in (
     'gate', 'run', 'probe_run', 'repeat', 'ticks', 'events', 'count', 'mapname',

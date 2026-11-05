@@ -1,0 +1,12 @@
+{
+  "target": "Android guest t6zm_guest.elf (T6Requiem)",
+  "probe_source": "tools/probe/android-replacefunc/zzz_sq_replacefunc.gsc",
+  "probe_source_sha256": "91a7356c4762ebee45dd0a91a812fe71fc326932bc85a230995cdaa444b253d0",
+  "compiled_script": "build/android-replacefunc/mod.iwd scripts/zm/zzz_sq_replacefunc.gsc",
+  "compiled_script_sha256": "5dcf4c4e933b536126f19596133a1e82548bc900f7ba1cc5cf2b3b3290541c23",
+  "compiler": "GSC Tool 1.6.2.364 (xensik), -m comp -g t6 -s pc",
+  "linker": "OpenAssetTools Linker, project build_mod.sh --compile-gsc",
+  "guest_registration_source": "research/evidence/guest-pluto-builtins.json",
+  "guest_handler_note": "handler bodies were not disassembled by this task (owl owns engine decompilation); registration only",
+  "runtime_status": "not executed; no device launch, deployment or gameplay acceptance in this task"
+}
