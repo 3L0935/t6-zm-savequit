@@ -12,6 +12,28 @@ DOOR = 'OnGasDoorGar@-483500_-749300_-1500'
 DEBRIS = 'junk@100_100_100'
 
 
+def buildable_stub():
+    return {'equipname': 'custom_bench', 'origin': [0, 0, 0],
+            'buildablezone': {'pieces': [{'modelname': 'custom_part', 'built': 1}]}}
+
+
+def deployed_live():
+    return {'registered': ['custom_turret_zm'], 'deployed': ['custom_turret_zm'],
+            'models': [{'equipname': 'custom_turret_zm', 'origin': [1, 2, 3],
+                        'angles': [0, 0, 0], 'owner': 'player'}]}
+
+
+RETAINED = {
+    'power': {'model': 'retained.sentinel', 'version': 1, 'data': {'state': 'on'}},
+    'wonder_quest': {'retained_step': True},
+    'craftables': {'retained_only': True},
+    'buildables': {'tables': [{'id': 'retained_only@0_0_0', 'state': 'complete',
+                               'counts': {'retained_part': 1}}], 'carried': []},
+    'deployed': {'items': [{'equipment': 'retained_turret_zm', 'owner': '2', 'zone': '',
+                            'origin': [9, 9, 9], 'angles': [0, 0, 0], 'parent': 'world'}]},
+}
+
+
 class GenericPlanTests(GSCRunner):
     def saved(self, **changes):
         fields = dict(
@@ -75,13 +97,27 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('deployed', report['retained'])
         self.assertIn('wonder-quest', report['retained'])
         self.assertIn('position', report['retained'])
-        # ...and the next capture carries that map-owned payload forward instead
-        # of replacing it with the empty live observations of a core-only map.
+        # The plan never takes ownership of a world capability on the core path.
+        self.assertEqual(out['plan']['world'], [])
+        self.assertEqual(out['plan']['has_craftables'], 0)
+        self.assertEqual(out['plan']['has_power'], 0)
+        self.assertEqual(out['plan']['replay_power'], 0)
+        self.assertIsNone(out['plan']['craftables'])
+        # The next capture only carries forward what the core cannot observe
+        # (power, quest milestones). Buildables, deployed equipment and
+        # craftables are observed through stock level fields, so the live
+        # observation wins and a retained substitution would drop what the
+        # player did during the resumed round.
         saved = self.saved()
-        for field in ('power', 'craftables', 'buildables', 'deployed', 'wonder_quest'):
-            self.assertEqual(out['after'][field], saved[field], field)
-        forbidden = ('stock_power', 'stock_build', 'stock_place_callback',
-                     'stock_take_piece', 'adapter_power', 'adapter_craftables')
+        self.assertEqual(out['after']['power'], saved['power'])
+        self.assertEqual(out['after']['wonder_quest'], saved['wonder_quest'])
+        self.assertEqual(out['after']['craftables'], {})
+        self.assertEqual(out['after']['buildables'], {'tables': [], 'carried': []})
+        self.assertEqual(out['after']['deployed'], {'items': []})
+        # Only names the harness can really emit, plus the adapter calls that
+        # would prove a core-only map took a world-replay path.
+        forbidden = ('take', 'build', 'place', 'built_notify', 'stock_power_trigger',
+                     'adapter_power', 'adapter_craftables')
         self.assertEqual([c for c in out['calls'] if c[0] in forbidden], [])
         # Supported player state actually applied.
         self.assertEqual(out['after']['points'], self.saved()['points'])
@@ -90,16 +126,77 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('specialty_custom', out['after']['perks'])
         self.assertIn('custom_equip_zm', out['after']['equipment'])
 
-    def test_missing_stock_registries_keep_custom_asset_ids(self):
-        # A custom map need not ship level.zombie_weapons: core replay keeps the
-        # saved id verbatim instead of requiring a stock allowlist.
+    def test_custom_asset_ids_survive_beside_a_stock_registry(self):
+        # Core replay keeps the saved id verbatim; it does not filter the
+        # loadout against the map's stock weapon registry. A custom map may ship
+        # that registry, or ship none at all.
         world = self.live()
-        world['level'].pop('zombie_weapons', None)
-        world['level'].pop('zombie_weapons_upgraded', None)
+        world['level']['zombie_weapons'] = {'ak74u_zm': 'ak74u_zm'}
+        world['level']['zombie_weapons_upgraded'] = {'pnz_zm_up': 'pnz_zm'}
         out = self.transaction(world=world)
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
         self.assertEqual(out['after']['weapons'][0]['id'], 'custom_rifle_zm')
         self.assertIn(['giveweapon', 'custom_rifle_zm'], out['calls'])
+
+    def capture_retained(self, world_value, retained, **extra):
+        # The capture op runs the real arming path, then seeds the tree a
+        # core-only resume leaves on the runtime, before capture_state reads it.
+        request = dict(op='capture', world=world_value, retained=retained,
+                       keys={'sq_ready': '1'})
+        request.update(extra)
+        return self.run_gsc(**request)
+
+    def test_extension_capture_ignores_the_retained_tree(self):
+        # A map extension observes its own world; a retained tree from an older
+        # core-only save must never resurrect over the live observation.
+        value = restore_world()
+        value['level']['buildables_built'] = {'custom_bench': 1}
+        value['level']['buildable_stubs'] = [buildable_stub()]
+        out = self.capture_retained(value, RETAINED)
+        self.assertEqual(out['error'], '', out)
+        captured = out['result']
+        self.assertEqual(captured['power'], {'model': 'transit.switch', 'version': 1,
+                                             'data': {'state': 'unbuilt'}})
+        self.assertEqual(captured['buildables'], {
+            'tables': [{'id': 'custom_bench@0_0_0', 'state': 'complete',
+                        'counts': {'custom_part': 1}}], 'carried': []})
+        self.assertEqual(captured['craftables'], {'custom_bench': True})
+        self.assertEqual(captured['deployed'], {'items': []})
+        self.assertEqual(captured['wonder_quest'], {})
+
+    def test_core_only_capture_retains_only_power_and_quest(self):
+        # With nothing live to observe, the retained tree fills exactly the two
+        # fields the core cannot observe. Everything else is the live (empty)
+        # observation, not a retained substitution.
+        out = self.capture_retained(self.live(), RETAINED)
+        self.assertEqual(out['error'], '', out)
+        captured = out['result']
+        self.assertEqual(captured['power'], RETAINED['power'])
+        self.assertEqual(captured['wonder_quest'], RETAINED['wonder_quest'])
+        self.assertEqual(captured['craftables'], {})
+        self.assertEqual(captured['buildables'], {'tables': [], 'carried': []})
+        self.assertEqual(captured['deployed'], {'items': []})
+
+    def test_core_only_capture_prefers_live_buildables_and_deployed(self):
+        # A custom map still exposes the stock buildable/deployed/craftable
+        # fields. What the player did during the resumed round must win over the
+        # payload the resume could not apply.
+        value = self.live()
+        value['level']['buildables_built'] = {'custom_bench': 1}
+        value['level']['buildable_stubs'] = [buildable_stub()]
+        out = self.capture_retained(value, RETAINED, equipment=deployed_live())
+        self.assertEqual(out['error'], '', out)
+        captured = out['result']
+        self.assertEqual(captured['craftables'], {'custom_bench': True})
+        self.assertEqual(captured['buildables'], {
+            'tables': [{'id': 'custom_bench@0_0_0', 'state': 'complete',
+                        'counts': {'custom_part': 1}}], 'carried': []})
+        self.assertEqual(captured['deployed'], {'items': [{
+            'equipment': 'custom_turret_zm', 'owner': '2', 'zone': '',
+            'origin': [1, 2, 3], 'angles': [0, 0, 0], 'parent': 'world'}]})
+        # The two unobserved fields still come from the retained tree.
+        self.assertEqual(captured['power'], RETAINED['power'])
+        self.assertEqual(captured['wonder_quest'], RETAINED['wonder_quest'])
 
     def test_recognized_doors_and_debris_replay_once(self):
         out = self.transaction()
@@ -127,8 +224,11 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('map-extension-absent:zm_transit', out['report']['unsupported'])
         self.assertIn('power-unrecognized:transit.switch', out['report']['unsupported'])
         self.assertEqual([c for c in out['calls']
-                          if c[0] in ('stock_power', 'stock_build', 'stock_place_callback',
-                                      'stock_take_piece', 'adapter_power')], [])
+                          if c[0] in ('take', 'build', 'place', 'built_notify',
+                                      'stock_power_trigger', 'adapter_power',
+                                      'adapter_craftables')], [])
+        self.assertEqual(out['plan']['world'], [])
+        self.assertEqual(out['plan']['has_craftables'], 0)
         self.assertEqual(out['after']['points'], saved['points'])
 
     def test_custom_debris_callback_is_retained_not_invoked(self):

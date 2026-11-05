@@ -1211,6 +1211,31 @@ function execute(input) {
       const index = world.debris.findIndex(ent => ent.script_flag === flag);
       if (index >= 0) world.debris.splice(index, 1);
     }
+    // A capture that follows a core-only resume sees the payload the runtime
+    // retained. Seed it before capture_state, but only after the real arming
+    // path registered the mandatory fallback, so a map extension still wins.
+    if (input.retained !== undefined) {
+      call('main','arm');
+      call('integration','install').retained_state = tree(input.retained);
+    }
+    // Optional live deployed-equipment fixture: the stock registry holds
+    // placement functions, so a JSON world cannot carry it. Shape matches the
+    // deployed_capture fixture; `owner: "player"` resolves to the world player.
+    if (input.equipment) {
+      const spec = input.equipment;
+      ctx.level.turbine_name = spec.turbine_name || 'equip_turbine_zm';
+      ctx.level.zombie_equipment = {};
+      for (const name of (spec.registered || []))
+        ctx.level.zombie_equipment[name] = {place_fn: () => undefined};
+      ctx.level.destructible_equipment = [];
+      (spec.models || []).map(model => ({...model})).forEach((model, index) => {
+        if (model.owner === 'player') model.owner = world.player;
+        if (model.original_owner === 'player') model.original_owner = world.player;
+        ctx.level.destructible_equipment.push(model);
+        if (spec.turbine === index) world.player.buildableturbine = model;
+      });
+      world.player.deployed_equipment = (spec.deployed || []).slice();
+    }
     state = call('capture','capture_state',world.player);
     if (input.op === 'capture') result = plain(state);
     else
@@ -1345,6 +1370,20 @@ function execute(input) {
     };
     const trace = [];
     const operations = [];
+    let planView = null;
+    const planRestore = ctx.restore__plan_restore;
+    ctx.restore__plan_restore = (...args) => {
+      const value = planRestore(...args);
+      if (value !== undefined)
+        // Projection only: the plan carries live entity references, which are
+        // never serialized. Tests assert what planning decided, not the world.
+        planView = {has_craftables: value.has_craftables, has_power: value.has_power,
+                    replay_power: value.replay_power,
+                    craftables: value.craftables ? value.craftables.slice() : null,
+                    world: ['power', 'craftables', 'buildables', 'deployed']
+                      .filter(key => value[key] !== undefined)};
+      return value;
+    };
     for (const name of ['restore__plan_restore', 'restore__sync_perks', 'restore__apply_restore',
                         'restore__verify_player', 'transit_power__replay', 'restore__apply_irreversible',
                         'nuketown__report_world']) {
@@ -1400,7 +1439,8 @@ function execute(input) {
     }
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
-    return {initial, after, steps, suspended, exits, retry, calls, keys, operations, manual_power_on,
+    return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
+            manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};

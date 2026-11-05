@@ -123,13 +123,17 @@ core alone:
   `restore_position` clamp-and-report path.
 
 `level.sq_restore_report` carries `restored`, `skipped`, `unsupported` and
-`retained`. `retained` means the payload is not applied during this resume, and
-the next successful capture on that map carries the saved tree forward
-unchanged instead of replacing it with the empty live observation of a core-only
-map: power, craftables, buildables, deployed equipment and quest state survive
-the following boundary save. They are not refreshed until an extension owns
-them, which is stated in the panel/report rather than implied to be live.
-Unsupported mutations are never attempted: a named skip happens during planning,
+`retained`. `retained` means the payload is not applied during this resume. The
+next capture uses the retained tree only for the two fields a map without an
+extension cannot observe: power and quest milestones. Buildables, deployed
+equipment and craftables are observed through stock level fields
+(`level.buildable_stubs`, `deployed_equipment`/`level.zombie_equipment`,
+`level.buildables_built`) that also exist on a custom map, so the live
+observation is authoritative. Substituting the retained tree there would
+silently discard what the player built, deployed or crafted during the resumed
+round. A fresh game on the same identity writes the live observation (empty when
+the map has nothing). Unsupported mutations are never attempted: a named skip
+happens during planning,
 while an unexpected apply/readback failure remains a transaction failure with the
 existing rollback/terminal rules. After `apply_core_world` the generic path
 compares the skip count with the planning skips and reads every resolved door
@@ -137,9 +141,10 @@ back (`_door_open`, `has_been_opened`); either difference exits with the round
 gate held. Registry absence and the retry of extension selection after late
 launch dvars are covered by `tools/lib/generic_plan_tests.py` (core fallback,
 exact report, recognized doors/debris once, unknown power named, unobserved power
-named, retained payload carried forward, apply failures terminal, retained
-position). This is offline evidence only; no PC or Android session was run for
-this step.
+named, only power/quest retained across the next capture, live
+buildables/deployed/craftables winning over a retained tree, an extension
+ignoring the retained tree, apply failures terminal, retained position). This is
+offline evidence only; no PC or Android session was run for this step.
 
 ## Buildable progression (schema v4)
 

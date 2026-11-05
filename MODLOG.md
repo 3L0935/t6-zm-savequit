@@ -1433,3 +1433,41 @@ Evidence after the corrections: `tools/test_roundtrip` 371 tests green (12 in
 `tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
 `tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
 compiles 43 sources. No deployment, no game launch, no device acceptance.
+
+### Review corrections (iteration 3)
+
+- **Retention narrowed to genuinely unobservable fields.** A core-only resume
+  still records the saved tree, but `_savequit_capture::retained_unobserved`
+  substitutes it only for `power` and `wonder_quest`. Buildables, deployed
+  equipment and craftables now always use the live observation: the stock level
+  fields (`level.buildable_stubs`, `deployed_equipment`/`level.zombie_equipment`,
+  `level.buildables_built`) exist on a custom map too, and a retained
+  substitution silently discarded what the player built, deployed or crafted in
+  the round after a generic resume. A fresh game still writes the live
+  observation (empty when the map has nothing).
+- Non-resurrection coverage: the capture harness accepts a `retained` seed,
+  applied after the real arming path so an extension still wins. Three tests
+  execute it: a Transit extension ignores the retained tree, a core-only map
+  takes only power/quest from it, and a core-only map with live
+  buildables/deployed/craftables writes those live values.
+- The core-only tests no longer assert on call names the harness cannot emit.
+  They assert the actually emitted buildables/power names and, at plan level,
+  that no `power`/`craftables`/`buildables`/`deployed` field was planned and
+  `has_craftables`/`has_power`/`replay_power` are zero (the transaction now
+  exposes a projection of the plan).
+- The weapon-registry test now ships `level.zombie_weapons` and
+  `level.zombie_weapons_upgraded` entries instead of popping fields the fixture
+  never defined; the custom asset id is asserted to survive beside a stock
+  registry.
+- `research/RECON.md` carries dated notes on both stale sections: the Nuketown
+  tuple is a static-registry row (not `known_launch`), and the "current source
+  still selects complete adapters / no mod behavior changed" paragraph is
+  superseded by the registry, the core-only path and the narrowed retention.
+  `research/generic-core-design.md`'s status block records the narrowed
+  retention so the design authority no longer contradicts the code.
+
+Evidence after the corrections: `tools/test_roundtrip` 374 tests green (15 in
+`tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
+`tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
+compiles 43 sources, `git diff --check` clean. No deployment, no game launch,
+no device acceptance.

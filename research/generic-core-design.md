@@ -6,6 +6,17 @@
 > section-1 sentence "it does not claim that today's implementation accepts
 > unknown maps" described the pre-implementation baseline and is superseded by
 > that code and its offline tests (`tools/lib/generic_plan_tests.py`).
+>
+> **Retention narrowed 2026-11-05 (iteration 3).** The §3 rule "retained ...
+> never erase it on the next save" is scoped to data the core cannot observe.
+> On the core-only path the next capture keeps the saved tree for power and
+> quest milestones only; buildables, deployed equipment and craftables are
+> re-observed from stock level fields (`level.buildable_stubs`,
+> `deployed_equipment`/`level.zombie_equipment`, `level.buildables_built`),
+> because substituting the retained tree would silently drop what the player
+> built, deployed or crafted after the resume. Implementation:
+> `_savequit_capture::retained_unobserved`; offline cover in
+> `tools/lib/generic_plan_tests.py` and `mod/README.md`.
 
 Owner: owl. Task: d4afe188-637b-4906-ab65-ad97ae6ee7d6. 2026-11-05.
 Status: implementation design, not runtime acceptance. Scope: solo Zombies,

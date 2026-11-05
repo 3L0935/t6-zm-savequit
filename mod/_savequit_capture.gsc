@@ -51,20 +51,20 @@ capture_state(player)
     put(state, "zone", str(""));
     put(state, "doors", door_ids());
     put(state, "debris", debris_ids());
-    // A map without an extension cannot observe its own power, craftables,
-    // buildables, deployed equipment or quest state. A resume on such a map
-    // retains the saved payload; the next boundary must carry it forward
-    // instead of replacing it with empty live observations, or the map-owned
-    // data would be lost on the first save after the resume
+    // A map without an extension cannot observe its own power or quest state:
+    // `power_flags` has no capture hook there and the core has no quest getter.
+    // A core-only resume therefore carries the saved payload forward on the
+    // next boundary for those two fields only
     // (research/generic-core-design.md §3).
-    put(state, "power", retained_or_live("power", power_flags()));
-    put(state, "craftables", retained_or_live("craftables", craftable_flags()));
-    put(state, "buildables", retained_or_live("buildables", scripts\zm\_savequit_buildables_capture::snapshot(player)));
+    put(state, "power", retained_unobserved("power", power_flags()));
+    put(state, "craftables", craftable_flags());
+    put(state, "buildables", scripts\zm\_savequit_buildables_capture::snapshot(player));
     deployed = scripts\zm\_savequit_deployed::snapshot(player);
     if (!isdefined(deployed)) return undefined;
-    put(state, "deployed", retained_or_live("deployed", deployed));
-    // Quest milestones are map-owned; v1 records none rather than guessing.
-    put(state, "wonder_quest", retained_or_live("wonder_quest", obj()));
+    put(state, "deployed", deployed);
+    // Quest milestones are map-owned and unobserved by the core; v1 records
+    // only what a core-only resume retained rather than guessing.
+    put(state, "wonder_quest", retained_unobserved("wonder_quest", obj()));
     // Path-dependent spawn scalars: the driver updates both before the round
     // increment, so at the post-increment boundary they already describe the
     // round being saved. Restore must reapply them before releasing the hold.
@@ -261,11 +261,18 @@ perk_ids(player)
     return out;
 }
 
-// Map-owned payload kept by a core-only resume: prefer the saved tree over a
-// live observation the core does not own. Only the mandatory fallback sets
+// Map-owned payload kept by a core-only resume, for fields the core cannot
+// observe at all (power, quest milestones). Only the mandatory fallback sets
 // `rt.retained_state`, and only while it is the selected adapter, so a map
 // extension and a fresh run keep their own live capture.
-retained_or_live(key, live)
+//
+// This is deliberately narrower than "keep everything the restore retained":
+// buildables, deployed equipment and craftables are observed through stock
+// level fields that also exist on a custom map. A live observation is
+// authoritative there; substituting the retained tree would silently drop what
+// the player built, deployed or crafted during the round that follows a generic
+// resume.
+retained_unobserved(key, live)
 {
     rt = scripts\zm\_savequit_integration::install();
     if (!isdefined(rt.retained_state)) return live;
