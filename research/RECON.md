@@ -1,5 +1,14 @@
 # RECON — T6 Zombies Save & Quit
 
+Custom (DLC5 port) maps against the generic save path (2026-11-05):
+[custom-map-generic-path.md](custom-map-generic-path.md). Static audit only: the
+nine installed usermaps contain no `setperk`, no `set_player_is_female`, no
+`buildables_built` and no `buildable_stubs`, so the Die Rise stock-baseline
+refusals do not apply to them. The blocking unknown is the **launch identity**
+on a usermap (`ui_zm_mapstartlocation` may be empty, which would make
+`live_launch()` return undefined and forbid any save); no device measurement
+exists yet.
+
 Buildable replay ordering and the current explicit missing-table report are
 documented in [buildables.md](buildables.md); the stock evidence is PC x86 and
 does not establish Android runtime behaviour.
