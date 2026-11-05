@@ -1,0 +1,201 @@
+{
+ "date": "2026-11-05",
+ "inputs": {
+  "zm_asylum": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_asylum-verified/maps/mp/zm_asylum.gsc",
+   "size": 38984,
+   "sha256": "d37da6292df02d6b61f0cd4ca064237127d73ef4448ac51f5942e20a6b368ca8"
+  },
+  "zm_cosmodrome": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_cosmodrome-verified/maps/mp/zm_cosmodrome.gsc",
+   "size": 34560,
+   "sha256": "33334c95b27c896a0fed3fffc0d607233b20811f68b9c94fe5e3adb1e9d32304"
+  },
+  "zm_temple": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_temple-verified/maps/mp/zm_temple.gsc",
+   "size": 38600,
+   "sha256": "0e18f6a04d59dd82c74feb577560e1c0351f0a8377e5fa127f3df06bdd62562b"
+  },
+  "zm_theater": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_theater-verified/maps/mp/zm_theater.gsc",
+   "size": 21823,
+   "sha256": "644172b5c1d3b3aefcf5a632d071cc4d4f5b9b0b3b228cdcd6076aa4f0a5b082"
+  },
+  "zm_factory": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_factory-verified/maps/mp/zm_factory.gsc",
+   "size": 39508,
+   "sha256": "cea63fd9ba83f2d169cf9ca6b29f5e6fc82e806dbbaf7800287e3d267ed58c2a"
+  },
+  "zm_moon": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_moon-verified/maps/mp/zm_moon.gsc",
+   "size": 47388,
+   "sha256": "e9a93cc8e7db27911fd1107fed8dd355d676d4cb7e4eda0d834187e07defd5c1"
+  },
+  "zm_pentagon": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_pentagon-verified/maps/mp/zm_pentagon.gsc",
+   "size": 28574,
+   "sha256": "bf5ea39514966e1383fe4b58f53042a5398e0f8374d55687a762362449cb22c6"
+  },
+  "zm_sumpf": {
+   "path": "artifacts/dlc5/extraction-probe/maps/zm_sumpf-verified/maps/mp/zm_sumpf.gsc",
+   "size": 31752,
+   "sha256": "9c6ddacdfa45b9e9a51c861a4f4c3df26896a52df0de26a6428150f790749184"
+  }
+ },
+ "outputs": {
+  "artifacts/dlc5/reextraction/analysis-copies/zm_cosmodrome.gsc": {
+   "size": 34560,
+   "sha256": "33334c95b27c896a0fed3fffc0d607233b20811f68b9c94fe5e3adb1e9d32304"
+  },
+  "artifacts/dlc5/reextraction/analysis-copies/zm_temple.sorted.gsc": {
+   "size": 38600,
+   "sha256": "d4466482e1e362a8f9ec9a340c142e432d1a9ae20919d02490fdfe303a34dcbb"
+  },
+  "artifacts/dlc5/reextraction/analysis-copies/zm_theater.sorted-reloc.gsc": {
+   "size": 21952,
+   "sha256": "eb672dbc81d8a598f5be5cdb2f7f860c672e5437a0c78ad6a90b80a44ff0af55"
+  },
+  "artifacts/dlc5/reextraction/assembly/zm_asylum.gscasm": {
+   "size": 143742,
+   "sha256": "2afa0e28d779d93c236f1299cd4dd07db9670c7565c8ec5720e38befafd495d1"
+  },
+  "artifacts/dlc5/reextraction/assembly/zm_cosmodrome.cosmo-a.gscasm": {
+   "size": 108197,
+   "sha256": "e261464aa6b839f3e07b8981b0f1d453a998b4338fd429dc154b6c9cd3f3a79e"
+  },
+  "artifacts/dlc5/reextraction/assembly/zm_cosmodrome.cosmo-b.gscasm": {
+   "size": 2378,
+   "sha256": "025b0c91348bed9eede03f4ae41ad4caf1e23325d6d2b5d56489b7e543ae6e5b"
+  },
+  "artifacts/dlc5/reextraction/assembly/zm_cosmodrome.cosmo-c.gscasm": {
+   "size": 2436,
+   "sha256": "c21ce25ec2e2a2d1689aecbc0b014e94a0b2ae43c8648a0b421f09ba6fbd01a9"
+  },
+  "artifacts/dlc5/reextraction/assembly/zm_temple.gscasm": {
+   "size": 114331,
+   "sha256": "6e0fdcb07e1a848a8f01c0e47facf9bcf4912face30a7f8f733392a2b2f418c2"
+  },
+  "artifacts/dlc5/reextraction/assembly/zm_theater.gscasm": {
+   "size": 64111,
+   "sha256": "4408d3c1fafa3654b89edf8c23162db225341bf9a2de706b386963435fb14fc1"
+  },
+  "artifacts/dlc5/reextraction/device/d.s": {
+   "size": 4030,
+   "sha256": "573c4362f1a6c6157c42c9343eccffc183cad395c13d0bf468c06e2b12ef64fa"
+  },
+  "artifacts/dlc5/reextraction/device/dev-scripts.s": {
+   "size": 1933,
+   "sha256": "4b1f5a33fc678fb817572a647ec7a28a4410a157ae4e936cc355367c0864fbba"
+  },
+  "artifacts/dlc5/reextraction/device/device-games_mp.log": {
+   "size": 9129800,
+   "sha256": "afd5e9d86a5ea33624caeda8f8ba0bc6d9c1922abaa09a919e79469a50154eb8"
+  },
+  "artifacts/dlc5/reextraction/device/device.sha256": {
+   "size": 4030,
+   "sha256": "aeafde9e0bbca953444d5c9e46bf6c143183b68b4c94a5d55b9b5d218fe0bd24"
+  },
+  "artifacts/dlc5/reextraction/device/p.s": {
+   "size": 4030,
+   "sha256": "573c4362f1a6c6157c42c9343eccffc183cad395c13d0bf468c06e2b12ef64fa"
+  },
+  "artifacts/dlc5/reextraction/device/pc-scripts.s": {
+   "size": 2886,
+   "sha256": "802e2f5b949854a0964be523fa4e0f74012b159e93dff0c6a9d619fb2d1c3e8e"
+  },
+  "artifacts/dlc5/reextraction/device/pc-scripts.sha256": {
+   "size": 2886,
+   "sha256": "802e2f5b949854a0964be523fa4e0f74012b159e93dff0c6a9d619fb2d1c3e8e"
+  },
+  "artifacts/dlc5/reextraction/device/pc.sha256": {
+   "size": 4030,
+   "sha256": "6cfcff60133431c85721a7e7d133431442c1122bd1c409e0bfb1b8ff36d7d23d"
+  },
+  "artifacts/dlc5/reextraction/source/zm_asylum.partial.gsc": {
+   "size": 35577,
+   "sha256": "0756e65da90ed353c774022e746cf208c6cbc6a96a7ba45b65d99ff4d899ca01"
+  },
+  "artifacts/dlc5/reextraction/source/zm_asylum.partial.ranges.json": {
+   "size": 176,
+   "sha256": "5e2e86ca280af4da2ddcd22c48e4a5fc662e6883e4be0d3c89de1bf4d62ce0f3"
+  },
+  "artifacts/dlc5/reextraction/source/zm_cosmodrome.gsc": {
+   "size": 43651,
+   "sha256": "2d1f1165043e1c95e19ed64f036820ea80e62678e96fe65f68afafba3d8ee2d6"
+  },
+  "artifacts/dlc5/reextraction/source/zm_temple.gsc": {
+   "size": 45555,
+   "sha256": "a624d8c02ee29c1d3df469529477f70b3d18161f0070d34a8f9083e2373494da"
+  },
+  "artifacts/dlc5/reextraction/source/zm_theater.gsc": {
+   "size": 25951,
+   "sha256": "17e0bce647e750c20dc1f4d4c3a7da482a9a288257ce0ff73c6d613f4970128f"
+  },
+  "artifacts/dlc5/reextraction/zm_asylum.isolate.json": {
+   "size": 12507,
+   "sha256": "86c4dfaeb62dd3c846192d29b5d32737a79f4d94ad8c277489eb2e7815ab41fe"
+  },
+  "artifacts/dlc5/reextraction/zm_asylum.xref.json": {
+   "size": 164003,
+   "sha256": "c68159eca491224547271045dc1a6ad9933622fa9e978e2e574c76ecd5c4a6e4"
+  },
+  "artifacts/dlc5/reextraction/zm_cosmodrome.xref.json": {
+   "size": 133808,
+   "sha256": "1c9b23541aed13be9ecf5288699cc8d023147b74bb6d8bc6da59a30a9b4136da"
+  },
+  "artifacts/dlc5/reextraction/zm_factory.xref.json": {
+   "size": 162467,
+   "sha256": "a91eb0cb0e742b4ccde01b1fef5d9a73813f62cd95255c6fbbdf9f3f4c5b64f3"
+  },
+  "artifacts/dlc5/reextraction/zm_moon.xref.json": {
+   "size": 183147,
+   "sha256": "b1bb5b0c94db9c57985bad60a440b662ff939c5888c42afc68f52ec507a85f08"
+  },
+  "artifacts/dlc5/reextraction/zm_pentagon.xref.json": {
+   "size": 109507,
+   "sha256": "bf0cc823702d6d2f7b8b5567f1a4387394b9184059b85d0fa05531be7141d1df"
+  },
+  "artifacts/dlc5/reextraction/zm_sumpf.xref.json": {
+   "size": 133420,
+   "sha256": "752717859a3f79e4051ccd94075adc0573c81314ad8c72b2a858d694d8ebcac2"
+  },
+  "artifacts/dlc5/reextraction/zm_temple.tailfix.json": {
+   "size": 1634,
+   "sha256": "9cbbe0149cca18534e9c5b401378a0575d8a74297d6671e2ba762eae8d0200de"
+  },
+  "artifacts/dlc5/reextraction/zm_temple.xref.json": {
+   "size": 143163,
+   "sha256": "c4b5d4e26088522da4a5904a04bc6883bb4d36d797577d0bf15876e21cc2d7b9"
+  },
+  "artifacts/dlc5/reextraction/zm_theater.xref.json": {
+   "size": 85418,
+   "sha256": "d0c49d0a63ca43f28fe00f3b111f72b1f13a85652df66479a57ffbc128556057"
+  }
+ },
+ "verdicts": {
+  "zm_temple": {
+   "transform": "export table sorted (4 entries moved)",
+   "disasm": "ok",
+   "decomp": "ok 61/61",
+   "refs": "1583/1591"
+  },
+  "zm_theater": {
+   "transform": "export table sorted (4 moved) + include table relocated out of pre-code pool",
+   "disasm": "ok",
+   "decomp": "ok 32/32",
+   "refs": "954/954"
+  },
+  "zm_cosmodrome": {
+   "transform": "three export ranges [0,62) [62,63) [63,69) with cseg cut",
+   "disasm": "ok 69/69",
+   "decomp": "ok 69/69",
+   "refs": "1442/1451"
+  },
+  "zm_asylum": {
+   "transform": "none for disasm; range cover for decomp",
+   "disasm": "ok 70/70 (pre-existing)",
+   "decomp": "48/70 (22 exports crash gsc-tool decompiler rc=-11)",
+   "refs": "1240/1242 on decompiled part"
+  }
+ }
+}

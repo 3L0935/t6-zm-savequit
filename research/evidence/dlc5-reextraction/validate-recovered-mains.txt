@@ -1,0 +1,4 @@
+artifacts/dlc5/reextraction/zm_asylum.xref.json refs=1242 matched=1240 exports=70 bodies=48
+artifacts/dlc5/reextraction/zm_cosmodrome.xref.json refs=1451 matched=1442 exports=69 bodies=69
+artifacts/dlc5/reextraction/zm_temple.xref.json refs=1591 matched=1583 exports=61 bodies=61
+artifacts/dlc5/reextraction/zm_theater.xref.json refs=954 matched=954 exports=32 bodies=32

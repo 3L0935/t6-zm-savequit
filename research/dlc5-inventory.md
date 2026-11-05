@@ -67,6 +67,21 @@ The old “recover all sources first” experiment is now split into fixing the
 remaining gsc-tool conversions and auditing the available bodies. No Android
 execution, map acceptance or integration work follows from these offline results.
 
+## Re-extraction follow-up (2026-11-05)
+
+[dlc5-reextraction.md](dlc5-reextraction.md) supersedes the "four complete
+mains missing" status everywhere below. Device and PC packages are byte-identical
+(41/41 SHA-256), so every body here is what the Android port loads. Temple and
+Theater were blocked by porter binary patches (unsorted export table; Theater's
+include table in the string pool), Cosmodrome by a gsc-tool framing issue
+around export #63; all three now decompile completely. Asylum is fully
+disassembled and 48/70 decompiled. Recovered sources: ignored
+`artifacts/dlc5/reextraction/source/`. The per-map NEW facts (power chain, perk
+flags and caps, Shangri-La random perk draw, Kino three-state teleporter,
+Ascension lander/rocket PaP chain, box rules) are in §3 of that report and
+override the NE cells of the four tables below where they conflict. Rows not
+covered there stay NE.
+
 ## 1. Evidence roots and reproduction
 
 All paths beginning `A/` mean
@@ -343,7 +358,7 @@ identity; otherwise use a conservative global state and explicitly label it.
 
 #### zm_asylum: Verruckt
 
-Complete main GSC remains unavailable: decompilation fails at missing `loc_66FC`; assembly succeeds. The source
+**Superseded 2026-11-05:** main now recovered, see [dlc5-reextraction.md §3](dlc5-reextraction.md#3-what-the-recovered-mains-establish-for-save-quit-replay). Historical status: Complete main GSC remains unavailable: decompilation fails at missing `loc_66FC`; assembly succeeds. The source
 availability/error manifest is `research/evidence/dlc5-extraction/zm_asylum.manifest.json`.
 The NE rows below require that main and the relevant full helper/initialization
 chain; overlay/CSC fragments do not establish the missing mechanics. No fact
@@ -365,7 +380,7 @@ is transferred from another map.
 
 #### zm_cosmodrome: Ascension
 
-Complete main GSC remains unavailable: both conversions fail with bad instruction size. The source
+**Superseded 2026-11-05:** main now recovered, see [dlc5-reextraction.md §3](dlc5-reextraction.md#3-what-the-recovered-mains-establish-for-save-quit-replay). Historical status: Complete main GSC remains unavailable: both conversions fail with bad instruction size. The source
 availability/error manifest is `research/evidence/dlc5-extraction/zm_cosmodrome.manifest.json`.
 The NE rows below require that main and the relevant full helper/initialization
 chain; overlay/CSC fragments do not establish the missing mechanics. No fact
@@ -489,7 +504,7 @@ and reveal behavior are distinct from Moon's hide/show selection.
 
 #### zm_temple: Shangri-La
 
-Complete main GSC remains unavailable: decompilation fails on import index `5A03`. The source
+**Superseded 2026-11-05:** main now recovered, see [dlc5-reextraction.md §3](dlc5-reextraction.md#3-what-the-recovered-mains-establish-for-save-quit-replay). Historical status: Complete main GSC remains unavailable: decompilation fails on import index `5A03`. The source
 availability/error manifest is `research/evidence/dlc5-extraction/zm_temple.manifest.json`.
 The NE rows below require that main and the relevant full helper/initialization
 chain; overlay/CSC fragments do not establish the missing mechanics. No fact
@@ -514,7 +529,7 @@ puzzle can be silently discarded without changing durable rewards.
 
 #### zm_theater: Kino der Toten
 
-Complete main GSC remains unavailable: decompilation fails with `map::at`. The source
+**Superseded 2026-11-05:** main now recovered, see [dlc5-reextraction.md §3](dlc5-reextraction.md#3-what-the-recovered-mains-establish-for-save-quit-replay). Historical status: Complete main GSC remains unavailable: decompilation fails with `map::at`. The source
 availability/error manifest is `research/evidence/dlc5-extraction/zm_theater.manifest.json`.
 The NE rows below require that main and the relevant full helper/initialization
 chain; overlay/CSC fragments do not establish the missing mechanics. No fact
@@ -713,7 +728,7 @@ No exact puzzle simulator, co-op, Grief or mid-round enemy snapshot is proposed.
   indicators, Kino camera/access, Moon gravity/breach models, and Temple maze
   movers before treating those observations as a restore route. Client FX
   latches are not authoritative gameplay capture fields.
-- **Four complete mains missing:** Asylum, Cosmodrome, Temple, Theater. Their
+- **Four complete mains missing (superseded 2026-11-05 by dlc5-reextraction.md; three decompile, Asylum ASM-only for 22 exports):** Asylum, Cosmodrome, Temple, Theater. Their
   error/manifests are recorded above and in the extraction report. Keep their
   mechanic NE rows; overlay names and helpers do not fill a missing main.
 - **Readable does not mean dependency-complete:** ordinary door purchase bodies,
@@ -731,7 +746,7 @@ No exact puzzle simulator, co-op, Grief or mid-round enemy snapshot is proposed.
 
 ### 8. Next three concrete experiments
 
-1. **Repair missing-main conversion offline (GSC and CSC).** Include the nine
+1. **Repair missing-main conversion offline (GSC and CSC).** *GSC part done 2026-11-05 (dlc5-reextraction.md); the CSC part remains.* Include the nine
    failed CSC buffers listed in §4.1; compare their manifest offsets and first
    failing instruction with adjacent readable helpers. Then, for GSC, on the hashed Asylum buffer,
    compare the `loc_66FC` decompiler target with the successful disassembly/export

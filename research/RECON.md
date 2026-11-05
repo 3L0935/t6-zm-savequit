@@ -1551,3 +1551,31 @@ Full report: `research/offhand-capture.md` (task 958b88c5).
 - Guest `takeAllWeapons` body; claymore clip/reserve pooling; a qualified
   `claymore_setup` reference on a custom map. Experiments M1-M3 are in the
   report.
+
+## 2026-11-05 — DLC5 re-extraction: device parity and the four mains
+
+[dlc5-reextraction.md](dlc5-reextraction.md) (owner owl, task 59d9f0b8):
+
+- The device copy (`/sdcard/Emu/pluto_t6_full_game/usermaps/*`, `mods/DLC5/*`)
+  and `/home/elo/Downloads/Requiem_DLC5` are byte-identical: 41/41 SHA-256
+  (`research/evidence/dlc5-reextraction/device-vs-pc.sha256.txt`). The only
+  overlay difference: the device lacks `scripts/zm/zm_<map>/reviveIconFIX.gsc`
+  (a last-stand HUD helper). `mod_patch.ff` has zero scripts, `mod_load.ff`
+  one CSC; no DLC5 FF ships `_zm_game_module`/`_zm_perks`/`_zm_magicbox`.
+- Temple and Theater mains were binary-patched by the porter (appended
+  `include_weapons`/`custom_add_weapons`/`offhand_weapon_overrride` wrappers,
+  originals renamed `*_orig`), leaving an unsorted export table; Theater also
+  has its include table inside the pre-code string pool. Sorting the export
+  table (and relocating Theater's includes) in an analysis copy makes the
+  installed gsc-tool 1.6.2.364 decompile both completely. Cosmodrome decompiles
+  in three export ranges. Asylum: 70/70 disassembled, 48/70 decompiled.
+- New replay facts (bodies cited in the report): Kino teleporter has exactly
+  three states (`core_linked`, `teleporter_linked`, 90 s cooldown clears both);
+  Shangri-La perk layout is drawn by `init_random_perk_machines` between
+  `_load::main` and `_zm::init`, `max_perks = 4`; Ascension PaP needs
+  `lander_a/b/c_used` + `launch_complete`, `max_perks = 5`, first box forced to
+  move; Asylum power is a single master switch, fixed perks, box locations
+  gated by door flags. All four route power through the common
+  `turn_power_on_and_open_doors` (`power_on`).
+- Unverified: common-script parity on Android, the Shangri-La hook window,
+  idempotence of a `power_on`-only replay.
