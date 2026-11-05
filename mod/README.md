@@ -874,8 +874,11 @@ Android port on 2026-11-05 at map open and at the start of round 1
 ([measurement](../research/evidence/die-rise-android-launch-2026-11-05.md),
 [raw dvars](../research/evidence/die-rise-android-launch-2026-11-05.cfg.txt)).
 Those two instants are the whole measurement; later transitions such as
-elevator floors are not covered. The adapter is routed directly like Nuketown;
-TODO: connect it to the static extension registry when that work lands. Capture
+elevator floors are not covered. The adapter is selected by one row in
+`_savequit_registry::entries()`, like TranZit and Nuketown: id `highrise`,
+asset `zm_highrise`, mode `zclassic`, location `rooftop`, entry point
+`_savequit_highrise::register`. Adding a map extension requires one registry
+row; no changes to the main, integration or core dispatch are needed. Capture
 and restore share one `profile()` declaration, and the offline test proves that
 a capture written under the measured tuple is accepted by the load gate for the
 same tuple. Power, buildables, elevators, machines and PaP are not restored and

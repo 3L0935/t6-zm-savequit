@@ -554,7 +554,7 @@ boundary_notice(ok, saved_round, delay)
 // longer than this; the notice is delayed by the same value.
 save_hold_ms() { return 10000; }
 
-// Complete tuple equality. The old `known_launch` allowlist is gone: an
+// Complete tuple equality. There is no map support allowlist: an
 // unrecognised tuple is not a refusal, it simply has no extension.
 launch_equal(saved, live)
 {

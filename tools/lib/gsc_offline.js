@@ -871,7 +871,6 @@ function execute(input) {
               error: ctx.level.sq_error,
               trace: ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : []};
   }
-  if (input.op === 'known_launch') result = call('integration','known_launch',input.asset,input.mode,input.location);
   if (input.op === 'highrise_profile') result = plain(call('highrise','profile'));
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
@@ -1451,6 +1450,14 @@ function execute(input) {
     // test cannot leak into the next.
     const registryEntries = ctx.registry__entries;
     if (input.registry_absent) ctx.registry__entries = () => [];
+    // Hypothetical rows retain real entry points but change tuple data. Both
+    // row_for() and register_for() execute the production matching loops.
+    if (input.registry_rows) {
+      const rows = registryEntries();
+      ctx.registry__entries = () => input.registry_rows.map(spec => ({
+        ...rows.find(row => row.id === spec.entrypoint), ...spec,
+      }));
+    }
     // Init-time dvar readability on the port is measured separately
     // (research/zone-discriminant.md E1). This models a tuple that only becomes
     // readable after arm(): the extension selection must retry, not stay lost.
@@ -1500,8 +1507,10 @@ function execute(input) {
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
     // The absent-registry installation stays absent for the whole request: a
     // late `select()` retry must see the same table, not the real one.
+    const selectedAdapter = call('adapters', 'adapter');
     ctx.registry__entries = registryEntries;
     return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
+            core_only: !!selectedAdapter?.core_only,
             extension_selected:ctx.level.sq_runtime
               ? (ctx.level.sq_runtime.extension_selected ?? null) : null,
             extension_id:ctx.level.sq_runtime.extension_id ?? null,

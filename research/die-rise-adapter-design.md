@@ -379,3 +379,35 @@ Next three concrete experiments, in order:
    landing vs moving platform, PaP/Who's Who, default quest/key/pod detection,
    partial/full/first-taken/lost Sliquifier and springpad. Measure complete
    serialized payload sizes. Only proven predicates/routes enter the allowlist.
+
+
+## Static registry integration (iteration 6)
+
+The effective entry point is `_savequit_registry.gsc::entries`: id `highrise`,
+asset `zm_highrise`, mode `zclassic`, location `rooftop`, register callback
+`_savequit_highrise::register`. Main and integration use the shared registry
+selection and generic fallback with no Die Rise branch. The selected extension
+owns the player-only profile; it does not take the core-only fallback.
+
+Offline evidence: `tools/lib/gsc_restore_tests.py` tests
+`test_highrise_measured_launch_selects_extension` and
+`test_highrise_registry_uses_tuple_in_both_row_orders` execute production
+`row_for`, `register_for`, selection and restore. Two hypothetical rows sharing
+an asset and entry point but differing in location select the matching tuple
+in both orders. `test_unregistered_dlc_map_resumes_core_only_with_named_omissions`
+uses an unregistered Die Rise location and verifies `map-extension-absent:zm_highrise`.
+Existing fastmantle, gpsjammer and refusal-before-mutation tests remain required.
+These are script execution checks, not new PC x86 or Android aarch64 engine
+measurements. Device acceptance remains open; no deployment is part of this task.
+
+Validation for iteration 6: `timeout 600 tools/build_mod.sh --compile-gsc`
+compiled/parsed 44 sources (43 from the registry baseline plus the Die Rise
+adapter), with 0 warnings and 0 errors. `git diff --check` is clean. A source
+scan of main, integration, core, generic, capture and restore contains no
+`highrise` reference; `known_launch` has been removed rather than restored.
+
+The final full `timeout 600 tools/test_roundtrip` run passed all 401 tests
+(234.401 s), including measured-tuple selection without `core_only`, hypothetical
+same-asset/different-location rows in both orders, absent-row fallback,
+fastmantle/gpsjammer and refusal-before-mutation regressions. No deployment or
+in-game acceptance was performed.

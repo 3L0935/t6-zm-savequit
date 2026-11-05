@@ -1101,17 +1101,33 @@ class GSCLaunchIdentityTests(GSCRunner):
                 self.assertEqual(out['calls'], [])
                 self.assertFalse(out['exits'])
 
-    def test_highrise_measured_launch(self):
-        # Tuple registered by the stock PC x86 dispatch (zm_highrise_gamemodes.gsc
-        # :11-15) and measured concordant on the Android port at script init and
-        # at the start of round 1: research/evidence/die-rise-android-launch-2026-11-05.md.
-        for asset, mode, location, expected in [
-            ('zm_highrise', 'zclassic', 'rooftop', 1),
-            ('zm_highrise', 'zstandard', 'rooftop', 0),
-            ('zm_highrise', 'zclassic', 'transit', 0),
-            ('zm_other', 'zclassic', 'rooftop', 0)]:
-            out = self.run_gsc(op='known_launch', asset=asset, mode=mode, location=location)
-            self.assertEqual(out['result'], expected)
+    def test_highrise_measured_launch_selects_extension(self):
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['extension_id'], 'highrise')
+        self.assertFalse(out['core_only'])
+        self.assertEqual(out['extension_key'], 'zm_highrise/zclassic/rooftop')
+        self.assertNotIn('map-extension-absent:zm_highrise', out['report']['unsupported'])
+        self.assertEqual(out['steps'][2][1]['power'], self.highrise_profile())
+
+    def test_highrise_registry_uses_tuple_in_both_row_orders(self):
+        actual = dict(id='highrise', entrypoint='highrise', asset='zm_highrise',
+                      mode='zclassic', location='rooftop')
+        other = dict(actual, id='other-location', location='other')
+        for rows in ([other, actual], [actual, other]):
+            for location, expected in [('rooftop', 'highrise'), ('other', 'other-location')]:
+                with self.subTest(rows=rows, location=location):
+                    saved = self.highrise_saved()
+                    saved['launch']['location'] = location
+                    out = self.run_gsc(op='transaction', world=self.highrise_world(),
+                        state=saved, registry_rows=rows,
+                        keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
+                        launch_dvars={'ui_gametype': 'zclassic',
+                                      'ui_zm_mapstartlocation': location})
+                    self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                    self.assertEqual(out['extension_id'], expected)
+                    self.assertEqual(out['extension_key'], 'zm_highrise/zclassic/' + location)
+                    self.assertNotIn('map-extension-absent:zm_highrise', out['report']['unsupported'])
 
     def highrise_profile(self):
         # The adapter's own builder, so the fixture cannot drift from capture.
@@ -1236,7 +1252,7 @@ class GSCLaunchIdentityTests(GSCRunner):
 
     def test_highrise_capture_and_restore_agree_on_the_measured_tuple(self):
         # Step 3 captures unknown tuples; for Die Rise the measured tuple is in
-        # known_launch, so the boundary capture and the load gate must agree.
+        # the registry, so boundary capture and the load gate must agree.
         out = self.highrise_foundation()
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
         written = out['steps'][2][1]
@@ -1495,6 +1511,7 @@ class GSCLaunchIdentityTests(GSCRunner):
                 out = self.run_gsc(op='transaction', world=value, state=saved,
                     keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': asset})
                 self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertTrue(out['core_only'])
                 self.assertIn('map-extension-absent:' + asset, out['report']['unsupported'])
                 self.assertIn('power-unrecognized:transit.switch', out['report']['unsupported'])
                 self.assertEqual([c for c in out['calls'] if 'power' in c[0]], [])

@@ -1,5 +1,5 @@
-// Player-only adapter. TODO: connect to the static extension registry when
-// the registry work lands. Map mechanics are outside this profile.
+// Player-only adapter selected by the exact launch tuple in the static registry.
+// Map mechanics are outside this profile.
 #include scripts\zm\_savequit_players;
 
 register()
