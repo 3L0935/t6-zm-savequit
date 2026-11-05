@@ -1309,3 +1309,21 @@ The report covers Trample Steam, shared keys, quest bench, escape-pod exclusions
 offset accumulation and callback guards. No mod or device changes were made;
 Android launch/parity, readiness ordering, reconciliation and callback replay
 remain Unverified, with three ordered experiments in the report.
+
+## Die Rise adapter implementation design (2026-11-05)
+
+[die-rise-adapter-design.md](die-rise-adapter-design.md) specifies the adapter
+contract derived from the stock audit above. Design decision: keep outer v6,
+use a versioned `highrise.world` map-state envelope in `power` with seven
+`elevator -> [{id,state}]` assignments, one-way power and distinct Sliquifier
+built/first-taken milestones. No elevator coordinates or controller phase.
+The existing codec accepts nested object data (`_savequit_codec.gsc:129-136`);
+actual complete payloads must still fit the 2048-byte bank
+(`_savequit_store.gsc::chunks` and write planner), otherwise refuse publication.
+Early override reconciliation before machine creation is selected; Android
+interception/readiness remains Unverified and blocks full-profile activation.
+The document defines a separate partial player profile, named warnings/refusals,
+staged delivery, concrete refactor criteria and advance test cases including
+Green Run/Nuketown regressions. No mod changes or device runs; the next three
+experiments are identity/readiness, early assignment/linkage, then safety and
+progression callbacks/capacity. This is a design, not Android acceptance.
