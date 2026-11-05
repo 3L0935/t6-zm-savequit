@@ -1355,7 +1355,13 @@ function execute(input) {
     }
     const initial = plain(call('capture','capture_state',world.player));
     call('store','write',tree(input.state),0);
-    call('main','arm');
+    // A v1 installation may ship without any registry row: core alone must
+    // still run. The override is restored before the request returns so one
+    // test cannot leak into the next.
+    const registryEntries = ctx.registry__entries;
+    if (input.registry_absent) ctx.registry__entries = () => [];
+    try { call('main','arm'); }
+    finally { ctx.registry__entries = registryEntries; }
     const steps = [];
     let suspended = false;
     try {
@@ -1384,9 +1390,8 @@ function execute(input) {
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
   }
   if (input.op === 'seams') {
-    // Synthetic adapter fixtures use zm_test; real launch policy is exercised by transaction tests.
-    const realKnownLaunch = ctx.integration__known_launch;
-    ctx.integration__known_launch = (asset, mode, location) => asset === 'zm_test' ? mode === 'zclassic' && location === 'transit' : realKnownLaunch(asset, mode, location);
+    // Synthetic adapter fixtures use zm_test; the launch gate now compares the
+    // complete tuple, so no support allowlist is stubbed here.
     ctx.level = {sq_error: input.stale_error || ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
     if (input.script) ctx.level.script = input.script;

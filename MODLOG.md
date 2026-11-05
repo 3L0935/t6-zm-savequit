@@ -1382,3 +1382,26 @@ the four dynamic-power DLC assets receive a named v6 refusal. Offline GSC tests
 exercise Town, forbidden power access, refusal and DLC routing. See
 `mod/README.md` for the Android device protocol. No deployment or in-game
 acceptance was performed.
+
+## 2026-11-05 — static registry and core-only capability planning (forge)
+
+Step 4 of the generic core. `_savequit_registry.gsc` replaces the hard-coded
+TranZit/Nuketown dispatch with one static table: exact `(asset, mode, location)`
+→ extension entry point. `_savequit_generic.gsc` is the mandatory fallback for
+every identity without an extension. `map_start` now checks only full tuple
+equality; the `v6-map-unsupported` refusal and the launch allowlist are gone.
+
+The core planner takes map-owned survival policy from an adapter hook
+(`survival`/`survival_plan`) and map-owned world work from `plan_world`; it no
+longer calls `_savequit_transit::is_survival`. `_savequit_restore::apply_world`
+splits recognized doors/debris replay from extension buildables/deployed replay.
+A core-only plan restores round, scoreboard, weapon ids/ammo, perks, equipment
+and recognized doors/debris, and reports every other capability as named
+`unsupported` plus `retained` (power, craftables, buildables, deployed, quest,
+character). Generic relocation stays disabled (`position-world-unproven`) until
+a supported collision probe exists; the launch position is retained.
+
+Evidence: `tools/test_roundtrip` 367 tests green (8 new in
+`tools/lib/generic_plan_tests.py`), `tools/test_mod_builtins.py` 27 green,
+`tools/test_install_savequit.py` 22 green, `tools/build_mod.sh --compile-gsc`
+compiles 43 sources. No deployment, no game launch, no device acceptance.

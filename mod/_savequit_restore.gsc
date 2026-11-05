@@ -85,8 +85,34 @@ plan_restore(state, player, adapter)
     if (!isdefined(saved_debris)) return restore_fail("restore: bad debris");
     plan.debris = resolve_debris(saved_debris, plan);
 
-    plan.survival = scripts\zm\_savequit_transit::is_survival();
-    if (plan.survival) return survival_plan(state, plan);
+    // Map-owned capability planning is delegated to the selected extension.
+    // Without an extension-owned hook, the legacy default keeps the shipped
+    // TranZit/Nuketown behaviour; the core itself never names a map.
+    plan.survival = 0;
+    plan.has_power = 0;
+    plan.replay_power = 0;
+    plan.has_craftables = 0;
+    if (isdefined(adapter) && isdefined(adapter.plan_world))
+    {
+        if (!isdefined([[adapter.plan_world]](plan, state, player, adapter))) return undefined;
+    }
+    else if (!isdefined(plan_world_default(plan, state, player, adapter))) return undefined;
+    return plan;
+}
+
+// Core capability planning for an extension that only supplies a survival
+// policy (TranZit today). Map-owned world work stays behind the adapter hooks.
+plan_world_default(plan, state, player, adapter)
+{
+    plan.survival = 0;
+    if (isdefined(adapter) && isdefined(adapter.survival))
+        plan.survival = [[adapter.survival]]();
+    if (plan.survival)
+    {
+        if (!isdefined(adapter) || !isdefined(adapter.survival_plan))
+            return restore_fail("restore: survival policy unavailable");
+        return [[adapter.survival_plan]](state, plan);
+    }
 
     // The core only carries the envelope. Only the map provider interprets it.
     plan.power = at(state, "power");
@@ -141,30 +167,8 @@ plan_restore(state, player, adapter)
     return plan;
 }
 
-// Survival has no replayable TranZit machinery. Refuse unsupported saved
-// progression before touching the player or entering the irreversible phase.
-survival_plan(state, plan)
-{
-    craftables = at(state, "craftables");
-    quest = at(state, "wonder_quest");
-    builds = at(state, "buildables");
-    deployed = at(state, "deployed");
-    if (!isdefined(craftables) || craftables.kind != "object" || !isdefined(quest) || quest.kind != "object" || quest.keys.size)
-        return restore_fail("survival: unsupported progression");
-    for (i = 0; i < craftables.keys.size; i++)
-        if (craftables.items[i].value == "true") return restore_fail("survival: unsupported craftable");
-    if (!scripts\zm\_savequit_codec::valid("optional_buildables", builds) || builds.kind == "null")
-        return restore_fail("survival: unavailable buildables");
-    tables = at(builds, "tables"); carried = at(builds, "carried");
-    if (carried.items.size) return restore_fail("survival: unsupported carried piece");
-    for (i = 0; i < tables.items.size; i++)
-        if (at(tables.items[i], "state").value != "none") return restore_fail("survival: unsupported buildable");
-    if (!scripts\zm\_savequit_codec::valid("optional_deployed", deployed) || deployed.kind == "null" || at(deployed, "items").items.size)
-        return restore_fail("survival: unsupported deployed equipment");
-    if (plan.report.skipped.size) return restore_fail("survival: unresolved door or debris");
-    plan.report.unsupported[plan.report.unsupported.size] = "character";
-    return plan;
-}
+// Survival has no replayable TranZit machinery. The policy lives with the map
+// extension (_savequit_transit::survival_plan); the core only routes the hook.
 
 apply_restore(plan, player, adapter)
 {
@@ -186,7 +190,10 @@ apply_restore(plan, player, adapter)
     restore_equipment(plan, player);
     report_entry(report, "equipment");
 
-    restore_position(plan, player, report);
+    // A core-only plan has no evidenced collision probe: relocation stays
+    // disabled and the recorded launch position is retained (design §5).
+    if (!isdefined(plan.retain_position) || !plan.retain_position)
+        restore_position(plan, player, report);
     level.zombie_move_speed = plan.spawn_speed;
     if (!isdefined(level.zombie_vars)) level.zombie_vars = spawnstruct();
     level.zombie_vars["zombie_spawn_delay"] = plan.spawn_delay;
@@ -202,12 +209,7 @@ apply_irreversible(plan, player, adapter)
         [[adapter.restore_power]](player, plan.power);
         report_entry(report, "power");
     }
-    // 4. Open what was open. Debris opening charges the player, hence the top-up.
-    player.score = plan.points + debris_cost(plan);
-    scripts\zm\_savequit_restore_doors::restore_doors(plan, player);
-    report_entry(report, "doors");
-    restore_debris(plan, player);
-    report_entry(report, "debris");
+    apply_world(plan, player, report);
 
     // 5. Map progression, only where an adapter replays the map's own sequence.
     if (isdefined(adapter))
@@ -226,6 +228,27 @@ apply_irreversible(plan, player, adapter)
     restore_solo_counters(plan, player);
     restore_score(plan, player);
     return report;
+}
+
+// Core world replay for a map without a world extension: recognized doors and
+// debris only. Unsupported payloads are named by the planner and never applied.
+apply_core_world(plan, player)
+{
+    report = plan.report;
+    apply_world(plan, player, report);
+    restore_solo_counters(plan, player);
+    restore_score(plan, player);
+    return report;
+}
+
+// 4. Open what was open. Debris opening charges the player, hence the top-up.
+apply_world(plan, player, report)
+{
+    player.score = plan.points + debris_cost(plan);
+    scripts\zm\_savequit_restore_doors::restore_doors(plan, player);
+    report_entry(report, "doors");
+    restore_debris(plan, player);
+    report_entry(report, "debris");
 }
 
 // --- shared player-state tail ------------------------------------------------
@@ -252,11 +275,14 @@ verify_player(plan, who, tag)
     // so a perfect match is impossible: restore_position() already accepts up to
     // 2 units, and this readback must use the same allowance or every resume
     // rolls back on a healthy restore.
-    position_error = distancesquared(who.origin, plan.origin);
-    angle_error = distancesquared(who.angles, plan.angles);
-    if (position_error > 4 || angle_error > 0.01)
-        return readback_fail(tag, "position actual=" + who.origin + " expected=" + plan.origin + " delta2=" + position_error + " angles actual=" + who.angles + " expected=" + plan.angles + " delta2=" + angle_error);
-    if (scripts\zm\_savequit_ids::string_in(plan.report.skipped, "position")) return readback_fail(tag, "clamped position");
+    if (!isdefined(plan.retain_position) || !plan.retain_position)
+    {
+        position_error = distancesquared(who.origin, plan.origin);
+        angle_error = distancesquared(who.angles, plan.angles);
+        if (position_error > 4 || angle_error > 0.01)
+            return readback_fail(tag, "position actual=" + who.origin + " expected=" + plan.origin + " delta2=" + position_error + " angles actual=" + who.angles + " expected=" + plan.angles + " delta2=" + angle_error);
+        if (scripts\zm\_savequit_ids::string_in(plan.report.skipped, "position")) return readback_fail(tag, "clamped position");
+    }
     if (who.lives != plan.solo_lives || level.solo_lives_given != plan.solo_lives_given)
         return readback_fail(tag, "Quick Revive counters");
     if (plan.solo_free.kind == "null")
@@ -479,6 +505,9 @@ new_report()
     report.restored = [];
     report.skipped = [];
     report.unsupported = [];
+    // Payload observed in the save but deliberately not applied (no extension,
+    // unknown power model, private map state). Never silently re-interpreted.
+    report.retained = [];
     return report;
 }
 

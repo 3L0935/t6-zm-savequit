@@ -813,16 +813,22 @@ class GSCLaunchIdentityTests(GSCRunner):
                 else:
                     self.assertEqual(out['steps'][0], ['map_start', 1], out)
 
-    def test_equal_unknown_identity_is_refused(self):
-        saved = restore_state(launch={'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'diner'})
+    def test_equal_unknown_tuple_resumes_core_only(self):
+        # The tuple is well formed and equal to the live one, so it is data, not
+        # a support decision. No extension owns it: the core restores the player
+        # and names the world it does not touch.
+        launch = {'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'diner'}
+        saved = restore_state(launch=launch)
         value = restore_world()
+        value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+        value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
         out = self.run_gsc(op='transaction', world=value, state=saved,
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_transit'},
             launch_dvars={'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'diner'})
-        self.assertEqual(out['steps'][0], ['map_start', 0])
-        self.assertIn('launch-identity-mismatch', out['error'])
-        self.assertEqual(out['calls'], [])
-        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('map-extension-absent:zm_transit', out['report']['unsupported'])
+        self.assertIn('power-unrecognized:transit.switch', out['report']['unsupported'])
+        self.assertEqual([c for c in out['calls'] if 'power' in c[0]], [])
         self.assertFalse(out['exits'])
 
     def survival_transaction(self, **changes):
@@ -896,22 +902,25 @@ class GSCLaunchIdentityTests(GSCRunner):
             'restore__sync_perks', 'restore__apply_restore', 'restore__verify_player',
             'nuketown__report_world'])
 
-    def test_nuketown_launch_tuple_is_the_measured_one(self):
+    def test_nuketown_extension_is_selected_by_the_measured_tuple(self):
         accepted = {'asset': 'zm_nuked', 'mode': 'zstandard', 'location': 'nuked'}
-        for launch, ok in [(accepted, True),
-                           ({**accepted, 'mode': 'zclassic'}, False),
-                           ({**accepted, 'location': 'town'}, False),
-                           ({**accepted, 'location': 'transit'}, False)]:
+        for launch in (accepted,
+                       {**accepted, 'mode': 'zclassic'},
+                       {**accepted, 'location': 'town'},
+                       {**accepted, 'location': 'transit'}):
             with self.subTest(launch=launch):
                 out = self.nuketown_transaction(launch=launch)
-                if ok:
-                    self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                # A well-formed unequal tuple is accepted as an unknown identity
+                # and gets the core alone; only the measured tuple selects the
+                # Nuketown extension.
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                if launch == accepted:
+                    self.assertIn('nuketown-machines', out['report']['unsupported'])
+                    self.assertNotIn('map-extension-absent:zm_nuked', out['report']['unsupported'])
                 else:
-                    self.assertEqual(out['steps'][0], ['map_start', 0], out)
-                    self.assertIn('launch-identity-mismatch', out['error'])
-                    self.assertEqual(out['calls'], [])
-                    self.assertEqual(out['initial'], out['after'])
-                    self.assertFalse(out['exits'])
+                    self.assertIn('map-extension-absent:zm_nuked', out['report']['unsupported'])
+                    self.assertNotIn('nuketown-machines', out['report']['unsupported'])
+                self.assertFalse(out['exits'])
 
     def test_nuketown_player_replay_and_warning(self):
         out = self.nuketown_transaction()
@@ -1092,16 +1101,20 @@ class GSCLaunchIdentityTests(GSCRunner):
                 self.assertEqual(out['calls'], [])
                 self.assertFalse(out['exits'])
 
-    def test_v6_dlc_refusal_named(self):
+    def test_unregistered_dlc_map_resumes_core_only_with_named_omissions(self):
         for asset in ('zm_highrise', 'zm_buried', 'zm_prison', 'zm_tomb'):
             with self.subTest(asset=asset):
                 launch = {'asset': asset, 'mode': 'zclassic', 'location': 'transit'}
                 saved = restore_state(map=asset, launch=launch)
                 value = restore_world(); value['map'] = asset
+                value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+                value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
                 out = self.run_gsc(op='transaction', world=value, state=saved,
                     keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': asset})
-                self.assertIn('v6-map-unsupported', out['error'])
-                self.assertEqual(out['calls'], [])
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertIn('map-extension-absent:' + asset, out['report']['unsupported'])
+                self.assertIn('power-unrecognized:transit.switch', out['report']['unsupported'])
+                self.assertEqual([c for c in out['calls'] if 'power' in c[0]], [])
                 self.assertFalse(out['exits'])
 
     def test_missing_launch_rejected(self):

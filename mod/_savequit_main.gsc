@@ -36,8 +36,11 @@ arm()
         return 0;
     }
 
-    scripts\zm\_savequit_transit::register();
-    scripts\zm\_savequit_nuketown::register();
+    // Static registry v1: one exact launch tuple selects at most one extension;
+    // the mandatory core fallback is always registered, so an unknown map or a
+    // missing registry row is a supported installation mode.
+    scripts\zm\_savequit_registry::register_for(scripts\zm\_savequit_integration::launch_identity());
+    scripts\zm\_savequit_generic::register();
     scripts\zm\_savequit_provider::register();
 
     // Chain, never replace: the map's own wait callback still runs, then the
