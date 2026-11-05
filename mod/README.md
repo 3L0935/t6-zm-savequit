@@ -1010,6 +1010,13 @@ green one on `bldg3*`), an unknown key, a wrong version and any extra field.
   continues with this match's draw and the warning `die-rise-machine-layout`.
   A save whose Quick Revive is not on this map's forced anchor is refused
   before mutation (`die-rise: forced-revive-moved`).
+- **Exhausted solo Quick Revive**: after the third solo grant the stock
+  unlinks and hides the Quick Revive machine. The capture still reads its
+  elevator from the anchor and the linkage body (`_linked_ent`) the stock
+  leaves on the machine, but only when `flag solo_revive` is raised and
+  `level.solo_lives_given >= 3`. Any other unlinked machine is refused
+  (`die-rise: machine-layout-unreadable`). No machine state is saved: the solo
+  counters already carry it and the stock re-exhausts Quick Revive on resume.
 - Benches, carried pieces, deployed items and quest state stay refused (lot 2),
   as do `sliquifier.bought = true` without a complete Sliquifier table.
 

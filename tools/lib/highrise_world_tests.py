@@ -171,6 +171,70 @@ class HighriseWorldTests(GSCRunner):
         self.assertIsNone(out['captured'])
         self.assertEqual(out['capture_error'], 'die-rise: sliquifier-unreadable')
 
+    # --- exhausted solo Quick Revive (design Q2, linkage cross-check) -------
+
+    def test_boundary_accepts_the_stock_exhausted_quick_revive(self):
+        # After the third solo grant the stock unlinks, lifts and hides the QR
+        # machine and drops its trigger (_zm_perks.gsc:1158-1172, 3317-3384;
+        # zm_highrise_elevators.gsc:28-47). The layout stays provable through
+        # the anchor and the _linked_ent body left by the linkage.
+        for layout in (HIGHRISE_FRESH, HIGHRISE_OTHER):
+            with self.subTest(layout=layout):
+                out = self.init(self.world(layout=dict(layout), qr_exhausted=True), capture=True)
+                qr = out['after']['machines']['specialty_quickrevive']
+                self.assertEqual((qr['linked'], qr['hidden']), (None, 1), qr)
+                self.assertEqual(qr['linked_ent'], layout['specialty_quickrevive'])
+                self.assertIsNone(qr['trigger'])
+                self.assertEqual(out['capture_error'], '')
+                self.assertEqual(out['captured']['power'], self.highrise_world_payload(layout, 'off'))
+                # No machine-state field: the exhausted state lives in the
+                # player counters already declared by the schema.
+                self.assertEqual(out['captured']['solo_lives_given'], 3)
+                self.assertNotIn('specialty_quickrevive', json.dumps(out['captured']['power']['data']['sliquifier']))
+
+    def test_boundary_refuses_an_unexplained_unlinked_machine(self):
+        detail = 'die-rise: machine-layout-unreadable (link of {})'
+        cases = {
+            'QR unlinked without counters': (self.world(unlinked='specialty_quickrevive'),
+                                             'specialty_quickrevive'),
+            'QR unlinked, flag not raised': (self.world(qr_exhausted={'flag': False}),
+                                             'specialty_quickrevive'),
+            'QR unlinked, two lives given': (self.world(qr_exhausted={'given': 2}),
+                                             'specialty_quickrevive'),
+            'QR unlinked, no linkage body': (self.world(qr_exhausted={'keep_linked_ent': False}),
+                                             'specialty_quickrevive'),
+            'other perk unlinked after QR exhaustion': (
+                self.world(qr_exhausted=True, unlinked='specialty_rof'), 'specialty_rof'),
+        }
+        for name, (world, perk) in cases.items():
+            with self.subTest(name):
+                out = self.init(world, capture=True)
+                self.assertIsNone(out['captured'])
+                self.assertEqual(out['capture_error'], detail.format(perk))
+
+    def test_exhausted_quick_revive_roundtrips_through_a_resume(self):
+        # Capture on an exhausted match, write it, resume it on a fresh map,
+        # then the next boundary must capture again once the stock has
+        # re-exhausted QR from the restored counters.
+        captured = self.init(self.world(layout=dict(HIGHRISE_OTHER), qr_exhausted=True),
+                             capture=True)['captured']
+        self.assertIsNotNone(captured)
+        saved = self.saved(HIGHRISE_OTHER, solo_lives=0, solo_lives_given=3,
+                           perks=['specialty_fastmantle', 'specialty_armorvest'])
+        self.assertEqual(saved['power'], captured['power'])
+        out = self.resume(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['highrise_layout'], 'applied')
+        self.assertIn('machines', out['report']['restored'])
+        self.assertNotIn('die-rise-machine-layout', out['report']['unsupported'])
+        qr = out['highrise']['machines']['specialty_quickrevive']
+        self.assertEqual((qr['linked'], qr['hidden'], qr['linked_ent']),
+                         (None, 1, HIGHRISE_OTHER['specialty_quickrevive']), qr)
+        self.assertEqual(out['steps'][1][1], 1, out)
+        readback = out['steps'][2][1]
+        self.assertEqual(readback['power'], self.highrise_world_payload(HIGHRISE_OTHER, 'off'))
+        self.assertEqual(readback['solo_lives_given'], 3)
+
     # --- init-time layout replay (option (b), design Q2bis) ---------------
 
     def test_saved_layout_is_applied_before_linkage(self):

@@ -82,7 +82,8 @@ read_linked()
         if (!isdefined(body) || !isdefined(level.elevators[key]) || level.elevators[key].body != body)
             return unreadable("elevator of " + perk);
         machine = getent(vending(perk), "targetname");
-        if (!isdefined(machine) || !(machine islinkedto(body))) return unreadable("link of " + perk);
+        if (!isdefined(machine)) return unreadable("link of " + perk);
+        if (!(machine islinkedto(body)) && !exhausted_revive(perk, machine, body)) return unreadable("link of " + perk);
         if (!isdefined(body.perk_type) || body.perk_type != perk_type(perk)) return unreadable("perk_type of " + perk);
         scripts\zm\_savequit_highrise_format::layout_add(out, perk, key);
     }
@@ -92,6 +93,23 @@ read_linked()
     if (!isdefined(forced) || scripts\zm\_savequit_highrise_format::key_of(out, "specialty_quickrevive") != forced)
         return unreadable("forced Quick Revive");
     return out;
+}
+
+// The one proven way a linked machine leaves its elevator in a solo match: the
+// exhausted Quick Revive. give_perk sets flag solo_revive once
+// level.solo_lives_given reaches 3 (_zm_perks.gsc:2017-2030); revive_solo_fx
+// then unlinks the machine (_zm_perks.gsc:1158-1168) and disable_quickrevive
+// hides it (_zm_perks.gsc:3317-3384). unlink() does not clear _linked_ent, the
+// elevator body random_elevator_perks stored at linkage
+// (zm_highrise_elevators.gsc:874-875), so the anchor identity stays provable.
+// Any other unlinked machine, or a QR unlinked without the exhausted counters,
+// stays unreadable.
+exhausted_revive(perk, machine, body)
+{
+    if (perk != "specialty_quickrevive") return 0;
+    if (!isdefined(level.flag) || !isdefined(level.flag["solo_revive"]) || !level.flag["solo_revive"]) return 0;
+    if (!isdefined(level.solo_lives_given) || level.solo_lives_given < 3) return 0;
+    return isdefined(machine._linked_ent) && machine._linked_ent == body;
 }
 
 // The forced Quick Revive anchor is level.random_perk_structs[0]

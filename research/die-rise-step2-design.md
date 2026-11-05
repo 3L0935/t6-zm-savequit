@@ -242,6 +242,37 @@ Any break means refuse the capture (`die-rise: machine-layout-unreadable`).
 `islinkedto` is already used by the mod (`_savequit_transit_power.gsc:57`),
 so this is a known builtin.
 
+**Amendment (2026-11-05, review of lot 1): the linkage cross-check of step 3
+is not unconditional.** A solo match legitimately unlinks one machine: the
+exhausted Quick Revive. Stock chain (PC x86 GSC):
+
+- `give_perk` raises `flag solo_revive` once `level.solo_lives_given >= 3`
+  (`ZP:2017-2030`);
+- `revive_solo_fx`, threaded on the QR machine model at spawn (`ZP:1112`),
+  waits on that flag, then `unlink()`s the machine when `_linked_ent` is set,
+  lifts it 40 units and poofs it (`ZP:1141-1207`); `disable_quickrevive`
+  also unlinks it from `level.quick_revive_linked_ent` and hides it
+  (`ZP:3317-3384`);
+- the Die Rise watcher `quick_revive_solo_watch` then unlinks the use trigger
+  and drops it 10000 units on `revive_hide` (`E:28-47`);
+- `unlink()` does not clear `machine._linked_ent`, the body that
+  `random_elevator_perks` stored at linkage (`E:874-875`).
+
+Updated predicate (`_savequit_highrise_machines.gsc::exhausted_revive`): a
+machine that is not `islinkedto` its anchor body is accepted **only** when it
+is Quick Revive, `flag solo_revive` is raised, `level.solo_lives_given >= 3`
+and `machine._linked_ent` is still that anchor's body. Steps 1, 2, the
+`perk_type` check and the invariants of step 4 still apply. Any other
+unlinked machine, or a QR unlinked without those counters or without its
+linkage body, stays `machine-layout-unreadable` (fail-closed). No machine
+state field is added (see [D] below): the exhausted state is carried by the
+generic solo counters, and on resume the stock re-exhausts QR from them, so
+the next boundary capture reads the same predicate. Covered offline by
+`highrise_world_tests.py` (`test_boundary_accepts_the_stock_exhausted_quick_revive`,
+`test_boundary_refuses_an_unexplained_unlinked_machine`,
+`test_exhausted_quick_revive_roundtrips_through_a_resume`). In-game check
+still open: a Die Rise solo save after the third QR purchase.
+
 **[D] The machine state is not stored.** Every availability fact can be
 derived from data that already exists. Power-off unavailability comes from
 saved power (Q1). QR exhaustion comes from the generic solo counters

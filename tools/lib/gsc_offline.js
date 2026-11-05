@@ -427,8 +427,43 @@ function highriseWorld(out, hr, log) {
       if (!anchor || hr.unlinked === anchor.script_noteworthy) continue;
       anchor.script_linkent.perk_type = vending === 'vending_packapunch' ? 'specialty_weapupgrade' : vending;
       machine.linkedTo = anchor.script_linkent;
+      if (vending !== 'vending_packapunch') machine._linked_ent = anchor.script_linkent;
+      if (vending === 'vending_revive') level.quick_revive_linked_ent = anchor.script_linkent;
     }
     level.flag.perks_ready = 1;
+    if (hr.qr_exhausted) {
+      // A match saved after the third solo Quick Revive: the stock counters
+      // as give_perk leaves them (_zm_perks.gsc:2017-2030), then the machine
+      // threads below.
+      const q = Object.assign({flag: true, given: 3}, hr.qr_exhausted === true ? {} : hr.qr_exhausted);
+      level.solo_lives_given = q.given;
+      if (q.flag) level.flag.solo_revive = 1;
+      out.highriseExhaustRevive(q.keep_linked_ent !== false);
+    }
+  };
+  // The stock reaction to flag solo_revive on Die Rise: revive_solo_fx unlinks
+  // the machine and lifts it 40 units (_zm_perks.gsc:1158-1172),
+  // disable_quickrevive hides it (_zm_perks.gsc:3317-3384), and
+  // quick_revive_solo_watch unlinks and drops the use trigger on revive_hide
+  // (zm_highrise_elevators.gsc:28-47). unlink() leaves _linked_ent in place.
+  out.highriseExhaustRevive = (keepLinkedEnt = true) => {
+    const machine = machines.vending_revive, trigger = byTarget.vending_revive;
+    if (!machine || out.highriseRevivePoofed) return;
+    out.highriseRevivePoofed = true;
+    machine.linkedTo = undefined;
+    machine.origin = [machine.origin[0], machine.origin[1], machine.origin[2] + 40];
+    machine.ishidden = 1;
+    if (!keepLinkedEnt) machine._linked_ent = undefined;
+    trigger.linkedTo = undefined;
+    trigger.origin = [trigger.origin[0], trigger.origin[1], trigger.origin[2] - 10000];
+  };
+  // revive_solo_fx waits on the flag (_zm_perks.gsc:1158); the restore raises
+  // it through give_perk or flag_set once solo_lives_given reaches 3.
+  out.highriseReviveFx = () => {
+    if (level.flag.perks_ready && level.solo_lives_given >= 3) {
+      level.flag.solo_revive = 1;
+      out.highriseExhaustRevive();
+    }
   };
   if (hr.linked) out.highriseLink();
   // electric_switch (zm_highrise.gsc:1112-1140) waits on use_elec_switch; the
@@ -465,7 +500,8 @@ function highriseWorld(out, hr, log) {
         : HIGHRISE_KEYS.find(k => anchors[k].angles[1] === machine.angles[1]) ?? null;
       result.machines[perk] = {anchor: keyAt(machine.origin, 0), angles: anchor,
         trigger: keyAt(trigger.origin, 30), bump: keyAt(trigger.bump.origin, 0),
-        linked: bodyKey(machine.linkedTo),
+        linked: bodyKey(machine.linkedTo), linked_ent: bodyKey(machine._linked_ent),
+        hidden: machine.ishidden ? 1 : 0,
         perk_type: machine.linkedTo ? machine.linkedTo.perk_type ?? null : null};
     }
     for (const k of HIGHRISE_KEYS)
@@ -1660,6 +1696,7 @@ function execute(input) {
     let suspended = false;
     try {
       steps.push(['map_start',call('main','sq_map_start_hold')]);
+      if (world.highriseReviveFx && steps[0][1]) world.highriseReviveFx();
       if (input.publish && steps[0][1]) {
         steps.push(['boundary',call('main','sq_on_round_boundary')]);
         steps.push(['readback',plain(call('store','read',call('store','launch_key',tree(input.state.launch))))]);
