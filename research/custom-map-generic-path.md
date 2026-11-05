@@ -72,13 +72,48 @@ If (1) holds, the cheapest custom-map acceptance is:
 If (1) fails, the identity rule must be widened before any custom map can be
 save-enabled, and that is a code change with its own review — not a doc fix.
 
-## Android measurement (to fill in)
+## Android measurement: `zm_factory`, 2026-11-05
 
-- Probe: `tools/probe/android-map-identity`, gate `sq_mi_gate = "arm"`.
-- Target: one usermap, e.g. `zm_factory`.
-- Fields recorded: `sq_mi_init_*` and `sq_mi_round_*` for mapname, ui_gametype,
-  location, level_mode, script.
-- Required outcome for the generic path to work: `ui_zm_mapstartlocation` and
-  `ui_gametype` non-empty at both snapshots.
+Probe `tools/probe/android-map-identity`, gate armed, run token
+`20261105T155854452905Z`, device SM-F971B, app `com.t6requiem.bo2arm`, root
+`/sdcard/Emu/pluto_t6_full_game`. One usermap launch (`zm_factory`, DLC5 port),
+played to round 1 then quit. Two snapshots written (init and
+`sq_mi_round_done = "1"`, `sq_mi_ticks = "43"`), identical on every field:
 
-No measurement has been performed at the time of writing.
+```
+sq_mi_init_mapname      = "zm_factory"     sq_mi_round_mapname      = "zm_factory"
+sq_mi_init_ui_gametype  = "zclassic"       sq_mi_round_ui_gametype  = "zclassic"
+sq_mi_init_location     = "factory"        sq_mi_round_location     = "factory"
+sq_mi_init_level_mode   = "zclassic"       sq_mi_round_level_mode   = "zclassic"
+sq_mi_init_script       = "zm_factory"     sq_mi_round_script       = "zm_factory"
+sq_mi_init_group        = ""               sq_mi_round_group        = ""
+```
+
+**The blocking unknown is resolved:** `ui_zm_mapstartlocation` is set to
+`factory` for a usermap, so `live_launch()` produces a complete identity
+`(zm_factory, zclassic, factory)` and the generic path can capture and store.
+The identity is also distinct from every stock tuple, so no registry row can
+capture it by accident.
+
+Two further observations from the same run:
+
+- The port loads the loose mod scripts on a usermap as well:
+  `[mods] loaded C:\t6zm\scripts\zm\main.gsc as scripts/zm/main (main yes, init yes)`
+  and the whole `_savequit_*` set (`main no, init no`). The DLC5 mod ships no
+  `scripts/` directory (fastfiles, sound and `mod.json` only), so the two mods
+  do not compete for the entry point.
+- `sq_mi_round_done = "1"` proves the stock round machinery reaches its first
+  `end_of_round` on this port, which is the hook the save prompt uses.
+
+Not established here: an actual capture, write and resume on the usermap
+(nothing was saved during this run), and any replay consequence per map.
+
+## Acceptance protocol for a custom map
+
+1. Launch the usermap, play one round.
+2. At the round boundary use the usual save gesture, quit.
+3. Relaunch, choose RESUME.
+4. Expected: player state replayed, `map-extension-absent:<asset>` named among
+   the omissions, world payloads listed as retained, no mutation outside the
+   player; the next save keeps `power` and the quest node and re-observes the
+   rest (generic-core-design §3, narrowed retention).
