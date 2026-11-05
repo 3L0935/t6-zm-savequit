@@ -1,5 +1,13 @@
-// Player-only adapter selected by the exact launch tuple in the static registry.
-// Map mechanics are outside this profile.
+// Die Rise extension, selected by the exact launch tuple in the static registry.
+//
+// Step 2 lot 1 (research/die-rise-step2-design.md): the player profile, plus
+// the map-owned payload highrise.world v1 (_savequit_highrise_format) with
+// power, the perk machine layout and sliquifier.bought. Power is replayed by
+// _savequit_highrise_power through the stock switch; the saved layout is put
+// back before the stock linkage by _savequit_highrise_machines on top of the
+// map-agnostic _savequit_anchor_layout module. Benches, carried pieces,
+// deployed items and quest state stay refused (lot 2). A legacy
+// highrise.player save still resumes as player-only.
 #include scripts\zm\_savequit_players;
 
 register()
@@ -12,10 +20,18 @@ register()
     a.validate = scripts\zm\_savequit_highrise::validate;
     a.capture = scripts\zm\_savequit_highrise::capture;
     a.restore = scripts\zm\_savequit_highrise::restore;
+    // The core capture keeps the player profile; capture() below replaces it
+    // with the live highrise.world payload, which has a named refusal.
     a.capture_power = scripts\zm\_savequit_highrise::profile;
+    // Owning restore_power keeps the generic switch capability off this map
+    // (_savequit_power.gsc::plan). restore() calls it itself, in order.
+    a.restore_power = scripts\zm\_savequit_highrise_power::restore_power;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
     rt.highrise_registered = 1;
+    // Pre-linkage window: put a saved machine layout back now, before
+    // random_elevator_perks links the machines (design Q2bis, option (b)).
+    scripts\zm\_savequit_highrise_machines::apply_saved();
     return 1;
 }
 
@@ -27,8 +43,28 @@ validate(state)
     map = scripts\zm\_savequit_json::at(state, "map");
     if (!isdefined(map) || map.kind != "string" || map.value != "zm_highrise")
         return scripts\zm\_savequit_diag::fail("die-rise: wrong map");
+    world = undefined;
+    power = scripts\zm\_savequit_json::at(state, "power");
+    if (scripts\zm\_savequit_highrise_format::is_world(power))
+    {
+        world = scripts\zm\_savequit_highrise_format::parse(power);
+        if (!isdefined(world)) return 0;
+        if (world.bought && !slipgun_complete(state))
+            return scripts\zm\_savequit_diag::fail("die-rise: sliquifier bought without a complete table");
+    }
     if (progression(state))
         return scripts\zm\_savequit_diag::fail("die-rise: map progression is not restorable in this version");
+    if (isdefined(world))
+    {
+        // The forced Quick Revive anchor is map data: a save that puts QR
+        // elsewhere was not written on this map's draw.
+        forced = scripts\zm\_savequit_highrise_machines::forced_key();
+        if (!isdefined(forced))
+            return scripts\zm\_savequit_diag::fail("die-rise: machine-layout-unreadable (forced Quick Revive)");
+        if (scripts\zm\_savequit_highrise_format::key_of(world.layout, "specialty_quickrevive") != forced)
+            return scripts\zm\_savequit_diag::fail("die-rise: forced-revive-moved");
+        if (!scripts\zm\_savequit_highrise_power::preflight(world.power)) return 0;
+    }
     plan = player_plan(state, sq_solo_player());
     if (!isdefined(plan)) return scripts\zm\_savequit_diag::fail("die-rise: " + level.sq_error);
     for (i = 0; i < plan.perks.size; i++)
@@ -125,9 +161,10 @@ profile()
     return p;
 }
 
-// Refuse map-owned progression that this profile cannot replay. The power
-// envelope must be exactly the declared profile: a different model, version or
-// nonempty data would be applied by nobody and must not silently pass.
+// Refuse map-owned progression that this extension cannot replay. The power
+// envelope must be exactly the declared player profile or a highrise.world
+// payload (validated by its parser in validate()): any other model, version or
+// data would be applied by nobody and must not silently pass.
 //
 // Die Rise stock is not player progression. The zclassic/rooftop main writes
 // level.buildables_built["pap"] = 1 unconditionally
@@ -140,7 +177,8 @@ profile()
 progression(state)
 {
     if (real_craftable(state)) return 1;
-    if (!matches_profile(scripts\zm\_savequit_json::at(state, "power"))) return 1;
+    power = scripts\zm\_savequit_json::at(state, "power");
+    if (!matches_profile(power) && !scripts\zm\_savequit_highrise_format::is_world(power)) return 1;
     if (nonempty(state, "wonder_quest")) return 1;
     buildables = scripts\zm\_savequit_json::at(state, "buildables");
     if (real_table(buildables) || nonempty(buildables, "carried")) return 1;
@@ -263,11 +301,69 @@ nonempty(node, field)
     return 0;
 }
 
+// A complete slipgun_zm table in the v6 buildables payload: the only state in
+// which the stock stub can carry bought = 1 (_zm_buildables.gsc:2089).
+slipgun_complete(state)
+{
+    tables = scripts\zm\_savequit_json::at(scripts\zm\_savequit_json::at(state, "buildables"), "tables");
+    if (!isdefined(tables) || tables.kind != "array") return 0;
+    for (i = 0; i < tables.items.size; i++)
+    {
+        id = scripts\zm\_savequit_json::at(tables.items[i], "id");
+        current = scripts\zm\_savequit_json::at(tables.items[i], "state");
+        if (!isdefined(id) || id.kind != "string" || getsubstr(id.value, 0, 11) != "slipgun_zm@") continue;
+        if (isdefined(current) && current.kind == "string" && current.value == "complete") return 1;
+    }
+    return 0;
+}
+
+// The live highrise.world payload, or undefined with a named refusal.
+capture_world()
+{
+    power = scripts\zm\_savequit_highrise_power::live();
+    if (!isdefined(power)) return refuse("die-rise: power-unreadable");
+    layout = scripts\zm\_savequit_highrise_machines::read_linked();
+    if (!isdefined(layout)) return undefined;
+    bought = sliquifier_bought();
+    if (!isdefined(bought)) return undefined;
+    return scripts\zm\_savequit_highrise_format::build(power, layout, bought);
+}
+
+// stub.bought is the stock "taken at least once" bit of the Sliquifier bench
+// (_zm_buildables.gsc:2089). The stub is registered for every Die Rise match
+// (zm_highrise_buildables.gsc:91-101): a missing one is refused, not guessed.
+sliquifier_bought()
+{
+    if (isdefined(level.buildable_stubs))
+        for (i = 0; i < level.buildable_stubs.size; i++)
+        {
+            stub = level.buildable_stubs[i];
+            if (!isdefined(stub.equipname) || stub.equipname != "slipgun_zm") continue;
+            return isdefined(stub.bought) && stub.bought;
+        }
+    level.sq_error = "die-rise: sliquifier-unreadable";
+    return undefined;
+}
+
+// Capture refusals return undefined (the adapter contract); diag::fail
+// returns 0, which a caller would take for a snapshot.
+refuse(message)
+{
+    level.sq_error = message;
+    return undefined;
+}
+
 capture(phase)
 {
+    // At the map-start gate the linkage races the panel (design Q6): wait for
+    // perks_ready, bounded, before reading the layout. Nothing is mutated yet.
+    if (phase == "pre_restore" && !scripts\zm\_savequit_highrise_machines::wait_ready())
+        return refuse("die-rise: perks-not-ready");
     state = scripts\zm\_savequit_core::capture(sq_solo_player());
     if (!isdefined(state)) return undefined;
-    scripts\zm\_savequit_json::put(state, "power", profile());
+    world = capture_world();
+    if (!isdefined(world)) return undefined;
+    scripts\zm\_savequit_json::put(state, "power", world);
     // Stock map socle is dropped before validation and publication: without
     // this every honest Die Rise boundary is refused (see progression()).
     strip_stock(state);
@@ -304,6 +400,14 @@ restore(state)
         plan.spawn_speed = rt.highrise_speed;
         plan.spawn_delay = rt.highrise_delay;
     }
+    // validate() already parsed it; a rollback replays the player only.
+    world = undefined;
+    power = scripts\zm\_savequit_json::at(state, "power");
+    if (!rollback && scripts\zm\_savequit_highrise_format::is_world(power))
+    {
+        world = scripts\zm\_savequit_highrise_format::parse(power);
+        if (!isdefined(world)) return 0;
+    }
     // Stock perks belong to the map, not to the save: re-give each one the plan
     // carries that the player does not hold. setperk, never give_perk —
     // give_perk starts perk_think (_zm_perks.gsc:2062,2152-2176) and a later
@@ -318,7 +422,22 @@ restore(state)
     }
     if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.highrise_first_round, "highrise")) return 0;
     if (rollback) return 1;
-    report_world(plan.report, state);
+    if (isdefined(world))
+    {
+        // Player before power (design Q6.3). The switch notify is the
+        // irreversible boundary: no rollback after it, the gate stays held.
+        if (scripts\zm\_savequit_highrise_power::live() != world.power) rt.restore_irreversible = 1;
+        if (!scripts\zm\_savequit_highrise_power::restore_power(who, power)) return 0;
+        plan.report.restored[plan.report.restored.size] = "power";
+        // The layout was replayed at init when the window was open. Compare
+        // the fresh linked layout with the saved one; a closed window keeps
+        // the fresh draw with a named warning, never a failed resume.
+        fresh = scripts\zm\_savequit_highrise_machines::read_linked();
+        if (isdefined(fresh) && scripts\zm\_savequit_highrise_format::same_layout(fresh, world.layout))
+            plan.report.restored[plan.report.restored.size] = "machines";
+        else add(plan.report, "die-rise-machine-layout");
+    }
+    report_world(plan.report, state, world);
     level.sq_restore_report = plan.report;
     scripts\zm\_savequit_buildables_report::warning(plan.report);
     return 1;
@@ -330,10 +449,15 @@ restore(state)
 // Doors and debris are reported only when the save holds some, mirroring
 // _savequit_nuketown.gsc:191-196: an empty list is a measured "none open", not
 // an omission. The other keys are capability notices and are always emitted.
-report_world(report, state)
+// A highrise.world save restores power and the machine layout (restore()), so
+// only a legacy player-only save names those two.
+report_world(report, state, world)
 {
-    add(report, "die-rise-machines");
-    add(report, "die-rise-power");
+    if (!isdefined(world))
+    {
+        add(report, "die-rise-machines");
+        add(report, "die-rise-power");
+    }
     add(report, "die-rise-buildables");
     add(report, "die-rise-pap");
     if (nonempty(state, "doors")) add(report, "die-rise-doors");

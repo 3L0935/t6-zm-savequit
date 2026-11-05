@@ -953,10 +953,86 @@ asset `zm_highrise`, mode `zclassic`, location `rooftop`, entry point
 row; no changes to the main, integration or core dispatch are needed. Capture
 and restore share one `profile()` declaration, and the offline test proves that
 a capture written under the measured tuple is accepted by the load gate for the
-same tuple. Power, buildables, elevators, machines and PaP are not restored and
-are reported as named warnings with user-facing sentences (machines, power,
-buildables, pap, quest state, escape pod, elevator phase; doors and debris are
-named only when the save holds some).
+same tuple. A legacy `highrise.player` save restores the player only: power,
+buildables, elevators, machines and PaP are reported as named warnings with
+user-facing sentences (machines, power, buildables, pap, quest state, escape
+pod, elevator phase; doors and debris are named only when the save holds some).
+Saves written by this version carry the `highrise.world` payload below, which
+adds power and the perk machine layout.
+
+### Die Rise world: power and machine layout (step 2 lot 1, offline only)
+
+Design and stock evidence: [die-rise-step2-design.md](../research/die-rise-step2-design.md).
+The map-owned payload is declared once in `_savequit_highrise_format.gsc`:
+
+```json
+{"model": "highrise.world", "version": 1,
+ "data": {"power": "off" | "on",
+          "machines": {"<7 perk ids>": "<bldg1b|bldg1c|bldg1d|bldg3|bldg3b|bldg3c|bldg3d>"},
+          "sliquifier": {"bought": false | true}}}
+```
+
+No coordinate, floor, timer or per-machine state is saved. The parser refuses a
+missing, extra or duplicated id or key, a blue perk on a `bldg1*` elevator (or a
+green one on `bldg3*`), an unknown key, a wrong version and any extra field.
+
+- **Capture** (`_savequit_highrise_machines::read_linked`, at the boundary):
+  for each of the seven perks, the unique anchor in `level.random_perk_structs`,
+  its `script_parameters` key, the elevator body of that key, the machine
+  `islinkedto` that body and the body's `perk_type`. Any break refuses the save
+  with `die-rise: machine-layout-unreadable (<detail>)`. `sliquifier.bought`
+  copies the stock `stub.bought`; a missing Sliquifier stub is refused
+  (`die-rise: sliquifier-unreadable`).
+- **Power** (`_savequit_highrise_power.gsc`): the extension declares
+  `restore_power`, so the generic switch capability never runs on Die Rise. At
+  resume, after the player is restored and verified, saved `on` with a fresh
+  `off` map sends ONE argument-less `trigger` notify to `use_elec_switch`: the
+  stock `electric_switch` thread does the lever, sounds, FX, lights and flag
+  itself. A bounded readback then requires `power_on` and every vending
+  trigger's powered item on. Saved `off` with a fresh `on` map is refused before
+  mutation (`die-rise: power-on-unexpected`); saved `on` on a map already on
+  sends nothing. A readback timeout after the notify is terminal (gate held,
+  level exited), like TranZit.
+- **Machine layout** (`_savequit_highrise_machines::apply_saved`, at custom
+  `init()`, when the extension registers): if a **committed, replayable save of
+  this exact launch identity** holds a valid `highrise.world`, the saved layout
+  is put back in the pre-linkage window (machines spawned, not yet linked to
+  their elevators) through the reusable `_savequit_anchor_layout.gsc` module:
+  each moving machine, its use trigger and its bump trigger are moved to the
+  saved anchor, then the anchor identities are permuted so the stock
+  `random_elevator_perks` links each machine to the saved elevator. Quick
+  Revive never moves. Without such a save nothing is touched and the stock draw
+  stays random. A closed window (`perks_ready` already set), a refused plan or a
+  Pack-a-Punch with a flag model leaves the draw untouched; the status is
+  recorded in `level.sq_runtime.highrise_layout` and the diagnostic trace.
+- **Resume check**: the fresh linked layout is compared with the saved one.
+  Equal: `machines` is reported restored. Different (window closed): the resume
+  continues with this match's draw and the warning `die-rise-machine-layout`.
+  A save whose Quick Revive is not on this map's forced anchor is refused
+  before mutation (`die-rise: forced-revive-moved`).
+- **Exhausted solo Quick Revive**: after the third solo grant the stock
+  unlinks and hides the Quick Revive machine. The capture still reads its
+  elevator from the anchor and the linkage body (`_linked_ent`) the stock
+  leaves on the machine, but only when `flag solo_revive` is raised and
+  `level.solo_lives_given >= 3`. Any other unlinked machine is refused
+  (`die-rise: machine-layout-unreadable`). No machine state is saved: the solo
+  counters already carry it and the stock re-exhausts Quick Revive on resume.
+- Benches, carried pieces, deployed items and quest state stay refused (lot 2),
+  as do `sliquifier.bought = true` without a complete Sliquifier table.
+
+**Accepted cost (owner decision, 2026-11-05):** the layout is applied
+speculatively at `init()`, before the player chooses RESUME or NEW GAME. While a
+Die Rise save exists for this identity, a **new game also inherits the saved
+machine layout**. Deleting the save (game over, or replacing it) makes the next
+draw random again.
+
+**Open risk, to check in game before acceptance:** stock threads started
+between machine spawn and linkage may remember an origin (`vending_trigger_think`,
+the Pack-a-Punch rollers and timer, bump sounds, `turn_*_on`). They were not all
+audited line by line. The in-game check must confirm that every moved machine
+can be bought, that bump sounds come from the machine, and that the
+Pack-a-Punch works. If that fails, the fallback is option (a) of the design:
+replay the layout only for a launch-time resume.
 
 ### Die Rise limits (player-only profile)
 

@@ -3,6 +3,16 @@
 Date: 2026-11-05. Task: 168fed0b-cd3f-40c6-b874-a88fc59a0e5a. Owner: owl.
 Status: research and design only. No mod code, no test, no deployment, no game run.
 
+**Implementation status (2026-11-05, task 4ba97dde, forge):** lot 1 and the
+layout replay of lot 3 are implemented together, offline only (no game run, no
+deployment). Code: `mod/_savequit_highrise_format.gsc` (payload),
+`mod/_savequit_highrise_machines.gsc` (Die Rise layout read and init replay),
+`mod/_savequit_highrise_power.gsc` (switch replay), the reusable
+`mod/_savequit_anchor_layout.gsc`, wired by `mod/_savequit_highrise.gsc`.
+Tests: `tools/lib/highrise_world_tests.py`. The owner's decision on Q2bis is
+recorded in that section; the reuse contract is in "Reusing the anchor layout
+module" below. Lot 2 (benches) is unchanged.
+
 This document extends [die-rise-adapter-design.md](die-rise-adapter-design.md)
 (stage plan, fail-closed rules) and relies on the stock audit in
 [die-rise-mechanics.md](die-rise-mechanics.md). Section 8 lists the points
@@ -232,6 +242,37 @@ Any break means refuse the capture (`die-rise: machine-layout-unreadable`).
 `islinkedto` is already used by the mod (`_savequit_transit_power.gsc:57`),
 so this is a known builtin.
 
+**Amendment (2026-11-05, review of lot 1): the linkage cross-check of step 3
+is not unconditional.** A solo match legitimately unlinks one machine: the
+exhausted Quick Revive. Stock chain (PC x86 GSC):
+
+- `give_perk` raises `flag solo_revive` once `level.solo_lives_given >= 3`
+  (`ZP:2017-2030`);
+- `revive_solo_fx`, threaded on the QR machine model at spawn (`ZP:1112`),
+  waits on that flag, then `unlink()`s the machine when `_linked_ent` is set,
+  lifts it 40 units and poofs it (`ZP:1141-1207`); `disable_quickrevive`
+  also unlinks it from `level.quick_revive_linked_ent` and hides it
+  (`ZP:3317-3384`);
+- the Die Rise watcher `quick_revive_solo_watch` then unlinks the use trigger
+  and drops it 10000 units on `revive_hide` (`E:28-47`);
+- `unlink()` does not clear `machine._linked_ent`, the body that
+  `random_elevator_perks` stored at linkage (`E:874-875`).
+
+Updated predicate (`_savequit_highrise_machines.gsc::exhausted_revive`): a
+machine that is not `islinkedto` its anchor body is accepted **only** when it
+is Quick Revive, `flag solo_revive` is raised, `level.solo_lives_given >= 3`
+and `machine._linked_ent` is still that anchor's body. Steps 1, 2, the
+`perk_type` check and the invariants of step 4 still apply. Any other
+unlinked machine, or a QR unlinked without those counters or without its
+linkage body, stays `machine-layout-unreadable` (fail-closed). No machine
+state field is added (see [D] below): the exhausted state is carried by the
+generic solo counters, and on resume the stock re-exhausts QR from them, so
+the next boundary capture reads the same predicate. Covered offline by
+`highrise_world_tests.py` (`test_boundary_accepts_the_stock_exhausted_quick_revive`,
+`test_boundary_refuses_an_unexplained_unlinked_machine`,
+`test_exhausted_quick_revive_roundtrips_through_a_resume`). In-game check
+still open: a Die Rise solo save after the third QR purchase.
+
 **[D] The machine state is not stored.** Every availability fact can be
 derived from data that already exists. Power-off unavailability comes from
 saved power (Q1). QR exhaustion comes from the generic solo counters
@@ -308,12 +349,43 @@ later window that needs neither:
   construction (QR forced, green/blue partitions), so a NEW GAME would get a
   valid layout. Its cost: that draw is no longer random. **Product decision
   for the owner**, not made here.
+
+  **Decision (2026-11-05, owner, relayed by the orchestrator): option (b) is
+  retained.** The owner wants their machines back where they were and accepts
+  the cost: while a committed Die Rise save exists for the launch identity, a
+  NEW GAME on that identity also inherits the saved layout; the draw becomes
+  random again once the save is deleted. A launch identity without a committed
+  `highrise.world` save is never touched (stock draw intact). Implemented in
+  `_savequit_highrise_machines::apply_saved`, called once when the extension
+  registers (`_savequit_highrise::register`, reached from `init()` through
+  `_savequit_registry::select`). If registration only happens later (launch
+  tuple unreadable at `init()` on the port, research/zone-discriminant.md E1),
+  the window may be closed: the replay is then skipped with the status
+  `window-closed` and the resume keeps the fresh draw with the warning
+  `die-rise-machine-layout`.
 - **[NE]** Whether any `_zm_perks` thread (`vending_trigger_think`, the
   `turn_*_on` threads, bump sounds) caches an origin between creation and
   linkage. The QR cache (`ZP:1060-1073`) is out of scope (QR does not move).
   The other threads have not been audited line by line. **Rejected:**
   migrating machines after linkage (unchanged decision, adapter design §
   "Three approaches").
+  Partial reading done for the implementation (PC x86, not exhaustive):
+  - **[P]** `thread_bump_trigger` (`ZP:3145-3154`) reads no stored origin: it
+    plays `script_sound` on the touching player. Moving the bump is enough.
+  - **[P]** `vending_weapon_upgrade` (`ZP:481-491`) waits 0.01 s, then spawns
+    `packa_rollers` and `packa_timer` at the PaP trigger origin and links them
+    to the trigger. **[H]** If they exist before the relocation they follow the
+    trigger through the link; if the relocation runs first they spawn at the
+    new place. Either way they should stand with the trigger; not measured.
+  - **[P]** A PaP anchor with a `target` gets a `pack_flag` model at the
+    target struct (`ZP:3040-3049`). Die Rise anchor data is not established, so
+    the implementation **refuses** to move a PaP whose machine has a `target`
+    (status `refused: die-rise: machine-layout pap flag`, stock draw kept).
+  - `vending_trigger_think` and the `turn_*_on` threads are **not** audited:
+    the in-game acceptance must check that every moved machine can be bought
+    and lights up with power, and that bump sounds come from the machine. **If
+    that fails, fall back to option (a)** (replay only for a launch-time
+    resume) and record it here.
 
 ---
 
@@ -617,11 +689,62 @@ Inside the existing v6 `power` envelope (opaque `map_state`,
 - Exit criterion: one fixture per bench state, in-game Sliquifier
   not taken / taken / lost.
 
-**Lot 3 (optional, gated): layout replay (Q2bis).**
+**Lot 3 (optional, gated): layout replay (Q2bis).** *Merged into lot 1 by the
+orchestrator (2026-11-05), option (b).*
 - Read the committed save in `init()`, then relocate before linkage.
-- Option (a) or (b) to be chosen by the owner.
+- Option (a) or (b) to be chosen by the owner: (b) retained.
 - Gated by an Android probe: init happens before the blackscreen, no
-  cached-origin drift, the three moved triggers can be used.
+  cached-origin drift, the three moved triggers can be used. This probe is now
+  the in-game acceptance of lot 1 (power off/on, machines on their saved
+  elevators, every moved machine usable, bump sounds in place).
+
+## Reusing the anchor layout module
+
+`mod/_savequit_anchor_layout.gsc` holds the map-agnostic part of Q2bis: move
+unlinked occupants between anchors, then permute the identity fields of the
+anchor structs so the map's own resolver links each occupant to the saved
+anchor. Die Rise only supplies a spec (`_savequit_highrise_machines::spec`):
+slots = `level.random_perk_structs` with `script_parameters` as key and
+`script_linkent` as carrier; occupants = machine (oriented), use trigger, bump;
+identity = `model`, `script_noteworthy`, `turn_on_notify`; fixed = Quick Revive.
+
+The owner wants the same mechanism for **Shi No Numa (`zm_sumpf`)** and
+**Shangri-La (`zm_temple`)** once they have an extension (not implemented
+here). A map can reuse the module only if all of the following hold, each
+proven from its own stock sources first:
+
+1. **The draw is finished and readable before linkage.** The random result is
+   stored on anchor structs (or an equivalent the extension can read) when the
+   extension's registration runs, so `identity_of(anchor)` names the occupant.
+2. **There is a pre-linkage window reachable from custom `init()`.** The
+   occupants already exist at their anchors, nothing has linked or moved them
+   yet, and the linkage step waits on something (a flag, the blackscreen) that
+   comes after `init()`. Each slot names the carrier (`parent`) the occupant
+   will be linked to, so the module can refuse a closed window. A map that
+   spawns and places its machines in one step with no wait has no window: the
+   module does not apply, and only the "global state" warning remains.
+3. **The stock linkage resolves identity from the anchor fields** that the
+   extension permutes (Die Rise: `get_perk_elevator` compares
+   `script_noteworthy` with the machine targetname). If the map instead keeps
+   the draw in a private array or a local variable, the permutation cannot
+   redirect it.
+4. **Every part stands at its anchor plus a vertical offset only.** The module
+   moves by translation in world axes; a part with a horizontal offset is
+   refused because the module does not rotate offsets. Extra parts tied to the
+   anchor (Die Rise's possible PaP flag) must be either listed as parts or
+   refused by the extension.
+5. **No thread caches an origin** between spawn and linkage, or the cached
+   value is harmless. This is the open risk above; each map needs its own
+   reading and an in-game check.
+6. **A bijection and fixed members.** One occupant per anchor, one anchor per
+   occupant; anything the map forces (Die Rise's Quick Revive) is listed in
+   `fixed` and never moved.
+
+[NE] for both maps: their machine placement code has not been read for this
+task (BO1 maps carried by the port, see research/dlc5-inventory.md). The only
+input so far is the owner's description of both as random perk machine
+placements (2026-11-04). Whether either has a pre-linkage window is the first
+thing to establish.
 
 ## 11. Offline tests to write first
 
