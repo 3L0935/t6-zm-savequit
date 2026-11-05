@@ -1,0 +1,35 @@
+# Raw launch-identity dvars — Die Rise (zm_highrise), Android port
+#
+# Provenance
+#   Measured: 2026-11-05
+#   Device:    Samsung Fold SM-F971B
+#   App:       com.t6requiem.bo2arm
+#   Game root: /sdcard/Emu/pluto_t6_full_game
+#   Probe:     tools/probe/android-map-identity (gate armed, run 20261105T105505028145Z)
+#   Source:    players/config_zm.cfg, init snapshot + round-1 snapshot merged
+#   Scope:     only the sq_mi_* lines are reproduced below. No other seta from
+#              config_zm.cfg (bindings, video, audio, dvars) is included.
+#
+#   These are the values transcribed and interpreted in
+#   die-rise-android-launch-2026-11-05.md. Nothing here is edited.
+
+seta sq_mi_gate "arm"
+seta sq_mi_init_gametype "zclassic"
+seta sq_mi_init_group ""
+seta sq_mi_init_level_mode "zclassic"
+seta sq_mi_init_location "rooftop"
+seta sq_mi_init_mapname "zm_highrise"
+seta sq_mi_init_script "zm_highrise"
+seta sq_mi_init_ui_gametype "zclassic"
+seta sq_mi_probe_run "20261105T105505028145Z"
+seta sq_mi_repeat ""
+seta sq_mi_round_done "1"
+seta sq_mi_round_gametype "zclassic"
+seta sq_mi_round_group ""
+seta sq_mi_round_level_mode "zclassic"
+seta sq_mi_round_location "rooftop"
+seta sq_mi_round_mapname "zm_highrise"
+seta sq_mi_round_script "zm_highrise"
+seta sq_mi_round_ui_gametype "zclassic"
+seta sq_mi_run "20261105T105505028145Z"
+seta sq_mi_ticks "49"

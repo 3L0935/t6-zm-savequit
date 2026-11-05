@@ -13,7 +13,7 @@ const modules = {};
 // GSC entity-method builtins. The translator rewrites `player <builtin>()` to
 // the JS mock's method form.
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
-  'getweaponammostock', 'hasweapon', 'getperks', 'takeallweapons', 'giveweapon',
+  'getweaponammostock', 'hasweapon', 'getperks', 'setperk', 'takeallweapons', 'giveweapon',
   'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
   'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'playsound', 'showpart', 'hidepart', 'show', 'delete', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
 // Modules whose VM loops (threads, button polling) cannot run here. They are
@@ -208,6 +208,15 @@ function plain(x) { return x === undefined ? null : JSON.parse(call('json','enco
 function makeWorld(input) {
   const w = input;
   const log = calls;
+  // A perk_think exists only for a perk granted by give_perk
+  // (_zm_perks.gsc:2062,2152-2176). The map's setperk (Die Rise fastmantle)
+  // installs none, so a "<perk>_stop" notify is inert for that perk. A fixture
+  // may declare think-less initial perks; by default every perk already held
+  // was bought from a machine earlier in this session and has a think.
+  const noThink = new Set(Array.isArray(w.player.perks_without_think)
+    ? w.player.perks_without_think : []);
+  const withThink = new Set((Array.isArray(w.player.perks) ? w.player.perks : [])
+    .filter(perk => !noThink.has(perk)));
   const player = addInvulnerability({
     lives: w.player.lives,
     current_melee_weapon: w.player.current_melee_weapon,
@@ -226,10 +235,23 @@ function makeWorld(input) {
     switchtoweaponimmediate: (name) => log.push(['switchtoweaponimmediate', name]),
     setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
     setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
-    notify: event => { log.push(['player_notify', event]); w.player.perks = w.player.perks.filter(p => event !== p + '_stop'); },
+    notify: event => {
+      log.push(['player_notify', event]);
+      w.player.perks = w.player.perks.filter(perk => {
+        if (event !== perk + '_stop' || !withThink.has(perk)) return true;
+        withThink.delete(perk);
+        return false;
+      });
+    },
+    setperk: perk => {
+      // Stock map grant: installs no perk_think, so notify cannot remove it.
+      log.push(['setperk', perk]);
+      if (!w.player.perks.includes(perk)) w.player.perks.push(perk);
+    },
     maps_mp_zombies__zm_perks__give_perk: (perk) => {
       log.push(['give_perk', perk]);
       if (!w.player.perks.includes(perk)) w.player.perks.push(perk);
+      withThink.add(perk);
       if (perk === 'specialty_quickrevive') {
         player.lives = 1;
         if (out.level.solo_game_free_player_quickrevive !== undefined)
@@ -241,6 +263,10 @@ function makeWorld(input) {
     },
     maps_mp_zombies__zm_perks__solo_revive_buy_trigger_move: perk => log.push(['stock_quickrevive_triggers', perk, out.level.solo_lives_given]),
   });
+  // Carried buildable pieces live on this stock field; a world that sets it is
+  // captured as a real hand-carried piece instead of an empty hand.
+  if (w.player.current_buildable_pieces)
+    player.current_buildable_pieces = w.player.current_buildable_pieces;
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
     get: () => scoreValue,
@@ -845,6 +871,7 @@ function execute(input) {
               error: ctx.level.sq_error,
               trace: ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : []};
   }
+  if (input.op === 'highrise_profile') result = plain(call('highrise','profile'));
   if (input.op === 'hash') result = call('bytes','sha256',input.text);
   if (input.op === 'codec') result = call('codec','serialize',tree(input.state));
   if (input.op === 'deserialize') result = plain(call('codec','deserialize',input.payload));
@@ -1423,6 +1450,14 @@ function execute(input) {
     // test cannot leak into the next.
     const registryEntries = ctx.registry__entries;
     if (input.registry_absent) ctx.registry__entries = () => [];
+    // Hypothetical rows retain real entry points but change tuple data. Both
+    // row_for() and register_for() execute the production matching loops.
+    if (input.registry_rows) {
+      const rows = registryEntries();
+      ctx.registry__entries = () => input.registry_rows.map(spec => ({
+        ...rows.find(row => row.id === spec.entrypoint), ...spec,
+      }));
+    }
     // Init-time dvar readability on the port is measured separately
     // (research/zone-discriminant.md E1). This models a tuple that only becomes
     // readable after arm(): the extension selection must retry, not stay lost.
@@ -1472,8 +1507,10 @@ function execute(input) {
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
     // The absent-registry installation stays absent for the whole request: a
     // late `select()` retry must see the same table, not the real one.
+    const selectedAdapter = call('adapters', 'adapter');
     ctx.registry__entries = registryEntries;
     return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
+            core_only: !!selectedAdapter?.core_only,
             extension_selected:ctx.level.sq_runtime
               ? (ctx.level.sq_runtime.extension_selected ?? null) : null,
             extension_id:ctx.level.sq_runtime.extension_id ?? null,
@@ -1482,7 +1519,23 @@ function execute(input) {
             manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
-            trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace};
+            trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace,
+            live_perks: world.player.getperks()};
+  }
+  if (input.op === 'generic_verify') {
+    // The shared player tail with NO map extension: plan, apply, then the same
+    // readback an adapter calls. This is the code a generic adapter reaches, so
+    // a per-map defect (a character-granted perk) must be caught here.
+    const plan = call('restore','plan_restore',tree(input.state),world.player,undefined);
+    if (plan === undefined) result = {planned: 0, verified: 0, error: ctx.level.sq_error,
+                                      live_perks: world.player.getperks()};
+    else {
+      const report = call('restore','apply_restore',plan,world.player,undefined);
+      const irreversible = report === undefined ? undefined : call('restore','apply_irreversible',plan,world.player,undefined);
+      const verified = irreversible === undefined ? undefined : call('restore','verify_player',plan,world.player,'generic');
+      result = {planned: 1, verified: verified === 1 ? 1 : 0, error: ctx.level.sq_error,
+                plan_perks: plan.perks.slice(), live_perks: world.player.getperks()};
+    }
   }
   if (input.op === 'seams') {
     // Synthetic adapter fixtures use zm_test; the launch gate now compares the

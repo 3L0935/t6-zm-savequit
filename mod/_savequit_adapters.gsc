@@ -100,7 +100,15 @@ apply_restore( state )
     }
     if (!isdefined( a.capture )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore capture required" );
     snapshot = [[a.capture]]( "pre_restore" );
-    if (!isdefined( snapshot )) return scripts\zm\_savequit_diag::fail( "restore: pre_restore snapshot absent" );
+    if (!isdefined( snapshot ))
+    {
+        // capture() names its own refusal in level.sq_error (a map-specific
+        // predicate such as a real buildable); do not replace it with a
+        // generic sentence the user cannot act on.
+        reason = level.sq_error;
+        if (!reason.size) reason = "pre_restore snapshot absent";
+        return scripts\zm\_savequit_diag::fail( "restore: " + reason );
+    }
     rt.restore_irreversible = 0;
     level.sq_error = "";
     if ([[a.restore]]( state ) == 1) return 1;

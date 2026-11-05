@@ -12,9 +12,12 @@ none establishes Android aarch64 parity. Use the evidence aliases of the
 mechanics report: `E` = `zm_highrise_elevators.gsc`, `M` = `zm_highrise.gsc`,
 `C` = `zm_highrise_classic.gsc`, `B` = `zm_highrise_buildables.gsc`, under
 `artifacts/map-compatibility/source/zm_highrise_patch/maps/mp/`.
-The source launch candidate is `zm_highrise / zclassic / rooftop`
-(`zm_highrise_gamemodes.gsc:11-15`). It MUST NOT become an Android allowlist
-entry without the already merged generic identity probe's measured output.
+The launch tuple is `zm_highrise / zclassic / rooftop`
+(`zm_highrise_gamemodes.gsc:11-15`), registered by the stock PC x86 dispatch. It
+became an Android allowlist entry only after the merged generic identity probe
+measured the same tuple on 2026-11-05
+([measurement](evidence/die-rise-android-launch-2026-11-05.md)); that run covers
+the five identity fields at script init and at the start of round 1 only.
 
 Product invariant: capture **which elevator owns each machine and its state**.
 Never capture or replay an elevator world position, floor, path phase, door
@@ -232,12 +235,31 @@ omission; it never authorizes replay of a hazardous saved state.
 | Unverified springpad/Sliquifier callbacks or bench/carried pieces | Refuse `die-rise: buildable-callback-unsupported`; diagnostic `die-rise-buildables`. Never bypass the shared guards. |
 
 Player-only profile always warns `die-rise-machines`, `die-rise-power`,
-`die-rise-doors`, `die-rise-debris`, `die-rise-quest-state`,
-`die-rise-escape-pod`, `die-rise-elevator-phase`: fresh world is stock, even
-if saved player stats/round are restored. It refuses nonempty buildables,
-deployed, craftables or wonder_quest rather than claiming progression replay.
-Its platform/PaP/revive safety checks still apply; missing safety evidence
-keeps this profile disabled in production. Clearly label it partial support.
+`die-rise-quest-state`, `die-rise-escape-pod`, `die-rise-elevator-phase`, and
+adds `die-rise-doors` / `die-rise-debris` only when the save holds some: fresh
+world is stock, even if saved player stats/round are restored. It drops the
+map's own stock socle instead of treating it as progression — the
+unconditional `level.buildables_built["pap"] = 1` (`C:38`) and the state-`none`
+`level.buildable_stubs` rows created for every trigger (`_zm_buildables.gsc`
+:1259,1342-1424) — while still refusing any non-stock craftable, any
+table with state `partial`/`complete`, any carried piece, any deployed item and
+any nonempty `wonder_quest` rather than claiming progression replay. Its
+platform/PaP/revive safety checks still apply; missing safety evidence keeps
+this profile disabled in production. Clearly label it partial support, and
+state the practical limit: a real buildable in progress refuses the save while
+progression replay remains stage 4.
+
+The stock perk `specialty_fastmantle` follows the same rule: the map grants it
+with `setperk` at connect and after every respawn (`C:113,126`, wired at
+`C:32-33`), so `player getperks()` reports it on every honest capture
+(`t6zm.exe` `PlayerCmd_SetPerk` `0x828740` / `PlayerCmd_GetPerks` `0x828900`,
+image base `0x400000`). Declare it once in `stock_perks()`
+(`_savequit_highrise.gsc`): `validate` accepts it without a provider/HUD row or
+an elevator machine, and `restore` re-gives it with `setperk`, never
+`give_perk` — `give_perk` starts a `perk_think`, and a later `<perk>_stop`
+notify would remove a perk the player never bought (`_zm_perks.gsc:2062,
+2152-2176`). Never add it to `highrise_perks()`: that list is the machine
+allowlist and requires a `provider::perk_entry` row.
 
 ## 5. Deliverable stages and release gates
 
@@ -245,14 +267,15 @@ keeps this profile disabled in production. Clearly label it partial support.
    implement profile format/fixtures, adapter registration scaffold, pure
    validation, capture/player replay/readback, snapshot and rollback using
    Nuketown's pattern. Exercise synthetic registered-map weapons/perks/equipment
-   and warnings. Keep launch allowlist and production route closed; no claim
-   that Die Rise is supported. Existing integration explicitly blocks highrise
-   (`_savequit_integration.gsc::map_start`, around line 400).
-2. **Measured launch and safety:** separately planned generic identity probe
-   on Android, record full launch identity and stock parity; inspect safe static
-   player landing plus PaP/revive/default-state detection. Only then permit the
-   matching player-only profile with explicit omissions. PC then Android
-   save/quit/resume/lifecycle acceptance is required.
+   and warnings. The measured launch tuple is now allowlisted for the
+   player-only profile; the full-world production route stays closed and no
+   claim that Die Rise world replay is supported.
+2. **Measured launch and safety:** the generic identity probe measured the
+   launch tuple on Android on 2026-11-05
+   ([evidence](evidence/die-rise-android-launch-2026-11-05.md)). Before the full
+   profile, still inspect safe static player landing plus PaP/revive/default-
+   state detection. Only then permit the matching full profile with explicit
+   omissions. PC then Android save/quit/resume/lifecycle acceptance is required.
 3. **Elevators/machines:** measure all seven key/body/override mappings, forced
    QR anchor, timing relative to gate, callable early seam and stock single
    linkage. Deliver full envelope capture + early assignment + power replay,
@@ -335,12 +358,13 @@ tables or builtin inventories MUST fail loudly, never skip to green.
 
 ## Unverified
 
-No new runtime observations were made. Android launch tuple, forced QR mapping,
-source parity, safe anchor/default quest detection, callable early seam, gate
-ordering, stock switch listener readiness, QR exhaustion mapping, physical
-linkage/client effects, callback replay and realistic total payload headroom
-remain unverified. Design choices above are settled fail-closed contracts;
-these unknowns block activation, not document completion.
+No new runtime observations were made beyond the 2026-11-05 launch-identity
+measurement. Android identity at later transitions (elevator floors), forced
+QR mapping, source parity, safe anchor/default quest detection, callable early
+seam, gate ordering, stock switch listener readiness, QR exhaustion mapping,
+physical linkage/client effects, callback replay and realistic total payload
+headroom remain unverified. Design choices above are settled fail-closed
+contracts; these unknowns block activation, not document completion.
 
 Next three concrete experiments, in order:
 
@@ -355,3 +379,35 @@ Next three concrete experiments, in order:
    landing vs moving platform, PaP/Who's Who, default quest/key/pod detection,
    partial/full/first-taken/lost Sliquifier and springpad. Measure complete
    serialized payload sizes. Only proven predicates/routes enter the allowlist.
+
+
+## Static registry integration (iteration 6)
+
+The effective entry point is `_savequit_registry.gsc::entries`: id `highrise`,
+asset `zm_highrise`, mode `zclassic`, location `rooftop`, register callback
+`_savequit_highrise::register`. Main and integration use the shared registry
+selection and generic fallback with no Die Rise branch. The selected extension
+owns the player-only profile; it does not take the core-only fallback.
+
+Offline evidence: `tools/lib/gsc_restore_tests.py` tests
+`test_highrise_measured_launch_selects_extension` and
+`test_highrise_registry_uses_tuple_in_both_row_orders` execute production
+`row_for`, `register_for`, selection and restore. Two hypothetical rows sharing
+an asset and entry point but differing in location select the matching tuple
+in both orders. `test_unregistered_dlc_map_resumes_core_only_with_named_omissions`
+uses an unregistered Die Rise location and verifies `map-extension-absent:zm_highrise`.
+Existing fastmantle, gpsjammer and refusal-before-mutation tests remain required.
+These are script execution checks, not new PC x86 or Android aarch64 engine
+measurements. Device acceptance remains open; no deployment is part of this task.
+
+Validation for iteration 6: `timeout 600 tools/build_mod.sh --compile-gsc`
+compiled/parsed 44 sources (43 from the registry baseline plus the Die Rise
+adapter), with 0 warnings and 0 errors. `git diff --check` is clean. A source
+scan of main, integration, core, generic, capture and restore contains no
+`highrise` reference; `known_launch` has been removed rather than restored.
+
+The final full `timeout 600 tools/test_roundtrip` run passed all 401 tests
+(234.401 s), including measured-tuple selection without `core_only`, hypothetical
+same-asset/different-location rows in both orders, absent-row fallback,
+fastmantle/gpsjammer and refusal-before-mutation regressions. No deployment or
+in-game acceptance was performed.

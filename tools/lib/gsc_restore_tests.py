@@ -1101,6 +1101,405 @@ class GSCLaunchIdentityTests(GSCRunner):
                 self.assertEqual(out['calls'], [])
                 self.assertFalse(out['exits'])
 
+    def test_highrise_measured_launch_selects_extension(self):
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['extension_id'], 'highrise')
+        self.assertFalse(out['core_only'])
+        self.assertEqual(out['extension_key'], 'zm_highrise/zclassic/rooftop')
+        self.assertNotIn('map-extension-absent:zm_highrise', out['report']['unsupported'])
+        self.assertEqual(out['steps'][2][1]['power'], self.highrise_profile())
+
+    def test_highrise_registry_uses_tuple_in_both_row_orders(self):
+        actual = dict(id='highrise', entrypoint='highrise', asset='zm_highrise',
+                      mode='zclassic', location='rooftop')
+        other = dict(actual, id='other-location', location='other')
+        for rows in ([other, actual], [actual, other]):
+            for location, expected in [('rooftop', 'highrise'), ('other', 'other-location')]:
+                with self.subTest(rows=rows, location=location):
+                    saved = self.highrise_saved()
+                    saved['launch']['location'] = location
+                    out = self.run_gsc(op='transaction', world=self.highrise_world(),
+                        state=saved, registry_rows=rows,
+                        keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
+                        launch_dvars={'ui_gametype': 'zclassic',
+                                      'ui_zm_mapstartlocation': location})
+                    self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                    self.assertEqual(out['extension_id'], expected)
+                    self.assertEqual(out['extension_key'], 'zm_highrise/zclassic/' + location)
+                    self.assertNotIn('map-extension-absent:zm_highrise', out['report']['unsupported'])
+
+    def highrise_profile(self):
+        # The adapter's own builder, so the fixture cannot drift from capture.
+        out = self.run_gsc(op='highrise_profile')
+        self.assertEqual(out['error'], '')
+        return out['result']
+
+    def test_highrise_profile_is_declared_once(self):
+        self.assertEqual(self.highrise_profile(),
+                         {'model': 'highrise.player', 'version': 1, 'data': {}})
+
+    def highrise_world(self):
+        # Stock-shaped Die Rise, not a relabelled Nuketown:
+        #  * level.buildables_built["pap"] = 1 is written unconditionally by the
+        #    zclassic/rooftop main (zm_highrise_classic.gsc:38);
+        #  * every registered trigger gets a level.buildable_stubs row with
+        #    state "none" until a piece is built (_zm_buildables.gsc:1259,
+        #    1342-1424; triggers in zm_highrise_buildables.gsc:88-141);
+        #  * the map registers equip_springpad_zm (zm_highrise.gsc:797) and only
+        #    springpad/slipgun are equipment (zm_highrise.gsc:982-994);
+        #  * the connect callback setperks specialty_fastmantle
+        #    (zm_highrise_classic.gsc:113,124-128), so player getperks() always
+        #    reports it. setperk installs no perk_think, hence
+        #    perks_without_think: a "<perk>_stop" notify must not remove it.
+        # Without this socle the stock/progression split is never exercised and
+        # a green suite proves nothing.
+        value = self.nuketown_world()
+        value['map'] = 'zm_highrise'; value['gametype'] = 'zclassic'
+        value['player']['perks'] = ['specialty_fastmantle']
+        value['player']['perks_without_think'] = ['specialty_fastmantle']
+        value['level']['buildables_built'] = {'pap': 1}
+        value['level']['buildable_stubs'] = [{
+            'equipname': 'springpad_zm', 'origin': [0, 0, 0], 'built': 0,
+            'buildablezone': {'pieces': [
+                {'buildablename': 'springpad_zm',
+                 'modelname': 'p6_zm_buildable_tramplesteam_door', 'built': 0},
+                {'buildablename': 'springpad_zm',
+                 'modelname': 'p6_zm_buildable_tramplesteam_bellows', 'built': 0},
+            ]},
+        }]
+        value['level']['zombie_equipment_list'] = {'equip_springpad_zm': 'equip_springpad_zm'}
+        return value
+
+    def highrise_farmgirl_world(self):
+        # The farmgirl draw. survival_init sets level.use_female_animations
+        # (zm_highrise.gsc:52-58); case 2 calls set_player_is_female(1)
+        # (:1178-1186), which setperks specialty_gpsjammer
+        # (_zm_utility.gsc:4679-4686). Solo draws the character index at random
+        # (:1231-1245), so one match in four plays it. setperk installs no
+        # perk_think, like the map's fastmantle.
+        value = self.highrise_world()
+        value['player']['perks'] = ['specialty_fastmantle', 'specialty_gpsjammer']
+        value['player']['perks_without_think'] = ['specialty_fastmantle',
+                                                  'specialty_gpsjammer']
+        return value
+
+    def highrise_saved(self, **changes):
+        launch = {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'}
+        # A real Die Rise save always carries the map's stock perk: capture reads
+        # player getperks() after the connect callback granted it
+        # (zm_highrise_classic.gsc:113). The default save models that.
+        fields = dict(perks=['specialty_fastmantle', 'specialty_armorvest'],
+                      power=self.highrise_profile(), equipment=['equip_springpad_zm'])
+        fields.update(changes)
+        return self.nuketown_state(launch=launch, map='zm_highrise', **fields)
+
+    def highrise_transaction(self, saved, world=None):
+        value = world if world is not None else self.highrise_world()
+        return self.run_gsc(op='transaction', world=value, state=saved, publish=True,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+
+    def highrise_foundation(self, **changes):
+        return self.highrise_transaction(self.highrise_saved(**changes))
+
+    def test_highrise_foundation_replays_and_reports_omissions(self):
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        expected = restore_state(); expected['weapons'][0]['upgrade'] = 0
+        expected['equipment'] = ['equip_springpad_zm']
+        # The map grants specialty_fastmantle at connect (zm_highrise_classic.gsc
+        # :113); the resume keeps it and adds nothing else.
+        expected['perks'] = ['specialty_fastmantle', 'specialty_armorvest']
+        for field in ('round', 'points', 'kills', 'downs', 'headshots', 'weapons', 'perks', 'equipment', 'origin', 'angles'):
+            self.assertEqual(out['after'][field], expected[field], field)
+        self.assertEqual([step[0] for step in out['steps']], ['map_start', 'boundary', 'readback'], out)
+        self.assertEqual(out['steps'][1][1], 1, out)
+        # The boundary re-captures through the adapter; the readback proves the
+        # writer used the same single profile declaration and dropped the map
+        # socle instead of publishing it as player progression.
+        written = out['steps'][2][1]
+        self.assertEqual(written['power'], self.highrise_profile())
+        self.assertEqual(written['craftables'], {}, out)
+        self.assertEqual(written['buildables'], {'tables': [], 'carried': []}, out)
+        sentences = {
+            'machines': 'die-rise-machines: perk machines and Pack-a-Punch assignments not restored (stock elevators redraw them)',
+            'power': 'die-rise-power: power switch not restored',
+            'buildables': 'die-rise-buildables: buildables and carried pieces not restored',
+            'pap': 'die-rise-pap: Pack-a-Punch weapon processing not restored',
+            'quest-state': 'die-rise-quest-state: quest milestones not restored',
+            'escape-pod': 'die-rise-escape-pod: escape pod state not restored',
+            'elevator-phase': 'die-rise-elevator-phase: elevator floors and travel phase restart on stock routes',
+        }
+        for key, sentence in sentences.items():
+            self.assertIn('die-rise-' + key, out['report']['unsupported'])
+            self.assertIn(sentence, out['warning'])
+        # Doors and debris are conditional, like Nuketown: this save holds none.
+        self.assertNotIn('die-rise-doors', out['report']['unsupported'])
+        self.assertNotIn('die-rise-debris', out['report']['unsupported'])
+        self.assertNotIn('die-rise-doors:', out['warning'])
+        self.assertNotIn('die-rise-debris:', out['warning'])
+
+    def test_highrise_open_door_and_debris_are_reported_when_saved(self):
+        # The conditional report must still name what the save actually holds.
+        out = self.highrise_foundation(doors=['OnGasDoorGar@-483500_-749300_-1500'],
+                                       debris=['junk@100_100_100'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('die-rise-doors', out['report']['unsupported'])
+        self.assertIn('die-rise-debris', out['report']['unsupported'])
+        self.assertIn('die-rise-doors: open doors not restored', out['warning'])
+        self.assertIn('die-rise-debris: cleared debris not restored', out['warning'])
+
+    def test_highrise_capture_and_restore_agree_on_the_measured_tuple(self):
+        # Step 3 captures unknown tuples; for Die Rise the measured tuple is in
+        # the registry, so boundary capture and the load gate must agree.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        written = out['steps'][2][1]
+        self.assertEqual(written['launch'],
+                         {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'})
+        self.assertEqual(written['power'], self.highrise_profile())
+        replay = self.run_gsc(op='transaction', world=self.highrise_world(), state=written,
+            keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+        self.assertEqual(replay['steps'][0], ['map_start', 1], replay)
+
+    def test_highrise_fixture_carries_the_real_stock_socle(self):
+        # Guard the guard: if the fixture loses its stock socle again, the
+        # boundary test becomes green without proving the split it exists for.
+        world = self.highrise_world()
+        self.assertEqual(world['level']['buildables_built'], {'pap': 1})
+        stubs = world['level']['buildable_stubs']
+        self.assertEqual(len(stubs), 1)
+        self.assertEqual(stubs[0]['equipname'], 'springpad_zm')
+        self.assertTrue(stubs[0]['buildablezone']['pieces'])
+        self.assertFalse(any(piece['built'] for piece in stubs[0]['buildablezone']['pieces']))
+        self.assertEqual(world['level']['zombie_equipment_list'],
+                         {'equip_springpad_zm': 'equip_springpad_zm'})
+        self.assertEqual(world['player']['perks'], ['specialty_fastmantle'])
+        self.assertEqual(world['player']['perks_without_think'], ['specialty_fastmantle'])
+
+    def test_highrise_stock_socle_saves_at_the_boundary(self):
+        # (a) The stock world must save: level.buildables_built["pap"] = 1
+        # (zm_highrise_classic.gsc:38) and one "none" springpad row
+        # (_zm_buildables.gsc:1259,1342-1424) are the map, not the player.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][1], ['boundary', 1], out)
+        written = out['steps'][2][1]
+        self.assertEqual(written['craftables'], {}, out)
+        self.assertEqual(written['buildables'], {'tables': [], 'carried': []}, out)
+        self.assertIn('die-rise-machines', out['report']['unsupported'])
+        self.assertEqual(out['after']['round'], restore_state()['round'])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_stock_perk_saves_at_the_boundary(self):
+        # (a) The map setperks specialty_fastmantle at connect
+        # (zm_highrise_classic.gsc:113,124-128), so player getperks() always
+        # reports it and every honest boundary capture carries it. It is map
+        # socle: no provider row, no elevator machine, not progression.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][1], ['boundary', 1], out)
+        written = out['steps'][2][1]
+        self.assertIn('specialty_fastmantle', written['perks'], out)
+        self.assertFalse(out['exits'])
+
+    def test_highrise_resume_keeps_the_stock_and_machine_perks(self):
+        # (b) A resume in the stock world keeps the map's own perk and the
+        # machine perk the save holds. The stock perk has no provider row or
+        # machine, so the machine allowlist alone would refuse every Die Rise
+        # save.
+        out = self.highrise_foundation()
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('specialty_fastmantle', out['after']['perks'], out)
+        self.assertIn('specialty_armorvest', out['after']['perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_fastmantle'], out['calls'])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_stock_only_save_resumes_and_regrants_with_setperk(self):
+        # (c) A save whose only perk is the map's stock perk resumes. When the
+        # live player lost it, restore re-gives it with setperk, never
+        # give_perk: give_perk starts perk_think (_zm_perks.gsc:2062,2152-2176)
+        # and a later <perk>_stop notify would remove a perk nobody bought.
+        out = self.highrise_foundation(perks=['specialty_fastmantle'])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['after']['perks'], ['specialty_fastmantle'], out)
+        world = self.highrise_world()
+        world['player']['perks'] = []
+        out = self.highrise_transaction(
+            self.highrise_saved(perks=['specialty_fastmantle']), world)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn(['setperk', 'specialty_fastmantle'], out['calls'])
+        self.assertNotIn(['give_perk', 'specialty_fastmantle'], out['calls'])
+        self.assertEqual(out['after']['perks'], ['specialty_fastmantle'], out)
+        self.assertFalse(out['exits'])
+
+    def test_highrise_unknown_player_perk_refuses_without_mutation(self):
+        # (d) The stock allowlist must not widen the gate to an unknown id.
+        out = self.highrise_foundation(
+            perks=['specialty_fastmantle', 'unknown_perk'])
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('die-rise: unsupported player perk unknown_perk',
+                      out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_save_missing_the_stock_perk_fails_loud(self):
+        # The harness now models perk_think: a perk granted by setperk (the
+        # map's fastmantle) cannot be removed by "<perk>_stop"
+        # (_zm_perks.gsc:2062,2152-2176). A save that contradicts the map socle
+        # therefore fails the perk readback instead of silently dropping the
+        # map's own perk; the rollback reinstates the pre-restore state.
+        out = self.highrise_foundation(perks=['specialty_armorvest'])
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn(['player_notify', 'specialty_fastmantle_stop'], out['calls'])
+        self.assertIn('perk count', out['error'])
+        self.assertIn('rollback succeeded', out['error'])
+        self.assertEqual(out['after']['perks'], ['specialty_fastmantle'], out)
+        self.assertFalse(out['exits'])
+
+    def test_highrise_legacy_stock_payload_is_accepted(self):
+        # Payloads written before the socle was stripped carry the stock marker
+        # and a "none" table. They must still resume; only real progression is
+        # refused.
+        saved = self.highrise_saved()
+        saved['craftables'] = {'pap': True}
+        saved['buildables'] = {'tables': [
+            {'id': 'springpad_zm@0_0_0', 'state': 'none', 'counts': {}}], 'carried': []}
+        out = self.highrise_transaction(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['after']['round'], saved['round'])
+        self.assertIn('die-rise-machines', out['report']['unsupported'])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_built_table_refuses_before_mutation(self):
+        # (b) An honest captured payload from a world with one springpad piece
+        # built must be refused before any mutation.
+        world = self.highrise_world()
+        world['level']['buildable_stubs'][0]['buildablezone']['pieces'][0]['built'] = 1
+        captured = self.run_gsc(op='capture', world=world,
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+        self.assertEqual(captured['error'], '', captured)
+        saved = captured['result']
+        self.assertEqual(saved['craftables'], {'pap': True}, saved['craftables'])
+        self.assertEqual(saved['buildables']['tables'][0]['state'], 'partial')
+        out = self.highrise_transaction(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('die-rise: map progression is not restorable in this version',
+                      out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_carried_piece_refuses_before_mutation(self):
+        # (b) A piece in hand is real progression, captured through the stock
+        # player.current_buildable_pieces field.
+        world = self.highrise_world()
+        world['player']['current_buildable_pieces'] = {'default': {
+            'buildablename': 'springpad_zm', 'modelname': 'p6_zm_buildable_tramplesteam_door'}}
+        captured = self.run_gsc(op='capture', world=world,
+            launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
+        self.assertEqual(captured['error'], '', captured)
+        saved = captured['result']
+        self.assertEqual(len(saved['buildables']['carried']), 1, saved['buildables'])
+        out = self.highrise_transaction(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertIn('die-rise: map progression is not restorable in this version',
+                      out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+        self.assertFalse(out['exits'])
+
+    def test_highrise_progression_refuses_without_mutation(self):
+        profile = self.highrise_profile()
+        cases = [
+            ('craftables', dict(craftables={'slipgun_zm': True})),
+            ('power model', dict(power=dict(profile, model='transit.switch'))),
+            ('power version', dict(power=dict(profile, version=2))),
+            ('power data', dict(power=dict(profile, data={'state': 'on'}))),
+            ('wonder quest', dict(wonder_quest={'step': True})),
+            ('buildable tables', dict(buildables={'tables': [
+                {'id': 'powerswitch@0_0_0', 'state': 'partial',
+                 'counts': {'p6_zm_buildable_pswitch_hand': 1}}], 'carried': []})),
+            ('carried pieces', dict(buildables={'tables': [], 'carried': [
+                {'slot': 'default', 'buildable': 'slipgun',
+                 'model': 'p6_zm_buildable_slipgun_1'}]})),
+            ('deployed items', dict(deployed={'items': [
+                {'equipment': 'equip_springpad_zm', 'owner': '2', 'zone': '',
+                 'origin': [0, 0, 0], 'angles': [0, 0, 0], 'parent': 'world'}]})),
+        ]
+        for name, change in cases:
+            with self.subTest(name):
+                out = self.highrise_foundation(**change)
+                self.assertEqual(out['steps'][0], ['map_start', 0], out)
+                self.assertIn('die-rise: map progression is not restorable in this version',
+                              out['error'])
+                self.assertEqual(out['initial'], out['after'])
+                self.assertEqual(out['calls'], [])
+                self.assertFalse(out['exits'])
+
+    def test_highrise_foundation_refuses_unknown_weapon_without_mutation(self):
+        saved = restore_state()['weapons']
+        saved[0]['id'] = 'not_registered_zm'
+        out = self.highrise_foundation(weapons=saved)
+        self.assertIn('die-rise: unsupported player weapon', out['error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual(out['calls'], [])
+
+    def test_highrise_farmgirl_world_saves_at_the_boundary(self):
+        # (i) Before this fix a farmgirl match could never save: capture wrote
+        # specialty_gpsjammer (a character grant, _zm_utility.gsc:4679-4686) and
+        # validate refused it as an unsupported player perk. The perk belongs to
+        # the live character, so the boundary must save and the payload must not
+        # carry it.
+        out = self.highrise_transaction(
+            self.highrise_saved(perks=['specialty_fastmantle']),
+            self.highrise_farmgirl_world())
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][1], ['boundary', 1], out)
+        written = out['steps'][2][1]
+        self.assertNotIn('specialty_gpsjammer', written['perks'], out)
+        self.assertIn('specialty_fastmantle', written['perks'], out)
+        self.assertIn('specialty_gpsjammer', out['live_perks'], out)
+        self.assertFalse(out['exits'])
+
+    def test_highrise_male_save_resumes_on_a_farmgirl_draw(self):
+        # (ii) The saved perks have no gpsjammer; the live female draw has it.
+        # The count used to differ by one and the resume rolled back. It must
+        # succeed, keep the live character perk, and grant it to nobody.
+        male_save = self.highrise_saved()
+        self.assertNotIn('specialty_gpsjammer', male_save['perks'])
+        out = self.highrise_transaction(male_save, self.highrise_farmgirl_world())
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('specialty_gpsjammer', out['live_perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], out['calls'])
+        self.assertNotIn(['player_notify', 'specialty_gpsjammer_stop'], out['calls'])
+        # A male draw on the same save never receives it either.
+        male = self.highrise_transaction(male_save, self.highrise_world())
+        self.assertEqual(male['steps'][0], ['map_start', 1], male)
+        self.assertNotIn('specialty_gpsjammer', male['live_perks'], male)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], male['calls'])
+        self.assertFalse(out['exits'])
+        self.assertFalse(male['exits'])
+
+    def test_highrise_farmgirl_save_resumes_on_a_male_draw(self):
+        # (iii) A real farmgirl save (captured at the boundary, therefore
+        # without the character perk) resumes on a male draw: nothing fails and
+        # the perk is not invented.
+        captured = self.highrise_transaction(
+            self.highrise_saved(perks=['specialty_fastmantle']),
+            self.highrise_farmgirl_world())
+        self.assertEqual(captured['steps'][1], ['boundary', 1], captured)
+        saved = captured['steps'][2][1]
+        self.assertNotIn('specialty_gpsjammer', saved['perks'], captured)
+        out = self.highrise_transaction(saved, self.highrise_world())
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertNotIn('specialty_gpsjammer', out['live_perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], out['calls'])
+        self.assertFalse(out['exits'])
+
     def test_unregistered_dlc_map_resumes_core_only_with_named_omissions(self):
         for asset in ('zm_highrise', 'zm_buried', 'zm_prison', 'zm_tomb'):
             with self.subTest(asset=asset):
@@ -1112,6 +1511,7 @@ class GSCLaunchIdentityTests(GSCRunner):
                 out = self.run_gsc(op='transaction', world=value, state=saved,
                     keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': asset})
                 self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertTrue(out['core_only'])
                 self.assertIn('map-extension-absent:' + asset, out['report']['unsupported'])
                 self.assertIn('power-unrecognized:transit.switch', out['report']['unsupported'])
                 self.assertEqual([c for c in out['calls'] if 'power' in c[0]], [])
@@ -1121,3 +1521,66 @@ class GSCLaunchIdentityTests(GSCRunner):
         value = restore_state()
         del value['launch']
         self.assertIsNone(self.run_gsc(op='codec', state=value)['result'])
+
+
+class GSCCharacterPerkTests(GSCRunner):
+    """(iv) The character-perk split is generic, not a Die Rise rule.
+
+    These tests run the shared player tail with NO map extension: plan, apply,
+    then the same readback an adapter calls. A simple custom map with a female
+    model must survive a different character draw on both sides.
+    """
+
+    launch = {'ui_gametype': 'zstandard', 'ui_zm_mapstartlocation': 'custom'}
+
+    def map_world(self, perks):
+        # An unknown map (no adapter at all) with only the generic shape: no
+        # buildables, no power switch, no doors. The launch identity is unknown
+        # on purpose; this tail is what a generic adapter will call.
+        value = restore_world()
+        value['map'] = 'zm_custom_test'
+        value['player']['perks'] = perks
+        value['player']['perks_without_think'] = ['specialty_gpsjammer']
+        return value
+
+    def female_world(self):
+        # A female draw: set_player_is_female(1) setperks specialty_gpsjammer
+        # (the perk a male draw never receives).
+        return self.map_world(['specialty_armorvest', 'specialty_gpsjammer'])
+
+    def male_world(self):
+        return self.map_world(['specialty_armorvest'])
+
+    def capture(self, world_value):
+        out = self.run_gsc(op='capture', world=world_value,
+                           launch_dvars=dict(self.launch))
+        self.assertEqual(out['error'], '', out)
+        return out['result']
+
+    def verify(self, saved, world_value):
+        out = self.run_gsc(op='generic_verify', world=world_value, state=saved)
+        self.assertEqual(out['result']['planned'], 1, out)
+        return out
+
+    def test_generic_capture_never_carries_a_character_perk(self):
+        saved = self.capture(self.female_world())
+        self.assertNotIn('specialty_gpsjammer', saved['perks'], saved)
+        self.assertIn('specialty_armorvest', saved['perks'], saved)
+
+    def test_generic_male_save_passes_readback_on_a_female_draw(self):
+        # Before the fix: the live draw has one perk more than the save, so
+        # verify_player failed on "perk count" and every feminine-map resume
+        # from a male-draw save rolled back.
+        saved = self.capture(self.male_world())
+        self.assertNotIn('specialty_gpsjammer', saved['perks'], saved)
+        out = self.verify(saved, self.female_world())
+        self.assertEqual(out['result']['verified'], 1, out)
+        self.assertIn('specialty_gpsjammer', out['result']['live_perks'], out)
+        self.assertNotIn(['player_notify', 'specialty_gpsjammer_stop'], out['calls'])
+
+    def test_generic_female_save_passes_readback_on_a_male_draw(self):
+        saved = self.capture(self.female_world())
+        out = self.verify(saved, self.male_world())
+        self.assertEqual(out['result']['verified'], 1, out)
+        self.assertNotIn('specialty_gpsjammer', out['result']['live_perks'], out)
+        self.assertNotIn(['give_perk', 'specialty_gpsjammer'], out['calls'])

@@ -34,6 +34,8 @@ entries()
           scripts\zm\_savequit_transit::register);
     entry(rows, "nuketown", "zm_nuked", "zstandard", "nuked",
           scripts\zm\_savequit_nuketown::register);
+    entry(rows, "highrise", "zm_highrise", "zclassic", "rooftop",
+          scripts\zm\_savequit_highrise::register);
     return rows.rows;
 }
 

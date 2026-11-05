@@ -20,6 +20,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state only, named world warnings |
+| `_savequit_highrise.gsc` | Die Rise adapter: measured launch tuple, player state only, named world warnings |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
 | `_savequit_latency.gsc` | opt-in startup timeline, inert unless armed by the latency probe |
@@ -447,6 +448,12 @@ limits in [research/state-capture.md](../research/state-capture.md). Highlights:
   more than three primaries refuses the save instead of dropping one;
 - `melee` stores the held melee weapon (Bowie knife, taser knuckles, a map's
   registered melee); without one, restore grants the map's initial melee;
+- `perks` is `player getperks()` minus the perks the **character draw** grants
+  (`specialty_gpsjammer` on a female model, `set_player_is_female`,
+  `_zm_utility.gsc:4679-4686`). They are live character state, not progression:
+  `_savequit_schema::character_perks()` declares them once, restore never grants
+  or stops them, and the readback compares both sides without them, so a
+  different solo draw cannot refuse a resume;
 - `debris` is `init snapshot - still present`, because an opened debris deletes
   its own trigger and cannot be enumerated afterwards; the snapshot is taken
   once per level at init (`main.gsc` → `arm()`, or
@@ -844,7 +851,7 @@ The cached launch identity selects `zstandard` Town, Farm, or Transit (Bus
 Depot). The survival plan never reads or replays live power, bus or buildables.
 It restores the player, round and resolvable doors/debris. Nonempty quest,
 crafted, carried or deployed progression and unresolved doors/debris refuse
-before mutation; v6 refuses Die Rise, Buried, Mob of the Dead and Origins.
+before mutation; v6 refuses Buried, Mob of the Dead and Origins.
 The saved power envelope is ignored in survival. Character identity is reported
 as unsupported. These guarantees have only been exercised in the offline GSC VM.
 
@@ -856,3 +863,86 @@ Repeat with an unsupported saved progression fixture and confirm a named refusal
 leaves the session and save intact without an exit to lobby. Repeat for Farm and
 Bus Depot, and verify each excluded DLC map refuses before replay. Record device,
 build, logs and results; no device acceptance is claimed yet.
+
+## Die Rise player replay (offline only)
+
+`_savequit_highrise.gsc` prepares the distinct `highrise.player` v1 profile,
+player replay, preflight and named omissions. The launch tuple
+`zm_highrise / zclassic / rooftop` is the stock PC x86 dispatch registration
+(`zm_highrise_gamemodes.gsc:11-15`) and was then measured concordant on the
+Android port on 2026-11-05 at map open and at the start of round 1
+([measurement](../research/evidence/die-rise-android-launch-2026-11-05.md),
+[raw dvars](../research/evidence/die-rise-android-launch-2026-11-05.cfg.txt)).
+Those two instants are the whole measurement; later transitions such as
+elevator floors are not covered. The adapter is selected by one row in
+`_savequit_registry::entries()`, like TranZit and Nuketown: id `highrise`,
+asset `zm_highrise`, mode `zclassic`, location `rooftop`, entry point
+`_savequit_highrise::register`. Adding a map extension requires one registry
+row; no changes to the main, integration or core dispatch are needed. Capture
+and restore share one `profile()` declaration, and the offline test proves that
+a capture written under the measured tuple is accepted by the load gate for the
+same tuple. Power, buildables, elevators, machines and PaP are not restored and
+are reported as named warnings with user-facing sentences (machines, power,
+buildables, pap, quest state, escape pod, elevator phase; doors and debris are
+named only when the save holds some).
+
+### Die Rise limits (player-only profile)
+
+The map's own stock socle is not player progression and is handled instead of
+being refused:
+
+- `specialty_fastmantle` is granted by the map with `setperk` at connect
+  (`zm_highrise_classic.gsc:113`), after every respawn (`:126`, wired at
+  `:32-33`), so `player getperks()` always reports it (`t6zm.exe`
+  `PlayerCmd_SetPerk` `0x828740` / `PlayerCmd_GetPerks` `0x828900`, image base
+  `0x400000`). `stock_perks()` declares it once: validation accepts it without a
+  provider/HUD row or an elevator machine, and restore re-gives it with
+  `setperk`, never `give_perk` (which would start a `perk_think` whose
+  `<perk>_stop` notify removes a perk the player never bought).
+- `specialty_gpsjammer` is not map socle: `survival_init` sets
+  `level.use_female_animations` (`zm_highrise.gsc:52-58`) and the farmgirl
+  character (`case 2`, `:1178-1186`) calls `set_player_is_female(1)`, which
+  `setperk`s it (`_zm_utility.gsc:4679-4686`). Solo draws the character index at
+  random (`:1231-1245`), so one match in four carries it. It is **character
+  state**, declared once and shared by every map in
+  `_savequit_schema::character_perks()`: capture drops it, sync never stops it,
+  restore never grants it, and the perks readback ignores it on both sides.
+  A male save resumed on a farmgirl draw therefore succeeds, and a farmgirl save
+  resumed on a male draw invents nothing.
+- `zm_highrise_classic.gsc:38` writes `level.buildables_built["pap"] = 1`
+  unconditionally in the zclassic/rooftop main, and
+  `_zm_buildables.gsc:1259,1342-1424` creates one `level.buildable_stubs` row per
+  registered trigger (springpad, slipgun, keys, ekeys, sq_common —
+  `zm_highrise_buildables.gsc:88-141`) in state `none` until a piece is built.
+  Both are dropped at capture, not replayed.
+- Melee `knife_zm` (`zm_highrise.gsc:667`) needs no special case: it is a
+  registered melee id. The **spawn lethal** is `frag_grenade_zm`, declared and
+  registered at `zm_highrise.gsc:787-788` together with the offhand identities
+  `sticky_grenade_zm`, `cymbal_monkey_zm`, `emp_grenade_zm` and `claymore_zm`
+  (`:789-792`). The v6 schema carries no lethal/tactical/placeable field, so
+  none of them is saved. Whether `takeallweapons()`
+  (`_savequit_restore.gsc::restore_weapons()`) also clears the
+  offhand is **not verified in game**: open risk, not a claim. `death_throe_zm`
+  (`zm_highrise.gsc:759`) is the **fall-animation** grant, not the spawn lethal.
+  `equip_springpad_zm` (`zm_highrise.gsc:797,985`) is a registered equipment id
+  captured only when the player holds it.
+
+A saved Die Rise state therefore carries empty `craftables` and empty
+`buildables.tables` on a fresh map, and older payloads holding only that socle
+still resume.
+
+**The remaining limit is map progression, stage 4 ("Progression") of
+[the staged design](../research/die-rise-adapter-design.md).** As soon as the player
+has built one piece (a springpad, the Sliquifier, the keys) or carries a piece,
+or has deployed equipment, the boundary capture is refused fail-closed with
+`die-rise: map progression is not restorable in this version`. On Die Rise, Save
+& Quit works only while nothing has been constructed, carried or deployed.
+Replaying buildables is that next player-visibility stage, not part of this
+player-only profile. That refusal is
+deliberate, not a bug: a half-applied buildable table would silently corrupt
+the run.
+
+Unsupported player state is refused before mutation. Platform, PaP and revive
+safety predicates belong to the future full map profile. This player-only
+profile has offline coverage only and is not device acceptance. See
+[the staged design](../research/die-rise-adapter-design.md).

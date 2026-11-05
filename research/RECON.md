@@ -1316,8 +1316,11 @@ by [nuketown-queue-design.md](nuketown-queue-design.md).
 ## Die Rise mechanics and capture design (2026-11-05)
 
 [die-rise-mechanics.md](die-rise-mechanics.md) owns the sourced PC stock audit.
-The source launch candidate is `zm_highrise / zclassic / rooftop`
-(`zm_highrise_gamemodes.gsc:11-15`), not a measured Android tuple. Seven perk
+The launch tuple is `zm_highrise / zclassic / rooftop`: registered by the stock
+PC x86 dispatch (`zm_highrise_gamemodes.gsc:11-15`) and then measured concordant
+on the Android port on 2026-11-05 at map open and at the start of round 1
+([measurement](evidence/die-rise-android-launch-2026-11-05.md)); later
+transitions are not covered. Seven perk
 platforms are keyed `bldg1b`, `bldg1c`, `bldg1d`, `bldg3`, `bldg3b`, `bldg3c`,
 `bldg3d` (`zm_highrise_classic.gsc:56-72`). Machines are assigned at init within
 building pools, with forced Quick Revive, then linked with their triggers to
@@ -1348,6 +1351,23 @@ Green Run/Nuketown regressions. No mod changes or device runs; the next three
 experiments are identity/readiness, early assignment/linkage, then safety and
 progression callbacks/capacity. This is a design, not Android acceptance.
 
+## Die Rise launch identity measured on Android (2026-11-05)
+
+[evidence/die-rise-android-launch-2026-11-05.md](evidence/die-rise-android-launch-2026-11-05.md)
+records an on-device run of the merged generic probe
+`tools/probe/android-map-identity` (Samsung Fold SM-F971B, T6Requiem app
+`com.t6requiem.bo2arm`, gate armed, run token `20261105T105505028145Z`). The raw
+`sq_mi_*` lines of `players/config_zm.cfg` are committed as
+[the probe extract](evidence/die-rise-android-launch-2026-11-05.cfg.txt). Two
+snapshots were valid and identical (`sq_mi_repeat` empty, `sq_mi_ticks` 49,
+`sq_mi_round_done` 1): `mapname = zm_highrise`, `ui_gametype = zclassic`,
+`ui_zm_mapstartlocation = rooftop`, `level_mode = zclassic`,
+`script = zm_highrise` (`g_gametype = zclassic`, gamemode group empty). The
+tuple therefore matches the stock PC x86 `zclassic`/`rooftop` registration at
+map open and at the start of round 1. The measurement does not cover later
+transitions such as elevator floors, nor any replay path; world support and
+device acceptance remain open.
+
 ## Generic core and optional map extensions (2026-11-05)
 
 > **Update 2026-11-05 (v1 implemented).** The "current source" paragraph below
@@ -1371,9 +1391,12 @@ transaction failure rules, exact identity guards, v6 migration, and staged tests
 Current source still selects complete adapters (`_savequit_adapters::adapter`)
 and rejects identities (`_savequit_integration::{map_start,known_launch}`);
 `_savequit_store::rebuild` also contains map-specific cleanup to remove.
-No mod behavior was changed. File presence is not itself dynamic loading:
+That design task changed no mod behavior. File presence is not itself dynamic loading:
 Android guest `scrpluto_getFunction` VA `0x90b540` searches loaded objects only
 (see [getfunction-engine-semantics.md](getfunction-engine-semantics.md)).
+Capture/restore identity agreement is an explicit stage 4/5 TODO: capture still
+writes any well-formed tuple while `known_launch` refuses unregistered ones;
+the gate must eventually accept exactly what capture writes, not the reverse.
 
 ### Unverified
 
