@@ -90,7 +90,7 @@ function translate(name) {
     if (t.startsWith('"')) return t;
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -356,7 +356,130 @@ function makeWorld(input) {
     }};
     if (w.missing_power_entity) delete out.powerEntities[w.missing_power_entity];
   }
+  if (w.highrise) highriseWorld(out, w.highrise, log);
   return out;
+}
+
+// Stock-shaped Die Rise machine world (PC x86 GSC sources, see
+// research/die-rise-step2-design.md Q1/Q2). Positions are fixture values, not
+// map claims: what the oracle checks is which anchor/elevator each machine
+// ends on, never a coordinate.
+const HIGHRISE_KEYS = ['bldg1b', 'bldg1c', 'bldg1d', 'bldg3', 'bldg3b', 'bldg3c', 'bldg3d'];
+// init_elevator_perks (zm_highrise_elevators.gsc:746-784) and the machine
+// targetnames of perk_machine_spawn_init (_zm_perks.gsc:2935-3038).
+const HIGHRISE_PERKS = {
+  specialty_quickrevive: ['zombie_vending_revive', 'revive_on', 'vending_revive'],
+  specialty_finalstand: ['p6_zm_vending_chugabud', 'chugabud_on', 'vending_chugabud'],
+  specialty_fastreload: ['zombie_vending_sleight', 'sleight_on', 'vending_sleight'],
+  specialty_additionalprimaryweapon: ['zombie_vending_three_gun', 'specialty_additionalprimaryweapon_power_on', 'vending_additionalprimaryweapon'],
+  specialty_armorvest: ['zombie_vending_jugg', 'juggernog_on', 'vending_jugg'],
+  specialty_rof: ['zombie_vending_doubletap2', 'doubletap_on', 'vending_doubletap'],
+  specialty_weapupgrade: ['p6_anim_zm_buildable_pap', 'Pack_A_Punch_on', 'vending_packapunch'],
+};
+function highriseWorld(out, hr, log) {
+  const level = out.level;
+  level.flag = Object.assign({}, level.flag || {}, {power_on: hr.power_on ? 1 : 0, perks_ready: 0});
+  level.elevators = {};
+  const anchors = {};
+  HIGHRISE_KEYS.forEach((key, k) => {
+    const body = {targetname: 'elevator_' + key + '_body', origin: [1000 * k, 500, 0]};
+    level.elevators[key] = {name: key.slice(4), body};
+    anchors[key] = {targetname: 'zm_perk_machine_override', script_parameters: key,
+                    script_linkent: body, origin: [1000 * k, 500, 100], angles: [0, 45 * k, 0]};
+  });
+  const machines = {}, triggers = [], byTarget = {};
+  const linker = ent => {
+    ent.islinkedto = target => ent.linkedTo !== undefined && ent.linkedTo === target;
+    return ent;
+  };
+  for (const [perk, key] of Object.entries(hr.layout)) {
+    const anchor = anchors[key];
+    const [model, notify, vending] = HIGHRISE_PERKS[perk];
+    Object.assign(anchor, {model, script_noteworthy: perk, turn_on_notify: notify});
+    const machine = linker({targetname: vending, model, origin: anchor.origin.slice(),
+                            angles: anchor.angles.slice()});
+    if (perk === 'specialty_weapupgrade' && hr.pap_flag) machine.target = 'pack_flag';
+    const bump = linker({targetname: 'audio_bump_trigger', origin: anchor.origin.slice()});
+    const trigger = linker({targetname: 'zombie_vending', target: vending, script_noteworthy: perk,
+                            origin: [anchor.origin[0], anchor.origin[1], anchor.origin[2] + 30],
+                            bump, machine});
+    machines[vending] = machine; byTarget[vending] = trigger; triggers.push(trigger);
+  }
+  // Index 0 is the forced Quick Revive struct (zm_highrise_elevators.gsc:819).
+  const qr = anchors[hr.layout.specialty_quickrevive];
+  level.random_perk_structs = [qr, ...HIGHRISE_KEYS.map(k => anchors[k]).filter(a => a !== qr)];
+  if (hr.anchor_count !== undefined) level.random_perk_structs = level.random_perk_structs.slice(0, hr.anchor_count);
+  level.powered_items = triggers.map(trigger => ({target: trigger,
+    power: hr.power_on || trigger.script_noteworthy === 'specialty_quickrevive' ? 1 : 0}));
+  out.vending = triggers;
+  out.highriseAnchors = anchors;
+  out.highriseMachines = machines;
+  out.highriseTriggers = byTarget;
+  // random_elevator_perks (zm_highrise_elevators.gsc:840-912): get_perk_elevator
+  // matches the anchor script_noteworthy to the machine targetname, then links.
+  out.highriseLink = () => {
+    for (const [vending, machine] of Object.entries(machines)) {
+      const trigger = byTarget[vending];
+      const anchor = level.random_perk_structs.find(s => s.script_noteworthy
+        && HIGHRISE_PERKS[s.script_noteworthy][2] === vending);
+      trigger.linkedTo = machine;
+      if (vending !== 'vending_packapunch') trigger.bump.linkedTo = machine;
+      if (!anchor || hr.unlinked === anchor.script_noteworthy) continue;
+      anchor.script_linkent.perk_type = vending === 'vending_packapunch' ? 'specialty_weapupgrade' : vending;
+      machine.linkedTo = anchor.script_linkent;
+    }
+    level.flag.perks_ready = 1;
+  };
+  if (hr.linked) out.highriseLink();
+  // electric_switch (zm_highrise.gsc:1112-1140) waits on use_elec_switch; the
+  // flag drives the _zm_power cascade one network frame per item.
+  let elapsed = 0, pressed;
+  const sw = {targetname: 'use_elec_switch', notify: (event, ...args) => {
+    log.push(['stock_switch_notify', event, args.length]);
+    if (event !== 'trigger' || hr.listener === false || pressed !== undefined) return;
+    pressed = elapsed;
+  }};
+  out.advance = seconds => {
+    elapsed += seconds;
+    if (pressed === undefined || hr.fail_power) return;
+    if (elapsed + 1e-9 >= pressed + 0.3) level.flag.power_on = 1;
+    level.powered_items.forEach((item, i) => {
+      if (!hr.fail_machines_power && elapsed + 1e-9 >= pressed + 0.3 + 0.05 * (i + 1)) item.power = 1;
+    });
+  };
+  // Which anchor an entity stands on, by position (anchor origin + offset).
+  const keyAt = (origin, dz) => HIGHRISE_KEYS.find(k => {
+    const a = anchors[k].origin;
+    return origin[0] === a[0] && origin[1] === a[1] && origin[2] === a[2] + dz;
+  }) ?? null;
+  const bodyKey = body => HIGHRISE_KEYS.find(k => level.elevators[k].body === body) ?? null;
+  out.highriseSummary = () => {
+    const result = {machines: {}, structs: {}, power_on: level.flag.power_on,
+                    perks_ready: level.flag.perks_ready,
+                    powered: level.powered_items.filter(item => item.power).length};
+    for (const [perk, row] of Object.entries(HIGHRISE_PERKS)) {
+      const machine = machines[row[2]];
+      if (!machine) continue;
+      const trigger = byTarget[row[2]];
+      const anchor = machine.angles === undefined ? null
+        : HIGHRISE_KEYS.find(k => anchors[k].angles[1] === machine.angles[1]) ?? null;
+      result.machines[perk] = {anchor: keyAt(machine.origin, 0), angles: anchor,
+        trigger: keyAt(trigger.origin, 30), bump: keyAt(trigger.bump.origin, 0),
+        linked: bodyKey(machine.linkedTo),
+        perk_type: machine.linkedTo ? machine.linkedTo.perk_type ?? null : null};
+    }
+    for (const k of HIGHRISE_KEYS)
+      result.structs[k] = {script_noteworthy: anchors[k].script_noteworthy ?? null,
+                           model: anchors[k].model ?? null, turn_on_notify: anchors[k].turn_on_notify ?? null};
+    return result;
+  };
+  const named = {use_elec_switch: sw, elec_switch: {targetname: 'elec_switch'}};
+  if (hr.missing_entity) delete named[hr.missing_entity];
+  out.lookup = (name, field) => {
+    if (field === 'target') return byTarget[name];
+    if (name in machines) return machines[name];
+    return named[name];
+  };
 }
 function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
@@ -470,9 +593,10 @@ function execute(input) {
   };
   ctx.level.sq_error = '';
   ctx.gettime = () => (world ? world.time : 0);
-  ctx.getent = name => world?.powerEntities[name];
+  ctx.getent = (name, field) => world?.lookup ? world.lookup(name, field) : world?.powerEntities[name];
   ctx.getentarray = (name, field) => {
     if (!world) return [];
+    if (name === 'zombie_vending') return world.vending || [];
     if (field === 'target') return world.doors.filter(e => e.target === name);
     if (name === 'zombie_door') return world.doors;
     if (name === 'zombie_debris') return world.debris;
@@ -1523,6 +1647,10 @@ function execute(input) {
         worldDvars[key] = input.launch_dvars && key in input.launch_dvars
           ? input.launch_dvars[key] : value;
     }
+    // Die Rise: the stock linkage runs after custom init (design Q6), unless
+    // the fixture closed the window before arm() or never links.
+    if (world.highriseLink && !input.world.highrise.linked && !input.world.highrise.never_link)
+      world.highriseLink();
     if (input.reselect_after_arm) {
       call('registry', 'select');
       call('registry', 'select'); // Repeated positive reads stay idempotent.
@@ -1567,7 +1695,54 @@ function execute(input) {
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace,
-            live_perks: world.player.getperks()};
+            live_perks: world.player.getperks(),
+            highrise: world.highriseSummary ? world.highriseSummary() : null,
+            highrise_layout: ctx.level.sq_runtime.highrise_layout ?? null};
+  }
+  if (input.op === 'highrise_init') {
+    // Init-time layout replay only: an optional committed save, arm() (which
+    // registers the Die Rise extension), then the stock linkage.
+    if (input.state) call('store', 'write', tree(input.state), 0);
+    if (input.pending_state) call('store', 'write', tree(input.pending_state), 1);
+    // The replay must leave level.sq_error as it found it: wrap the real
+    // function and seed a sentinel right before it runs.
+    const error = 'left by an earlier seam';
+    const applySaved = ctx.highrise_machines__apply_saved;
+    let errorAfterArm, applyCalls = 0;
+    ctx.highrise_machines__apply_saved = (...args) => {
+      applyCalls++;
+      ctx.level.sq_error = error;
+      const value = applySaved(...args);
+      errorAfterArm = ctx.level.sq_error;
+      return value;
+    };
+    try { call('main', 'arm'); } finally { ctx.highrise_machines__apply_saved = applySaved; }
+    const before = world.highriseSummary();
+    if (!input.world.highrise.linked && !input.world.highrise.never_link) world.highriseLink();
+    let captured;
+    if (input.capture) {
+      // The adapter's own boundary capture, after the stock linkage.
+      ctx.level.sq_error = '';
+      captured = plain(call('highrise', 'capture', 'round_boundary'));
+    }
+    result = {status: ctx.level.sq_runtime.highrise_layout ?? null, before, captured,
+              capture_error: input.capture ? ctx.level.sq_error : null,
+              after: world.highriseSummary(), calls, error_preserved: errorAfterArm === error,
+              apply_calls: applyCalls,
+              trace: ctx.level.sq_runtime.trace};
+  }
+  if (input.op === 'highrise_format') {
+    const parsed = input.node === undefined ? undefined : call('highrise_format', 'parse', tree(input.node));
+    let built = null;
+    if (input.build) {
+      const layout = call('highrise_format', 'layout');
+      for (const [id, key] of Object.entries(input.build.machines))
+        call('highrise_format', 'layout_add', layout, id, key);
+      built = plain(call('highrise_format', 'build', input.build.power, layout, input.build.bought ? 1 : 0));
+    }
+    result = {parsed: parsed === undefined ? null : {power: parsed.power, bought: !!parsed.bought,
+              machines: Object.fromEntries(parsed.layout.ids.map((id, i) => [id, parsed.layout.keys[i]]))},
+              built, error: ctx.level.sq_error};
   }
   if (input.op === 'generic_verify') {
     // The shared player tail with NO map extension: plan, apply, then the same

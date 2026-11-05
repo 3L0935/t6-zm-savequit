@@ -7,6 +7,30 @@ from savequit_contract import ROWS, declarations, decode_token, identity_key
 from gsc_testkit import (GSCRunner, ROOT, expected_capture, restore_state,
                          restore_world, state, world)
 
+# A stock-valid Die Rise draw: QR on its forced anchor, Who's Who and Speed Cola
+# on the other two green elevators, the four blue ids shuffled over bldg3*
+# (zm_highrise_elevators.gsc:746-821). Fixture values, not a measured draw.
+HIGHRISE_FRESH = {
+    'specialty_quickrevive': 'bldg1c',
+    'specialty_finalstand': 'bldg1b',
+    'specialty_fastreload': 'bldg1d',
+    'specialty_additionalprimaryweapon': 'bldg3',
+    'specialty_armorvest': 'bldg3d',
+    'specialty_rof': 'bldg3b',
+    'specialty_weapupgrade': 'bldg3c',
+}
+# Another valid draw of the same map: the green pair swapped, the blue four
+# rotated. QR keeps its forced anchor.
+HIGHRISE_OTHER = {
+    'specialty_quickrevive': 'bldg1c',
+    'specialty_finalstand': 'bldg1d',
+    'specialty_fastreload': 'bldg1b',
+    'specialty_additionalprimaryweapon': 'bldg3d',
+    'specialty_armorvest': 'bldg3b',
+    'specialty_rof': 'bldg3c',
+    'specialty_weapupgrade': 'bldg3',
+}
+
 
 class GSCRestoreTests(GSCRunner):
     def restore(self, state=None, world_value=None, **request):
@@ -1129,7 +1153,8 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertFalse(out['core_only'])
         self.assertEqual(out['extension_key'], 'zm_highrise/zclassic/rooftop')
         self.assertNotIn('map-extension-absent:zm_highrise', out['report']['unsupported'])
-        self.assertEqual(out['steps'][2][1]['power'], self.highrise_profile())
+        # The boundary writes the map-owned world payload of the live draw.
+        self.assertEqual(out['steps'][2][1]['power'], self.highrise_world_payload())
 
     def test_highrise_registry_uses_tuple_in_both_row_orders(self):
         actual = dict(id='highrise', entrypoint='highrise', asset='zm_highrise',
@@ -1155,6 +1180,13 @@ class GSCLaunchIdentityTests(GSCRunner):
         out = self.run_gsc(op='highrise_profile')
         self.assertEqual(out['error'], '')
         return out['result']
+
+    def highrise_world_payload(self, layout=None, power='off', bought=False):
+        # Built by the extension's own format module, never by hand.
+        out = self.run_gsc(op='highrise_format', build={
+            'machines': layout or HIGHRISE_FRESH, 'power': power, 'bought': bought})
+        self.assertEqual(out['error'], '')
+        return out['result']['built']
 
     def test_highrise_profile_is_declared_once(self):
         self.assertEqual(self.highrise_profile(),
@@ -1189,7 +1221,22 @@ class GSCLaunchIdentityTests(GSCRunner):
                  'modelname': 'p6_zm_buildable_tramplesteam_bellows', 'built': 0},
             ]},
         }]
+        # The Sliquifier bench registers its own stub too
+        # (zm_highrise_buildables.gsc:91-101); capture reads its stock
+        # stub.bought (_zm_buildables.gsc:2089).
+        value['level']['buildable_stubs'].append({
+            'equipname': 'slipgun_zm', 'origin': [10, 0, 0], 'built': 0,
+            'buildablezone': {'pieces': [
+                {'buildablename': 'slipgun_zm',
+                 'modelname': 'p6_zm_buildable_slipgun_extinguisher', 'built': 0},
+            ]},
+        })
         value['level']['zombie_equipment_list'] = {'equip_springpad_zm': 'equip_springpad_zm'}
+        # Seven perk anchors, elevators and machines spawned but not yet linked,
+        # the switch thread waiting and power off: the fresh map at custom init
+        # (research/die-rise-step2-design.md Q6). The stock linkage runs after
+        # arm() in the oracle.
+        value['highrise'] = {'layout': dict(HIGHRISE_FRESH), 'power_on': 0}
         return value
 
     def highrise_farmgirl_world(self):
@@ -1237,10 +1284,10 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertEqual([step[0] for step in out['steps']], ['map_start', 'boundary', 'readback'], out)
         self.assertEqual(out['steps'][1][1], 1, out)
         # The boundary re-captures through the adapter; the readback proves the
-        # writer used the same single profile declaration and dropped the map
+        # writer used the single highrise.world declaration and dropped the map
         # socle instead of publishing it as player progression.
         written = out['steps'][2][1]
-        self.assertEqual(written['power'], self.highrise_profile())
+        self.assertEqual(written['power'], self.highrise_world_payload())
         self.assertEqual(written['craftables'], {}, out)
         self.assertEqual(written['buildables'], {'tables': [], 'carried': []}, out)
         sentences = {
@@ -1279,7 +1326,7 @@ class GSCLaunchIdentityTests(GSCRunner):
         written = out['steps'][2][1]
         self.assertEqual(written['launch'],
                          {'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'})
-        self.assertEqual(written['power'], self.highrise_profile())
+        self.assertEqual(written['power'], self.highrise_world_payload())
         replay = self.run_gsc(op='transaction', world=self.highrise_world(), state=written,
             keys={'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_highrise'},
             launch_dvars={'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'rooftop'})
@@ -1291,10 +1338,13 @@ class GSCLaunchIdentityTests(GSCRunner):
         world = self.highrise_world()
         self.assertEqual(world['level']['buildables_built'], {'pap': 1})
         stubs = world['level']['buildable_stubs']
-        self.assertEqual(len(stubs), 1)
-        self.assertEqual(stubs[0]['equipname'], 'springpad_zm')
-        self.assertTrue(stubs[0]['buildablezone']['pieces'])
-        self.assertFalse(any(piece['built'] for piece in stubs[0]['buildablezone']['pieces']))
+        self.assertEqual([stub['equipname'] for stub in stubs], ['springpad_zm', 'slipgun_zm'])
+        for stub in stubs:
+            self.assertTrue(stub['buildablezone']['pieces'])
+            self.assertFalse(any(piece['built'] for piece in stub['buildablezone']['pieces']))
+            self.assertNotIn('bought', stub)
+        # Seven unlinked machines on a stock-valid draw, power off.
+        self.assertEqual(world['highrise'], {'layout': HIGHRISE_FRESH, 'power_on': 0})
         self.assertEqual(world['level']['zombie_equipment_list'],
                          {'equip_springpad_zm': 'equip_springpad_zm'})
         self.assertEqual(world['player']['perks'], ['specialty_fastmantle'])

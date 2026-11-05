@@ -56,6 +56,7 @@ die_rise_label(key)
 {
     if (key == "die-rise-machines") return "perk machines and Pack-a-Punch assignments not restored (stock elevators redraw them)";
     if (key == "die-rise-power") return "power switch not restored";
+    if (key == "die-rise-machine-layout") return "saved perk machine layout could not be replayed; machines keep this match's elevator draw";
     if (key == "die-rise-buildables") return "buildables and carried pieces not restored";
     if (key == "die-rise-pap") return "Pack-a-Punch weapon processing not restored";
     if (key == "die-rise-doors") return "open doors not restored";
