@@ -79,8 +79,12 @@ the map drew (`machine.script_int`). Design and evidence:
 
 - **Capture** refuses a missing, duplicate or unknown machine identity. A stock
   delivery in flight (lock `perk_vehicle_bringing_in_perk` raised, not by us) is
-  waited for up to 15 s, then the save is postponed with
-  `nuketown: perk-delivery-in-flight` instead of writing a transitional state.
+  refused at once, before any snapshot read, with
+  `nuketown: perk-delivery-in-flight (save postponed)`: the save waits for a
+  later boundary instead of writing a transitional state. Capture never yields,
+  because the save path runs on the entry loop while the round driver and the
+  player keep moving; a wait between the player/round snapshot and the machine
+  read could publish a mixed save.
 - **Parking.** At extension registration, when a committed save of this launch
   carries a valid `nuketown.world`, the mod raises the stock delivery lock: the
   stock `perks_from_the_sky` thread parks at its first effectful statement

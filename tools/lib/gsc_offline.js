@@ -1931,11 +1931,29 @@ function execute(input) {
     const initial = plain(call('capture','capture_state',world.player));
     const steps = [];
     let suspended = false;
+    let boundaryView = null;
     try {
       steps.push(['map_start',call('main','sq_map_start_hold')]);
       if (world.highriseReviveFx && steps[0][1]) world.highriseReviveFx();
       if (input.publish && steps[0][1]) {
-        steps.push(['boundary',call('main','sq_on_round_boundary')]);
+        // The save path runs on the entry loop, not in a held round driver:
+        // while the boundary yields, the round and the player keep moving.
+        // `boundary_drift` models that, so a capture that yields between its
+        // snapshot reads would publish a mixed state the test can see.
+        const plainWait = ctx.wait;
+        const boundaryStart = world.time ?? 0;
+        let boundaryWaits = 0;
+        if (input.boundary_drift)
+          ctx.wait = seconds => {
+            boundaryWaits++;
+            ctx.level.round_number = (ctx.level.round_number ?? 0) + 1;
+            world.player.score = (world.player.score ?? 0) + 10;
+            return plainWait(seconds);
+          };
+        try { steps.push(['boundary',call('main','sq_on_round_boundary')]); }
+        finally { ctx.wait = plainWait; }
+        boundaryView = {waits: boundaryWaits, elapsed_ms: (world.time ?? 0) - boundaryStart,
+                        error: ctx.level.sq_error ?? ''};
         steps.push(['readback',plain(call('store','read',call('store','launch_key',tree(input.state.launch))))]);
       }
     } catch (error) {
@@ -1971,6 +1989,7 @@ function execute(input) {
     for (const name of Object.keys(wrapped)) ctx[name] = wrapped[name];
     for (const name of Object.keys(forbidden)) ctx[name] = forbidden[name];
     return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
+            boundary: boundaryView,
             core_only: !!selectedAdapter?.core_only,
             extension_selected:ctx.level.sq_runtime
               ? (ctx.level.sq_runtime.extension_selected ?? null) : null,
@@ -2023,6 +2042,7 @@ function execute(input) {
                  irreversible: ctx.level.sq_runtime.restore_irreversible ?? null,
                  owned: ctx.level.sq_runtime.nk_owned ?? null};
       }
+      if (step.do === 'advance') world.advance(step.seconds);
       if (step.do === 'tick') value = call('nuketown_schedule', 'tick');
       if (step.do === 'complete') ctx.level.sq_map_start_complete = 1;
       if (step.do === 'gate') ctx.level.sq_gate_started = world.time;

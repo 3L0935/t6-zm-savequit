@@ -102,21 +102,23 @@ unreadable(detail)
     return undefined;
 }
 
-// The live nuketown.world payload. A delivery in flight is a transitional
-// state: wait for it to land (bounded), otherwise refuse with a named reason so
-// the save is postponed to the next boundary instead of writing it.
+// Named refusal for a stock delivery in flight. Never waits: the caller runs it
+// BEFORE any snapshot read, so a delivery cannot land between the player/round
+// snapshot and the machine read (no mixed save). The save is postponed to a
+// later boundary instead of writing a transitional state.
+postpone_if_in_flight()
+{
+    if (!in_flight()) return 0;
+    scripts\zm\_savequit_nuketown_schedule::event("postpone", "delivery in flight");
+    level.sq_error = "nuketown: perk-delivery-in-flight (save postponed)";
+    return 1;
+}
+
+// The live nuketown.world payload. Never yields: a delivery in flight is
+// refused immediately (see postpone_if_in_flight).
 capture_world()
 {
-    for (attempt = 0; attempt < 300 && in_flight(); attempt++)
-    {
-        wait 0.05;
-    }
-    if (in_flight())
-    {
-        scripts\zm\_savequit_nuketown_schedule::event("postpone", "delivery in flight");
-        level.sq_error = "nuketown: perk-delivery-in-flight (save postponed)";
-        return undefined;
-    }
+    if (postpone_if_in_flight()) return undefined;
     entries = live();
     if (!isdefined(entries)) return undefined;
     rows = [];

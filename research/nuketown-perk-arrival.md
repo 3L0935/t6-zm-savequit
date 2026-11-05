@@ -120,8 +120,18 @@ from the entities.
 while `flag("perk_vehicle_bringing_in_perk")` is set and was **not** set by us:
 the machine is then linked to the vehicle, `trigger_off` is still 1, and it
 lands seconds later. The deliveries use wall-clock waits, so they can fall in
-the inter-round interval. A bounded wait for `flag_waitopen` before the snapshot
-is the cheapest guard.
+the inter-round interval.
+
+*Implemented (review iter 1):* the first design proposed a bounded wait for
+`flag_waitopen` before the snapshot. It was dropped: the save path runs on the
+entry loop (`mod/main.gsc` `sq_watch_entry`), not in a held round driver, so the
+round and the player keep moving while capture yields, and a delivery landing
+inside the wait produced a save mixing the old player/round with the later
+machines. The capture now refuses immediately, before its first snapshot read,
+with `nuketown: perk-delivery-in-flight (save postponed)`, and nothing in the
+capture yields. Offline proof:
+`NuketownTransactionTests.test_boundary_during_a_foreign_delivery_publishes_nothing`
+(fails on the waiting version).
 
 Revive caveat: after 3 solo uses, `revive_solo_fx` makes the machine leave
 (`moveto +40`, `trigger_off` on the **clip**, blocker `show`, ZP:1141-1205). The
@@ -379,7 +389,7 @@ to `origin` after the lift is final (no residual mover).
    `exploder(500+script_int)` leaves a persistent mark, and whether the light
    FX shows without `vibrate`.
 4. Inter-round in-flight case: force a save while the mutex is set (not by us).
-   The bounded postponement has to apply.
+   The immediate postponement has to apply (no save published, named reason).
 
 ## Offline tests to write first (before any code)
 

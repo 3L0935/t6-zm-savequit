@@ -184,11 +184,14 @@ nonempty(node, field)
 
 capture(phase)
 {
+    // Checked before the first snapshot read, and nothing below yields: the
+    // player, round and machine reads all come from the same frame.
+    if (phase != "pre_restore" && scripts\zm\_savequit_nuketown_machines::postpone_if_in_flight()) return undefined;
     state = scripts\zm\_savequit_core::capture(sq_solo_player());
     if (!isdefined(state)) return undefined;
     // The pre_restore snapshot only serves the player rollback (restore()
     // returns after apply_player on it): it keeps the empty envelope and never
-    // waits on the stock delivery the gate is racing.
+    // reads the machines the stock delivery is racing.
     if (phase != "pre_restore")
     {
         world = scripts\zm\_savequit_nuketown_machines::capture_world();

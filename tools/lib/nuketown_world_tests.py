@@ -117,21 +117,25 @@ class NuketownMachineTests(GSCRunner):
                 self.assertIsNone(step['value'])
                 self.assertEqual(step['error'], 'nuketown: machines-unreadable (' + detail + ')')
 
-    def test_capture_waits_for_a_delivery_in_flight_then_saves_it_landed(self):
-        out = self.drive([{'do': 'capture'}], nuketown_machines(in_flight_seconds=2))
+    def test_capture_postpones_a_delivery_in_flight_without_waiting(self):
+        # Short or long, a foreign delivery is refused at once: capture never
+        # yields, so nothing can move between its snapshot reads.
+        for seconds in (2, 100):
+            with self.subTest(in_flight_seconds=seconds):
+                out = self.drive([{'do': 'capture'}], nuketown_machines(in_flight_seconds=seconds))
+                step = self.last(out)
+                self.assertIsNone(step['value'])
+                self.assertEqual(step['error'], 'nuketown: perk-delivery-in-flight (save postponed)')
+                self.assertTrue(any('|postpone|' in line for line in out['logs']), out['logs'])
+                self.assertEqual(step['time'], 1000)
+                self.assertEqual(step['calls'], [])
+
+    def test_capture_after_the_delivery_landed_saves_it_landed(self):
+        out = self.drive([{'do': 'advance', 'seconds': 3}, {'do': 'capture'}],
+                         nuketown_machines(in_flight_seconds=2))
         step = self.last(out)
         self.assertEqual(step['error'], '')
         self.assertEqual(step['value'], nuketown_payload(saved_rows(landed=(REVIVE,))))
-        self.assertGreaterEqual(step['time'] - 1000, 2000)
-
-    def test_capture_postpones_a_long_delivery_instead_of_saving_it(self):
-        out = self.drive([{'do': 'capture'}], nuketown_machines(in_flight_seconds=100))
-        step = self.last(out)
-        self.assertIsNone(step['value'])
-        self.assertEqual(step['error'], 'nuketown: perk-delivery-in-flight (save postponed)')
-        self.assertTrue(any('|postpone|' in line for line in out['logs']), out['logs'])
-        # Bounded: 15 s, not the whole delivery.
-        self.assertLessEqual(step['time'] - 1000, 15100)
 
     def test_our_own_parking_is_not_a_delivery_in_flight(self):
         out = self.drive([{'do': 'park'}, {'do': 'capture'}])
@@ -517,6 +521,23 @@ class NuketownTransactionTests(GSCRunner):
         self.assertNotIn('machines', out['report']['restored'])
         self.assertFalse([c for c in out['calls'] if c[0] in ('flag_set', 'flag_clear', 'trigger_on')])
         self.assertIn(['stock_landing', REVIVE], out['calls'])
+
+    def test_boundary_during_a_foreign_delivery_publishes_nothing(self):
+        # Full adapter path at the boundary, with the round and the player
+        # advancing whenever the save path yields (sq_watch_entry is not a held
+        # round driver). The delivery would land 2 s in: a capture that waited
+        # for it would publish the old player/round with the later machines.
+        machines = nuketown_machines(in_flight_seconds=2)
+        out = self.transaction({}, machines, boundary_drift=True)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['steps'][1], ['boundary', 0], out)
+        self.assertEqual(out['boundary']['waits'], 0, out['boundary'])
+        self.assertEqual(out['boundary']['elapsed_ms'], 0, out['boundary'])
+        self.assertIn('nuketown: perk-delivery-in-flight (save postponed)', out['boundary']['error'])
+        # Nothing published: the store still holds the save the run started from.
+        saved = self.nuketown_state(power={})
+        self.assertEqual(out['steps'][2][1]['round'], saved['round'], out['steps'][2][1])
+        self.assertEqual(out['steps'][2][1]['power'], {})
 
     def test_invalid_world_payload_refuses_before_mutation(self):
         bad = nuketown_payload()
