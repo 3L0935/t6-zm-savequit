@@ -1,9 +1,51 @@
 """Launch slot isolation using the actual GSC storage and index."""
 from gsc_testkit import GSCRunner, state
-from savequit_contract import Store, identity_key
+from savequit_contract import SLOTS, Store, identity_key, launch_key
+from gsc_testkit import tokens
 
 
 class LaunchStorageTests(GSCRunner):
+    def test_same_identity_publication_survives_every_interruption(self):
+        old = state('unknown_map', round=4, points=1234)
+        new = state('unknown_map', round=19, points=9876, doors=['new_door'])
+        identity = launch_key(old['launch'])
+        seed = self.sequence([{'op': 'write', 'state': old}])['keys']
+        writes = self.sequence([{'op': 'write', 'state': new}], seed)['writes']
+        self.assertGreater(len(writes), 1)
+        for cut in range(len(writes) + 1):
+            with self.subTest(cut=cut):
+                keys = dict(seed)
+                keys.update(writes[:cut])
+                result = self.sequence([{'op': 'read', 'map': identity}], keys)
+                self.assertEqual(result['result'][0]['value'], new if cut == len(writes) else old)
+
+    def test_eviction_publication_survives_every_interruption(self):
+        states = [state('unknown_' + str(i), round=i + 1, points=1000 + i)
+                  for i in range(SLOTS)]
+        replacement = state('replacement', round=50, points=9999, doors=['new_door'])
+        model = Store()
+        for item in states:
+            model.write(item)
+        seed = tokens(model.keys)
+        result = self.sequence([{'op': 'write', 'state': replacement}], seed)
+        self.assertEqual(result['result'][0]['value'], 1)
+        writes = result['writes']
+        self.assertGreater(len(writes), 1)
+        identities = [launch_key(item['launch']) for item in states + [replacement]]
+        actions = [{'op': 'read', 'map': identity} for identity in identities]
+        for cut in range(len(writes) + 1):
+            with self.subTest(cut=cut):
+                keys = dict(seed)
+                keys.update(writes[:cut])
+                reads = self.sequence(actions, keys)['result']
+                values = [row['value'] for row in reads]
+                self.assertIn(values[0], (None, states[0]))
+                self.assertIn(values[-1], (None, replacement))
+                self.assertFalse(values[0] is not None and values[-1] is not None)
+                self.assertEqual(values[1:-1], states[1:])
+                if cut == len(writes):
+                    self.assertEqual(values[-1], replacement)
+
     def test_bus_and_town_are_independent_and_listed(self):
         bus = state('zm_transit')
         town = state('zm_transit', launch={'asset': 'zm_transit', 'mode': 'zstandard', 'location': 'town'}, round=9)
