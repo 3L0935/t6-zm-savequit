@@ -423,6 +423,7 @@ from panel_tests import PanelTests
 from provider_tests import ProviderTests
 from hud_lint import HudLintTests
 from nuketown_queue_tests import NuketownQueueTests
+from generic_identity_tests import GenericIdentityTests
 
 
 if __name__ == '__main__':

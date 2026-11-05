@@ -463,7 +463,7 @@ they validate required keys/types, ordered field pairs, version and the runtime
 SHA-256 schema fingerprint. Defaults never fill a missing saved field. Exact
 v1 fingerprints migrate two weapon slots to three; v1/v2 normalize unknown solo
 counters, and v1/v2/v3 normalize unknown buildables to null. New writes use v6;
-legacy storage is not rewritten on read. The metadata-only list recognizes all
+legacy storage is not rewritten on read. A future v7 opaque per-map state remains TODO when a map first needs it; v6 remains the current schema. The metadata-only list recognizes all
 six versions, but replay is refused for every revision below the current one:
 `read_restore` is the map-start load gate and names the mismatch before any
 mutation. Legacy saves stay visible and selectable; missing Quick Revive history
@@ -483,6 +483,9 @@ still refuses restore, and every pre-v6 revision is refused for replay.
   installed map strings; undefined means repair only.
 - `plan(state, pending)`: return encoded write rows for diagnostics/testing;
   callers normally use `write`. Full-pool allocation may repair/bury slots.
+  **Open safety issue:** eviction currently tombstones a live slot before the
+  replacement payload is written; interruption can lose the evicted save.
+  Allocation can also perform destructive repair while constructing the plan.
 
 Failures return undefined and leave a diagnostic in `level.sq_error`.
 `write` clears it at entry; successful repair can leave a burial diagnostic.
