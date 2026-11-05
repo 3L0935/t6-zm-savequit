@@ -1444,6 +1444,10 @@ function execute(input) {
         worldDvars[key] = input.launch_dvars && key in input.launch_dvars
           ? input.launch_dvars[key] : value;
     }
+    if (input.reselect_after_arm) {
+      call('registry', 'select');
+      call('registry', 'select'); // Repeated positive reads stay idempotent.
+    }
     const steps = [];
     let suspended = false;
     try {
@@ -1472,6 +1476,9 @@ function execute(input) {
     return {initial, after, steps, suspended, exits, retry, calls, keys, operations, plan: planView,
             extension_selected:ctx.level.sq_runtime
               ? (ctx.level.sq_runtime.extension_selected ?? null) : null,
+            extension_id:ctx.level.sq_runtime.extension_id ?? null,
+            extension_key:ctx.level.sq_runtime.extension_key ?? null,
+            extension_disagreement:ctx.level.sq_runtime.extension_disagreement ?? null,
             manual_power_on,
             live_power_on:ctx.level.flag?.power_on,
             first_round:ctx.level.first_round, error:ctx.level.sq_error,

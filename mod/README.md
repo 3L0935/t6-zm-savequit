@@ -105,6 +105,12 @@ from the table is a supported installation mode, not a refusal. The dynamic
 file-presence route remains a backlog item until a loader guarantee is measured
 on PC then Android.
 
+A positive selection latches the complete `asset/mode/location` registry key.
+Later positive reads of a different row keep the first extension, even when both
+rows share an extension id. `extension_disagreement` and the
+`registry: disagreement <first tuple> vs <later tuple>` trace name both tuples;
+repeated reads do not replace the selection or repeat the diagnostic.
+
 `_savequit_generic.gsc` is the mandatory fallback adapter, always registered.
 `map_start` only checks that the saved tuple equals the live one; it no longer
 asks whether the map is "supported". An unknown map therefore resumes with the

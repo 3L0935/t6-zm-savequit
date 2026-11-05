@@ -83,28 +83,29 @@ select()
     rt = scripts\zm\_savequit_integration::install();
     launch = scripts\zm\_savequit_integration::live_launch();
     if (!isdefined(launch)) return latched(rt);
-    id = id_for(launch);
-    if (!id.size) return latched(rt);
+    row = row_for(launch);
+    if (!isdefined(row)) return latched(rt);
+    key = row.asset + "/" + row.mode + "/" + row.location;
     // Already resolved: the same row is idempotent, a different one is a
     // disagreement between two reads of the same level. Keep the first
     // extension and name the conflict instead of swapping silently.
     if (isdefined(rt.extension_selected) && rt.extension_selected)
     {
-        if (!isdefined(rt.extension_id)) rt.extension_id = id;
-        if (rt.extension_id != id && !isdefined(rt.extension_disagreement))
+        if (rt.extension_key != key && !isdefined(rt.extension_disagreement))
         {
-            rt.extension_disagreement = id;
+            rt.extension_disagreement = rt.extension_key + " vs " + key;
             scripts\zm\_savequit_diag::note("registry: disagreement "
-                + rt.extension_id + " vs " + id + " (kept " + rt.extension_id + ")");
+                + rt.extension_disagreement + " (kept " + rt.extension_key + ")");
         }
         return 1;
     }
     // A row that matched but whose register() declined would mean the table and
     // the live mapname disagree; leave it unlatched so a later read can recover.
     if (!register_for(launch)) return 0;
-    rt.extension_id = id;
+    rt.extension_id = row.id;
+    rt.extension_key = key;
     rt.extension_selected = 1;
-    scripts\zm\_savequit_diag::note("registry: extension " + id);
+    scripts\zm\_savequit_diag::note("registry: extension " + row.id);
     return 1;
 }
 
@@ -115,16 +116,16 @@ latched(rt)
     return rt.extension_selected;
 }
 
-// Stable extension id for diagnostics; "" when the tuple is unknown.
-id_for(launch)
+// Exact registry row; undefined when the tuple is unknown.
+row_for(launch)
 {
-    if (!isdefined(launch)) return "";
+    if (!isdefined(launch)) return undefined;
     asset = scripts\zm\_savequit_store::string(launch, "asset");
     mode = scripts\zm\_savequit_store::string(launch, "mode");
     location = scripts\zm\_savequit_store::string(launch, "location");
     rows = entries();
     for (i = 0; i < rows.size; i++)
         if (rows[i].asset == asset && rows[i].mode == mode && rows[i].location == location)
-            return rows[i].id;
-    return "";
+            return rows[i];
+    return undefined;
 }

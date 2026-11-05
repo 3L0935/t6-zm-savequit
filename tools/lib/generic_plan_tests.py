@@ -344,6 +344,26 @@ class GenericPlanTests(GSCRunner):
         self.assertNotIn('map-extension-absent:zm_transit', out['report']['unsupported'])
         self.assertIn('power-conformant', out['report']['restored'])
 
+    def test_positive_rows_sharing_an_extension_still_name_tuple_disagreement(self):
+        first = 'zm_transit/zclassic/transit'
+        second = 'zm_transit/zstandard/town'
+        out = self.transaction(
+            saved=restore_state(), world=restore_world(), reselect_after_arm=True,
+            stale_at_arm={'ui_gametype': 'zclassic',
+                          'ui_zm_mapstartlocation': 'transit'},
+            launch_dvars={'ui_gametype': 'zstandard',
+                          'ui_zm_mapstartlocation': 'town'})
+        self.assertEqual(out['extension_selected'], 1, out)
+        self.assertEqual(out['extension_id'], 'transit', out)
+        self.assertIn(first, out['extension_disagreement'] or '', out)
+        self.assertIn(second, out['extension_disagreement'], out)
+        self.assertEqual(out['extension_key'], first, out)
+        conflicts = [line for line in out['trace'] if 'registry: disagreement' in line]
+        self.assertEqual(len(conflicts), 1, out)
+        self.assertIn(first + ' vs ' + second, conflicts[0])
+        self.assertEqual(sum(line == 'registry: extension transit'
+                             for line in out['trace']), 1, out)
+
     def test_a_different_live_tuple_uses_no_other_save(self):
         saved = self.saved()
         world = self.live()
