@@ -10,8 +10,10 @@ release tail, repeated presses).
 """
 import json
 from pathlib import Path
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
@@ -75,10 +77,20 @@ class EdgeMachineTests(unittest.TestCase):
         start = source.index("  if (input.op === 'edges') {")
         end = source.index("  if (input.op === 'sequence') {", start)
         source = source[:start] + source[end:]
-        result = subprocess.run(
-            ['node', '-e', source], cwd=ROOT / 'tools/lib',
-            input=json.dumps({'op': 'edges', 'series': {'slot': [0, 1, 0]}}) + '\n',
-            capture_output=True, text=True, timeout=10)
+        # Write the mutated runner to a temporary file: passing it through
+        # `node -e` exceeds the kernel argv limit once the runner grows
+        # (Errno 7, "Argument list too long"), which is a harness limit, not a
+        # behaviour under test.
+        fd, path = tempfile.mkstemp(suffix='.js', dir=str(ROOT / 'tools/lib'))
+        try:
+            with os.fdopen(fd, 'w') as handle:
+                handle.write(source)
+            result = subprocess.run(
+                ['node', path], cwd=ROOT / 'tools/lib',
+                input=json.dumps({'op': 'edges', 'series': {'slot': [0, 1, 0]}}) + '\n',
+                capture_output=True, text=True, timeout=10)
+        finally:
+            os.unlink(path)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, '')
         self.assertIn('Unsupported offline operation: edges', result.stderr)
