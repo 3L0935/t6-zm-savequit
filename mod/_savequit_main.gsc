@@ -85,6 +85,7 @@ sq_map_start_hold()
     // happens after it, so the restore order is unchanged. The player already
     // exists here: this callback is called from round_think after the level
     // spawned him.
+    scripts\zm\_savequit_integration::refresh_launch();
     scripts\zm\_savequit_provider::hold_choice();
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();

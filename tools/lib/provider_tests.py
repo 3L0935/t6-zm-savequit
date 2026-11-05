@@ -247,6 +247,21 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(closed['steps'][-1]['open'], 0)
         self.assertEqual(closed['intent'], 'none')
 
+    def test_gate_refreshes_factory_identity_before_opening_menu(self):
+        launch = {'asset': 'zm_factory', 'mode': 'zclassic', 'location': 'factory'}
+        for stale in (dict(launch, location='rooftop'),
+                      dict(launch, asset='zm_highrise', location='rooftop'), launch):
+            out = self.run_gsc(op='provider', keys=self.seeded('zm_factory', launch=launch),
+                map='zm_factory', launch_dvars={'ui_zm_mapstartlocation': 'factory'},
+                gate_fixture=state('zm_factory', launch=launch), gate_answer='resume',
+                actions=['arm', {'op': 'launch_cache', 'value': stale}, 'hold'])['result']
+            first = next((event for event in out['gateEvents'] if isinstance(event, dict)), None)
+            self.assertIsNotNone(first, 'the stale cache must not bypass the startup menu')
+            self.assertEqual(first['open'], 1)
+            self.assertEqual(first['entered'], 0)
+            self.assertEqual(out['intent'], 'resume')
+            self.assertEqual(out['gateEvents'].count('restore'), 1)
+
     def test_gate_asks_before_replay_and_applies_only_resume(self):
         for answer in ('resume', 'new_replace', 'new_nosave', None):
             with self.subTest(answer=answer):

@@ -501,7 +501,10 @@ function execute(input) {
     result = {state, replacement, stock, active_owners: input.intercept ? ['replacement'] : ['stock', 'replacement']};
   }
   if (input.op === 'restore_probe_gate') {
-    ctx.level = {sq_runtime: {entered: 0, restored: 0}};
+    // Keep the full runtime shape: the gate now refreshes launch state before
+    // the probe's intentionally stubbed restore callback.
+    ctx.level = {sq_error: ''};
+    call('integration', 'install');
     const observed = [];
     const resume = ctx.provider__hold_choice;
     const mapStart = ctx.integration__map_start;
@@ -578,6 +581,8 @@ function execute(input) {
       if (spec.capture === 'fail') adapter.capture = () => undefined;
       call('adapters','register_adapter', adapter);
     }
+    // Model the initialized round gate before inter-round notifications.
+    call('integration', 'refresh_launch');
     const observed = [];
     for (const event of input.events || []) {
       if (event.now !== undefined) flags.time = event.now;
@@ -589,7 +594,9 @@ function execute(input) {
       let arm = null, tick = null, saved = null, auto = null;
       if (event.auto) auto = call('main','sq_boundary_auto');
       if (event.disarm) call('main','sq_boundary_prompt_disarm');
+      const readStart = reads.length;
       if (event.arm) arm = call('main','sq_boundary_prompt_arm');
+      const armReads = reads.slice(readStart);
       if (event.tick) {
         tick = call('main','sq_boundary_prompt_tick', player, flags.time);
         // The entry loop's confirm branch, unchanged: begin, one frame, write.
@@ -599,7 +606,8 @@ function execute(input) {
         }
       }
       observed.push({
-        arm, tick, saved, auto,
+        arm, tick, saved, auto, arm_reads: armReads,
+        save_known: ctx.level.sq_runtime?.save_known ?? null,
         window: ctx.level.sq_boundary_until !== undefined,
         until: ctx.level.sq_boundary_until ?? null,
         status: ctx.level.sq_status_kind ?? null,
@@ -762,6 +770,7 @@ function execute(input) {
     for (const action of input.actions || []) {
       const name = typeof action === 'string' ? action : action.op;
       let value;
+      if (name === 'launch_cache') { call('integration','install').launch = tree(action.value); value = 1; }
       if (name === 'arm') value = call('main', 'arm') ? 1 : 0;
       if (name === 'open') value = call('integration', 'panel', 1);
       if (name === 'close') value = call('integration', 'panel', 0);
@@ -1586,12 +1595,19 @@ function execute(input) {
     call('adapters','register_flusher', () => { flushes.push('flush'); return input.flush_result ?? 1; });
     for (const spec of input.adapters || []) call('adapters','register_adapter',adapterOf(spec));
     if (input.panel === 'ok') call('adapters','register_panel', open => { panelCalls.push(open); return 1; });
+    // Direct seam tests start after the initialized launch gate by default.
+    if (!input.raw_launch) call('integration', 'refresh_launch');
     result = [];
     let suspended = false;
     try {
       for (const action of input.actions || []) {
         const name = typeof action === 'string' ? action : action.op;
         let value;
+        if (name === 'launch_cache') { call('integration','install').launch = tree(action.value); value = 1; }
+        if (name === 'launch_dvars') { Object.assign(worldDvars, action.value); value = 1; }
+        if (name === 'refresh_launch') value = plain(call('integration','refresh_launch'));
+        if (name === 'slot_key') value = call('integration','slot_key');
+        if (name === 'save_row') value = struct(call('provider','save_row', call('integration','slot_key')));
         if (name === 'active') value = call('integration','active');
         if (name === 'apply_restore') value = call('adapters','apply_restore', tree(input.state));
         if (name === 'install') value = call('integration','install') ? 1 : 0;
