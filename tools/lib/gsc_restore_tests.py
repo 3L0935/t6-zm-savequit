@@ -4,7 +4,7 @@ The shared harness lives in gsc_testkit; the storage contract stays in
 gsc_storage_tests.
 """
 from savequit_contract import ROWS, declarations, decode_token, identity_key
-from gsc_testkit import (GSCRunner, ROOT, expected_capture, restore_state,
+from gsc_testkit import (nuketown_machines, GSCRunner, ROOT, expected_capture, restore_state,
                          restore_world, state, world)
 
 # A stock-valid Die Rise draw: QR on its forced anchor, Who's Who and Speed Cola
@@ -927,6 +927,9 @@ class GSCLaunchIdentityTests(GSCRunner):
         value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
         if debris is not None: value['debris'] = debris
         if level_flag is not None: value['level']['flag'] = level_flag
+        # The five stock machines (zm_nuked_perks.gsc:327-356): a boundary
+        # capture reads them into nuketown.world.
+        value['nuketown'] = nuketown_machines()
         return value
 
     def nuketown_transaction(self, launch=None, world=None, **changes):
@@ -1208,6 +1211,8 @@ class GSCLaunchIdentityTests(GSCRunner):
         # Without this socle the stock/progression split is never exercised and
         # a green suite proves nothing.
         value = self.nuketown_world()
+        # Die Rise has no Nuketown sky machines: its own machine world follows.
+        del value['nuketown']
         value['map'] = 'zm_highrise'; value['gametype'] = 'zclassic'
         value['player']['perks'] = ['specialty_fastmantle']
         value['player']['perks_without_think'] = ['specialty_fastmantle']

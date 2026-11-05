@@ -14,7 +14,7 @@ The matrix under test:
   * every measured tuple (Green Run bus, Town, Farm, Bus Depot, Nuketown)
     still selects its extension, so the migration cannot silently drop one.
 """
-from gsc_testkit import GSCRunner, restore_state, restore_world
+from gsc_testkit import GSCRunner, restore_state, restore_world, nuketown_machines
 
 DOOR = 'OnGasDoorGar@-483500_-749300_-1500'
 
@@ -80,6 +80,7 @@ def nuketown_world(debris=None):
     value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
     if debris is not None:
         value['debris'] = debris
+    value['nuketown'] = nuketown_machines()
     return value
 
 

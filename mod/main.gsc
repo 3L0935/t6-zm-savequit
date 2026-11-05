@@ -64,6 +64,7 @@ sq_watch_entry()
     {
         wait 0.05;
         scripts\zm\_savequit_main::sq_gate_release_tick();
+        scripts\zm\_savequit_main::sq_map_tick();
         // One player lookup and one clock read per tick, shared by the ticks
         // below (perf-audit T2); refreshed only after the write's wait.
         player = scripts\zm\_savequit_players::sq_first_player();

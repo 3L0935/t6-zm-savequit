@@ -35,6 +35,8 @@ warning(report)
         key = report.unsupported[i];
         if (getsubstr(key, 0, 16) == "buildable-table:") continue;
         if (key == "nuketown-machines") message += " nuketown-machines: perk machines and Pack-a-Punch not restored (revive, sleight, doubletap, jugg, pack-a-punch)";
+        else if (key == "nuketown-machine-location") message += " nuketown-machine-location: a perk machine is back at this match's drawn location, not its saved one";
+        else if (key == "nuketown-machines-late") message += " nuketown-machines-late: the stock delivery ran before the save could hold it; machines it delivered keep their landing";
         else if (key == "nuketown-doors") message += " nuketown-doors: open doors not restored";
         else if (key == "nuketown-debris") message += " nuketown-debris: cleared debris not restored";
         else if (getsubstr(key, 0, 9) == "die-rise-") message += " " + key + ": " + die_rise_label(key);

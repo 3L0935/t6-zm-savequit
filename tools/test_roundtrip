@@ -427,6 +427,7 @@ from nuketown_queue_tests import NuketownQueueTests
 from generic_identity_tests import GenericIdentityTests
 from generic_plan_tests import GenericPlanTests
 from highrise_world_tests import HighriseWorldTests
+from nuketown_world_tests import NuketownFormatTests, NuketownMachineTests, NuketownTransactionTests
 from extension_tests import ExtensionMigrationTests, CoreHasNoMapDependencyTests
 
 

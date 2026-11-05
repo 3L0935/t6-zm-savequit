@@ -19,7 +19,10 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
-| `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state only, named world warnings |
+| `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state + perk machines, named world warnings |
+| `_savequit_nuketown_format.gsc` | the one declaration of the `nuketown.world` v1 payload (builder + strict parser) |
+| `_savequit_nuketown_machines.gsc` | Nuketown machines: live read, parking of the stock delivery, level B location exchange, recall |
+| `_savequit_nuketown_schedule.gsc` | Nuketown: mod-owned delivery schedule after a resume, parking release, `sq_nk` arrival probe |
 | `_savequit_highrise.gsc` | Die Rise adapter: measured launch tuple, player state only, named world warnings |
 | `_savequit_listing.gsc` | read side for the panel |
 | `_savequit_diag.gsc` | error and trace ring, never a developer print |
@@ -60,22 +63,81 @@ a failure after entering door/debris replay exits with the round gate held and
 forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
 
-## Nuketown (zm_nuked), player state only
+## Nuketown (zm_nuked), player state and perk machines
 
 `_savequit_nuketown.gsc` registers on the measured launch tuple
 `zm_nuked` + `zstandard` + `nuked` and replays the player and his round:
 scoreboard, weapons and ammo, perks, equipment, position and the spawn scalars.
-It does **not** replay the map's world. The four perk machines (revive, sleight,
-doubletap, juggernaut) and the Pack-a-Punch come from the stock
-`perks_from_the_sky` queue, whose delivery is not intercepted
-([the design and its open device protocol](../research/nuketown-queue-design.md)).
-A successful resume therefore always names the gap in the restore warnings
-(`nuketown-machines: perk machines and Pack-a-Punch not restored (...)`, shown
-under VIEW WARNINGS), and opened doors or cleared debris are named the same way
-(`nuketown-doors`, `nuketown-debris`) instead of disappearing silently. Debris
-capture reads the `script_flag` the stock custom debris function sets at
-purchase: Nuketown keeps the trigger in place, so the generic "trigger
-disappeared" diff alone would miss it.
+
+**Perk machines (step 2).** A boundary capture also writes the map-owned
+payload `nuketown.world` v1 in the power envelope (Nuketown's power is forced
+on, so the envelope is free): `{perk, landed, loc}` for each of the five
+machines (revive, sleight, doubletap, juggernaut, Pack-a-Punch). `landed` is
+the stock arrival marker (use trigger switched back on), `loc` the location key
+the map drew (`machine.script_int`). One exception: once the solo Quick Revive
+quota is spent (`solo_lives_given >= 3` and flag `solo_revive`, the counters the
+core already saves), the stock turns the revive use trigger off for good and
+flies the machine away; that revive is read **arrived and disabled**, never as a
+delivery still due. Design and evidence:
+[nuketown-perk-arrival.md](../research/nuketown-perk-arrival.md).
+
+- **Capture** refuses a missing, duplicate or unknown machine identity. A stock
+  delivery in flight (lock `perk_vehicle_bringing_in_perk` raised, not by us) is
+  refused at once, before any snapshot read, with
+  `nuketown: perk-delivery-in-flight (save postponed)`: the save waits for a
+  later boundary instead of writing a transitional state. Capture never yields,
+  because the save path runs on the entry loop while the round driver and the
+  player keep moving; a wait between the player/round snapshot and the machine
+  read could publish a mixed save.
+- **Parking.** At extension registration, when a committed save of this launch
+  carries a valid `nuketown.world`, the mod raises the stock delivery lock: the
+  stock `perks_from_the_sky` thread parks at its first effectful statement
+  (`flag_waitopen`, NP:166). No `replacefunc`. NEW GAME or a refused resume
+  gives the lock back once the gate has finished, and the stock delivery runs
+  as stock, only later. A player-only save (empty envelope) is never parked.
+- **Resume.** After the player replay: wait (bounded) for the stock 8000-unit
+  lift to settle; **level B** exchanges location bundles (machine
+  `original_pos/original_angles/script_int`, trigger `realorigin`, clip with
+  `connectpaths`/`disconnectpaths`, bump, blocker reference) between machines
+  of the same draw pool so each one stands on its saved key; then the landed
+  machines are **recalled**: the end state of stock `bring_perk` (offsets
+  doubletap 20 / sleight 5 / revive 10 / jugg 0 / PaP 0, blocker hide for the
+  revive and delete otherwise, `trigger_on`, `turn_on_notify`, perk lights,
+  `revive_machine_spawned`, `quick_revive_final_pos`) without the fall, the
+  sounds or the landing damage. The recall is idempotent. An exhausted revive
+  is recalled **disabled**: put on its landing pose (`quick_revive_final_pos`)
+  in the stock disabled end state (use trigger left off, clip off and paths
+  open, blocker shown, machine hidden); it is never turned on, notified, lit or
+  flown, and never queued.
+- **Level A fallback** (named `nuketown-machine-location`): the saved key is not
+  drawn by this load (six keys for four machines in the non-revive pool), it
+  belongs to the other pool (the solo revive pool is separate), the pools are
+  unreadable, or one of the two machines is not exchangeable (already landed,
+  still lifting, or a PaP carrying a flag model). The machine then comes back at
+  this load's drawn key; the capability (what can be bought, PaP usable) stays
+  exact.
+- **Remaining deliveries** follow a mod-owned copy of the stock schedule: the
+  revive 9-19 s after the resume if it was still due, then one random pending
+  machine per window (rounds 3-4, 6-8, 10-13, 15-18, 20-24 plus the stock
+  wall-clock waits), starting at the window of the landed count. Arrival is a
+  recall. A revive that cannot be recalled yet is retried without holding the
+  windows, and only machines whose lift has settled are drawn, so no entry can
+  starve the others.
+- **Other named outcomes:** `nuketown-machines` (a saved landed machine was not
+  put back, the lock could not be raised, or a player-only save),
+  `nuketown-machines-late` (the stock delivery landed a machine before the lock
+  was raised: it keeps its stock landing and is reported).
+- **Probe.** Every gate entry, `initial_blackscreen_passed`, machine arrival or
+  lift, park, release, swap, recall, postponement and resume writes one
+  `logprint` line `sq_nk|<seq>|<gettime>|<event>|round=<n>|off=<mask>|<detail>`
+  (`off` = trigger_off of revive, sleight, doubletap, jugg, PaP). It answers the
+  device-ordering measurements of the design.
+
+Opened doors and cleared debris are captured but not replayed; they are named
+in the warnings (`nuketown-doors`, `nuketown-debris`) instead of disappearing
+silently. Debris capture reads the `script_flag` the stock custom debris
+function sets at purchase: Nuketown keeps the trigger in place, so the generic
+"trigger disappeared" diff alone would miss it.
 
 Validation refuses before any mutation, with a `nuketown:` reason, when a saved
 player element is not representable on this map: a perk with no machine on this
@@ -87,14 +149,18 @@ from `level.zombie_melee_weapon_list` (Nuketown registers `knife_zm`,
 equipment absent from `level.zombie_equipment_list`. An empty saved melee keeps
 its stock meaning — the map's declared initial melee — and that default is
 validated against the same registry. Map progression that this version does not
-replay (buildable tables or carried pieces, the power envelope, deployed
+replay (buildable tables or carried pieces, a power envelope other than empty
+or a valid `nuketown.world`, deployed
 equipment, craftables, quest state) is refused the same way; a stock Nuketown
 save carries none of it. A refusal keeps the player, the level and every entity
 untouched and never exits to the lobby.
 
 The gate, the post-resume invulnerability window, the aim + melee invitation
-and the 90 s deadline are the shared `_savequit_main.gsc` ones; this adapter
-adds no hook and no timing. Nothing in this section is device-accepted yet.
+and the 90 s deadline are the shared `_savequit_main.gsc` ones. The adapter
+adds one per-tick hook (`sq_map_tick`, a single `isdefined` on other maps) for
+the schedule, the parking release and the probe. The machine step is offline
+tested only (`tools/lib/nuketown_world_tests.py`); nothing of it is
+device-accepted yet.
 
 ## Generic core and the static extension registry (v1)
 
@@ -505,8 +571,8 @@ slot (after the switch is built and powered, after doors/debris, before the
 final counter/score re-assertion) without naming those helpers. Its `restore`
 replays the stock switch before calling the core world apply, so construction
 still precedes doors. `_savequit_nuketown::plan_world` declares the
-`nuketown-machines`/`nuketown-debris` omissions before the first mutation; the
-private delivery queue stays in the extension. A planner-less extension gets
+`nuketown-machines` omission (player-only save) and `nuketown-debris` before the
+first mutation; the machine recall and the delivery schedule stay in the extension. A planner-less extension gets
 `plan_world_default`, which names recorded bench/deployed payloads as
 `buildables`/`deployed` (unsupported + retained) instead of preparing them.
 `tools/lib/extension_tests.py` guards that the core files name no map and call
