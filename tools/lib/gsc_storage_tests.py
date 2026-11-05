@@ -744,6 +744,45 @@ class GSCStorageTests(GSCRunner):
         read = self.sequence([{'op': 'read', 'map': fixture_key('zm_test')}], keys)
         self.assertEqual(read['result'][0]['value'], state())
 
+    def test_initialized_gate_refreshes_stale_launch_and_finds_choice(self):
+        launch = {'asset': 'zm_factory', 'mode': 'zclassic', 'location': 'factory'}
+        saved = state('zm_factory', launch=launch)
+        seeded = self.sequence([{'op': 'write', 'state': saved}])
+        keys = dict(seeded['keys'], sq_ready='1', mapname='zm_factory', sq_intent='resume')
+        for stale in (dict(launch, location='rooftop'),
+                      dict(launch, asset='zm_highrise', location='rooftop'), launch):
+            result = self.run_gsc(op='seams', keys=keys, raw_launch=True, state=saved,
+                                 launch_dvars={'ui_zm_mapstartlocation': 'factory'},
+                                 adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}],
+                                 actions=[{'op': 'launch_cache', 'value': stale},
+                                          'refresh_launch', 'slot_key', 'save_row', 'map_start'])
+            self.assertEqual(result['result'][1], launch)
+            self.assertEqual(result['result'][2], '10_zm_factory_8_zclassic_7_factory')
+            self.assertIsNotNone(result['result'][3], 'the choice must find the saved row')
+            self.assertEqual(result['result'][4], 1)
+            self.assertEqual(result['restored'], [saved])
+
+    def test_map_start_itself_replaces_early_same_asset_tuple(self):
+        launch = {'asset': 'zm_factory', 'mode': 'zclassic', 'location': 'factory'}
+        saved = state('zm_factory', launch=launch)
+        seeded = self.sequence([{'op': 'write', 'state': saved}])
+        result = self.run_gsc(op='seams', raw_launch=True, state=saved,
+                             keys=dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_factory'),
+                             launch_dvars={'ui_zm_mapstartlocation': 'factory'},
+                             adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}],
+                             actions=[{'op': 'launch_cache', 'value': dict(launch, location='rooftop')},
+                                      'map_start', 'slot_key'])
+        self.assertEqual(result['result'][1:], [1, '10_zm_factory_8_zclassic_7_factory'])
+        self.assertEqual(result['restored'], [saved])
+
+    def test_foreign_asset_cache_is_rejected_by_slot_key(self):
+        result = self.run_gsc(op='seams', raw_launch=True,
+                             keys={'sq_ready': '1', 'mapname': 'zm_factory'},
+                             launch_dvars={'ui_zm_mapstartlocation': 'factory'},
+                             actions=[{'op': 'launch_cache', 'value': {
+                                 'asset': 'zm_highrise', 'mode': 'zclassic', 'location': 'rooftop'}}, 'slot_key'])
+        self.assertEqual(result['result'][1], '10_zm_factory_8_zclassic_7_factory')
+
     def test_gsc_integration_resume_restore_save_destroy(self):
         seeded = self.sequence([{'op': 'write', 'state': state()}])
         keys = dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_test')
@@ -1325,6 +1364,29 @@ class InterRoundPromptTests(GSCRunner):
                        adapters=[{'capture': 'ok'}], state=state())
         request.update(extra)
         return self.run_gsc(**request)
+
+    def test_prompt_uses_gate_cache_without_store_reads(self):
+        seeded = self.sequence([{'op': 'write', 'state': state()}])
+        for exists in (False, True):
+            for intent in ('', 'new_replace'):
+                keys = dict(seeded['keys'] if exists else {}, sq_ready='1',
+                            mapname='zm_test', sq_intent=intent)
+                result = self.prompt([{'arm': 1}, {'tick': 1, 'now': 15000}], keys=keys)
+                self.assertEqual(result['steps'][0]['arm'], int(not exists or bool(intent)))
+                self.assertEqual(result['steps'][0]['arm_reads'], [])
+                self.assertFalse(result['steps'][1]['window'])
+
+    def test_first_write_updates_cache_and_next_prompt_reads_no_store(self):
+        result = self.prompt([
+            {'arm': 1},
+            {'tick': 1, 'now': 500, 'aim': 1, 'melee': 1, 'write': 1},
+            {'arm': 1, 'now': 20000, 'melee': 0}],
+            keys=dict(self.keys, sq_intent=''))
+        self.assertEqual(result['steps'][1]['saved'], 1)
+        self.assertEqual(result['steps'][0]['save_known'], 0)
+        self.assertEqual(result['steps'][1]['save_known'], 1)
+        self.assertEqual(result['steps'][2]['arm'], 1)
+        self.assertEqual(result['steps'][2]['arm_reads'], [])
 
     def test_window_expires_without_a_gesture_and_writes_nothing(self):
         result = self.prompt([
