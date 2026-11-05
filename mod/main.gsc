@@ -64,6 +64,7 @@ sq_watch_entry()
     {
         wait 0.05;
         scripts\zm\_savequit_main::sq_gate_release_tick();
+        scripts\zm\_savequit_main::sq_map_tick();
         // The save gesture is polled here, on the 50 ms loop: the inter-round
         // window must never hold the round driver. A confirm runs the write
         // path in this thread, exactly as the eager boundary used to.

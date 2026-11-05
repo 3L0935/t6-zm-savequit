@@ -1,11 +1,50 @@
 # Nuketown perk arrival: replay the fall or recall the machine (2026-11-05)
 
-Owner: task `c2e75a45`. Research only: no change to `mod/`, `tools/` or the
+Owner: task `c2e75a45` (research); implementation status appended by task
+`4d125875` below. The research itself made no change to `mod/`, `tools/` or the
 device. This report evaluates the `nuketown-machines` omission named by the
 shipped player-only adapter (`mod/_savequit_nuketown.gsc:9,218`). It adds a
 route that **does not need `replacefunc`**: park the stock delivery thread on its
 own mutex. [nuketown-queue-design.md](nuketown-queue-design.md) still owns the
 `replacefunc` interception experiment. This document does not edit it.
+
+## Implementation status (task `4d125875`, 2026-11-05)
+
+Step 2 implements this design in `mod/` (offline only, no device run yet):
+`_savequit_nuketown_format.gsc` (payload §7), `_savequit_nuketown_machines.gsc`
+(capture §1, parking §5, level B §8, recall §4) and
+`_savequit_nuketown_schedule.gsc` (schedule §5/§4b as recall, probe for the
+"To measure in game" list). Offline tests: `tools/lib/nuketown_world_tests.py`
+(format refusals, capture refusals, in-flight postponement, recall per identity
+with an independent offset oracle, idempotence, level B exchange and every
+level A fallback, parking held / released, legacy save, schedule windows).
+Deviations from the text below:
+
+- **Level B is implemented**, not deferred. It exchanges bundles only between
+  two machines that are both still in the sky with the lift settled; a saved
+  key not drawn by this load, a cross-pool key, unreadable pools, a landed or
+  still-lifting partner, or a PaP with a `pack_flag` model (ZP:3039-3046,
+  `machine.target` set only then) fall back to level A with
+  `nuketown-machine-location`. The warning also covers a machine still due
+  whose saved key could not be restored.
+- **Pools measured** (PC map entities `maps/mp/zm_nuked.d3dbsp.ents`, sha256
+  `101b1786…0146`, extracted from `zone/all/zm_nuked.ff`): 10
+  `zm_random_machine` structs with `script_int` 1..10, of which 4 are also
+  `solo_revive` (keys 1..4). In solo the revive pool therefore has 4 structs
+  (1 used, index 0, NP:55-60) and the other pool 6 (keys 5..10, 4 used at
+  indices 1..4, NP:70-87): two keys of the second pool and three of the revive
+  pool are free on every load, so a saved key is absent from a new draw with
+  probability 1/3 for each non-revive machine and 3/4 for the revive. The live
+  pool of a key is read from `level.random_revive_structs` /
+  `level.random_perk_structs` (NP:55,79), never assumed.
+- **Parking moment:** the lock is raised at extension registration (map init,
+  before the gate) rather than at gate entry, when a committed save of the same
+  launch carries a valid `nuketown.world`. It is released by the entry-loop tick
+  once the gate completed without a resume taking ownership.
+- **Late order** (stock revive landed before the lock): the machine keeps its
+  stock landing, the others are recalled, and `nuketown-machines-late` names it.
+- `anglestoforward` is not called: the offset uses `cos`/`sin` of the same
+  angles (degrees). `exploder(500+n)` is not replayed (§4, still to measure).
 
 All stock citations come from the decompiled **PC x86** patch (gsc-tool output).
 Android behaviour is inferred from shared script names (project rule: same

@@ -113,6 +113,17 @@ sq_map_start_hold()
     return result;
 }
 
+// Called every tick from the entry loop: a map extension may own a periodic
+// step (Nuketown: machine schedule, parking release, arrival probe). One
+// isdefined() per tick on every other map.
+sq_map_tick()
+{
+    rt = level.sq_runtime;
+    if (!isdefined( rt ) || !isdefined( rt.map_tick )) return 0;
+    [[rt.map_tick]]();
+    return 1;
+}
+
 // Called every tick from the entry loop: ends the post-resume protection.
 sq_gate_release_tick()
 {

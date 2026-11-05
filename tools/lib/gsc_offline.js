@@ -90,7 +90,7 @@ function translate(name) {
     if (t.startsWith('"')) return t;
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -186,6 +186,14 @@ ctx.__invoke = (receiver, fn, ...args) => {
   try { return fn(...args); } finally { ctx.self = previous; }
 };
 ctx.__invoke_thread = (receiver, fn, ...args) => ctx.__invoke(receiver, fn, ...args);
+// GSC trigonometry takes degrees; issubstr is a plain substring test.
+ctx.cos = deg => Math.cos(deg * Math.PI / 180);
+ctx.sin = deg => Math.sin(deg * Math.PI / 180);
+ctx.issubstr = (s, sub) => String(s).includes(sub);
+// Deterministic draws: the low end by default, the high end on request.
+let randomPick = 'low';
+ctx.randomintrange = (a, b) => (randomPick === 'high' ? b - 1 : a);
+ctx.randomfloatrange = (a, b) => (randomPick === 'high' ? b : a);
 vm.createContext(ctx);
 const probes = {};
 for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
@@ -357,6 +365,7 @@ function makeWorld(input) {
     if (w.missing_power_entity) delete out.powerEntities[w.missing_power_entity];
   }
   if (w.highrise) highriseWorld(out, w.highrise, log);
+  if (w.nuketown) nuketownWorld(out, w.nuketown, log);
   return out;
 }
 
@@ -517,6 +526,169 @@ function highriseWorld(out, hr, log) {
     return named[name];
   };
 }
+
+// Stock-shaped Nuketown machine world (PC x86 GSC, research/nuketown-perk-arrival.md;
+// NP = zm_nuked_perks.gsc, ZP = _zm_perks.gsc). Ten location keys as measured in
+// the map entities (solo revive pool 1..4, the others 5..10). Coordinates are
+// fixture values derived from the key, so a summary can say which location an
+// entity stands on; they are not map claims.
+const NUKETOWN_PERKS = {
+  specialty_quickrevive: ['vending_revive', 'revive_on', 10],
+  specialty_fastreload: ['vending_sleight', 'sleight_on', 5],
+  specialty_rof: ['vending_doubletap', 'doubletap_on', 20],
+  specialty_armorvest: ['vending_jugg', 'juggernog_on', 0],
+  specialty_weapupgrade: ['vending_packapunch', 'Pack_A_Punch_on', 0],
+};
+const NUKETOWN_FLAG = 'perk_vehicle_bringing_in_perk';
+function nuketownLoc(loc) {
+  return {origin: [100 * loc, 50 * loc, 0], angles: [0, 30 * loc, 0]};
+}
+// bring_perk's offset (NP:183-209), computed independently of the mod: the
+// mock uses Math on radians, the mod cos/sin in degrees.
+function nuketownOffset(name, angles) {
+  const k = name.includes('doubletap') ? 20 : name.includes('sleight') ? 5
+    : name.includes('revive') ? 10 : name.includes('jugger') ? 10 : 0;
+  const yaw = (angles[1] - 90) * Math.PI / 180, pitch = angles[0] * Math.PI / 180;
+  return [-k * Math.cos(pitch) * Math.cos(yaw), -k * Math.cos(pitch) * Math.sin(yaw)];
+}
+function nuketownWorld(out, nk, log) {
+  const level = out.level;
+  level.flag = Object.assign({}, level.flag || {});
+  if (!nk.flag_undeclared) level.flag[NUKETOWN_FLAG] = nk.flag ? 1 : 0;
+  if (nk.blackscreen !== undefined) level.flag.initial_blackscreen_passed = nk.blackscreen ? 1 : 0;
+  const revivePool = nk.revive_pool || [1, 2, 3, 4];
+  const perkPool = nk.perk_pool || [5, 6, 7, 8, 9, 10];
+  if (!nk.pools_unreadable) {
+    level.random_revive_structs = revivePool.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+    level.random_perk_structs = perkPool.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+  }
+  const blockers = {};
+  const blocker = loc => {
+    if (blockers[loc]) return blockers[loc];
+    const b = {id: 'blocker_' + loc, hidden: 0, deleted: 0};
+    b.hide = () => { log.push(['blocker_hide', b.id]); b.hidden = 1; };
+    b.show = () => { b.hidden = 0; };
+    // A method on a deleted entity is a script error in the VM.
+    b.delete = () => {
+      if (b.deleted) throw new Error('delete on a deleted blocker ' + b.id);
+      log.push(['blocker_delete', b.id]); b.deleted = 1;
+    };
+    return (blockers[loc] = b);
+  };
+  let elapsed = 0;
+  const lifting = new Set(nk.lifting || []);
+  const liftDone = nk.lift_seconds ?? 1;
+  const triggers = [], entries = {};
+  const lifted = (pos, fraction) => [pos[0], pos[1], pos[2] + 8000 * fraction];
+  for (const [perk, [vending, notify]] of Object.entries(NUKETOWN_PERKS)) {
+    if (nk.missing === perk) continue;
+    const loc = nk.draw[perk];
+    const place = nuketownLoc(loc);
+    const machine = {targetname: vending, script_int: loc, turn_on_notify: notify,
+                     original_pos: place.origin.slice(), original_angles: place.angles.slice(),
+                     origin: lifted(place.origin, lifting.has(perk) ? 0.5 : 1), angles: place.angles.slice()};
+    if (nk.no_loc === perk) delete machine.script_int;
+    if (perk === 'specialty_weapupgrade' && nk.pap_flag) machine.target = 'pack_flag';
+    machine.notify = event => log.push(['machine_notify', perk, event]);
+    machine.maps_mp_zombies__zm_perks__perk_fx = (fx, off) =>
+      log.push(['perk_fx', perk, fx === undefined ? null : fx, off === undefined ? null : off]);
+    const clip = {origin: place.origin.slice(), angles: place.angles.slice()};
+    clip.connectpaths = () => log.push(['connectpaths', perk, clip.origin.slice()]);
+    clip.disconnectpaths = () => log.push(['disconnectpaths', perk, clip.origin.slice()]);
+    const bump = {origin: place.origin.slice()};
+    const real = [place.origin[0], place.origin[1], place.origin[2] + 30];
+    const trigger = {targetname: 'zombie_vending', script_noteworthy: nk.rename?.[perk] ?? perk,
+                     target: vending, machine, clip, bump, blocker_model: blocker(loc),
+                     realorigin: real, origin: [real[0], real[1], real[2] - 10000], trigger_off: 1};
+    if (nk.no_machine === perk) delete trigger.machine;
+    trigger.common_scripts_utility__trigger_on = () => {
+      log.push(['trigger_on', perk]);
+      if (trigger.realorigin !== undefined) trigger.origin = trigger.realorigin.slice();
+      trigger.trigger_off = undefined;
+    };
+    triggers.push(trigger);
+    entries[perk] = {machine, trigger, clip, bump};
+  }
+  if (nk.duplicate) triggers.push({...triggers[0]});
+  // The stock end state of bring_perk (NP:182-247), damage marker included, for
+  // machines the stock delivery landed before the mod could act.
+  const stockLand = perk => {
+    const {machine, trigger} = entries[perk];
+    const [dx, dy] = nuketownOffset(machine.targetname, machine.original_angles);
+    if (perk === 'specialty_quickrevive') trigger.blocker_model.hide();
+    else trigger.blocker_model.delete();
+    machine.original_pos = [machine.original_pos[0] + dx, machine.original_pos[1] + dy, machine.original_pos[2]];
+    machine.origin = machine.original_pos.slice();
+    trigger.origin = trigger.realorigin.slice();
+    trigger.trigger_off = undefined;
+    log.push(['stock_landing', perk]);
+  };
+  for (const perk of (nk.landed || [])) stockLand(perk);
+  out.vending = triggers;
+  out.nuketownEntries = entries;
+  out.nuketownBlockers = blockers;
+  // perks_from_the_sky (NP:357-384), reduced to what the tests observe: the
+  // solo revive is due at `stock_revive_at` seconds of world time, a stock
+  // delivery in flight lands after `in_flight_seconds`; both wait on the lock.
+  let flightEnds = nk.in_flight_seconds;
+  const flightPerk = nk.in_flight_perk || 'specialty_quickrevive';
+  if (flightEnds !== undefined) level.flag[NUKETOWN_FLAG] = 1;
+  const baseTime = out.time || 0;
+  out.advance = seconds => {
+    elapsed += seconds;
+    out.time = baseTime + Math.round(elapsed * 1000);
+    for (const perk of [...lifting])
+      if (elapsed + 1e-9 >= liftDone) {
+        const m = entries[perk].machine;
+        m.origin = lifted(m.original_pos, 1);
+        lifting.delete(perk);
+      }
+    if (flightEnds !== undefined && elapsed + 1e-9 >= flightEnds) {
+      flightEnds = undefined;
+      level.flag[NUKETOWN_FLAG] = 0;
+      if (entries[flightPerk].trigger.trigger_off) stockLand(flightPerk);
+    }
+    if (nk.stock_revive_at !== undefined && elapsed + 1e-9 >= nk.stock_revive_at
+        && !level.flag[NUKETOWN_FLAG] && entries.specialty_quickrevive.trigger.trigger_off)
+      stockLand('specialty_quickrevive');
+  };
+  level.notify = event => log.push(['level_notify', event]);
+  const keyAt = (pos, dz) => {
+    for (let loc = 1; loc <= 10; loc++) {
+      const o = nuketownLoc(loc).origin;
+      if (Math.abs(pos[0] - o[0]) < 1e-6 && Math.abs(pos[1] - o[1]) < 1e-6 && Math.abs(pos[2] - o[2] - dz) < 1e-6) return loc;
+    }
+    return null;
+  };
+  out.nuketownSummary = () => {
+    const result = {machines: {}, flag: level.flag[NUKETOWN_FLAG] ?? null,
+                    revive_machine_spawned: level.revive_machine_spawned ?? null,
+                    quick_revive_final_pos: level.quick_revive_final_pos ?? null,
+                    blockers: Object.fromEntries(Object.entries(blockers).map(([k, b]) => [k, {hidden: b.hidden, deleted: b.deleted}]))};
+    for (const [perk, e] of Object.entries(entries)) {
+      const {machine, trigger, clip, bump} = e;
+      const loc = machine.script_int ?? null;
+      const home = loc === null ? null : nuketownLoc(loc);
+      const [dx, dy] = nuketownOffset(machine.targetname, machine.original_angles);
+      const landed = !trigger.trigger_off;
+      let pose = null;
+      if (home) {
+        const ground = [home.origin[0] + dx, home.origin[1] + dy, home.origin[2]];
+        const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
+        if (landed && close(machine.origin, ground)) pose = 'landed';
+        else if (!landed && close(machine.origin, lifted(home.origin, 1))) pose = 'sky';
+        else pose = 'elsewhere';
+      }
+      result.machines[perk] = {loc, landed, pose,
+        angles: home ? machine.angles[1] === home.angles[1] && machine.original_angles[1] === home.angles[1] : null,
+        trigger: keyAt(trigger.realorigin, 30), trigger_hidden: !landed && trigger.origin[2] === trigger.realorigin[2] - 10000,
+        clip: keyAt(clip.origin, 0), bump: keyAt(bump.origin, 0),
+        offset: home ? Math.hypot(machine.origin[0] - home.origin[0], machine.origin[1] - home.origin[1]) : null,
+        blocker: trigger.blocker_model ? trigger.blocker_model.id : null};
+    }
+    return result;
+  };
+}
 function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
 function cells(m) {
@@ -596,7 +768,16 @@ function addInvulnerability(player) {
   return player;
 }
 
+let baseFlagSet, baseFlagClear, baseFlagsSaved = false;
 function execute(input) {
+  if (!baseFlagsSaved) {
+    baseFlagSet = ctx.common_scripts_utility__flag_set;
+    baseFlagClear = ctx.common_scripts_utility__flag_clear;
+    baseFlagsSaved = true;
+  }
+  ctx.common_scripts_utility__flag_set = baseFlagSet;
+  ctx.common_scripts_utility__flag_clear = baseFlagClear;
+  randomPick = input.random || 'low';
   keys = {...(input.keys || {})}; writes = []; reads = []; logs = []; exits = []; flushes = [];
   spawned = []; deleted = 0; previousCalls = 0;
   undefinedKeys = new Set(input.undefined_keys || []);
@@ -628,6 +809,19 @@ function execute(input) {
     ctx.level.flag.power_on = 1;
   };
   ctx.level.sq_error = '';
+  if (world && world.nuketownEntries) {
+    // Stock flag helpers (CU:706-772) on the fixture's level.flag.
+    ctx.common_scripts_utility__flag_set = name => {
+      calls.push(['flag_set', name]);
+      if (ctx.level.flag[name] === undefined) throw new Error('flag_set before flag_init: ' + name);
+      ctx.level.flag[name] = 1;
+    };
+    ctx.common_scripts_utility__flag_clear = name => {
+      calls.push(['flag_clear', name]);
+      if (ctx.level.flag[name] === undefined) throw new Error('flag_clear before flag_init: ' + name);
+      ctx.level.flag[name] = 0;
+    };
+  }
   ctx.gettime = () => (world ? world.time : 0);
   ctx.getent = (name, field) => world?.lookup ? world.lookup(name, field) : world?.powerEntities[name];
   ctx.getentarray = (name, field) => {
@@ -1485,7 +1679,9 @@ function execute(input) {
       result = {state: plain(state), write: written === undefined ? null : written};
     }
   }
-  ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
+  // The Nuketown fixture owns a stateful flag_set (the delivery lock); every
+  // other world only records the call.
+  if (!(world && world.nuketownEntries)) ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
     // Deployed replay waits for the stock watcher to resume; advance the same
@@ -1706,6 +1902,18 @@ function execute(input) {
       suspended = true;
     }
     const failure_error = ctx.level.sq_error;
+    // Entry-loop ticks after the gate (main.gsc sq_watch_entry): the Nuketown
+    // parking release, the mod-owned schedule and the arrival probe.
+    const delivered = [];
+    for (const t of (input.ticks || [])) {
+      if (t.round !== undefined) ctx.level.round_number = t.round;
+      if (t.advance) world.advance(t.advance);
+      const before = world.nuketownSummary ? JSON.stringify(world.nuketownSummary().machines) : null;
+      call('main', 'sq_map_tick');
+      if (world.nuketownSummary && JSON.stringify(world.nuketownSummary().machines) !== before)
+        delivered.push([world.time, ctx.level.round_number,
+          Object.entries(world.nuketownSummary().machines).filter(([, m]) => m.landed).map(([p]) => p)]);
+    }
     const after = plain(call('capture','capture_state',world.player));
     let manual_power_on;
     if (input.world.manual_power_after_restore && steps[0]?.[1]) {
@@ -1734,7 +1942,55 @@ function execute(input) {
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace,
             live_perks: world.player.getperks(),
             highrise: world.highriseSummary ? world.highriseSummary() : null,
-            highrise_layout: ctx.level.sq_runtime.highrise_layout ?? null};
+            highrise_layout: ctx.level.sq_runtime.highrise_layout ?? null,
+            nuketown: world.nuketownSummary ? world.nuketownSummary() : null,
+            nuketown_park: ctx.level.sq_runtime.nk_park_decision ?? null,
+            delivered, logs};
+  }
+  if (input.op === 'nuketown_format') {
+    const parsed = input.node === undefined ? undefined : call('nuketown_format', 'parse', tree(input.node));
+    let built = null;
+    if (input.build)
+      built = plain(call('nuketown_format', 'build',
+        input.build.map(r => call('nuketown_format', 'row', r.perk, r.landed, r.loc))));
+    result = {parsed: parsed === undefined ? null : parsed.rows.map(r => ({perk: r.perk, landed: r.landed, loc: r.loc})),
+              built, error: ctx.level.sq_error};
+  }
+  if (input.op === 'nuketown_machines') {
+    // Direct driver: each step calls one entry point of the machine modules on
+    // the stock-shaped world, then records the world.
+    call('integration', 'install');
+    const steps = [];
+    for (const step of input.steps) {
+      ctx.level.sq_error = '';
+      if (step.round !== undefined) ctx.level.round_number = step.round;
+      if (step.advance) world.advance(step.advance);
+      let value = null;
+      const callsBefore = calls.length;
+      if (step.do === 'capture') value = plain(call('nuketown_machines', 'capture_world'));
+      if (step.do === 'park') value = call('nuketown_machines', 'park');
+      if (step.do === 'release') value = call('nuketown_machines', 'release');
+      if (step.do === 'recall') {
+        const entries = call('nuketown_machines', 'live');
+        value = call('nuketown_machines', 'recall', call('nuketown_machines', 'entry', entries, step.perk));
+      }
+      if (step.do === 'resume') {
+        const parsed = call('nuketown_format', 'parse', tree(step.payload));
+        const report = call('restore', 'new_report');
+        value = parsed === undefined ? null : call('nuketown_machines', 'resume', parsed, report);
+        value = {value, unsupported: report.unsupported.slice(), restored: report.restored.slice(),
+                 irreversible: ctx.level.sq_runtime.restore_irreversible ?? null,
+                 owned: ctx.level.sq_runtime.nk_owned ?? null};
+      }
+      if (step.do === 'tick') value = call('nuketown_schedule', 'tick');
+      if (step.do === 'complete') ctx.level.sq_map_start_complete = 1;
+      if (step.do === 'gate') ctx.level.sq_gate_started = world.time;
+      if (step.do === 'blackscreen') ctx.level.flag.initial_blackscreen_passed = 1;
+      steps.push({do: step.do, value, error: ctx.level.sq_error, time: world.time,
+                  calls: calls.slice(callsBefore), world: world.nuketownSummary(),
+                  parked: ctx.level.sq_runtime.nk_parked ?? null});
+    }
+    result = {steps, logs, trace: ctx.level.sq_runtime.trace};
   }
   if (input.op === 'highrise_init') {
     // Init-time layout replay only: an optional committed save, arm() (which
@@ -1903,5 +2159,5 @@ function execute(input) {
 const readline = require('readline').createInterface({input:process.stdin});
 readline.on('line', line => {
   try { process.stdout.write(JSON.stringify(execute(JSON.parse(line)))+'\n'); }
-  catch(e) { console.error(e.stack); process.exit(1); }
+  catch(e) { console.error(e && e.stack ? e.stack : e); process.exit(1); }
 });

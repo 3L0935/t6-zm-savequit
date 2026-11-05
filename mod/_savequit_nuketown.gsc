@@ -1,12 +1,16 @@
-// Nuketown (zm_nuked) adapter — player state only.
+// Nuketown (zm_nuked) adapter — player state plus the perk machines.
 //
 // This version replays the player and his round: scoreboard, weapons and ammo,
-// perks, equipment, position, spawn scalars. The map's own world is left to the
-// stock map. In particular the four perk machines (revive, sleight, doubletap,
-// juggernaut) and the Pack-a-Punch are delivered by the stock
-// `perks_from_the_sky` queue and are NOT restored here: interception is not
-// proven on Android (research/nuketown-queue-design.md). A resume therefore
-// reports `nuketown-machines` in the restore warnings instead of pretending.
+// perks, equipment, position, spawn scalars. Step 2 adds the map-owned payload
+// nuketown.world v1 (_savequit_nuketown_format): which of the five machines
+// (revive, sleight, doubletap, juggernaut, Pack-a-Punch) had landed and at which
+// drawn location. A resume parks the stock `perks_from_the_sky` delivery on its
+// own lock, puts the saved locations back when this load's draw allows it, and
+// recalls the landed machines to their final pose without replaying the fall
+// (_savequit_nuketown_machines); the machines still due then arrive through a
+// mod-owned copy of the stock schedule (_savequit_nuketown_schedule). Design and
+// evidence: research/nuketown-perk-arrival.md. A player-only save written before
+// this payload still resumes, with the named `nuketown-machines` omission.
 //
 // Doors and debris are captured faithfully but not replayed by this version
 // either; they are named in the warnings too (`nuketown-doors`,
@@ -14,15 +18,14 @@
 // flags the stock custom_debris_function sets at purchase: it keeps the trigger
 // in place, so the generic deletion diff alone would miss it
 // (_savequit_capture::snapshot_debris records the flags). Buildable progression,
-// the power envelope, deployed equipment, craftables and quest state are refused
-// before mutation when a save carries them: the generic planner would otherwise
-// report a replay this adapter never performs.
+// a foreign power envelope, deployed equipment, craftables and quest state are
+// refused before mutation when a save carries them: the generic planner would
+// otherwise report a replay this adapter never performs.
 //
 // Everything else is the shared core: _savequit_capture builds the state,
 // _savequit_restore plans, replays and reads it back, _savequit_adapters owns
-// the transaction and the rollback. This file owns the map policy: plan_world
-// declares what stays with the stock map before any mutation, and restore only
-// replays the player. Nothing here may mutate before validate().
+// the transaction and the rollback. This file owns the map policy. Nothing here
+// may mutate before validate().
 #include scripts\zm\_savequit_players;
 
 register()
@@ -43,6 +46,12 @@ register()
     // so the snapshot also carries each trigger's script_flag.
     scripts\zm\_savequit_core::snapshot_debris();
     rt.nuketown_registered = 1;
+    // The entry loop ticks the machine schedule, the parking release and the
+    // arrival probe (_savequit_main::sq_map_tick).
+    rt.map_tick = scripts\zm\_savequit_nuketown_schedule::tick;
+    // Park the stock delivery now, before the gate and the stock solo revive
+    // (blackscreen + 9..19 s, NP:357-365), when a nuketown.world save exists.
+    scripts\zm\_savequit_nuketown_machines::park_for_saved();
     return 1;
 }
 
@@ -56,7 +65,9 @@ plan_world(plan, state, player, adapter)
     plan.power = scripts\zm\_savequit_json::at(state, "power");
     if (!scripts\zm\_savequit_codec::valid("map_state", plan.power))
         return scripts\zm\_savequit_restore::restore_fail("restore: bad power");
-    plan.has_power = plan.power.keys.size > 0;
+    // nuketown.world rides in the power envelope but is not power: Nuketown's
+    // power is forced on by the map (zm_nuked_standard.gsc:19-20).
+    plan.has_power = 0;
     plan.replay_power = 0;
     plan.has_craftables = 0;
     // validate() refused any saved progression before this point: no buildable
@@ -75,6 +86,10 @@ validate(state)
         return scripts\zm\_savequit_diag::fail("nuketown: wrong map");
     if (progression(state))
         return scripts\zm\_savequit_diag::fail("nuketown: map progression is not restorable in this version");
+    power = scripts\zm\_savequit_json::at(state, "power");
+    if (scripts\zm\_savequit_nuketown_format::is_world(power)
+        && !isdefined(scripts\zm\_savequit_nuketown_format::parse(power)))
+        return 0;
     plan = scripts\zm\_savequit_core::plan(state, sq_solo_player());
     if (!isdefined(plan)) return scripts\zm\_savequit_diag::fail("nuketown: " + level.sq_error);
     machines = nuketown_perks();
@@ -142,11 +157,14 @@ known_weapon(id)
 }
 
 // Map-owned progression this version does not replay. A stock Nuketown save
-// carries none of it; a save that does is refused instead of half-applied.
+// carries none of it; a save that does is refused instead of half-applied. The
+// power envelope is either empty (player-only save) or nuketown.world, which
+// validate() parses strictly; any other model is refused here.
 progression(state)
 {
     if (nonempty(state, "craftables")) return 1;
-    if (nonempty(state, "power")) return 1;
+    power = scripts\zm\_savequit_json::at(state, "power");
+    if (!scripts\zm\_savequit_nuketown_format::is_legacy(power) && !scripts\zm\_savequit_nuketown_format::is_world(power)) return 1;
     if (nonempty(state, "wonder_quest")) return 1;
     buildables = scripts\zm\_savequit_json::at(state, "buildables");
     if (nonempty(buildables, "tables") || nonempty(buildables, "carried")) return 1;
@@ -168,6 +186,15 @@ capture(phase)
 {
     state = scripts\zm\_savequit_core::capture(sq_solo_player());
     if (!isdefined(state)) return undefined;
+    // The pre_restore snapshot only serves the player rollback (restore()
+    // returns after apply_player on it): it keeps the empty envelope and never
+    // waits on the stock delivery the gate is racing.
+    if (phase != "pre_restore")
+    {
+        world = scripts\zm\_savequit_nuketown_machines::capture_world();
+        if (!isdefined(world)) return undefined;
+        scripts\zm\_savequit_json::put(state, "power", world);
+    }
     if (!validate(state)) return undefined;
     // Encode/decode prevents a saved struct from aliasing mutable engine state.
     copy = scripts\zm\_savequit_core::independent_snapshot(state);
@@ -201,10 +228,19 @@ restore(state)
         plan.spawn_speed = rt.nuketown_speed;
         plan.spawn_delay = rt.nuketown_delay;
     }
+    world = undefined;
+    power = scripts\zm\_savequit_json::at(state, "power");
+    if (!rollback && scripts\zm\_savequit_nuketown_format::is_world(power))
+    {
+        world = scripts\zm\_savequit_nuketown_format::parse(power);
+        if (!isdefined(world)) return 0;
+    }
     if (!scripts\zm\_savequit_core::apply_player(plan, who, rollback, rt.nuketown_first_round, "nuketown")) return 0;
     if (rollback) return 1;
-    // The map-owned omissions were declared by plan_world, before mutation; the
-    // report is published here once the player replay verified.
+    // Player before machines: the recall deletes blockers and turns triggers
+    // on, so it is the irreversible boundary (resume() marks it). Its outcome
+    // keys are added here; the legacy omission was declared by plan_world.
+    if (isdefined(world) && !scripts\zm\_savequit_nuketown_machines::resume(world, plan.report)) return 0;
     level.sq_restore_report = plan.report;
     scripts\zm\_savequit_buildables_report::warning(plan.report);
     return 1;
@@ -215,7 +251,11 @@ restore(state)
 // gives each one its own sentence.
 report_world(report, state)
 {
-    add(report, "nuketown-machines");
+    // A nuketown.world save names its machine outcome after the recall
+    // (_savequit_nuketown_machines::resume); a player-only save never restores
+    // the machines and says so before any mutation.
+    if (!scripts\zm\_savequit_nuketown_format::is_world(scripts\zm\_savequit_json::at(state, "power")))
+        add(report, "nuketown-machines");
     if (nonempty(state, "doors")) add(report, "nuketown-doors");
     if (nonempty(state, "debris")) add(report, "nuketown-debris");
 }
@@ -226,7 +266,8 @@ add(report, key)
         report.unsupported[report.unsupported.size] = key;
 }
 
-// Player-only profile deliberately owns an empty power envelope.
+// The core capture's envelope stays empty; capture() replaces it with the live
+// nuketown.world payload at a round boundary.
 capture_power()
 {
     return scripts\zm\_savequit_json::obj();

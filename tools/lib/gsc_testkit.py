@@ -169,3 +169,26 @@ def restore_world():
         'debris': [{'script_flag': 'junk', 'origin': [1, 1, 1], 'zombie_cost': 750},
                    {'script_flag': 'solid', 'origin': [2, 2, 2], 'zombie_cost': 750}],
     }
+
+
+# The five Nuketown machines in payload order, and a stock-shaped solo draw:
+# the revive on a `solo_revive` key (1..4), the others on four of the six other
+# keys (5..10), all lifted 8000 units with their trigger off (NP:327-356).
+NUKETOWN_PERKS = ['specialty_quickrevive', 'specialty_fastreload', 'specialty_rof',
+                  'specialty_armorvest', 'specialty_weapupgrade']
+NUKETOWN_DRAW = {'specialty_quickrevive': 1, 'specialty_fastreload': 5, 'specialty_rof': 6,
+                 'specialty_armorvest': 7, 'specialty_weapupgrade': 8}
+
+
+def nuketown_machines(**changes):
+    spec = {'draw': dict(NUKETOWN_DRAW), 'flag': 0, 'blackscreen': 1}
+    spec.update(changes)
+    return spec
+
+
+def nuketown_payload(machines=None):
+    """nuketown.world v1; machines maps perk -> (landed, loc), default the draw, none landed."""
+    machines = machines or {perk: (0, loc) for perk, loc in NUKETOWN_DRAW.items()}
+    return {'model': 'nuketown.world', 'version': 1, 'data': {'machines': [
+        {'perk': perk, 'landed': machines[perk][0], 'loc': machines[perk][1]}
+        for perk in NUKETOWN_PERKS]}}

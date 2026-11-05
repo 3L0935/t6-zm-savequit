@@ -34,3 +34,6 @@ maps\mp\zombies\_zm_equipment	equipment_give	Stock give path (current_equipment,
 maps\mp\zombies\_zm_utility	has_player_equipment	Stock ownership predicate (current or deployed equipment) read back after deployed-equipment replay (_savequit_deployed.gsc:260).
 maps\mp\zombies\_zm_zonemgr	get_zone_from_position	Stock authored-zone lookup used to capture and validate deployed equipment positions (_savequit_deployed.gsc:120,257).
 maps\mp\zombies\_zm_game_module	turn_power_on_and_open_doors	Stock power ON primitive used by the generic default.
+common_scripts\utility	flag_clear	Stock flag release; gives the parked Nuketown delivery lock back on NEW GAME or a refused resume (_savequit_nuketown_machines.gsc release(), stock body CU:760-772).
+common_scripts\utility	trigger_on	Stock trigger re-enable (origin = realorigin, trigger_off cleared, CU:1011-1017) used by the Nuketown machine recall, as bring_perk does (NP:227).
+maps\mp\zombies\_zm_perks	perk_fx	Stock perk light FX (ZP:1525-1537) replayed by the Nuketown machine recall, as bring_perk does (NP:235-247).
