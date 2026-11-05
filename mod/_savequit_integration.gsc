@@ -206,13 +206,14 @@ map_key()
     return name;
 }
 
-// Capture the launch once; storage, capture and the restore gate share this node.
+// Cache only a tuple for this asset; the initialized round gate refreshes it.
 launch_identity()
 {
     rt = install();
-    if (isdefined(rt.launch)) return rt.launch;
+    if (isdefined(rt.launch) && scripts\zm\_savequit_store::string(rt.launch, "asset") == map_key()) return rt.launch;
     launch = live_launch();
-    if (!isdefined(launch)) return undefined;
+    rt.launch = undefined;
+    if (!isdefined(launch) || scripts\zm\_savequit_store::string(launch, "asset") != map_key()) return undefined;
     rt.launch = launch;
     return launch;
 }
@@ -235,6 +236,19 @@ live_launch()
     return launch;
 }
 
+// Called at the initialized round gate before the choice, and again at map_start
+// after the stock wait callback. Never retain an earlier tuple on a failed read.
+refresh_launch()
+{
+    rt = install();
+    previous = rt.launch;
+    rt.launch = live_launch();
+    if (!launch_equal(previous, rt.launch)) rt.save_known = undefined;
+    if (!rt.available || !isdefined(rt.launch)) return undefined;
+    if (!isdefined(rt.save_known)) rt.save_known = has_readable_save(slot_key());
+    return rt.launch;
+}
+
 slot_key()
 {
     launch = launch_identity();
@@ -252,7 +266,7 @@ round_number()
     return 0;
 }
 
-// A seam may run before the hooks are armed, so every one of them re-checks.
+// Store scan used only while preparing the initialized launch gate.
 // True when a loadable save already exists for this map. Only then does an
 // unanswered intent block writing, because replacing a save is the player's
 // call. A map with no save has nothing to protect, so the run must be able to
@@ -274,12 +288,14 @@ active()
     if (rt.restore_failed) return 0;
     if (rt.disabled) return 0;
     if (!rt.map.size) return 0;
+    // The initialized gate caches store availability; hot seams never scan it.
+    // Before that gate resolves it, an unanswered intent stays inert.
     // An unanswered intent protects a save that existed before this level; it
     // does not gag the save this run already wrote. A fresh map never asks, so
     // its intent stays "none": without the writes test, the first run would stop
     // refreshing at its second boundary (and the inter-round window would never
     // arm again).
-    if (rt.intent == "none" && !rt.writes && has_readable_save( slot_key() )) return 0;
+    if (rt.intent == "none" && !rt.writes && (!isdefined(rt.save_known) || rt.save_known)) return 0;
     return 1;
 }
 
@@ -353,6 +369,7 @@ round_boundary()
     level.sq_replace_pending = 0;
     rt.pending = 0;
     rt.writes++;
+    rt.save_known = 1;
     rt.saved_round = scripts\zm\_savequit_store::number( state, "round" );
     // A request is not a disk acknowledgement; Android flushes dirty config
     // itself. The view model delays visibility without holding the round.
@@ -387,6 +404,7 @@ map_start()
         note( "map_start: already entered" );
         return 0;
     }
+    live = refresh_launch();
     rt.entered = 1;
     if (!active())
     {
@@ -408,7 +426,6 @@ map_start()
         return 0;
     }
     launch = scripts\zm\_savequit_json::at(replay, "launch");
-    live = launch_identity();
     // Identity is data, not a support allowlist: the complete measured tuple in
     // the payload must equal the live one. An unknown tuple is accepted and is
     // planned by the core alone; a mismatch is an integrity error.
@@ -467,6 +484,7 @@ final_death()
         return fail( "final_death: " + level.sq_error );
     rt.pending = 0;
     rt.saved_round = 0;
+    rt.save_known = 0;
     scripts\zm\_savequit_adapters::flush();
     note( "death: save destroyed" );
     return 1;

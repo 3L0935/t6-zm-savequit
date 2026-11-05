@@ -767,6 +767,16 @@ confirmation; the state holds no zombie. The PC stock round counter increments
 after `end_of_round` (`_zm.gsc:3477,3508`), so an immediate gesture can capture
 the pre-increment round. Its gameplay effect remains unverified on PC and Android.
 
+The initialized round gate refreshes the launch tuple before opening the startup
+choice, then `map_start()` refreshes it again after the stock wait callback.
+This replaces a tuple cached while the previous launch's UI dvars were still
+visible. Slot selection and payload comparison use the refreshed identity.
+The gate scans save availability once per resolved tuple and caches the result;
+`active()` and prompt arming never scan slots, markers or metadata. A successful
+write sets that cache to present; a successful game-over deletion clears it.
+Before availability is resolved, an unanswered intent remains inert.
+See [launch/prompt cache evidence](../research/launch-prompt-cache.md).
+
 Nothing else writes: expiry, a death (`isalive` false), a down
 (`player.laststand`, set at `_zm_laststand.gsc:172`, cleared at `:985`), an open
 panel or `end_game` drop the window and arm nothing. Not saving is a legitimate
