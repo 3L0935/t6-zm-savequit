@@ -329,8 +329,12 @@ Authority for engine behavior is `research/power-generic-visual-feasibility.md`
 `_savequit_capture::power_flags` first consults the selected adapter's
 `capture_power`. Generic capture keeps the existing v6 opaque envelope contract:
 `model="generic.switch", version=1, data={state:"on"|"off"|"unknown"}`.
-Every generic read uses `level flag_exists("power_on")` first. No missing flag
-is initialized or presented as OFF. Only `wonder_quest` uses
+Every generic read is guarded by
+`isdefined(level.flag) && isdefined(level.flag["power_on"])` and reads
+`level.flag["power_on"]`. `level flag_exists("power_on")` must not be used:
+commit 12ebe21 replaced it after the Android guard failed with "method
+flag_exists is not registered in any Android guest server method table". No
+missing flag is initialized or presented as OFF. Only `wonder_quest` uses
 `retained_unobserved`; power always reflects the live capture, including unknown.
 Foreign/legacy envelopes remain readable but are omitted by name, never converted
 to a generic switch or reported as retained power on a core-only resume.
@@ -357,9 +361,11 @@ Offline evidence: `tools/lib/generic_plan_tests.py` executes real GSC capture,
 planning, restore and repeated apply, covering declared true/false, missing flag,
 ON/OFF/unknown, already ON, extension hook/plan priority and live retention.
 `tools/test_roundtrip` also checks storage/schema round trips for all fields.
-Verification on 2026-11-05 (this worktree, no deployment):
+Verification on 2026-11-05 at HEAD 52fc2d1 (main 5e0082d merged, no deployment):
 
-- `timeout 600 tools/test_roundtrip`: 408 tests, OK (180.897 s).
+- `timeout 600 tools/test_roundtrip`: 414 tests, OK.
+- `python3 tools/test_mod_builtins.py`: 27 tests, OK (this Android guard is what
+  caught the non-portable `flag_exists` call and must stay green).
 - `timeout 600 tools/build_mod.sh --compile-gsc`: 45 GSC sources compiled;
   zone build reports 0 warnings and 0 errors.
 - `git diff --check`: clean.

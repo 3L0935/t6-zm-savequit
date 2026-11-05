@@ -751,9 +751,16 @@ Capture prefers the selected adapter's `capture_power`; otherwise it writes
 `{"model":"generic.switch","version":1,"data":{"state":"on"}}`, with
 `off` and `unknown` as the other states. The power schema remains an opaque
 versioned envelope under v6; extension envelopes keep their own interpretation.
-`level flag_exists("power_on")` guards every generic read; absence is unknown,
-never off, and never causes flag initialization. Live capture wins over retained
-power. Only `wonder_quest` uses core-only unobserved retention.
+Generic reads are guarded by `isdefined(level.flag) && isdefined(level.flag["power_on"])`,
+then read `level.flag["power_on"]`. `level flag_exists(...)` is **not portable**:
+the Android guest has no such method row and `tools/test_mod_builtins.py` rejects
+it (commit 12ebe21) — do not reintroduce it. Absence is unknown, never off, and
+never causes flag initialization. Live capture wins over retained power. Only
+`wonder_quest` uses core-only unobserved retention.
+
+An adapter that deliberately captures an empty power envelope (Nuketown, Die
+Rise, TranZit survival) therefore reports `power-unobserved:<asset>` on resume:
+accurate, mutates nothing, and no generic switch is applied.
 
 Restore prefers `restore_power` or a nonempty extension power plan. Otherwise,
 saved ON plus a declared, currently OFF flag calls the shared

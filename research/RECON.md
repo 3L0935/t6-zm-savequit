@@ -1410,7 +1410,11 @@ ordered experiments in the design. No new PC or Android acceptance is claimed.
 [power-generic-visual-feasibility.md](power-generic-visual-feasibility.md)
 answers the seven questions for task ab1d9bd6. Verified in recovered PC GSC:
 `common_scripts/utility.gsc:649-659,792-812` requires initialized flags and
-makes `flag_exists` receiver-sensitive: use `level flag_exists("power_on")`.
+makes `flag_exists` receiver-sensitive. **Portability constraint (2026-11-05,
+commit 12ebe21):** `level flag_exists("power_on")` is NOT available on the
+Android guest (no such method row; `tools/test_mod_builtins.py` rejects it).
+Read the table directly instead: `isdefined(level.flag) &&
+isdefined(level.flag["power_on"])`, value in `level.flag["power_on"]`.
 The shared `_zm::init_flags` declares power (`patch_zm/maps/mp/zombies/_zm.gsc:1133`).
 `_zm_game_module::turn_power_on_and_open_doors` (same tree, lines 119-140)
 sets global/local-door state and clientfield but repeats flag/door notifications;

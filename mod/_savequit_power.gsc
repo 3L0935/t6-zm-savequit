@@ -1,6 +1,7 @@
 // Generic switch capability. Evidence: research/power-generic-visual-feasibility.md.
 // No flag synthesis, polling, trigger impersonation or cosmetic replay.
-#include common_scripts\utility;
+// No stock utility include: the flag table is read directly and the only stock
+// call is the qualified power primitive.
 #include scripts\zm\_savequit_json;
 
 capture()
