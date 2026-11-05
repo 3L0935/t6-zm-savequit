@@ -12,6 +12,10 @@ register()
     a.validate = scripts\zm\_savequit_transit::validate;
     a.capture = scripts\zm\_savequit_transit::capture;
     a.restore = scripts\zm\_savequit_transit::restore;
+    // Map-owned planning policy: the core routes these hooks, it never names
+    // TranZit itself (research/generic-core-design.md §3.1/§6).
+    a.survival = scripts\zm\_savequit_transit::is_survival;
+    a.survival_plan = scripts\zm\_savequit_transit::survival_plan;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
     rt.transit_registered = 1;
@@ -227,4 +231,31 @@ survival_power()
     scripts\zm\_savequit_json::put(out, "version", scripts\zm\_savequit_json::num(1));
     scripts\zm\_savequit_json::put(out, "data", data);
     return out;
+}
+
+// Survival has no replayable TranZit machinery. This policy belongs to the map
+// extension; the core only invokes the hook. Refuse unsupported saved
+// progression before touching the player or entering the irreversible phase.
+survival_plan(state, plan)
+{
+    craftables = scripts\zm\_savequit_json::at(state, "craftables");
+    quest = scripts\zm\_savequit_json::at(state, "wonder_quest");
+    builds = scripts\zm\_savequit_json::at(state, "buildables");
+    deployed = scripts\zm\_savequit_json::at(state, "deployed");
+    if (!isdefined(craftables) || craftables.kind != "object" || !isdefined(quest) || quest.kind != "object" || quest.keys.size)
+        return scripts\zm\_savequit_restore::restore_fail("survival: unsupported progression");
+    for (i = 0; i < craftables.keys.size; i++)
+        if (craftables.items[i].value == "true") return scripts\zm\_savequit_restore::restore_fail("survival: unsupported craftable");
+    if (!scripts\zm\_savequit_codec::valid("optional_buildables", builds) || builds.kind == "null")
+        return scripts\zm\_savequit_restore::restore_fail("survival: unavailable buildables");
+    tables = scripts\zm\_savequit_json::at(builds, "tables"); carried = scripts\zm\_savequit_json::at(builds, "carried");
+    if (carried.items.size) return scripts\zm\_savequit_restore::restore_fail("survival: unsupported carried piece");
+    for (i = 0; i < tables.items.size; i++)
+        if (scripts\zm\_savequit_json::at(tables.items[i], "state").value != "none")
+            return scripts\zm\_savequit_restore::restore_fail("survival: unsupported buildable");
+    if (!scripts\zm\_savequit_codec::valid("optional_deployed", deployed) || deployed.kind == "null" || scripts\zm\_savequit_json::at(deployed, "items").items.size)
+        return scripts\zm\_savequit_restore::restore_fail("survival: unsupported deployed equipment");
+    if (plan.report.skipped.size) return scripts\zm\_savequit_restore::restore_fail("survival: unresolved door or debris");
+    plan.report.unsupported[plan.report.unsupported.size] = "character";
+    return plan;
 }

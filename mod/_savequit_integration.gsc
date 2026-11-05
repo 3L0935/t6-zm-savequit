@@ -211,14 +211,27 @@ launch_identity()
 {
     rt = install();
     if (isdefined(rt.launch)) return rt.launch;
-    asset = map_key(); mode = getdvar("ui_gametype"); location = getdvar("ui_zm_mapstartlocation");
+    launch = live_launch();
+    if (!isdefined(launch)) return undefined;
+    rt.launch = launch;
+    return launch;
+}
+
+// Fresh read of the launch tuple, never cached and never stored: the registry
+// uses it to notice a UI tuple that changed after a positive match. The asset
+// stays the level's resolved map (map_key is cached); only mode and location are
+// re-read, because those are the values a previous game can leave behind
+// (research/zone-discriminant.md C2/C4).
+live_launch()
+{
+    asset = map_key();
+    mode = getdvar("ui_gametype"); location = getdvar("ui_zm_mapstartlocation");
     if (!isdefined(mode) || !isdefined(location)) return undefined;
     launch = scripts\zm\_savequit_json::obj();
     scripts\zm\_savequit_json::put(launch, "asset", scripts\zm\_savequit_json::str(asset));
     scripts\zm\_savequit_json::put(launch, "mode", scripts\zm\_savequit_json::str(mode));
     scripts\zm\_savequit_json::put(launch, "location", scripts\zm\_savequit_json::str(location));
     if (!isdefined(scripts\zm\_savequit_store::launch_key(launch))) return undefined;
-    rt.launch = launch;
     return launch;
 }
 
@@ -396,16 +409,10 @@ map_start()
     }
     launch = scripts\zm\_savequit_json::at(replay, "launch");
     live = launch_identity();
-    asset = scripts\zm\_savequit_store::string(live, "asset"); mode = scripts\zm\_savequit_store::string(live, "mode"); location = scripts\zm\_savequit_store::string(live, "location");
-    if (asset == "zm_highrise" || asset == "zm_buried" || asset == "zm_prison" || asset == "zm_tomb")
-    {
-        level.sq_restore_warning = "v6-map-unsupported: " + asset;
-        return fail("map_start: v6-map-unsupported: " + asset);
-    }
-    if (!scripts\zm\_savequit_codec::valid("launch", launch) || !known_launch(asset, mode, location)
-        || scripts\zm\_savequit_json::at(launch, "asset").value != asset
-        || scripts\zm\_savequit_json::at(launch, "mode").value != mode
-        || scripts\zm\_savequit_json::at(launch, "location").value != location)
+    // Identity is data, not a support allowlist: the complete measured tuple in
+    // the payload must equal the live one. An unknown tuple is accepted and is
+    // planned by the core alone; a mismatch is an integrity error.
+    if (!scripts\zm\_savequit_codec::valid("launch", launch) || !launch_equal(launch, live))
     {
         level.sq_restore_warning = "launch-identity-mismatch: resume refused";
         return fail("map_start: launch-identity-mismatch; resume refused");
@@ -547,11 +554,18 @@ boundary_notice(ok, saved_round, delay)
 // longer than this; the notice is delayed by the same value.
 save_hold_ms() { return 10000; }
 
-// Only combinations established by the stock TranZit dispatch are accepted.
-known_launch(asset, mode, location)
+// Complete tuple equality. The old `known_launch` allowlist is gone: an
+// unrecognised tuple is not a refusal, it simply has no extension.
+launch_equal(saved, live)
 {
-    if (asset == "zm_nuked") return mode == "zstandard" && location == "nuked";
-    if (asset != "zm_transit") return 0;
-    if (mode == "zclassic" && location == "transit") return 1;
-    return mode == "zstandard" && (location == "transit" || location == "town" || location == "farm");
+    if (!isdefined(saved) || !isdefined(live)) return 0;
+    return same_text(scripts\zm\_savequit_json::at(saved, "asset"), scripts\zm\_savequit_json::at(live, "asset"))
+        && same_text(scripts\zm\_savequit_json::at(saved, "mode"), scripts\zm\_savequit_json::at(live, "mode"))
+        && same_text(scripts\zm\_savequit_json::at(saved, "location"), scripts\zm\_savequit_json::at(live, "location"));
+}
+
+same_text(a, b)
+{
+    if (!isdefined(a) || !isdefined(b) || a.kind != "string" || b.kind != "string") return 0;
+    return a.value == b.value;
 }

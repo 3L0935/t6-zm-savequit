@@ -51,14 +51,20 @@ capture_state(player)
     put(state, "zone", str(""));
     put(state, "doors", door_ids());
     put(state, "debris", debris_ids());
-    put(state, "power", power_flags());
+    // A map without an extension cannot observe its own power or quest state:
+    // `power_flags` has no capture hook there and the core has no quest getter.
+    // A core-only resume therefore carries the saved payload forward on the
+    // next boundary for those two fields only
+    // (research/generic-core-design.md §3).
+    put(state, "power", retained_unobserved("power", power_flags()));
     put(state, "craftables", craftable_flags());
     put(state, "buildables", scripts\zm\_savequit_buildables_capture::snapshot(player));
     deployed = scripts\zm\_savequit_deployed::snapshot(player);
     if (!isdefined(deployed)) return undefined;
     put(state, "deployed", deployed);
-    // Quest milestones are map-owned; v1 records none rather than guessing.
-    put(state, "wonder_quest", obj());
+    // Quest milestones are map-owned and unobserved by the core; v1 records
+    // only what a core-only resume retained rather than guessing.
+    put(state, "wonder_quest", retained_unobserved("wonder_quest", obj()));
     // Path-dependent spawn scalars: the driver updates both before the round
     // increment, so at the post-increment boundary they already describe the
     // round being saved. Restore must reapply them before releasing the hold.
@@ -255,6 +261,28 @@ perk_ids(player)
     return out;
 }
 
+// Map-owned payload kept by a core-only resume, for fields the core cannot
+// observe at all (power, quest milestones). Only the mandatory fallback sets
+// `rt.retained_state`, and only while it is the selected adapter, so a map
+// extension and a fresh run keep their own live capture.
+//
+// This is deliberately narrower than "keep everything the restore retained":
+// buildables, deployed equipment and craftables are observed through stock
+// level fields that also exist on a custom map. A live observation is
+// authoritative there; substituting the retained tree would silently drop what
+// the player built, deployed or crafted during the round that follows a generic
+// resume.
+retained_unobserved(key, live)
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (!isdefined(rt.retained_state)) return live;
+    a = scripts\zm\_savequit_adapters::adapter();
+    if (!isdefined(a) || !isdefined(a.core_only) || !a.core_only) return live;
+    node = scripts\zm\_savequit_json::at(rt.retained_state, key);
+    if (!isdefined(node)) return live;
+    return node;
+}
+
 power_flags()
 {
     adapter = scripts\zm\_savequit_adapters::replay_adapter(getdvar("mapname"));
@@ -314,13 +342,22 @@ door_ids()
 
 // Opened debris deletes its trigger and its target junk on the generic stock
 // path, so an opened one cannot be enumerated after the fact: opened = snapshot
-// - still present. Nuketown's custom_debris_function
+// - still present. The snapshot therefore belongs to level init (main.gsc,
+// generic::register); it is taken once and never refreshed by a later adapter
+// registration. Nuketown's custom_debris_function
 // (artifacts/map-compatibility/source/zm_nuked_patch/maps/mp/zm_nuked.gsc:1048-1162)
 // is different: it sets the trigger's script_flag tokens and breaks out without
 // deleting the trigger. The snapshot therefore also records each trigger's
 // script_flag, and a set flag counts as opened. Restore re-derives the same ids.
 snapshot_debris()
 {
+    // Init snapshot is unique per level: the first caller owns it. A map
+    // extension can register late (registry::select retries at the first
+    // adapter use, once the launch tuple becomes readable), and retaking the
+    // snapshot there would see an already-opened debris trigger missing and
+    // silently write it back closed on the next restore. `level` is per level
+    // load, so its presence means this level's snapshot already ran.
+    if (isdefined(level.sq_debris_all)) return level.sq_debris_all.size;
     level.sq_debris_all = scripts\zm\_savequit_ids::present_ids("zombie_debris");
     level.sq_debris_flags = spawnstruct();
     ents = getentarray("zombie_debris", "targetname");

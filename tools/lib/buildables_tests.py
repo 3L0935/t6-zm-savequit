@@ -144,8 +144,12 @@ class BuildablesReplayTests(GSCRunner):
         restore = (ROOT / 'mod/_savequit_restore.gsc').read_text()
         body = transit.split('restore(state)', 1)[1].split('// Stock perk_think', 1)[0]
         self.assertLess(body.index('_savequit_transit_power::replay'), body.index('::apply_irreversible'))
-        body = restore.split('apply_irreversible(plan, player, adapter)\n{', 1)[1]
-        self.assertLess(body.index('restore_debris(plan'), body.index('_savequit_buildables_plan::apply'))
+        body = restore.split('apply_irreversible(plan, player, adapter)\n{', 1)[1].split('// Core world replay', 1)[0]
+        # Core world replay (doors/debris) runs through apply_world before the
+        # buildable/deployed tables; the body of apply_world owns restore_debris.
+        self.assertLess(body.index('apply_world(plan'), body.index('_savequit_buildables_plan::apply'))
+        world_body = restore.split('apply_world(plan, player, report)\n{', 1)[1].split('// --- shared', 1)[0]
+        self.assertIn('restore_debris(plan', world_body)
         self.assertLess(body.index('_savequit_buildables_plan::apply'), body.index('restore_solo_counters(plan'))
         self.assertLess(body.index('restore_solo_counters(plan'), body.index('restore_score(plan'))
 

@@ -46,9 +46,14 @@ register_flusher( fn )
     return 1;
 }
 
+// Selection is retried here as well as in `arm()`: the launch tuple may only
+// become readable after loose-script init on the port, and the first capture or
+// restore must still get its extension. v1 registers at most one extension per
+// asset, so matching by asset is unambiguous (see _savequit_registry).
 adapter()
 {
     rt = scripts\zm\_savequit_integration::install();
+    scripts\zm\_savequit_registry::select();
     map = scripts\zm\_savequit_integration::map_key();
     generic = undefined;
     for (i = 0; i < rt.adapters.size; i++)
