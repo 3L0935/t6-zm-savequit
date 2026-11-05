@@ -1,6 +1,11 @@
 // Pure script SHA-256 and unpadded URL-safe base64; no engine hash/JSON API.
-shr(x, n) { return (x >> n) & (0x7fffffff >> (n - 1)); }
-rotr(x, n) { return shr(x, n) | (x << (32 - n)); }
+//
+// 32-bit logical shift right of a signed VM int: shr(x, n) is
+// (x >> n) & (0x7fffffff >> (n - 1)), and rotr(x, n) is shr(x, n) | (x << (32 - n)).
+// sha256() inlines both with the masks precomputed per n (research/perf-audit.md
+// P2): 2 -> 0x3fffffff, 3 -> 0x1fffffff, 6 -> 0x3ffffff, 7 -> 0x1ffffff,
+// 10 -> 0x3fffff, 11 -> 0x1fffff, 13 -> 0x7ffff, 17 -> 0x7fff, 18 -> 0x3fff,
+// 19 -> 0x1fff, 22 -> 0x3ff, 25 -> 0x7f.
 
 hex32(x)
 {
@@ -36,18 +41,18 @@ sha256(text)
         for (i = 16; i < 64; i++)
         {
             x = w[i - 15]; y = w[i - 2];
-            s0 = rotr(x, 7) ^ rotr(x, 18) ^ shr(x, 3);
-            s1 = rotr(y, 17) ^ rotr(y, 19) ^ shr(y, 10);
+            s0 = (((x >> 7) & 0x1ffffff) | (x << 25)) ^ (((x >> 18) & 0x3fff) | (x << 14)) ^ ((x >> 3) & 0x1fffffff);
+            s1 = (((y >> 17) & 0x7fff) | (y << 15)) ^ (((y >> 19) & 0x1fff) | (y << 13)) ^ ((y >> 10) & 0x3fffff);
             w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & -1;
         }
         a = h[0]; b = h[1]; c = h[2]; d = h[3];
         e = h[4]; f = h[5]; g = h[6]; hh = h[7];
         for (i = 0; i < 64; i++)
         {
-            s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            s1 = (((e >> 6) & 0x3ffffff) | (e << 26)) ^ (((e >> 11) & 0x1fffff) | (e << 21)) ^ (((e >> 25) & 0x7f) | (e << 7));
             ch = (e & f) ^ ((~e) & g);
             t1 = (hh + s1 + ch + k[i] + w[i]) & -1;
-            s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            s0 = (((a >> 2) & 0x3fffffff) | (a << 30)) ^ (((a >> 13) & 0x7ffff) | (a << 19)) ^ (((a >> 22) & 0x3ff) | (a << 10));
             maj = (a & b) ^ (a & c) ^ (b & c);
             t2 = (s0 + maj) & -1;
             hh = g; g = f; f = e; e = (d + t1) & -1;
@@ -63,13 +68,17 @@ sha256(text)
     return out;
 }
 
+// Two lowercase nibbles per byte. ord() is -1 only outside printable ASCII,
+// which the old hex32()-based form also turned into "ff"; keep that.
 hex(text)
 {
+    digits = "0123456789abcdef";
     out = "";
     for (i = 0; i < text.size; i++)
     {
-        n = scripts\zm\_savequit_json::ord(getsubstr(text, i, i + 1));
-        out += getsubstr(hex32(n), 6, 8);
+        n = scripts\zm\_savequit_json::ord(getsubstr(text, i, i + 1)) & 255;
+        hi = n >> 4; lo = n & 15;
+        out += getsubstr(digits, hi, hi + 1) + getsubstr(digits, lo, lo + 1);
     }
     return out;
 }
@@ -92,7 +101,7 @@ unhex(text)
 
 b64(text)
 {
-    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    alphabet = scripts\zm\_savequit_json::b64_alphabet();
     out = ""; acc = 0; bits = 0;
     for (i = 0; i < text.size; i++)
     {
@@ -112,13 +121,22 @@ b64(text)
 
 unb64(text)
 {
-    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    alphabet = scripts\zm\_savequit_json::b64_alphabet();
+    tables = scripts\zm\_savequit_json::char_tables();
     out = ""; acc = 0; bits = 0;
     if (text.size > 1024 || text.size % 4 == 1) return scripts\zm\_savequit_json::fail("invalid token length");
     for (i = 0; i < text.size; i++)
     {
         c = getsubstr(text, i, i + 1); d = -1;
-        for (j = 0; j < 64; j++) if (getsubstr(alphabet, j, j + 1) == c) d = j;
+        if (tables.ok)
+        {
+            v = tables.b64[c];
+            if (isdefined(v)) d = v;
+        }
+        else
+        {
+            for (j = 0; j < 64; j++) if (getsubstr(alphabet, j, j + 1) == c) { d = j; break; }
+        }
         if (d < 0) return scripts\zm\_savequit_json::fail("invalid base64 token");
         acc = (acc << 6) | d; bits += 6;
         if (bits >= 8)

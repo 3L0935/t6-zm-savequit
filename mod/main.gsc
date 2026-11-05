@@ -65,19 +65,24 @@ sq_watch_entry()
         wait 0.05;
         scripts\zm\_savequit_main::sq_gate_release_tick();
         scripts\zm\_savequit_main::sq_map_tick();
+        // One player lookup and one clock read per tick, shared by the ticks
+        // below (perf-audit T2); refreshed only after the write's wait.
+        player = scripts\zm\_savequit_players::sq_first_player();
+        now = gettime();
         // The save gesture is polled here, on the 50 ms loop: the inter-round
         // window must never hold the round driver. A confirm runs the write
         // path in this thread, exactly as the eager boundary used to.
-        if (scripts\zm\_savequit_main::sq_boundary_prompt_tick(
-                scripts\zm\_savequit_players::sq_first_player(), gettime()) == 1)
+        if (scripts\zm\_savequit_main::sq_boundary_prompt_tick( player, now ) == 1)
         {
             held = scripts\zm\_savequit_main::sq_on_round_boundary_begin();
             // One frame draws "SAVING..." before the write freezes the engine.
             wait 0.1;
             scripts\zm\_savequit_main::sq_on_round_boundary_write( held );
+            player = scripts\zm\_savequit_players::sq_first_player();
+            now = gettime();
         }
-        scripts\zm\_savequit_hud::confirmation_tick(scripts\zm\_savequit_players::sq_first_player(), gettime());
-        scripts\zm\_savequit_hud::status_tick(scripts\zm\_savequit_players::sq_first_player(), gettime());
+        scripts\zm\_savequit_hud::confirmation_tick( player, now );
+        scripts\zm\_savequit_hud::status_tick( player, now );
         scripts\zm\_savequit_entry::poll();
         scripts\zm\_savequit_provider::startup_timeout_tick();
         scripts\zm\_savequit_provider::startup_tick();

@@ -53,9 +53,80 @@ obj() { return node("object", ""); }
 arr() { return node("array", ""); }
 
 // Printable ASCII is the protocol's entire string domain.
+printable() { return " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"; }
+// Unpadded URL-safe base64 alphabet (transport layer, _savequit_bytes).
+b64_alphabet() { return "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"; }
+
+// Character lookup tables (research/perf-audit.md P1). Built once per level in
+// level.sq_lookup and self-tested before first use: string array keys must be
+// exact (case-sensitive) on the VM for ord/hex/base64 to decode correctly. If
+// the self-test fails, .ok stays 0, every caller takes the original linear
+// scan, and one log line says so. The tables are pure memo: no save state.
+char_tables()
+{
+    t = level.sq_lookup;
+    if (isdefined(t)) return t;
+    t = spawnstruct();
+    alphabet = printable();
+    o = [];
+    for (i = 0; i < alphabet.size; i++) o[getsubstr(alphabet, i, i + 1)] = i + 32;
+    hx = [];
+    alphabet = "0123456789abcdef";
+    for (i = 0; i < 16; i++) hx[getsubstr(alphabet, i, i + 1)] = i;
+    alphabet = "ABCDEF";
+    for (i = 0; i < 6; i++) hx[getsubstr(alphabet, i, i + 1)] = i + 10;
+    b = [];
+    alphabet = b64_alphabet();
+    for (i = 0; i < 64; i++) b[getsubstr(alphabet, i, i + 1)] = i;
+    t.ord = o;
+    t.hex = hx;
+    t.b64 = b;
+    t.ok = lookup_selftest(t);
+    if (!t.ok) logprint("sq_lookup_fallback linear scans\n");
+    level.sq_lookup = t;
+    return t;
+}
+
+// Every key reads back its own value and absent keys stay absent. A VM that
+// folds case collides "A"/"a" in .ord and .b64 and fails here.
+lookup_selftest(t)
+{
+    if (!isdefined(t) || !isdefined(t.ord) || !isdefined(t.hex) || !isdefined(t.b64)) return 0;
+    alphabet = printable();
+    for (i = 0; i < alphabet.size; i++)
+        if (!same_int(t.ord[getsubstr(alphabet, i, i + 1)], i + 32)) return 0;
+    alphabet = "0123456789abcdef";
+    for (i = 0; i < 16; i++)
+        if (!same_int(t.hex[getsubstr(alphabet, i, i + 1)], i)) return 0;
+    alphabet = "ABCDEF";
+    for (i = 0; i < 6; i++)
+        if (!same_int(t.hex[getsubstr(alphabet, i, i + 1)], i + 10)) return 0;
+    alphabet = b64_alphabet();
+    for (i = 0; i < 64; i++)
+        if (!same_int(t.b64[getsubstr(alphabet, i, i + 1)], i)) return 0;
+    if (isdefined(t.ord["\t"]) || isdefined(t.ord["ab"])) return 0;
+    if (isdefined(t.hex["g"]) || isdefined(t.hex["G"]) || isdefined(t.hex[" "])) return 0;
+    if (isdefined(t.b64["+"]) || isdefined(t.b64["/"]) || isdefined(t.b64["="])) return 0;
+    return 1;
+}
+
+same_int(v, want) { return isdefined(v) && v == want; }
+
 ord(c)
 {
-    alphabet = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+    t = char_tables();
+    if (t.ok)
+    {
+        v = t.ord[c];
+        if (!isdefined(v)) return -1;
+        return v;
+    }
+    return ord_linear(c);
+}
+
+ord_linear(c)
+{
+    alphabet = printable();
     for (i = 0; i < alphabet.size; i++)
         if (getsubstr(alphabet, i, i + 1) == c) return i + 32;
     return -1;
@@ -63,9 +134,8 @@ ord(c)
 
 chr(code)
 {
-    alphabet = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
     if (code < 32 || code > 126) return fail("non-printable ASCII");
-    return getsubstr(alphabet, code - 32, code - 31);
+    return getsubstr(printable(), code - 32, code - 31);
 }
 
 quote(value)
@@ -158,6 +228,18 @@ string_value(p)
 }
 
 hex_digit(c)
+{
+    t = char_tables();
+    if (t.ok)
+    {
+        v = t.hex[c];
+        if (!isdefined(v)) return -1;
+        return v;
+    }
+    return hex_digit_linear(c);
+}
+
+hex_digit_linear(c)
 {
     alphabet = "0123456789abcdef";
     for (i = 0; i < 16; i++) if (getsubstr(alphabet, i, i + 1) == c) return i;

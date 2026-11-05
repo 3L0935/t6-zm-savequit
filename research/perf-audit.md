@@ -4,7 +4,8 @@ Owner: task `278a1566-7bac-410a-9fe1-f7d06d5c9ba4` (owl). This file is owned by
 that task; no other task writes it.
 
 Scope: research and offline measurement only. Nothing in `mod/` or in the tests
-was changed, nothing was deployed. Measured at `main` `7679934` (49 GSC files in
+was changed, nothing was deployed. (P1, P2, T1, T2 have since been implemented:
+results in §10.) Measured at `main` `7679934` (49 GSC files in
 `mod/`, Die Rise lot 1 merged). The baseline suite passes at that commit
 (`tools/test_roundtrip`: 454 tests OK, 202.7 s).
 
@@ -388,6 +389,82 @@ A latent cost, not seen in normal play: `hold_choice` retries
 starts with a full `store::read`. If `hud::open` kept refusing, the gate would
 decode the whole save 20 times per second. Caching the decoded state for the
 duration of the gate (same guard as P4) removes that risk.
+
+## 10. Results after P1, P2, T1, T2 (implemented)
+
+Implemented by task `8b170f83-44ce-4452-bff2-519fc7368f79` (forge) on `main`
+`11cf143`; the brief of that task explicitly assigns this section to it. Every
+figure is MEASURED with the unchanged driver of §1.1
+(`python3 research/evidence/perf-audit/run_audit.py`), output kept as
+`research/evidence/perf-audit/results-after-p1p2.json` next to the baseline
+`results.json` (which is left as measured at `7679934`).
+
+What changed in `mod/`:
+
+- **P1** `_savequit_json.gsc`: `char_tables()` builds `level.sq_lookup`
+  (`.ord`, `.hex`, `.b64`, `.ok`) once per level, lazily on the first decode
+  or encode, and runs `lookup_selftest()` on it: every key reads back its value,
+  and `"\t"`, `"ab"`, `"g"`, `"G"`, `" "`, `"+"`, `"/"`, `"="` stay absent. A
+  case-folding VM collides `"A"`/`"a"` in `.ord` and `.b64` and fails it.
+  On failure `.ok` is 0, `ord`/`hex_digit`/`unb64` take the original linear
+  scans (`ord_linear`, `hex_digit_linear`, the 64-step loop now with `break`)
+  and one `logprint` line `sq_lookup_fallback linear scans` is written. `hex()`
+  emits two nibbles directly. No builtin added; `printable()` and
+  `b64_alphabet()` are now the single copies of both alphabets.
+- **P2** `_savequit_bytes.gsc`: `rotr`/`shr` are inlined in `sha256()` with the
+  per-shift masks precomputed (listed in the file header); the functions are
+  removed (no other caller). `k[i]` was already read once per round.
+- **T1** `_savequit_hud.gsc::confirmation_tick`: `settext` only when the text
+  differs from `player.sq_confirmation_text` (cleared with the element).
+- **T2** `main.gsc::sq_watch_entry`: one `sq_first_player()` and one
+  `gettime()` per tick, refreshed only after the write's `wait 0.1`.
+
+Unchanged and covered by the suite: keys written, bytes stored, publication
+order, digest check, readback. The level-mutation guard of
+`test_legacy_committed_saves_are_listed_selectable_and_refuse_without_mutation`
+excludes `sq_lookup` by name only and pins its shape
+(`{b64, hex, ok, ord}`, `ok == 1`), so nothing else can hide under it.
+New offline tests: table vs linear vs failed-self-test equivalence with Python
+references for `ord`, `hex_digit`, `hex`, `unhex` (both cases), `b64`, `unb64`,
+`sha256` (`test_char_lookup_tables_match_linear_scans_and_python`), self-test
+rejection of case-folded and incomplete tables
+(`test_char_lookup_selftest_rejects_case_folded_tables`), and one `settext`
+per text change (`test_boundary_notice_sets_its_text_once_per_change`).
+
+| Path (MEASURED) | `getsubstr` before | after | script calls before | after |
+|---|---:|---:|---:|---:|
+| `capture_state` | 79,129 | 1,711 | 2,213 | 3,665 |
+| `snapshot_heavy/independent_snapshot` | 147,673 | 4,687 | 7,210 | 10,000 |
+| write, 1 save, heavy (`write_again_heavy`) | 1,060,992 | 35,853 | 116,779 | 52,446 |
+| write, 16 saves (`write_again_full_store`) | 1,538,798 | 50,990 | 131,267 | 73,813 |
+| write with eviction (`write_evict_full_store`) | 17,097,970 | 602,312 | 1,318,725 | 1,022,313 |
+| full read (`read_heavy`) | 1,149,153 | 34,824 | 122,651 | 63,547 |
+| gate `index_scan`, 16 saves | 828,142 | 25,872 | 26,850 | 38,857 |
+| gate `listing_saves`, 16 saves | 800,174 | 25,403 | 26,078 | 37,600 |
+| gate `store_read`, 1 save | 791,146 | 28,683 | 68,603 | 51,020 |
+| `arm()` (fingerprint, once per level) | 294,364 | 4,937 | 52,755 | 10,030 |
+| `sha256_heavy_payload` | 88,364 | 2,335 | 39,360 | 4,015 |
+| `sha256_2048` | 137,280 | 2,474 | 43,243 | 4,293 |
+| tick, confirmation live (next ticks): `settext` | 1 | 0 | 24 | 22 |
+
+`getsubstr` after is within +0.1…+0.6 % of the P1 simulation of §4.3; the
+difference is the one-time self-test (≈ 267 `getsubstr` on the first table
+use). P2 removes ≈ 35 k script calls per hash of a 2 KB payload, which is
+why script calls also drop on every path that hashes (write −55 %, read −48 %)
+even though each `ord` now costs one extra call to fetch the tables.
+
+T2 is source-level: the harness's `perf_tick` replays the loop body itself and
+still counts 3 `getplayers` per tick; `main.gsc` now makes 1 call per tick
+(2 on the tick that runs the write).
+
+Suite: `tools/test_roundtrip` 457 tests OK (454 + 3 new), 37.6 s wall on this
+host versus 202.7 s at the baseline, the offline oracle doing the same
+scans. `python3 tools/test_mod_builtins.py` 27 OK; `tools/build_mod.sh
+--compile-gsc` 0 warnings, 0 errors; `tools/test_build_mod.sh` PASS.
+
+Still open: no device millisecond (E3), which branch the port takes (E4: read
+`t6requiem_log.txt` / `games_mp.log` for `sq_lookup_fallback`; absent means the
+tables are used), and the split of the freeze with the config rewrite (E2).
 
 ## Unverified
 
