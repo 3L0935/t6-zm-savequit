@@ -39,6 +39,29 @@ def tokens(keys):
 
 
 
+STOCK_ORACLE_OPS = frozenset({'transit_stock', 'transit_runtime'})
+# Extracted PC stock bodies consumed by tools/lib/turbine_stock_fixture.js to
+# build the transit stock oracle. `artifacts/` is gitignored and lives only in
+# the primary checkout, so a fresh git worktree has neither tree.
+STOCK_ORACLE_TREES = ('artifacts/pc-round-source-recovered/source/patch_zm',
+                      'artifacts/deployed-replay-transit/source/zm_transit_patch')
+
+
+def stock_oracle_missing():
+    """Skip reason when an extracted stock tree is absent, else None.
+
+    Returns the reason naming the missing paths and the uncommitted symlink
+    that restores them from the primary checkout, so a red-free run is never
+    mistaken for a regression and the fix is one command away.
+    """
+    missing = [tree for tree in STOCK_ORACLE_TREES if not (ROOT / tree).is_dir()]
+    if not missing:
+        return None
+    return ('extracted stock oracle tree absent: ' + ', '.join(missing) +
+            '; artifacts/ is gitignored, restore it from the primary checkout '
+            'with `ln -s ../../artifacts artifacts`')
+
+
 class GSCRunner(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -55,6 +78,13 @@ class GSCRunner(unittest.TestCase):
             raise AssertionError('GSC offline runner failed')
 
     def run_gsc(self, **request):
+        if request.get('op') in STOCK_ORACLE_OPS:
+            # Narrow, per-request skip: only the ops that execute the extracted
+            # stock bodies stop here, and only when the tree is actually gone.
+            # A broken tree (present but wrong) still runs and red-fails.
+            reason = stock_oracle_missing()
+            if reason:
+                self.skipTest(reason)
         self.node.stdin.write(json.dumps(request, allow_nan=False) + '\n')
         self.node.stdin.flush()
         line = self.node.stdout.readline()
