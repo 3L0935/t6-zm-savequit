@@ -39,9 +39,7 @@ register()
 plan_world(plan, state, player, adapter)
 {
     plan.survival = is_survival();
-    plan.power = scripts\zm\_savequit_json::at(state, "power");
-    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power))
-        return scripts\zm\_savequit_restore::restore_fail("restore: bad power");
+    if (!isdefined(scripts\zm\_savequit_restore::map_power(plan, state))) return undefined;
     plan.has_power = plan.power.keys.size > 0;
     plan.replay_power = 0;
     plan.has_craftables = 0;
@@ -56,21 +54,9 @@ plan_world(plan, state, player, adapter)
         name = craftables.keys[i];
         // v4 table data owns replay; the legacy boolean ledger never replays it.
         if (name == "powerswitch") continue;
-        payload = scripts\zm\_savequit_json::at(state, "buildables");
-        if (isdefined(payload) && payload.kind == "object")
-        {
-            tables = scripts\zm\_savequit_json::at(payload, "tables"); owned = 0;
-            if (isdefined(tables) && tables.kind == "array")
-                for (j = 0; j < tables.items.size; j++)
-                {
-                    id = scripts\zm\_savequit_json::at(tables.items[j], "id");
-                    if (isdefined(id) && id.kind == "string" && getsubstr(id.value, 0, name.size + 1) == name + "@") owned = 1;
-                }
-            if (!owned) plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
-            continue;
-        }
         // No table route: this map never replays a boolean ledger.
-        plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+        if (!scripts\zm\_savequit_restore::craftable_owned_by_tables(plan, state, name))
+            plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
     }
 
     if (!isdefined(scripts\zm\_savequit_buildables_plan::prepare(plan, scripts\zm\_savequit_json::at(state, "buildables"), player)))
