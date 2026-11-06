@@ -422,6 +422,7 @@ from gsc_restore_tests import (GSCRestoreTests, GSCCaptureTests, GSCBuildableCap
 
 from panel_tests import PanelTests
 from provider_tests import ProviderTests
+from session_guard_tests import SessionGuardTests, SessionGuardMutationTests
 from hud_lint import HudLintTests
 from nuketown_queue_tests import NuketownQueueTests
 from generic_identity_tests import GenericIdentityTests

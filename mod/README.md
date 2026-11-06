@@ -412,8 +412,8 @@ plainly executable offline. Two other files wait on a frame budget as part of
 their own loop: `_savequit_hud.gsc` (the 20 Hz panel poll) and the restore
 replay (`_savequit_restore.gsc`, `_savequit_transit*.gsc`). `init()` calls
 `_savequit_main::arm()` and, when the
-installer marker is present, starts three loops (round boundary, `end_game`,
-in-world entry).
+installer marker is present and the session is admitted (see "Session guard"
+below), starts three loops (round boundary, `end_game`, in-world entry).
 `arm()` chains the map's `level.initial_round_wait_func`, registers the PC flush,
 registers the HUD provider and clears the launch dvar. Without the installer
 marker nothing is chained and no thread starts. Entry points:
@@ -441,6 +441,33 @@ save entry is an in-world `trigger_radius_use` volume plus `usebuttonpressed()`
 at the inter-round boundary (SPEC §3.3), never a menu asset.
 
 Diagnostic modes (`sq_skip_write` and `sq_diag_keys`) retain their eager write at `between_round_over`; normal play only writes after the aim + melee gesture.
+
+### Session guard (SPEC §1.0)
+
+The mod runs only in a **local solo zombies** game. `_savequit_session.gsc`
+checks, read-only, in this order: the live `g_gametype` starts with `z`;
+`sessionmodeisonlinegame()` and `sessionmodeisprivateonlinegame()` are both 0;
+`getnumexpectedplayers()` is at most 1; `getplayers()` shows at most one client.
+It runs twice:
+
+- **`arm()` (script init)**, before anything else, the latency stamp included.
+  A refused session chains nothing, starts no thread, reads no store key and
+  writes no dvar. A solo game can show 0 clients here (custom init runs before
+  any client connects), so 0 is admitted at this phase.
+- **The round gate**, first line of `sq_map_start_hold()`, where stock has every
+  client playing: exactly one client is required. A refusal here runs the map's
+  own wait callback and nothing else (no question, no protection, no restore),
+  then clears `rt.available` so every seam goes inert. `sq_intent` was already
+  consumed by `arm()`; nothing else is written.
+
+A builtin that returns nothing (a guest `nop; ret` stub) refuses the session
+instead of reading as "not online": a solo player losing the mod is visible,
+a co-op or online session running it is not. The refusal is logged once per
+level as the `logprint` line `sq_session|inert|<phase>: <reason>`; the gate
+refusal also lands in the trace as `session: inert (<reason>)`. The signal
+evidence (builtin ids, guest and PC handlers) is in the file header. Only a
+real co-op lobby, online session and multiplayer match can prove the engine
+returns what the offline harness mocks (`tools/lib/session_guard_tests.py`).
 
 ### Intent at launch and before restore
 

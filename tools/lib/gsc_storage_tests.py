@@ -13,6 +13,10 @@ from savequit_contract import (MAX_CHUNKS, ROWS, SCHEMA, VERSION, SLOTS, Store, 
                                declarations, dump, serialize, slot_key, write_call)
 from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tokens, world
 
+# Stock reaches the round gate with every client connected (_zm.gsc:291-340):
+# a solo game has exactly one there, which the session guard requires.
+SOLO = [{'origin': [0, 0, 0]}]
+
 
 def frozen_v4_keys(value=None, revision=4):
     """Committed store keys holding a valid revision-4 payload.
@@ -931,7 +935,7 @@ class GSCStorageTests(GSCRunner):
     def test_gsc_arm_chains_the_wait_callback_once(self):
         keys = {'sq_ready': '1', 'sq_intent': 'resume', 'mapname': 'zm_test'}
         result = self.seams(keys, ['arm', 'arm', 'map_start_hold', 'flusher'],
-                            round_number=5, previous_wait=True,
+                            round_number=5, previous_wait=True, players=SOLO,
                             adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}])
         self.assertEqual(result['result'][0], 1)
         self.assertEqual(result['result'][1], 1)     # idempotent, second arming
@@ -1200,7 +1204,7 @@ class GSCStorageTests(GSCRunner):
                     mapname='zm_test')
         before = state(points=42)
         result = self.seams(keys, ['arm', 'map_start_hold'],
-                            restore_world=before, status=True,
+                            restore_world=before, status=True, players=SOLO,
                             adapters=[{'capture': 'ok', 'validate': 'ok',
                                        'restore': 'partial'}])
         self.assertEqual(result['world'], before)
@@ -1216,7 +1220,7 @@ class GSCStorageTests(GSCRunner):
                     mapname='zm_test')
         before = state(points=42)
         result = self.seams(keys, ['arm', 'map_start_hold', 'round_boundary'],
-                            restore_world=before, status=True,
+                            restore_world=before, status=True, players=SOLO,
                             adapters=[{'capture': 'ok', 'validate': 'ok',
                                        'restore': 'rollback_fail', 'exit': 'ok'}])
         self.assertNotEqual(result['world'], before)
