@@ -615,13 +615,21 @@ function nuketownWorld(out, nk, log) {
   if (nk.blackscreen !== undefined) level.flag.initial_blackscreen_passed = nk.blackscreen ? 1 : 0;
   const revivePool = nk.revive_pool || [1, 2, 3, 4];
   const perkPool = nk.perk_pool || [5, 6, 7, 8, 9, 10];
+  // Every pool struct targets its key's crate-pile blocker, drawn or not
+  // (NP:51,58,75,85: getent(struct.target, "targetname")). `untargeted` lists
+  // keys whose struct has no target.
+  const poolStruct = loc => {
+    const s = {script_int: loc, ...nuketownLoc(loc), target: 'blocker_' + loc};
+    if ((nk.untargeted || []).includes(loc)) delete s.target;
+    return s;
+  };
   if (!nk.pools_unreadable) {
     // array_randomize then index 0 becomes the solo revive override (NP:55-60).
     const drawn = nk.draw.specialty_quickrevive;
     const order = [drawn, ...revivePool.filter(loc => loc !== drawn)];
-    level.random_revive_structs = order.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+    level.random_revive_structs = order.map(poolStruct);
     if (revivePool.includes(drawn)) level.random_revive_structs[0].script_noteworthy = 'specialty_quickrevive';
-    level.random_perk_structs = perkPool.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+    level.random_perk_structs = perkPool.map(poolStruct);
   }
   const blockers = {};
   const blocker = loc => {
@@ -636,6 +644,8 @@ function nuketownWorld(out, nk, log) {
     };
     return (blockers[loc] = b);
   };
+  // A map script_model per key: undrawn keys keep theirs shown.
+  for (const loc of [...revivePool, ...perkPool]) blocker(loc);
   let elapsed = 0;
   const lifting = new Set(nk.lifting || []);
   const liftDone = nk.lift_seconds ?? 1;
@@ -712,17 +722,48 @@ function nuketownWorld(out, nk, log) {
   const replacements = {};
   const revive = entries.specialty_quickrevive;
   let poofed = false;
+  // turn_revive_on, after flag start_zombie_round_logic (ZP:1042) and so
+  // before any place() of the mod, reads the drawn key's blocker into a local
+  // (ZP:1104-1105) and threads revive_solo_fx with it as an ARGUMENT (ZP:1112);
+  // at exhaustion that thread shows the blocker it was given (ZP:1204-1205),
+  // never the trigger's current blocker_model. Captured here, at world
+  // creation, so a relocation that rewrites trigger.blocker_model does not
+  // reach the stock poof unless the thread is started again.
+  // No thread at all on a co-op load (`solo: false`, ZP:1111).
+  let soloFx = revive && nk.solo !== false ? {clip: revive.trigger.clip, blocker: revive.trigger.blocker_model} : null;
+  if (revive) {
+    // A new revive_solo_fx call notifies revive_solo_fx, which ends the waiting
+    // one through level endon (ZP:1155-1156): the new arguments replace the
+    // captured ones. Only the revive machine carries this thread.
+    revive.machine.maps_mp_zombies__zm_perks__revive_solo_fx = (clip, blockerModel) => {
+      level.notify('revive_solo_fx');
+      log.push(['stock_revive_solo_fx', blockerModel ? blockerModel.id : null]);
+      soloFx = {clip, blocker: blockerModel};
+    };
+  }
+  // use_solo_revive (ZP:1016-1029): cached, else one player or forced solo.
+  // `solo: false` models a co-op load, where turn_revive_on never threads
+  // revive_solo_fx (ZP:1111).
+  if (nk.solo === false) level.using_solo_revive = 0;
+  ctx.maps_mp_zombies__zm_perks__use_solo_revive = () => {
+    if (level.using_solo_revive !== undefined) return level.using_solo_revive;
+    level.using_solo_revive = (out.players.length === 1 || !!level.force_solo_quick_revive) ? 1 : 0;
+    return level.using_solo_revive;
+  };
   out.nuketownBuyTriggerMove = () => {
     if (revive && level.solo_lives_given >= 3) revive.trigger.common_scripts_utility__trigger_off();
   };
   const poof = () => {
-    if (!revive || poofed || nk.revive_fx === false) return;
+    if (!revive || !soloFx || poofed || nk.revive_fx === false) return;
     poofed = true;
-    const {machine, trigger, clip} = revive;
+    const {machine, trigger} = revive;
+    const {clip, blocker: blockerModel} = soloFx;
     machine.origin = [machine.origin[0], machine.origin[1], machine.origin[2] + 40];
-    clip.common_scripts_utility__trigger_off();
-    clip.connectpaths();
-    trigger.blocker_model.show();
+    if (clip) {
+      clip.common_scripts_utility__trigger_off();
+      clip.connectpaths();
+    }
+    if (blockerModel) blockerModel.show();
     log.push(['stock_revive_poof']);
     if (nk.keep_machine) { machine.hidden = 1; machine.ishidden = 1; return; }
     replacements.vending_revive = {targetname: machine.targetname, origin: machine.origin.slice(),
@@ -747,6 +788,8 @@ function nuketownWorld(out, nk, log) {
   const priorLookup = out.lookup;
   out.lookup = (name, field) => {
     if (field === 'targetname' && replacements[name]) return replacements[name];
+    if (field === 'targetname')
+      for (const b of Object.values(blockers)) if (b.id === name && !b.deleted) return b;
     if (field === 'targetname')
       for (const e of Object.values(entries)) if (!e.machine.deleted && e.machine.targetname === name) return e.machine;
     return priorLookup ? priorLookup(name, field) : out.powerEntities?.[name];
@@ -932,6 +975,8 @@ function execute(input) {
   calls.length = 0;
   ctx.__wait = () => { throw gateHeld; };
   worldDvars = {ui_gametype: "zclassic", ui_zm_mapstartlocation: "transit", ...(input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || ""} : {}), ...(input.launch_dvars || {})};
+  // Installed by the Nuketown world only; never left over from a previous run.
+  delete ctx.maps_mp_zombies__zm_perks__use_solo_revive;
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
   ctx.level.flag_exists = name => ctx.level.flag?.[name] !== undefined;
@@ -2174,6 +2219,14 @@ function execute(input) {
         const entries = call('nuketown_machines', 'live');
         value = call('nuketown_machines', 'recall', call('nuketown_machines', 'entry', entries, step.perk));
       }
+      if (step.do === 'write_bundle') {
+        // The location move alone (write_bundle onto the key's live struct),
+        // without relocate()'s thread restart: the stock baseline of F1.
+        const e = call('nuketown_machines', 'entry', call('nuketown_machines', 'live'), step.perk);
+        const pool = call('nuketown_machines', 'pool_structs', call('nuketown_machines', 'pool_of', step.loc));
+        call('nuketown_machines', 'write_bundle', e,
+             call('nuketown_machines', 'struct_bundle', call('nuketown_machines', 'pool_struct', pool, step.loc)));
+      }
       if (step.do === 'resume') {
         const parsed = call('nuketown_format', 'parse', tree(step.payload));
         const report = call('restore', 'new_report');
@@ -2184,6 +2237,15 @@ function execute(input) {
       }
       if (step.do === 'advance') world.advance(step.seconds);
       if (step.do === 'tick') value = call('nuketown_schedule', 'tick');
+      if (step.do === 'exhaust') {
+        // The third solo purchase in this session: give_perk raises flag
+        // solo_revive at solo_lives_given == 3 (ZP:2017-2030), the buy-trigger
+        // thread turns the revive use trigger off (ZP:1937-1949); the next
+        // advance runs revive_solo_fx and the stock replacement.
+        ctx.level.solo_lives_given = 3;
+        ctx.level.flag.solo_revive = 1;
+        world.nuketownBuyTriggerMove();
+      }
       if (step.do === 'complete') ctx.level.sq_map_start_complete = 1;
       if (step.do === 'gate') ctx.level.sq_gate_started = world.time;
       if (step.do === 'blackscreen') ctx.level.flag.initial_blackscreen_passed = 1;
