@@ -100,9 +100,9 @@ live()
         // revive_hide makes turn_revive_on call turn_perk_off(1), which deletes
         // the machine the trigger points at and spawns a hidden copy with the
         // same targetname but none of its fields (ZP:1124-1136, 1496-1509). The
-        // location of the solo revive is then the struct the stock drew for it
-        // (level.random_revive_structs[0], NP:55-60); it is alone in its pool,
-        // so level B never moves it.
+        // location of the solo revive is then the key level B relocated it to
+        // on this load, else the struct the stock drew for it
+        // (level.random_revive_structs[0], NP:55-60).
         if (!isdefined(m) && e.disabled)
         {
             m = getent(vending(perk), "targetname");
@@ -120,9 +120,13 @@ live()
     return out;
 }
 
-// The location key the stock drew for the solo revive (NP:47-60), or undefined.
+// The location key of the solo revive, or undefined: the saved key relocate()
+// put it back on during this load (the draw no longer says where it stands),
+// else the one the stock drew for it (NP:47-60).
 solo_revive_loc()
 {
+    rt = scripts\zm\_savequit_integration::install();
+    if (isdefined(rt.nk_revive_loc)) return rt.nk_revive_loc;
     structs = level.random_revive_structs;
     if (!isdefined(structs) || !structs.size || !isdefined(structs[0])) return undefined;
     first = structs[0];
@@ -313,10 +317,23 @@ pool_of(loc)
 
 in_structs(structs, loc)
 {
-    if (!isdefined(structs)) return 0;
+    return isdefined(pool_struct(structs, loc));
+}
+
+// The live struct of a location key in a stock pool array, or undefined.
+pool_struct(structs, loc)
+{
+    if (!isdefined(structs)) return undefined;
     for (i = 0; i < structs.size; i++)
-        if (isdefined(structs[i]) && isdefined(structs[i].script_int) && structs[i].script_int == loc) return 1;
-    return 0;
+        if (isdefined(structs[i]) && isdefined(structs[i].script_int) && structs[i].script_int == loc) return structs[i];
+    return undefined;
+}
+
+// The stock pool array named by pool_of().
+pool_structs(pool)
+{
+    if (pool == "revive") return level.random_revive_structs;
+    return level.random_perk_structs;
 }
 
 // Everything that belongs to the LOCATION, not to the machine identity.
@@ -333,6 +350,30 @@ bundle(e)
     b.clip_angles = t.clip.angles;
     if (isdefined(t.bump)) b.bump = t.bump.origin;
     b.blocker = t.blocker_model;
+    return b;
+}
+
+// The same bundle for a key no machine was spawned on during this load, read
+// from its live pool struct with the stock spawn geometry of
+// spawn_vending_machines: machine and collision on the struct origin and
+// angles (ZP:2891-2892, 2908-2909), use trigger 30 units up (ZP:2887), bump
+// trigger on the origin (ZP:2899), blocker the entity the struct targets
+// (NP:58, 85; only the drawn structs get it as blocker_model). undefined when
+// the struct lacks one of them.
+struct_bundle(s)
+{
+    if (!isdefined(s.origin) || !isdefined(s.angles) || !isdefined(s.script_int) || !isdefined(s.target)) return undefined;
+    blocker = getent(s.target, "targetname");
+    if (!isdefined(blocker)) return undefined;
+    b = spawnstruct();
+    b.pos = s.origin;
+    b.angles = s.angles;
+    b.loc = s.script_int;
+    b.real = point(s.origin[0], s.origin[1], s.origin[2] + 30);
+    b.clip_origin = s.origin;
+    b.clip_angles = s.angles;
+    b.bump = s.origin;
+    b.blocker = blocker;
     return b;
 }
 
@@ -372,10 +413,30 @@ swap(a, b)
     scripts\zm\_savequit_nuketown_schedule::event("swap", a.perk + "=" + a.loc + " " + b.perk + "=" + b.loc);
 }
 
-// Put every saved location back when this draw allows it. Returns the rows
-// (perk) that could not get their saved location, with the reason in
+// Move a pristine machine onto a free key of its pool (the saved key, not
+// drawn on this load). The same entities move, as in swap(); the drawn key's
+// blocker stays shown, the stock state of a key without a machine.
+relocate(e, b)
+{
+    from = e.loc;
+    e.trigger.clip connectpaths();
+    write_bundle(e, b);
+    e.trigger.clip disconnectpaths();
+    // live() reads an exhausted, replaced revive's key from the draw: keep
+    // the relocated one for it (solo_revive_loc).
+    if (e.perk == "specialty_quickrevive")
+    {
+        rt = scripts\zm\_savequit_integration::install();
+        rt.nk_revive_loc = e.loc;
+    }
+    scripts\zm\_savequit_nuketown_schedule::event("relocate", e.perk + " from=" + from + " loc=" + e.loc);
+}
+
+// Put every saved location back when this draw allows it: exchanged with the
+// machine that holds it, or moved onto it when no machine does. Returns the
+// rows (perk) that could not get their saved location, with the reason in
 // out.reasons (parallel array). Saved locations are distinct (parser), so each
-// pairwise exchange settles one machine for good.
+// move settles one machine for good.
 place(entries, world)
 {
     out = spawnstruct();
@@ -389,17 +450,28 @@ place(entries, world)
         reason = "";
         h = holder(entries, r.loc);
         from = pool_of(e.loc);
-        if (!isdefined(h)) reason = "location " + r.loc + " not drawn";
-        else if (!isdefined(from) || !isdefined(pool_of(r.loc))) reason = "pools unreadable";
-        else if (from != pool_of(r.loc)) reason = "cross-pool " + r.loc;
-        else if (!pristine(e) || !pristine(h)) reason = "not exchangeable";
+        to = pool_of(r.loc);
+        b = undefined;
+        if (!isdefined(from) || !isdefined(to)) reason = "pools unreadable";
+        else if (from != to) reason = "cross-pool " + r.loc;
+        else if (isdefined(h))
+        {
+            if (!pristine(e) || !pristine(h)) reason = "not exchangeable";
+        }
+        else if (!pristine(e)) reason = "location " + r.loc + " not drawn, machine not movable";
+        else
+        {
+            b = struct_bundle(pool_struct(pool_structs(to), r.loc));
+            if (!isdefined(b)) reason = "location " + r.loc + " not drawn, struct unreadable";
+        }
         if (reason.size)
         {
             out.perks[out.perks.size] = r.perk;
             out.reasons[out.reasons.size] = reason;
             continue;
         }
-        swap(e, h);
+        if (isdefined(h)) swap(e, h);
+        else relocate(e, b);
     }
     return out;
 }
