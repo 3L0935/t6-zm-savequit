@@ -287,20 +287,126 @@ class NuketownMachineTests(GSCRunner):
         self.assertEqual(self.placed(step), dict(NUKETOWN_DRAW, **locs))
         self.assertEqual([p for p, m in step['world']['machines'].items() if m['landed']], [REVIVE])
 
-    def test_level_a_when_the_saved_location_is_not_drawn(self):
+    # Inverted from the level-A spec (formerly
+    # test_level_a_when_the_saved_location_is_not_drawn): a saved key that this
+    # load did not draw is free, so the machine moves onto it.
+    def test_level_b_when_the_saved_location_is_not_drawn(self):
         # Six keys for four machines (NP:79-81): key 9 is free on this draw.
         out, step = self.resume(nuketown_payload(saved_rows(landed=(REVIVE, JUGG), locs={JUGG: 9})))
-        self.assertEqual(step['value']['unsupported'], ['nuketown-machine-location'])
+        self.assertEqual(step['value']['unsupported'], [])
         self.assertIn('machines', step['value']['restored'])
-        self.assertEqual(self.placed(step), NUKETOWN_DRAW)
+        self.assertEqual(self.placed(step), dict(NUKETOWN_DRAW, **{JUGG: 9}))
         self.assertEqual(step['world']['machines'][JUGG]['pose'], 'landed')
-        self.assertIn('nuketown: location %s location 9 not drawn' % JUGG, out['trace'])
+        self.assertFalse([n for n in out['trace'] if n.startswith('nuketown: location ')], out['trace'])
 
-    def test_level_a_for_the_solo_revive_pool(self):
-        # The solo revive is alone in its pool: another saved key is never drawn.
+    # Inverted from the level-A spec (formerly test_level_a_for_the_solo_revive_pool):
+    # the solo revive is alone in its pool, its saved key is free on 3 loads in 4.
+    def test_level_b_for_the_solo_revive_pool(self):
         out, step = self.resume(nuketown_payload(saved_rows(landed=(REVIVE,), locs={REVIVE: 3})))
+        self.assertEqual(step['value']['unsupported'], [])
+        self.assertEqual(self.placed(step)[REVIVE], 3)
+        self.assertEqual(step['world']['machines'][REVIVE]['pose'], 'landed')
+
+    def test_revive_returns_to_its_saved_undrawn_key(self):
+        # The device run of 2026-11-06: arrived on key 2, this load drew key 4.
+        world = nuketown_machines(draw=dict(NUKETOWN_DRAW, **{REVIVE: 4}))
+        out, step = self.resume(nuketown_payload(saved_rows(landed=(REVIVE,), locs={REVIVE: 2})), world)
+        self.assertEqual(step['value']['unsupported'], [])
+        self.assertIn('machines', step['value']['restored'])
+        self.assertEqual(self.placed(step)[REVIVE], 2)
+        machine = step['world']['machines'][REVIVE]
+        self.assertEqual((machine['pose'], machine['hidden']), ('landed', False), machine)
+        blockers = step['world']['blockers']
+        # The saved key's crate pile is hidden by the recall; the drawn key's
+        # stays shown, never hidden nor deleted: a key without a machine.
+        self.assertEqual(blockers['2'], {'hidden': 1, 'deleted': 0})
+        self.assertEqual(blockers['4'], {'hidden': 0, 'deleted': 0})
+        calls = step['calls']
+        self.assertFalse([c for c in calls if c[0].startswith('blocker_') and c[1] == 'blocker_4'], calls)
+        # Moved, never destroyed: no stock machine hide or replacement.
+        self.assertNotIn(['machine_hide', REVIVE], calls)
+        # Paths reopened at the drawn key, then closed at the saved one.
+        opened = calls.index(['connectpaths', REVIVE, [400, 200, 0]])
+        closed = calls.index(['disconnectpaths', REVIVE, [200, 100, 0]])
+        self.assertLess(opened, closed)
+        kinds = [line.split('|')[3] for line in out['logs']]
+        relocate = kinds.index('relocate')
+        self.assertIn(REVIVE + ' from=4 loc=2', out['logs'][relocate])
+        recall = [i for i, line in enumerate(out['logs'])
+                  if '|recall|' in line and '|%s loc=2 at=' % REVIVE in line]
+        self.assertEqual(len(recall), 1, out['logs'])
+        self.assertLess(relocate, recall[0])
+
+    def test_non_revive_returns_to_its_saved_undrawn_key(self):
+        # Jugg saved on key 9, drawn on key 7.
+        out, step = self.resume(nuketown_payload(saved_rows(landed=(JUGG,), locs={JUGG: 9})))
+        self.assertEqual(step['value']['unsupported'], [])
+        self.assertIn('machines', step['value']['restored'])
+        self.assertEqual(self.placed(step), dict(NUKETOWN_DRAW, **{JUGG: 9}))
+        self.assertEqual(step['world']['machines'][JUGG]['pose'], 'landed')
+        blockers = step['world']['blockers']
+        self.assertEqual(blockers['9'], {'hidden': 0, 'deleted': 1})
+        self.assertEqual(blockers['7'], {'hidden': 0, 'deleted': 0})
+        calls = step['calls']
+        self.assertLess(calls.index(['connectpaths', JUGG, [700, 350, 0]]),
+                        calls.index(['disconnectpaths', JUGG, [900, 450, 0]]))
+        self.assertTrue(any('|relocate|' in line and line.endswith('|%s from=7 loc=9\n' % JUGG)
+                            for line in out['logs']), out['logs'])
+
+    def test_level_b_chains_an_exchange_and_a_relocation(self):
+        # Sleight saved on jugg's drawn key 7, jugg on the free key 9: the
+        # exchange leaves jugg on 5, then jugg moves onto 9.
+        locs = {SLEIGHT: 7, JUGG: 9}
+        out, step = self.resume(nuketown_payload(saved_rows(landed=(SLEIGHT, JUGG), locs=locs)))
+        self.assertEqual(step['value']['unsupported'], [])
+        self.assertEqual(self.placed(step), dict(NUKETOWN_DRAW, **locs))
+        blockers = step['world']['blockers']
+        self.assertEqual(blockers['5'], {'hidden': 0, 'deleted': 0})
+        self.assertEqual((blockers['7']['deleted'], blockers['9']['deleted']), (1, 1))
+
+    def test_level_a_for_an_undrawn_cross_pool_key(self):
+        # Key 2 is free on this draw but belongs to the solo revive pool.
+        out, step = self.resume(nuketown_payload(saved_rows(landed=(JUGG,), locs={JUGG: 2})))
         self.assertEqual(step['value']['unsupported'], ['nuketown-machine-location'])
-        self.assertEqual(self.placed(step)[REVIVE], 1)
+        self.assertEqual(self.placed(step), NUKETOWN_DRAW)
+        self.assertIn('nuketown: location %s cross-pool 2' % JUGG, out['trace'])
+        self.assertFalse([c for c in step['calls'] if c[0] == 'connectpaths'])
+        self.assertFalse([line for line in out['logs'] if '|relocate|' in line], out['logs'])
+        self.assertEqual(step['world']['blockers']['2'], {'hidden': 0, 'deleted': 0})
+
+    def test_level_a_when_the_free_saved_key_cannot_take_the_machine(self):
+        payload = nuketown_payload(saved_rows(landed=(JUGG, PAP), locs={JUGG: 9, PAP: 10}))
+        cases = [(nuketown_machines(pools_unreadable=True), JUGG, 'pools unreadable'),
+                 # Landed by the stock before the lock: never moved again.
+                 (nuketown_machines(landed=[JUGG]), JUGG, 'location 9 not drawn, machine not movable'),
+                 (nuketown_machines(untargeted=[9]), JUGG, 'location 9 not drawn, struct unreadable'),
+                 (nuketown_machines(pap_flag=True), PAP, 'location 10 not drawn, machine not movable')]
+        for world, perk, reason in cases:
+            with self.subTest(reason=reason, world=world):
+                out, step = self.resume(payload, world)
+                self.assertIn('nuketown-machine-location', step['value']['unsupported'])
+                self.assertIn('nuketown: location %s %s' % (perk, reason), out['trace'])
+                self.assertEqual(step['world']['machines'][perk]['loc'], NUKETOWN_DRAW[perk])
+                self.assertFalse([line for line in out['logs'] if '|relocate|' in line and '|%s from=' % perk in line],
+                                 out['logs'])
+
+    def test_relocated_exhausted_revive_capture_keeps_the_saved_key(self):
+        # Relocated 4 -> 2, then the quota is spent in this session: the stock
+        # replaces the machine by a copy without script_int (ZP:1124-1136), so
+        # the capture reads the key from the module, not from the draw.
+        world = nuketown_machines(draw=dict(NUKETOWN_DRAW, **{REVIVE: 4}))
+        payload = nuketown_payload(saved_rows(landed=(REVIVE,), locs={REVIVE: 2}))
+        steps = [{'do': 'resume', 'payload': payload}, {'do': 'exhaust'},
+                 {'do': 'advance', 'seconds': 5}, {'do': 'capture'}]
+        out = self.drive(steps, world)
+        resume, exhaust, advance, capture = out['steps']
+        self.assertEqual(resume['value']['unsupported'], [])
+        self.assertTrue(capture['world']['machines'][REVIVE]['replaced'], capture['world'])
+        self.assertEqual(capture['error'], '')
+        self.assertEqual(capture['value'], payload)
+        # Stock disabled state on the saved key: its blocker shown again.
+        self.assertEqual(capture['world']['blockers']['2'], {'hidden': 0, 'deleted': 0})
+        self.assertEqual(capture['world']['blockers']['4'], {'hidden': 0, 'deleted': 0})
 
     def test_no_exchange_across_pools(self):
         locs = {REVIVE: 5, SLEIGHT: 1}
@@ -582,6 +688,32 @@ class NuketownTransactionTests(GSCRunner):
         readback = out['steps'][2][1]
         self.assertEqual(out['steps'][1][1], 1, out)
         self.assertEqual(readback['power'], payload)
+
+    def test_device_replay_2026_11_06(self):
+        # research/nuketown-quickrevive-resume.md section 2: the Quick Revive
+        # arrived and was bought on key 2 (one life given, QR held); the
+        # resumed load drew key 4 for the solo revive.
+        payload = nuketown_payload(saved_rows(landed=(REVIVE,), locs={REVIVE: 2}))
+        saved = self.nuketown_state(power=payload, perks=[REVIVE], solo_lives=1, solo_lives_given=1)
+        world = self.nuketown_world()
+        world['nuketown'] = nuketown_machines(draw=dict(NUKETOWN_DRAW, **{REVIVE: 4}))
+        out = self.run_gsc(op='transaction', world=world, state=saved, publish=True, keys=KEYS,
+                           launch_dvars=LAUNCH, ticks=[])
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['nuketown_park'], 'parked')
+        self.assertIn('machines', out['report']['restored'])
+        for key in ('nuketown-machines', 'nuketown-machine-location', 'nuketown-machines-late'):
+            self.assertNotIn(key, out['report']['unsupported'])
+        revive = out['nuketown']['machines'][REVIVE]
+        self.assertEqual((revive['loc'], revive['landed'], revive['pose']), (2, True, 'landed'), revive)
+        self.assertEqual(out['nuketown']['blockers']['4'], {'hidden': 0, 'deleted': 0})
+        self.assertTrue(any('|relocate|' in line and line.endswith('|%s from=4 loc=2\n' % REVIVE)
+                            for line in out['logs']), out['logs'])
+        # The boundary after the resume saves key 2 again, not the draw.
+        self.assertEqual(out['steps'][1][1], 1, out)
+        readback = out['steps'][2][1]
+        self.assertEqual(readback['power'], payload)
+        self.assertEqual((readback['solo_lives_given'], readback['solo_lives']), (1, 1))
 
     def test_parking_holds_for_the_whole_resumed_session(self):
         payload = nuketown_payload(saved_rows(landed=tuple(NUKETOWN_PERKS)))

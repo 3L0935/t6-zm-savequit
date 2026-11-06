@@ -615,13 +615,21 @@ function nuketownWorld(out, nk, log) {
   if (nk.blackscreen !== undefined) level.flag.initial_blackscreen_passed = nk.blackscreen ? 1 : 0;
   const revivePool = nk.revive_pool || [1, 2, 3, 4];
   const perkPool = nk.perk_pool || [5, 6, 7, 8, 9, 10];
+  // Every pool struct targets its key's crate-pile blocker, drawn or not
+  // (NP:51,58,75,85: getent(struct.target, "targetname")). `untargeted` lists
+  // keys whose struct has no target.
+  const poolStruct = loc => {
+    const s = {script_int: loc, ...nuketownLoc(loc), target: 'blocker_' + loc};
+    if ((nk.untargeted || []).includes(loc)) delete s.target;
+    return s;
+  };
   if (!nk.pools_unreadable) {
     // array_randomize then index 0 becomes the solo revive override (NP:55-60).
     const drawn = nk.draw.specialty_quickrevive;
     const order = [drawn, ...revivePool.filter(loc => loc !== drawn)];
-    level.random_revive_structs = order.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+    level.random_revive_structs = order.map(poolStruct);
     if (revivePool.includes(drawn)) level.random_revive_structs[0].script_noteworthy = 'specialty_quickrevive';
-    level.random_perk_structs = perkPool.map(loc => ({script_int: loc, ...nuketownLoc(loc)}));
+    level.random_perk_structs = perkPool.map(poolStruct);
   }
   const blockers = {};
   const blocker = loc => {
@@ -636,6 +644,8 @@ function nuketownWorld(out, nk, log) {
     };
     return (blockers[loc] = b);
   };
+  // A map script_model per key: undrawn keys keep theirs shown.
+  for (const loc of [...revivePool, ...perkPool]) blocker(loc);
   let elapsed = 0;
   const lifting = new Set(nk.lifting || []);
   const liftDone = nk.lift_seconds ?? 1;
@@ -747,6 +757,8 @@ function nuketownWorld(out, nk, log) {
   const priorLookup = out.lookup;
   out.lookup = (name, field) => {
     if (field === 'targetname' && replacements[name]) return replacements[name];
+    if (field === 'targetname')
+      for (const b of Object.values(blockers)) if (b.id === name && !b.deleted) return b;
     if (field === 'targetname')
       for (const e of Object.values(entries)) if (!e.machine.deleted && e.machine.targetname === name) return e.machine;
     return priorLookup ? priorLookup(name, field) : out.powerEntities?.[name];
@@ -2184,6 +2196,15 @@ function execute(input) {
       }
       if (step.do === 'advance') world.advance(step.seconds);
       if (step.do === 'tick') value = call('nuketown_schedule', 'tick');
+      if (step.do === 'exhaust') {
+        // The third solo purchase in this session: give_perk raises flag
+        // solo_revive at solo_lives_given == 3 (ZP:2017-2030), the buy-trigger
+        // thread turns the revive use trigger off (ZP:1937-1949); the next
+        // advance runs revive_solo_fx and the stock replacement.
+        ctx.level.solo_lives_given = 3;
+        ctx.level.flag.solo_revive = 1;
+        world.nuketownBuyTriggerMove();
+      }
       if (step.do === 'complete') ctx.level.sq_map_start_complete = 1;
       if (step.do === 'gate') ctx.level.sq_gate_started = world.time;
       if (step.do === 'blackscreen') ctx.level.flag.initial_blackscreen_passed = 1;
