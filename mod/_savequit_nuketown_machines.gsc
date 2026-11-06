@@ -430,6 +430,26 @@ relocate(e, b)
         rt.nk_revive_loc = e.loc;
     }
     scripts\zm\_savequit_nuketown_schedule::event("relocate", e.perk + " from=" + from + " loc=" + e.loc);
+    if (e.perk == "specialty_quickrevive") restart_solo_fx(e);
+}
+
+// In solo, turn_revive_on starts revive_solo_fx with the clip and the blocker
+// of the DRAWN key as arguments (ZP:1104-1105, 1111-1112); at exhaustion that
+// thread shows the blocker it was given (ZP:1204-1205) and never reads
+// trigger.blocker_model again. It is already waiting when resume() relocates
+// the machine (it starts after flag start_zombie_round_logic, ZP:1042, and the
+// hold that runs resume() comes later in round_think), so write_bundle alone
+// leaves it holding the drawn key's blocker: once the machine flies away the
+// saved key would keep neither machine nor crate pile. Start it again with the
+// relocated clip and blocker; the new call notifies revive_solo_fx, which ends
+// the old thread (level endon, ZP:1155-1156). Same condition as ZP:1111.
+restart_solo_fx(e)
+{
+    m = e.machine;
+    if (!maps\mp\zombies\_zm_perks::use_solo_revive()) return;
+    if (isdefined(m.ishidden) && m.ishidden) return;
+    e.machine thread maps\mp\zombies\_zm_perks::revive_solo_fx(e.trigger.clip, e.trigger.blocker_model);
+    scripts\zm\_savequit_nuketown_schedule::event("solo-fx", e.perk + " loc=" + e.loc);
 }
 
 // Put every saved location back when this draw allows it: exchanged with the

@@ -404,9 +404,72 @@ class NuketownMachineTests(GSCRunner):
         self.assertTrue(capture['world']['machines'][REVIVE]['replaced'], capture['world'])
         self.assertEqual(capture['error'], '')
         self.assertEqual(capture['value'], payload)
-        # Stock disabled state on the saved key: its blocker shown again.
+        # Stock disabled state on the saved key: relocate() restarted
+        # revive_solo_fx with this key's blocker (it is an argument of the
+        # thread, ZP:1112, 1204-1205), so the departure shows it again.
         self.assertEqual(capture['world']['blockers']['2'], {'hidden': 0, 'deleted': 0})
         self.assertEqual(capture['world']['blockers']['4'], {'hidden': 0, 'deleted': 0})
+
+    # F1 (review t_9404d3d9): turn_revive_on threads revive_solo_fx with the
+    # drawn key's blocker before resume() runs, and the thread never reads
+    # trigger.blocker_model again (ZP:1104-1105, 1112, 1204-1205).
+    def test_stock_solo_fx_shows_the_blocker_it_was_started_with(self):
+        # The location move without the thread restart: the stock exhaustion
+        # shows key 4's pile (already shown) and leaves key 2 empty.
+        world = nuketown_machines(draw=dict(NUKETOWN_DRAW, **{REVIVE: 4}))
+        steps = [{'do': 'write_bundle', 'perk': REVIVE, 'loc': 2}, {'do': 'recall', 'perk': REVIVE},
+                 {'do': 'exhaust'}, {'do': 'advance', 'seconds': 5}]
+        out = self.drive(steps, world)
+        move, recall, exhaust, advance = out['steps']
+        self.assertEqual(recall['value'], 1)
+        self.assertEqual(recall['world']['blockers']['2'], {'hidden': 1, 'deleted': 0})
+        self.assertIn(['stock_revive_poof'], advance['calls'])
+        self.assertIn(['blocker_show', 'blocker_4'], advance['calls'])
+        self.assertEqual(advance['world']['blockers']['2'], {'hidden': 1, 'deleted': 0})
+        self.assertFalse([c for c in out['steps'][0]['calls'] if c[0] == 'stock_revive_solo_fx'])
+
+    def test_relocated_revive_departure_leaves_the_saved_key_its_crate_pile(self):
+        world = nuketown_machines(draw=dict(NUKETOWN_DRAW, **{REVIVE: 4}))
+        payload = nuketown_payload(saved_rows(landed=(REVIVE,), locs={REVIVE: 2}))
+        steps = [{'do': 'resume', 'payload': payload}, {'do': 'exhaust'}, {'do': 'advance', 'seconds': 5}]
+        out = self.drive(steps, world)
+        resume, exhaust, advance = out['steps']
+        self.assertEqual(resume['value']['unsupported'], [])
+        self.assertEqual(advance['world']['blockers']['2'], {'hidden': 0, 'deleted': 0})
+        self.assertEqual(advance['world']['blockers']['4'], {'hidden': 0, 'deleted': 0})
+        # The old thread is ended (level notify, ZP:1155-1156) and a new one
+        # holds key 2's blocker, before the recall hides that blocker.
+        calls = resume['calls']
+        restart = calls.index(['stock_revive_solo_fx', 'blocker_2'])
+        self.assertLess(calls.index(['level_notify', 'revive_solo_fx']), restart)
+        self.assertLess(calls.index(['disconnectpaths', REVIVE, [200, 100, 0]]), restart)
+        self.assertLess(restart, calls.index(['blocker_hide', 'blocker_2']))
+        kinds = [line.split('|')[3] for line in out['logs']]
+        self.assertEqual(kinds.index('solo-fx'), kinds.index('relocate') + 1)
+        self.assertTrue(out['logs'][kinds.index('solo-fx')].endswith('|%s loc=2\n' % REVIVE), out['logs'])
+        self.assertEqual(resume['world']['blockers']['2'], {'hidden': 1, 'deleted': 0})
+        # Departure on the saved key: its clip off (ZP:1200-1201; the sim logs
+        # connectpaths at the moved-down origin), its pile shown again, the
+        # drawn key's pile never touched.
+        self.assertIn(['connectpaths', REVIVE, [200, 100, -10000]], advance['calls'])
+        self.assertIn(['blocker_show', 'blocker_2'], advance['calls'])
+        self.assertNotIn(['blocker_show', 'blocker_4'], advance['calls'])
+        machine = advance['world']['machines'][REVIVE]
+        self.assertEqual((machine['pose'], machine['clip'], machine['clip_off']), ('poofed', 2, True), machine)
+
+    def test_no_solo_fx_restart_without_a_relocated_solo_revive(self):
+        # Same draw: no relocation, the stock thread already holds the right
+        # blocker. Co-op: turn_revive_on never started it (ZP:1111).
+        cases = [(nuketown_machines(), saved_rows(landed=(REVIVE,))),
+                 (nuketown_machines(draw=dict(NUKETOWN_DRAW, **{REVIVE: 4}), solo=False),
+                  saved_rows(landed=(REVIVE,), locs={REVIVE: 2}))]
+        for world, rows in cases:
+            with self.subTest(world=world):
+                out, step = self.resume(nuketown_payload(rows), world)
+                self.assertEqual(step['value']['unsupported'], [])
+                self.assertFalse([c for c in step['calls'] if c[0] == 'stock_revive_solo_fx'], step['calls'])
+                self.assertNotIn(['level_notify', 'revive_solo_fx'], step['calls'])
+                self.assertFalse([line for line in out['logs'] if '|solo-fx|' in line], out['logs'])
 
     def test_no_exchange_across_pools(self):
         locs = {REVIVE: 5, SLEIGHT: 1}
