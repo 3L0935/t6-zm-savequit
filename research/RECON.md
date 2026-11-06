@@ -1608,3 +1608,69 @@ harness; `run_audit.py` drives the real GSC).
   the save would be refused. Device check E1 in the report.
 - Unverified: every device millisecond; the per-operation cost on the port
   (E3); script versus file-rewrite share of the freeze (E2).
+
+## 2026-11-06 — Facts measured on the Android port, absorbed from the 2026-11-06 audit
+
+Ground-truth copy of device measurements that lived in `/tmp` and in the audit
+note (`notes/AUDIT-2026-11-06.md`, branch `wt/t_c9561423`, commit `7a7f337`;
+Appendix A and §1.7 unless another provenance is named. Raw pulls were
+`/tmp/audit-device/config_zm.cfg` and `t6requiem_log.txt`, disposable copies).
+Port identity for every fact: T6Requiem 2.1.0-beta (`com.t6requiem.bo2arm`,
+versionCode 25), Android, `SM_F971B`.
+
+- **An unresolved qualified reference rejects the whole script at load, per
+  map.** On `zm_factory` (2026-11-05 17:18 run), `t6requiem_log.txt:4447`
+  `[mods] C:\t6zm\scripts\zm\zzz_sq_replacefunc.gsc: NOT loaded: unresolved
+  maps/mp/zm_nuked_perks::turn_perks_on (0 arguments): not a builtin of this
+  game and not in the included scripts (Plutonium-only function?)`; the same
+  file loads on `zm_nuked` (2026-11-06 session, audit §1.7: `60 of 60
+  script(s) loaded`, log line 5969, 0 `NOT loaded`). Qualified
+  `path::function` references are therefore resolved against the scripts of
+  the map being loaded: a mod file shared across maps must not reference a
+  helper that only one of those maps provides. The replacefunc behaviour
+  itself was never measured (`sq_rf_gate` undeclared).
+- **Startup latency timeline, run `20261105T104321Z`** (probe
+  `zzz_sq_latency.gsc`; all values in game-time ms, and game time stops during
+  engine freezes, so these numbers exclude any freeze the run hit):
+  `sq_lat_gate_enter 2050`, `sq_lat_gate_ready 2050`, `sq_lat_panel_request
+  2050`, `sq_lat_panel_first_tick 2050`, `sq_lat_panel_first_input 7600`,
+  `sq_lat_gate_exit 8750`, `sq_lat_restore_end 8750`,
+  `sq_lat_entry_first_tick 8800`, `sq_lat_panel_ticks 133`,
+  `sq_lat_probe_ticks 861`, `sq_lat_probe_ms 43100`, `sq_lat_mod_init 0`,
+  `sq_lat_entry_ticks 0`. Map not recorded in the keys.
+- **Nuketown machine census, run `20261104T211347206539Z`**: launch tuple
+  `zm_nuked`/`zstandard`/`nuked` agreed by mapname, `ui_gametype`, location,
+  `g_gametype`, `level.scr_zm_ui_gametype` and `level.script`;
+  `sq_nk_count 5`, `sq_nk_events 809`, `sq_nk_ticks 1788`. The 64-slot ring
+  kept events 746-809, all `change|vending_revive|script_model|
+  zombie_vending_revive_on`, origin moving along y (≈3557 → 639) and z
+  decreasing at ~50 ms steps: the stock descent of the Quick Revive machine,
+  sampled. Earlier events were overwritten by the ring.
+- **`sq_diag_*` keys are overwritten by every run.** The last write visible in
+  the audited config was the 2026-11-05 17:18 `zm_factory` report
+  (`sq_diag_restored "round ; scoreboard ; weapons ; perks ; equipment ;
+  position ; "`, `sq_diag_unsupported "character ; nuketown-machines ; "`,
+  `sq_diag_warn "no-save-for-launch: 11_zm_highrise_8_zclassic_7_rooftop"`,
+  `sq_diag_payload_bytes 805`, `sq_diag_stored_bytes 2704`,
+  `sq_diag_chunks 4`). A mixture of maps inside these values means more than
+  one run produced them; read them as indicative only.
+- **Mod `logprint` output lands in `mods/DLC5/games_mp.log`, not in
+  `t6requiem_log.txt`.** Measured on the 2026-11-06 Nuketown sessions: the
+  `sq_nk|` traces and `logprint` notes were absent from `t6requiem_log.txt`
+  (`65bea310…`, 123,771 B) and present in
+  `/sdcard/Emu/pluto_t6_full_game/mods/DLC5/games_mp.log` (`52269747…`,
+  9,538,458 B). This also answers the audit's Unverified item on `logprint`
+  location (audit "Unverified", last bullet). Verbatim lines and digests:
+  `research/nuketown-quickrevive-resume.md` §1. Caveat kept: this re-measures
+  a DLC5 active match; `research/save-format-v1.md:235` had already made the
+  same correction in 2026-11-01, so the finding is consistent, but the
+  stock-map equivalent path was not re-measured by the audit.
+- **The solo Quick Revive pool holds one machine key out of four per load.**
+  The revive is alone in its draw pool (NP:47-60, 56-60) and the other three
+  keys stay empty on every load (`_savequit_nuketown_machines.gsc:103-105`,
+  PC source citation), so a fresh load draws the saved key 1 time in 4 and the
+  "saved key not drawn" fallback occurred 3 times out of 4 until merge
+  `0c95efb` taught `place()` to relocate onto the free saved key (see
+  `MODLOG.md` 2026-11-06). Device evidence: `games_mp.log` lines 68572 vs
+  68732-68733 (save `arrive loc=2`, resume `recall loc=4`);
+  `research/nuketown-quickrevive-resume.md` §0, §2.

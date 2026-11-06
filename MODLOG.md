@@ -1,3 +1,134 @@
+## 2026-11-06 — Nuketown Quick Revive missing after resume: diagnosis note (merge 58f0d9a)
+
+Docs-only merge of `research/nuketown-quickrevive-resume.md` (task t_81a27589,
+research only, three read-only `adb pull`): the Quick Revive that looked missing
+after a v7 resume is the level A fallback working as designed. The resumed load
+drew location key 4 for the solo revive while the save held key 2, `place()`
+kept key 4 with reason `location 2 not drawn`
+(`_savequit_nuketown_machines.gsc:390-392`), and the recall landed the machine
+on key 4, about 1036 units from the saved spot. The revive is alone in its
+draw pool (NP:47-60, 56-60), so a fresh load draws the machine 1 time in 4 on
+the whole. The note also proves the diagnostic traces exist: they went to
+`mods/DLC5/games_mp.log` (device SHA-256 `52269747…`), not to
+`t6requiem_log.txt` where the card had looked. It states the level B fix
+relocate-onto-a-free-saved-key implemented by merge `0c95efb` the same evening.
+
+## 2026-11-06 — Nuketown level B: relocate a machine onto its free saved key, restart the solo FX (merge 0c95efb)
+
+The level A fallback (`nuketown-machine-location`: machine back at this load's
+draw) now applies only when relocation is impossible. When the saved location
+key is free on this load, lies in the same live pool as the drawn one and the
+standing holder is pristine, `place()` relocates the machine onto its saved key
+instead of leaving it on the drawn one. A block for an undrawn key reads its
+bundle from the live pool struct with the stock spawn geometry: machine and
+collision on the struct origin/angles, use trigger 30 units up, bump trigger on
+the origin, the entity the struct targets as blocker (ZP
+`spawn_vending_machines` line citations in the module header). Capture must not
+trust the stock draw after such a relocation: the solo revive's location is
+recorded for the runtime so the next save writes where the machine actually
+stands, not this load's draw.
+
+Finding F1 of the diagnosis note, fixed in the same merge (`05b511f`):
+`turn_revive_on` starts `revive_solo_fx` with the clip and blocker OF THE DRAWN
+key (ZP:1104-1112) and that thread never re-reads `trigger.blocker_model`
+(ZP:1204-1205). It is already waiting when `resume()` relocates the machine
+(it starts after `start_zombie_round_logic`, ZP:1042, and the resume hold comes
+later in round_think), so the saved key kept neither machine nor crate pile.
+The relocated revive restarts `revive_solo_fx` with the relocated clip and
+blocker; the new call notifies `revive_solo_fx`, and the level endon
+(ZP:1155-1156) ends the old thread.
+
+Verification: measured at the merge tree, `tools/test_roundtrip` 553 tests
+passed (relocation onto the undrawn saved key of the revive pool and of a perk
+machine); 54 sources. (The count drafted as 550 before the merge was
+corrected to 553 by this run at the exact merge tree.)
+
+## 2026-11-05 — Schema v7: offhand capture and restore (merge 92443d6)
+
+Adds `mod/_savequit_offhand.gsc` (capture, plan, apply, verify) and
+`_savequit_offhand_format.gsc` (row validation), wired into the shared
+capture and restore path, so every extension (TranZit, Nuketown, Die Rise,
+generic) gets the same offhand behaviour without writing an adapter path of
+its own. Schema bumps to v7 with one field
+`offhand {lethal,tactical,mine: {id,held,clip,reserve}|null} | null`.
+`replayable()` now accepts revisions 6 and 7 and a v6 payload names `offhand`
+as a planned omission; the former whole-revision refusal would have made every
+v6 save unloadable, and `fingerprint(6)` stays pinned. Restore replays stock
+grant paths with the notify/field ordering the stock listeners expect
+(`set_player_tactical_grenade`, `player_give_cymbal_monkey`: one
+`new_tactical_grenade` notify per slot), writes each identity exactly once,
+never grants a slot whose weapon is already held (only its ammunition is
+written), and the map-override hook is planned only for Moon's
+`zombie_black_hole_bomb`/`zombie_quantum_bomb` (`zm_moon.gsc:1150-1173`).
+Design and implementation precisions: `research/offhand-capture.md`
+("Implementation (task d00d473c, schema v7)").
+
+Verification: measured at the merge tree, `tools/test_roundtrip` 543 tests
+passed; 54 sources. (This is the build that went to the phone and that the
+2026-11-06 audit measured as aligned, `notes/AUDIT-2026-11-06.md` §1.)
+
+## 2026-11-05 — Nuketown lot 2: restore perk machine arrivals (merge 921dea9)
+
+Adds `_savequit_nuketown_format.gsc` (the map's world payload declaration),
+`_savequit_nuketown_machines.gsc` (live machine reads, park, recall, place)
+and `_savequit_nuketown_schedule.gsc` (deliveries still due after the resume).
+At map start the save parks the stock delivery on its own mutex
+(`perk_vehicle_bringing_in_perk`, NP:166) so machines that had landed do not
+fall from the sky again; landed machines are recalled with the exact stock
+sequence (blocker hidden, `land()` at the stock offset, trigger on, notifies
+and lights); deliveries not yet made continue on their stock windows. A
+quota-exhausted solo Quick Revive is read as arrived and disabled (commit
+`06000e3`) instead of making the save unreadable. The Pack-a-Punch follows the
+same route as the perks: offset 0, blocker deleted, `Pack_A_Punch_on` notify
+(NP:353-356, 211-212, 41), with one unmeasured quirk on `pack_flag` lookup
+(`ZP:3039-3046`), noted in `research/nuketown-perk-arrival.md` §6.
+
+Verification: measured at the merge tree, `tools/test_roundtrip` 504 tests
+passed; 52 sources.
+
+## 2026-11-05 — Perf P1/P2/T1/T2: codec lookups, SHA-256 shifts, cheaper ticks (merge 060ea08)
+
+~90 % of the script work at save and resume measured offline was
+`_savequit_json::ord()` (95-step linear scan, 48 `getsubstr` per char) and
+`_savequit_bytes::unb64()` (64 steps per char, no break): one heavy save is
+about 1.0 M `getsubstr` in game, and the startup gate reads 0.9-2.5 M before
+the panel can draw (`research/perf-audit.md`). P1 replaces the character scans
+with lookup tables and must self-test: the port's string-array key case
+handling is unverified, so a failing self-test logs `sq_lookup_fallback` and
+the save or restore runs the slow path (F1 of the test protocol greps for that
+marker). P2 inlines the base64/SHA-256 shift arithmetic; T1/T2 lighten the
+50 ms entry tick and the boundary path. Stored bytes are identical to the
+pre-merge codec, so saves stay compatible.
+
+Verification: measured at the merge tree, `tools/test_roundtrip` 457 tests
+passed (454 + 3, `research/perf-audit.md` line 460); 49 sources (unchanged;
+no new script).
+
+## 2026-11-05 — Die Rise lot 1: world capture, power and machine layout (merge 7679934)
+
+Four modules. `_savequit_highrise_format.gsc` declares the map's world payload
+`highrise.world` v1: power on/off, the 7 perk ids mapped to building keys,
+sliquifier bought; no coordinates, floors or timers. `_savequit_highrise_power.gsc`
+restores power by waking the stock switch handler once: no flag write, no
+`turn_power_on_and_open_doors`, no hand FX; the flag table is read directly
+because `flag_exists` has no method row on the guest; bounded readback on
+`level.flag["power_on"]`. `_savequit_highrise_machines.gsc` reads the stock
+draw and, after the blackscreen, the elevator assignment through
+`body.perk_type` (set at linkage, `zm_highrise_elevators.gsc:867,906`).
+`_savequit_anchor_layout.gsc` is a map-agnostic replay module: it moves each
+occupant from its drawn anchor to the saved one and permutes the anchor
+identity fields so the map's own stock linkage (`get_perk_elevator`,
+`zm_highrise_elevators.gsc:964-985`) later finds each machine on the saved
+anchor; a closed pre-linkage window is detected and refused instead of being
+half-applied, and the module's four reuse conditions are written in
+`research/die-rise-step2-design.md` ("Reusing the anchor layout module").
+Capturing accepts the stock-exhausted solo Quick Revive machine
+(`19b867d`). Design: `research/die-rise-step2-design.md` (Q1 power, Q2
+machines).
+
+Verification: measured at the merge tree, `tools/test_roundtrip` 454 tests
+passed; 49 sources (four new scripts).
+
 ## 2026-11-05 — Die Rise: the character's gpsjammer is not save state (forge)
 
 The farmgirl draw receives `specialty_gpsjammer` from the character, not from a
