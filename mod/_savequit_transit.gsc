@@ -15,10 +15,11 @@ register()
     a.capture = scripts\zm\_savequit_transit::capture;
     a.restore = scripts\zm\_savequit_transit::restore;
     a.capture_power = scripts\zm\_savequit_transit::capture_power;
-    // Map-owned planning policy: the core routes these hooks, it never names
-    // TranZit itself (research/generic-core-design.md §3.1/§6).
-    a.survival = scripts\zm\_savequit_transit::is_survival;
-    a.survival_plan = scripts\zm\_savequit_transit::survival_plan;
+    // Map-owned planning policy: the core routes this hook, it never names
+    // TranZit itself (research/generic-core-design.md §3.1/§6). Survival is
+    // planned inside plan_world below; plan_world_default's survival-hook
+    // route serves extensions without a world planner and no registered
+    // extension sets those hooks.
     a.plan_world = scripts\zm\_savequit_transit::plan_world;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
@@ -126,11 +127,6 @@ restore(state)
     }
     plan = scripts\zm\_savequit_core::plan(state, who);
     if (!isdefined(plan)) return 0;
-    keep = [];
-    for (i = 0; i < plan.report.unsupported.size; i++)
-        if (plan.report.unsupported[i] != "craftable:powerswitch")
-            keep[keep.size] = plan.report.unsupported[i];
-    plan.report.unsupported = keep;
     rollback = state == rt.transit_snapshot;
     if (rollback)
     {
@@ -165,8 +161,6 @@ restore(state)
             return scripts\zm\_savequit_diag::fail("transit: door readback failed");
     if (!scripts\zm\_savequit_core::verify_player(plan, who, "transit")) return 0;
     level.sq_restore_report = plan.report;
-    if (!plan.survival && scripts\zm\_savequit_ids::string_in(plan.report.unsupported, "power"))
-        rt.transit_skipped_power = plan.power;
     if (plan.report.unsupported.size || plan.report.skipped.size)
     {
         scripts\zm\_savequit_buildables_report::warning(plan.report);
@@ -193,8 +187,6 @@ is_survival()
 capture_power()
 {
     if (is_survival()) return scripts\zm\_savequit_json::obj();
-    if (isdefined(level.sq_runtime) && isdefined(level.sq_runtime.transit_skipped_power))
-        return level.sq_runtime.transit_skipped_power;
     return live_power();
 }
 

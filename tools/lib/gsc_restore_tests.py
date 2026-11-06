@@ -1450,6 +1450,27 @@ class GSCLaunchIdentityTests(GSCRunner):
         self.assertIn('die-rise-machines', out['report']['unsupported'])
         self.assertFalse(out['exits'])
 
+    def test_highrise_legacy_stock_tables_report_as_buildables(self):
+        # Die Rise has no plan_world: the compat planner (plan_world_default)
+        # owns the map. The stock "none" rows a pre-strip payload carries are
+        # therefore reported once, by the socle, as buildables unsupported and
+        # retained. Pins that report vocabulary: the socle names the payload
+        # category, never a per-table buildable-table:* entry, and nothing is
+        # prepared or applied from it.
+        saved = self.highrise_saved()
+        saved['craftables'] = {'pap': True}
+        saved['buildables'] = {'tables': [
+            {'id': 'springpad_zm@0_0_0', 'state': 'none', 'counts': {}}], 'carried': []}
+        out = self.highrise_transaction(saved)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('buildables', out['report']['unsupported'])
+        self.assertIn('buildables', out['report']['retained'])
+        self.assertFalse(any(key.startswith('buildable-table')
+                             for key in out['report']['unsupported']))
+        self.assertFalse([c for c in out['calls']
+                          if c[0] in ('build', 'place', 'take', 'built_notify')])
+        self.assertFalse(out['exits'])
+
     def test_highrise_built_table_refuses_before_mutation(self):
         # (b) An honest captured payload from a world with one springpad piece
         # built must be refused before any mutation.
