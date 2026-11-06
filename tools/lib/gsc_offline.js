@@ -1285,6 +1285,8 @@ function execute(input) {
     ctx.getplayers = () => players;
     ctx.level = {sq_error: ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
+    // The stock round driver's stamp (`_zm.gsc:840` zeroes it, `:3454` sets it).
+    if (input.round_start_time !== undefined) ctx.level.round_start_time = input.round_start_time;
     if (input.map) worldDvars.mapname = input.map;
     // panel_loop polls isalive; the death op flips this to 0 for the run.
     ctx.isalive = () => 1;
@@ -1361,6 +1363,8 @@ function execute(input) {
         value = call('main', 'sq_map_start_hold');
       }
       if (name === 'gate') value = call('integration', 'map_start');
+      // The round driver reaching `_zm.gsc:3454` (gettime() stamp before the spawner).
+      if (name === 'round_start') { ctx.level.round_start_time = action.value; value = action.value; }
       if (name === 'restored_fixture') { ctx.level.sq_runtime.restored = 1; value = 1; }
       if (name === 'restore_failed_fixture') { ctx.level.sq_runtime.restore_failed = 1; value = 1; }
       if (name === 'disabled_fixture') { ctx.level.sq_runtime.disabled = 1; value = 1; }

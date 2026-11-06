@@ -311,6 +311,62 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['gateEvents'].count('restore'), 1)
         self.assertEqual(out['trace'].count('provider: choice open'), 1)
 
+    # --- D2, gate-bypass guard (research/zombie-spawn-hold.md §4) -----------
+
+    def test_choice_never_opens_once_the_round_driver_passed_without_the_gate(self):
+        # (a) The stock driver stamped level.round_start_time (`_zm.gsc:3454`)
+        # and no `hold` ran: the spawner is live, so the choice must not open.
+        for keys in (self.seeded(), {'sq_ready': '1'}):
+            with self.subTest(saved=len(keys) > 1):
+                out = self.run_gsc(op='provider', keys=keys, map='zm_transit', round=1,
+                                   round_start_time=12000,
+                                   actions=['arm', 'open', 'close', 'open', 'close', 'open'])['result']
+                for step in out['steps'][1:]:
+                    self.assertNotEqual(step.get('mode'), 'choice')
+                opened = out['steps'][1]
+                self.assertTrue(opened['value'] == 0 or opened['mode'] == 'list')
+                self.assertEqual(out['intent'], 'none')
+                self.assertEqual(out['entered'], 0)
+                self.assertEqual(out['order'].count('choice'), 0)
+                # One note per level, not one per reopen (latch on rt.provider).
+                self.assertEqual(out['trace'].count('provider: gate bypassed'), 1)
+        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_transit', round=1,
+                           round_start_time=12000, actions=['arm', 'open'])['result']
+        self.assertEqual(out['steps'][-1]['mode'], 'list')
+        self.assertEqual(out['steps'][-1]['open'], 1)
+
+    def test_driver_stamp_arriving_later_closes_the_choice_route(self):
+        # The stamp lands while the level runs: the first open still asks, a
+        # reopen after the stamp serves the list.
+        out = self.provider(self.seeded(), ['arm', 'open',
+                                            {'op': 'round_start', 'value': 5000},
+                                            'close', 'open'])
+        self.assertEqual(out['steps'][1]['mode'], 'choice')
+        self.assertEqual(out['steps'][-1]['mode'], 'list')
+        self.assertEqual(out['trace'].count('provider: gate bypassed'), 1)
+
+    def test_choice_still_opens_before_the_gate_when_the_driver_is_at_zero(self):
+        # (b) `_zm.gsc:840` zeroes the stamp: the driver has not reached the
+        # spawner, so the map-start question is still the right surface.
+        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_transit', round=1,
+                           round_start_time=0, actions=['arm', 'open'])['result']
+        opened = out['steps'][-1]
+        self.assertEqual(opened['value'], 1)
+        self.assertEqual(opened['mode'], 'choice')
+        self.assertEqual(out['entered'], 0)
+        self.assertNotIn('provider: gate bypassed', out['trace'])
+
+    def test_gate_that_ran_is_not_reported_as_bypassed(self):
+        # The gate ran (map_start marked rt.entered, the hold set
+        # sq_map_start_complete), then the driver stamped: list, no bypass note.
+        out = self.run_gsc(op='provider', keys=self.seeded(), map='zm_transit', round=1,
+                           gate_fixture=state('zm_transit'), gate_answer='resume',
+                           actions=['arm', 'hold', {'op': 'round_start', 'value': 9000},
+                                    'open'])['result']
+        self.assertEqual(out['entered'], 1)
+        self.assertNotEqual(out['steps'][-1].get('mode'), 'choice')
+        self.assertNotIn('provider: gate bypassed', out['trace'])
+
     def test_android_restore_probe_observes_canonical_gate(self):
         resume = (ROOT / 'mod/_savequit_resume.gsc').read_text()
         reader = (ROOT / 'tools/probe/restore-android/reader/zzz_sq_restore.gsc').read_text()
