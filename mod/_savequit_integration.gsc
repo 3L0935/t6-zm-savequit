@@ -192,6 +192,37 @@ intent_decidable()
     return !rt.entered;
 }
 
+// D2, gate-bypass guard (research/zombie-spawn-hold.md §4). The stock round
+// driver zeroes level.round_start_time at init (`_zm.gsc:840`) and stamps it
+// with gettime() at `_zm.gsc:3454`, right before it threads the spawner. A
+// positive value means the driver is past the gate: a choice opened now would
+// sit in front of live zombies, because nothing holds the spawner any more.
+// Undefined (lobby, offline harness) and 0 both mean "not passed".
+round_driver_started()
+{
+    if (!isdefined( level.round_start_time )) return 0;
+    return level.round_start_time > 0;
+}
+
+// The map-start choice may open: the intent is still decidable and the round
+// driver has not passed the gate. The gate's own hold_choice() never reads
+// this, it runs before `_zm.gsc:3454`.
+choice_decidable()
+{
+    if (!intent_decidable()) return 0;
+    return !round_driver_started();
+}
+
+// The round driver is running but the gate never ran: something replaced or
+// skipped `level.initial_round_wait_func` before map_start() could mark it.
+gate_bypassed()
+{
+    rt = install();
+    if (!round_driver_started()) return 0;
+    if (isdefined( level.sq_map_start_complete )) return 0;
+    return !rt.entered;
+}
+
 // Stable map key. `mapname` is the asset name stock scripts read at map start
 // (`_zm_ffotd.gsc:9`), and `level.script` is what `_zm_playerhealth.gsc:12` stores
 // from it. Adapters that must remap it do so in their capture/restore pair.

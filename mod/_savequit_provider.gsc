@@ -47,9 +47,9 @@ register()
 // --- panel contract -------------------------------------------------------
 
 // Close: forward to the HUD and report whether something was really open.
-// Open: the map-start question while the gate is still open and no intent is
-// set; otherwise the consultation list, which is the only other surface the
-// in-world entry may reach.
+// Open: the map-start question while the gate is still open, the round driver
+// has not passed it and no intent is set; otherwise the consultation list,
+// which is the only other surface the in-world entry may reach.
 provider_panel( open )
 {
     rt = scripts\zm\_savequit_integration::install();
@@ -83,7 +83,16 @@ provider_panel( open )
         note( "provider: no player" );
         return 0;
     }
-    if (scripts\zm\_savequit_integration::intent_decidable() && rt.intent == "none")
+    // D2: once the round driver passed a gate that never ran, the choice would
+    // open over a running spawner, so the list is served instead. The latch
+    // lives on the level's runtime, so the note is written once per level and
+    // not on every reopen.
+    if (scripts\zm\_savequit_integration::gate_bypassed() && !isdefined( p.bypass_noted ))
+    {
+        p.bypass_noted = 1;
+        note( "provider: gate bypassed" );
+    }
+    if (scripts\zm\_savequit_integration::choice_decidable() && rt.intent == "none")
     {
         row = save_row( scripts\zm\_savequit_integration::slot_key() );
         if (!isdefined( row )) return 0;
