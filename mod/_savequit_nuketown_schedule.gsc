@@ -137,14 +137,28 @@ tick()
 {
     rt = level.sq_runtime;
     if (!isdefined(rt)) return 0;
+    // A session refused at the round gate (SPEC §1.0, co-op seen only there)
+    // is inert: hand an init-time parking back once the map's own callback has
+    // returned, without a journal line, and never probe or schedule again.
+    // `sq_session|inert|gate` stays the last line the mod writes.
+    if (scripts\zm\_savequit_session::refused())
+    {
+        if (parked_unowned(rt) && isdefined(level.sq_map_start_complete))
+            scripts\zm\_savequit_nuketown_machines::release(1);
+        return 0;
+    }
     observe();
     // The gate has finished and no resume took ownership: give the stock
-    // queue its lock back so it delivers as stock (NEW GAME, refusal).
-    if (isdefined(rt.nk_parked) && rt.nk_parked && !(isdefined(rt.nk_owned) && rt.nk_owned)
-        && isdefined(level.sq_map_start_complete))
+    // queue its lock back so it delivers as stock (NEW GAME, refused resume).
+    if (parked_unowned(rt) && isdefined(level.sq_map_start_complete))
         scripts\zm\_savequit_nuketown_machines::release();
     if (isdefined(rt.nk_owned) && rt.nk_owned) step(gettime());
     return 1;
+}
+
+parked_unowned(rt)
+{
+    return isdefined(rt.nk_parked) && rt.nk_parked && !(isdefined(rt.nk_owned) && rt.nk_owned);
 }
 
 // --- probe journal -----------------------------------------------------------

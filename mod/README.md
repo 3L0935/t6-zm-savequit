@@ -458,7 +458,11 @@ It runs twice:
   client playing: exactly one client is required. A refusal here runs the map's
   own wait callback and nothing else (no question, no protection, no restore),
   then clears `rt.available` so every seam goes inert. `sq_intent` was already
-  consumed by `arm()`; nothing else is written.
+  consumed by `arm()`; nothing else is written. On Nuketown, a delivery queue
+  parked at init for a saved world (its `sq_nk|…|park|` line comes before the
+  co-op is visible) is handed back to stock once the map callback returns,
+  without a journal line, and the arrival probe stops: the refusal stays the
+  last line the mod writes.
 
 A builtin that returns nothing (a guest `nop; ret` stub) refuses the session
 instead of reading as "not online": a solo player losing the mod is visible,

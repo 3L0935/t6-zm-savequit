@@ -2150,6 +2150,11 @@ function execute(input) {
         worldDvars[key] = input.launch_dvars && key in input.launch_dvars
           ? input.launch_dvars[key] : value;
     }
+    // A co-op client that connects after custom init (SPEC §1.0, two phases):
+    // arm() saw the solo player only, the round gate sees `clients_at_gate`.
+    if (input.clients_at_gate !== undefined)
+      world.players = [world.player, ...Array.from({length: Math.max(0, input.clients_at_gate - 1)},
+        () => offlinePlayer({origin: [0, 0, 0]}))].slice(0, input.clients_at_gate);
     // Die Rise: the stock linkage runs after custom init (design Q6), unless
     // the fixture closed the window before arm() or never links.
     if (world.highriseLink && !input.world.highrise.linked && !input.world.highrise.never_link)
