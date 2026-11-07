@@ -21,12 +21,24 @@
 // re-checks active() at call time. Without the installer marker, nothing is
 // chained and no thread is started, so an uninstalled copy is the stock level.
 // Returns 1 when the hooks are in place.
+//
+// SPEC §1.0 comes first: a session that is not local solo zombies arms nothing,
+// starts no thread, reads no store key and writes no dvar (not even the latency
+// stamp); _savequit_session logs the one reason. The check only reads, so a
+// valid solo session runs the same calls in the same order as before.
 arm()
 {
+    if (isdefined( level.sq_armed )) return level.sq_armed;
+    refused = scripts\zm\_savequit_session::refusal( "init" );
+    if (refused.size)
+    {
+        level.sq_armed = 0;
+        scripts\zm\_savequit_session::report( "init", refused );
+        return 0;
+    }
     // Opt-in latency timeline (tools/probe/android-latency): inert unless
     // sq_latency_gate was armed before the level loaded.
     scripts\zm\_savequit_latency::arm();
-    if (isdefined( level.sq_armed )) return level.sq_armed;
     level.sq_armed = 0;
     scripts\zm\_savequit_integration::install();
     scripts\zm\_savequit_adapters::register_flusher( scripts\zm\_savequit_main::sq_flush );
@@ -64,6 +76,10 @@ arm()
 
 sq_map_start_hold()
 {
+    // SPEC §1.0, second phase: the first point where stock has every client
+    // connected, before the protection, the panel and the restore.
+    refused = scripts\zm\_savequit_session::refusal( "gate" );
+    if (refused.size) return sq_map_start_refused( refused );
     scripts\zm\_savequit_latency::gate_enter();
     player = scripts\zm\_savequit_players::sq_first_player();
     if (isdefined(player))
@@ -111,6 +127,19 @@ sq_map_start_hold()
     level.sq_map_start_complete = 1;
     scripts\zm\_savequit_latency::gate_exit();
     return result;
+}
+
+// The round gate of a session refused at its second phase (SPEC §1.0): the
+// map's own callback and nothing else, so the round driver resumes as stock.
+// The completion flag lets the Nuketown tick hand an init-time parking back to
+// the stock queue, exactly as after a NEW GAME.
+sq_map_start_refused( reason )
+{
+    scripts\zm\_savequit_session::disarm( reason );
+    previous = level.sq_previous_round_wait;
+    if (isdefined( previous )) [[previous]]();
+    level.sq_map_start_complete = 1;
+    return 0;
 }
 
 // Called every tick from the entry loop: a map extension may own a periodic
@@ -262,6 +291,9 @@ sq_on_round_boundary_begin()
     // Writing a save must not be a death sentence: on a lava map the player can
     // die inside the write/flush window, and the pending save is what protects
     // him. Protection is only added when the gate does not already hold one.
+    // A session refused at the gate (SPEC §1.0) gets neither: the eager
+    // diagnostic boundary calls this before round_boundary() checks active().
+    if (scripts\zm\_savequit_session::refused()) return 0;
     player = scripts\zm\_savequit_players::sq_first_player();
     protected_now = 0;
     if (isdefined(player) && !isdefined(level.sq_gate_protected) && !isdefined(level.sq_boundary_protected))

@@ -20,9 +20,18 @@ const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
 // compiled by gsc-tool; their source text is still loaded for that check.
 const ENGINE_ONLY = new Set(['_savequit_resume.gsc', '_savequit_boundary.gsc']);
 const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|\[\[|\]\]|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
+// Mutation testing: SQ_OFFLINE_MUTATION = {"file", "old", "new"} replaces one
+// exact fragment of one mod file before it is translated, so a test can prove
+// that removing a check makes its own case fail. An absent fragment is an
+// error: a mutation that changes nothing would make the test vacuous.
+const mutation = process.env.SQ_OFFLINE_MUTATION ? JSON.parse(process.env.SQ_OFFLINE_MUTATION) : null;
 for (const file of fs.readdirSync(path.join(root, 'mod')).filter(x => /^_savequit_.*\.gsc$/.test(x) && !ENGINE_ONLY.has(x))) {
   const name = file.slice(0, -4).replace(/^_savequit_/, '');
   let source = fs.readFileSync(path.join(root, 'mod', file), 'utf8');
+  if (mutation && mutation.file === file) {
+    if (!source.includes(mutation.old)) throw new Error('mutation fragment not found in ' + file);
+    source = source.replace(mutation.old, mutation.new);
+  }
   // Execute the real renderer with HUD mocks; only VM scheduling is omitted.
   // `panel_loop` is kept: its tail is the death path the provider must survive,
   // and an op can run it with `isalive` mocked false. `watch_boundary` waits on
@@ -167,6 +176,22 @@ const ctx = {
 };
 let keys = {}, writes = [], reads = [], worldDvars = {}, logs = [];
 ctx.logprint = message => logs.push(message);
+// Session facts read by _savequit_session (SPEC §1.0). The default is the one
+// session the mod supports: local (not online), solo, zombies gametype
+// (worldDvars.g_gametype). An op overrides them with `session`:
+// {online, private_online, expected}; `expected` defaults to 1, the count stock
+// waits for in a solo game (_zm.gsc:283-340). A JSON null makes the builtin
+// return undefined, as a guest `nop; ret` stub would (it pushes no value).
+let session = {};
+const sessionFact = (key, fallback) => !(key in session) ? fallback
+  : session[key] === null ? undefined : session[key];
+const sessionFlag = key => {
+  const value = sessionFact(key, 0);
+  return value === undefined ? undefined : (value ? 1 : 0);
+};
+ctx.sessionmodeisonlinegame = () => sessionFlag('online');
+ctx.sessionmodeisprivateonlinegame = () => sessionFlag('private_online');
+ctx.getnumexpectedplayers = () => sessionFact('expected', 1);
 ctx.getdvar = key => {
   reads.push(key);
   return undefinedKeys.has(key) ? undefined : key in worldDvars ? worldDvars[key] : (keys[key] || '');
@@ -946,6 +971,20 @@ function addInvulnerability(player) {
   return player;
 }
 
+// One connected client as the mock engine exposes it.
+function offlinePlayer(p) {
+  const player = {
+    origin: p.origin,
+    invulnerable: 0,
+    usebuttonpressed: () => buttons.length ? buttons.shift() : false,
+    adsbuttonpressed: () => 0,
+    attackbuttonpressed: () => 0,
+    enableinvulnerability: () => { player.invulnerable = 1; },
+    disableinvulnerability: () => { player.invulnerable = 0; },
+  };
+  return player;
+}
+
 let baseFlagSet, baseFlagClear, baseFlagsSaved = false;
 function execute(input) {
   if (!baseFlagsSaved) {
@@ -960,21 +999,11 @@ function execute(input) {
   spawned = []; deleted = 0; previousCalls = 0;
   undefinedKeys = new Set(input.undefined_keys || []);
   buttons = [...(input.buttons || [])];
-  players = (input.players || []).map(p => {
-    const player = {
-      origin: p.origin,
-      invulnerable: 0,
-      usebuttonpressed: () => buttons.length ? buttons.shift() : false,
-      adsbuttonpressed: () => 0,
-      attackbuttonpressed: () => 0,
-      enableinvulnerability: () => { player.invulnerable = 1; },
-      disableinvulnerability: () => { player.invulnerable = 0; },
-    };
-    return player;
-  });
+  players = (input.players || []).map(p => offlinePlayer(p));
   calls.length = 0;
   ctx.__wait = () => { throw gateHeld; };
-  worldDvars = {ui_gametype: "zclassic", ui_zm_mapstartlocation: "transit", ...(input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || ""} : {}), ...(input.launch_dvars || {})};
+  session = {...(input.session || {})};
+  worldDvars = {ui_gametype: "zclassic", ui_zm_mapstartlocation: "transit", g_gametype: "zclassic", ...(input.world && input.world.map !== undefined ? {mapname: input.world.map, g_gametype: input.world.gametype || "zclassic"} : {}), ...(input.launch_dvars || {})};
   // Installed by the Nuketown world only; never left over from a previous run.
   delete ctx.maps_mp_zombies__zm_perks__use_solo_revive;
   world = input.world ? makeWorld(input.world) : null;
@@ -1063,6 +1092,8 @@ function execute(input) {
     // Keep the full runtime shape: the gate now refreshes launch state before
     // the probe's intentionally stubbed restore callback.
     ctx.level = {sq_error: ''};
+    // Stock reaches the round gate with every client connected: solo is one.
+    if (!players.length) players = [offlinePlayer({origin: [0, 0, 0]})];
     call('integration', 'install');
     const observed = [];
     const resume = ctx.provider__hold_choice;
@@ -1281,7 +1312,13 @@ function execute(input) {
     const player = hud_player();
     let providerTime = 0;
     ctx.gettime = () => providerTime;
-    players = [player];
+    // `clients` connected clients (default solo); `clients_at_arm` is what
+    // getplayers() shows during arm(), i.e. at script init, where a solo game
+    // may show nobody yet. The first client is always the HUD player.
+    const clientList = n => [player, ...Array.from({length: Math.max(0, n - 1)},
+      () => offlinePlayer({origin: [0, 0, 0]}))].slice(0, n);
+    const clients = input.clients ?? 1;
+    players = clientList(clients);
     ctx.getplayers = () => players;
     ctx.level = {sq_error: ''};
     if (input.round !== undefined) ctx.level.round_number = input.round;
@@ -1333,7 +1370,15 @@ function execute(input) {
       const name = typeof action === 'string' ? action : action.op;
       let value;
       if (name === 'launch_cache') { call('integration','install').launch = tree(action.value); value = 1; }
-      if (name === 'arm') value = call('main', 'arm') ? 1 : 0;
+      if (name === 'arm') {
+        players = clientList(input.clients_at_arm ?? clients);
+        try { value = call('main', 'arm') ? 1 : 0; }
+        finally { players = clientList(clients); }
+      }
+      if (name === 'boundary') value = call('integration', 'round_boundary');
+      if (name === 'boundary_begin') value = call('main', 'sq_on_round_boundary_begin');
+      if (name === 'prompt') value = call('main', 'sq_boundary_prompt_arm');
+      if (name === 'death') value = call('integration', 'final_death');
       if (name === 'open') value = call('integration', 'panel', 1);
       if (name === 'close') value = call('integration', 'panel', 0);
       if (name === 'select') {
@@ -1439,6 +1484,11 @@ function execute(input) {
               previous_calls: previousCalls,
               keys,
               writes,
+              logs,
+              armed: ctx.level.sq_armed ?? null,
+              chained: ctx.level.initial_round_wait_func === ctx.main__sq_map_start_hold ? 1 : 0,
+              session_refused: ctx.level.sq_session_refused ?? null,
+              invulnerable: player.invulnerable ? 1 : 0,
               error: ctx.level.sq_error,
               trace: ctx.level.sq_runtime ? ctx.level.sq_runtime.trace : []};
   }
@@ -2100,6 +2150,11 @@ function execute(input) {
         worldDvars[key] = input.launch_dvars && key in input.launch_dvars
           ? input.launch_dvars[key] : value;
     }
+    // A co-op client that connects after custom init (SPEC §1.0, two phases):
+    // arm() saw the solo player only, the round gate sees `clients_at_gate`.
+    if (input.clients_at_gate !== undefined)
+      world.players = [world.player, ...Array.from({length: Math.max(0, input.clients_at_gate - 1)},
+        () => offlinePlayer({origin: [0, 0, 0]}))].slice(0, input.clients_at_gate);
     // Die Rise: the stock linkage runs after custom init (design Q6), unless
     // the fixture closed the window before arm() or never links.
     if (world.highriseLink && !input.world.highrise.linked && !input.world.highrise.never_link)

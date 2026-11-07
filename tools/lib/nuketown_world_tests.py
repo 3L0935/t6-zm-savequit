@@ -9,7 +9,11 @@ fixture computes the stock landing offset itself (radians, NP:183-209), so the
 mod's degree-based copy is checked against an independent implementation.
 Coordinates are fixture values; assertions name location keys.
 """
-from gsc_testkit import (GSCRunner, NUKETOWN_DRAW, NUKETOWN_PERKS, nuketown_machines,
+import json
+import os
+import subprocess
+
+from gsc_testkit import (GSCRunner, NUKETOWN_DRAW, NUKETOWN_PERKS, ROOT, nuketown_machines,
                          nuketown_payload)
 # Imported as a module: a TestCase class bound at module level would be
 # collected and run a second time with this file.
@@ -798,6 +802,37 @@ class NuketownTransactionTests(GSCRunner):
         self.assertIn(['stock_landing', REVIVE], out['calls'])
         self.assertFalse([c for c in out['calls'] if c[0] == 'trigger_on'])
 
+    def test_coop_seen_only_at_the_gate_hands_the_parking_back_silently(self):
+        # SPEC §1.0, two phases: a second client connects after custom init,
+        # so arm() admits the session and parks the stock queue for the saved
+        # world; the round gate then sees two clients and refuses. The stock
+        # queue must get its lock back (the co-op game keeps its Quick Revive)
+        # and the journal must stop at the refusal line.
+        payload = nuketown_payload(saved_rows(landed=(REVIVE,)))
+        machines = nuketown_machines(stock_revive_at=20)
+        ticks = [{'advance': 1}, {'advance': 25}]
+        out = self.transaction(payload, machines, ticks=ticks, publish=False, clients_at_gate=2)
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertEqual(out['nuketown_park'], 'parked')
+        self.assertIn(['flag_clear', FLAG], out['calls'])
+        self.assertEqual(out['nuketown']['flag'], 0)
+        self.assertIn(['stock_landing', REVIVE], out['calls'])
+        self.assertFalse([c for c in out['calls'] if c[0] == 'trigger_on'])
+        refusals = [i for i, line in enumerate(out['logs']) if line.startswith('sq_session|inert|gate')]
+        self.assertEqual(len(refusals), 1, out['logs'])
+        self.assertIn('gate: 2 clients', out['logs'][refusals[0]])
+        self.assertEqual(out['logs'][refusals[0] + 1:], [], 'the mod keeps journaling after its refusal')
+
+    def test_solo_seen_at_the_gate_still_resumes(self):
+        # Same fixture, one client at the gate: the guard admits the session.
+        payload = nuketown_payload(saved_rows(landed=(REVIVE,)))
+        out = self.transaction(payload, nuketown_machines(stock_revive_at=20),
+                               ticks=[{'advance': 1}, {'advance': 25}], publish=False, clients_at_gate=1)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(out['nuketown']['flag'], 1)
+        self.assertFalse([c for c in out['calls'] if c[0] in ('flag_clear', 'stock_landing')])
+        self.assertFalse([line for line in out['logs'] if line.startswith('sq_session|')], out['logs'])
+
     def test_a_refused_resume_releases_the_parking(self):
         payload = nuketown_payload(saved_rows(landed=(REVIVE,)))
         saved = self.nuketown_state(power=payload, perks=['specialty_finalstand'])
@@ -858,6 +893,66 @@ class NuketownTransactionTests(GSCRunner):
         self.assertEqual({p for p, m in out['nuketown']['machines'].items() if m['landed']}, set(NUKETOWN_PERKS))
         self.assertEqual(len([c for c in out['calls'] if c[0] == 'trigger_on']), 5)
         self.assertFalse([c for c in out['calls'] if c[0] == 'stock_landing'])
+
+
+class NuketownGateRefusalMutationTests(GSCRunner):
+    """Remove each half of the gate-refusal hand-back: the co-op case must fail.
+
+    Same fixture as
+    NuketownTransactionTests.test_coop_seen_only_at_the_gate_hands_the_parking_back_silently,
+    run on a runner whose mod source carries one mutation (SQ_OFFLINE_MUTATION).
+    """
+    nuketown_world = NuketownTransactionTests.nuketown_world
+    nuketown_state = NuketownTransactionTests.nuketown_state
+    transaction = NuketownTransactionTests.transaction
+
+    # The completion flag the refused gate sets (_savequit_main.gsc,
+    # sq_map_start_refused); the solo gate sets its own, before gate_exit().
+    COMPLETION = ('_savequit_main.gsc',
+                  '    level.sq_map_start_complete = 1;\n    return 0;\n', '    return 0;\n')
+    # The refusal branch of the Nuketown tick (_savequit_nuketown_schedule.gsc).
+    TICK_GUARD = ('_savequit_nuketown_schedule.gsc',
+                  '    if (scripts\\zm\\_savequit_session::refused())\n    {\n',
+                  '    if (0)\n    {\n')
+
+    @classmethod
+    def setUpClass(cls):
+        cls.node = None
+
+    @classmethod
+    def tearDownClass(cls):
+        pass
+
+    def coop_at_gate(self, mutation):
+        file, old, new = mutation
+        self.assertEqual((ROOT / 'mod' / file).read_text().count(old), 1, 'mutation fragment drifted')
+        env = dict(os.environ, SQ_OFFLINE_MUTATION=json.dumps({'file': file, 'old': old, 'new': new}))
+        self.node = subprocess.Popen(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+        try:
+            payload = nuketown_payload(saved_rows(landed=(REVIVE,)))
+            return self.transaction(payload, nuketown_machines(stock_revive_at=20),
+                                    ticks=[{'advance': 1}, {'advance': 25}], publish=False,
+                                    clients_at_gate=2)
+        finally:
+            self.node.stdin.close()
+            self.node.wait(timeout=10)
+            self.node.stdout.close()
+
+    def test_without_the_completion_flag_the_coop_game_loses_its_revive(self):
+        out = self.coop_at_gate(self.COMPLETION)
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        self.assertEqual(out['nuketown']['flag'], 1, 'the parking is handed back without the flag')
+        self.assertNotIn(['flag_clear', FLAG], out['calls'])
+        self.assertNotIn(['stock_landing', REVIVE], out['calls'])
+
+    def test_without_the_tick_guard_the_journal_continues(self):
+        out = self.coop_at_gate(self.TICK_GUARD)
+        self.assertEqual(out['steps'][0], ['map_start', 0], out)
+        refusal = [i for i, line in enumerate(out['logs']) if line.startswith('sq_session|inert|gate')][0]
+        after = out['logs'][refusal + 1:]
+        self.assertTrue(after, 'the tick guard is not what silences the journal')
+        self.assertTrue(all(line.startswith('sq_nk|') for line in after), after)
 
 
 class NuketownExhaustedReviveTransactionTests(GSCRunner):

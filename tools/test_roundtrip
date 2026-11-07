@@ -422,12 +422,14 @@ from gsc_restore_tests import (GSCRestoreTests, GSCCaptureTests, GSCBuildableCap
 
 from panel_tests import PanelTests
 from provider_tests import ProviderTests
+from session_guard_tests import SessionGuardTests, SessionGuardMutationTests
 from hud_lint import HudLintTests
 from nuketown_queue_tests import NuketownQueueTests
 from generic_identity_tests import GenericIdentityTests
 from generic_plan_tests import GenericPlanTests
 from highrise_world_tests import HighriseWorldTests
-from nuketown_world_tests import NuketownFormatTests, NuketownMachineTests, NuketownTransactionTests
+from nuketown_world_tests import (NuketownFormatTests, NuketownMachineTests, NuketownTransactionTests,
+                                  NuketownGateRefusalMutationTests)
 from extension_tests import ExtensionMigrationTests, CoreHasNoMapDependencyTests
 from offhand_tests import (OffhandCodecTests, OffhandCaptureTests, OffhandRestoreTests,
                            OffhandReadbackTests, OffhandDoubleGrantTests, OffhandExtensionTests)

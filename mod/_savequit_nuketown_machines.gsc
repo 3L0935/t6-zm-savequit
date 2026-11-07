@@ -214,7 +214,8 @@ park()
 
 // Give the lock back to the stock queue (NEW GAME, refused or failed resume).
 // The parked thread then resumes exactly as stock, only later (CU:760-772).
-release()
+// quiet: no journal line, for a session refused at the gate (SPEC §1.0).
+release(quiet)
 {
     rt = scripts\zm\_savequit_integration::install();
     if (!(isdefined(rt.nk_parked) && rt.nk_parked)) return 0;
@@ -225,7 +226,7 @@ release()
     {
         common_scripts\utility::flag_clear(flag_name());
     }
-    scripts\zm\_savequit_nuketown_schedule::event("release", "");
+    if (!(isdefined(quiet) && quiet)) scripts\zm\_savequit_nuketown_schedule::event("release", "");
     return 1;
 }
 
