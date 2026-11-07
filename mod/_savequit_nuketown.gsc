@@ -62,9 +62,7 @@ register()
 plan_world(plan, state, player, adapter)
 {
     plan.survival = 0;
-    plan.power = scripts\zm\_savequit_json::at(state, "power");
-    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power))
-        return scripts\zm\_savequit_restore::restore_fail("restore: bad power");
+    if (!isdefined(scripts\zm\_savequit_restore::map_power(plan, state))) return undefined;
     // nuketown.world rides in the power envelope but is not power: Nuketown's
     // power is forced on by the map (zm_nuked_standard.gsc:19-20).
     plan.has_power = 0;

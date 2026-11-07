@@ -105,9 +105,12 @@ plan_restore(state, player, adapter)
 }
 
 // Compatibility planner for an extension that supplies no world planner: it
-// routes the capability hooks the adapter does expose and prepares the shared
-// buildable/deployed operations. A map extension owns its own plan_world; the
-// mandatory generic adapter owns a different one. Nothing here names a map.
+// routes the capability hooks the adapter does expose and treats the shared
+// buildable/deployed payloads as opaque, named unsupported and retained; the
+// extension that plans them prepares and replays them (_savequit_buildables_
+// plan/_savequit_deployed, called from the extension's own plan_world). A map
+// extension owns its own plan_world; the mandatory generic adapter owns a
+// different one. Nothing here names a map.
 plan_world_default(plan, state, player, adapter)
 {
     plan.survival = 0;
@@ -121,8 +124,7 @@ plan_world_default(plan, state, player, adapter)
     }
 
     // The core only carries the envelope. Only the map provider interprets it.
-    plan.power = at(state, "power");
-    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power)) return restore_fail("restore: bad power");
+    if (!isdefined(map_power(plan, state))) return undefined;
     plan.has_power = plan.power.keys.size > 0;
     plan.replay_power = plan.has_power && isdefined(adapter) && isdefined(adapter.restore_power);
     if (plan.has_power && !plan.replay_power && !scripts\zm\_savequit_power::is_generic(plan.power))
@@ -138,31 +140,23 @@ plan_world_default(plan, state, player, adapter)
         name = craftables.keys[i];
         // v4 table data owns replay; the legacy boolean ledger never replays it.
         if (name == "powerswitch") continue;
-        payload = at(state, "buildables");
-        if (isdefined(payload) && payload.kind == "object")
+        // The tables payload decides craftable ownership once, in the shared
+        // helper; this fallback route replays only adapter-declared craftables.
+        if (!craftable_owned_by_tables(plan, state, name))
         {
-            tables = at(payload, "tables"); owned = 0;
-            if (isdefined(tables) && tables.kind == "array")
-                for (j = 0; j < tables.items.size; j++)
-                {
-                    id = at(tables.items[j], "id");
-                    if (isdefined(id) && id.kind == "string" && getsubstr(id.value, 0, name.size + 1) == name + "@") owned = 1;
-                }
-            if (!owned) plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
-            continue;
+            if (!has_adapter)
+            {
+                plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+                continue;
+            }
+            if (![[adapter.craftable_known]](name))
+            {
+                plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+                continue;
+            }
+            plan.craftables[plan.craftables.size] = name;
+            has_craftables = 1;
         }
-        if (!has_adapter)
-        {
-            plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
-            continue;
-        }
-        if (![[adapter.craftable_known]](name))
-        {
-            plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
-            continue;
-        }
-        plan.craftables[plan.craftables.size] = name;
-        has_craftables = 1;
     }
     plan.has_craftables = has_craftables;
 
@@ -185,8 +179,43 @@ plan_world_default(plan, state, player, adapter)
     return plan;
 }
 
-// Survival has no replayable world machinery. The policy lives with the map
-// extension (_savequit_transit::survival_plan); the core only routes the hook.
+// The map-owned power envelope lives under the shared "power" key; the core
+// validates its declared shape once here and hands it to a provider
+// uninterpreted (research/generic-core-design.md §4: exactly one provider owns
+// power in a plan). Returns 1 with plan.power set; undefined with
+// level.sq_error when the envelope is malformed.
+map_power(plan, state)
+{
+    plan.power = at(state, "power");
+    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power))
+        return restore_fail("restore: bad power");
+    return 1;
+}
+
+// Shared craftable ownership rule (research/buildables.md:269): a v4 table id
+// is "equipname@rounded_x_rounded_y_rounded_z", so the buildables.tables
+// payload owns a craftable's replay exactly when some id starts with
+// "<name>@"; otherwise the craftable is named unsupported and never applied.
+// Returns 1 once the payload has decided the craftable (owned: silent; not
+// owned: reported). Returns 0 when the save holds no buildables object and the
+// caller routes its own replay decision.
+craftable_owned_by_tables(plan, state, name)
+{
+    payload = at(state, "buildables");
+    if (!isdefined(payload) || payload.kind != "object") return 0;
+    tables = at(payload, "tables");
+    if (isdefined(tables) && tables.kind == "array")
+        for (j = 0; j < tables.items.size; j++)
+        {
+            id = at(tables.items[j], "id");
+            if (isdefined(id) && id.kind == "string" && getsubstr(id.value, 0, name.size + 1) == name + "@") return 1;
+        }
+    plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+    return 1;
+}
+
+// Survival has no replayable world machinery. The policy lives with the
+// extension that registers the survival hooks; the core only routes them.
 
 apply_restore(plan, player, adapter)
 {

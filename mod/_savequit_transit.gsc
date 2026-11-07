@@ -15,10 +15,11 @@ register()
     a.capture = scripts\zm\_savequit_transit::capture;
     a.restore = scripts\zm\_savequit_transit::restore;
     a.capture_power = scripts\zm\_savequit_transit::capture_power;
-    // Map-owned planning policy: the core routes these hooks, it never names
-    // TranZit itself (research/generic-core-design.md §3.1/§6).
-    a.survival = scripts\zm\_savequit_transit::is_survival;
-    a.survival_plan = scripts\zm\_savequit_transit::survival_plan;
+    // Map-owned planning policy: the core routes this hook, it never names
+    // TranZit itself (research/generic-core-design.md §3.1/§6). Survival is
+    // planned inside plan_world below; plan_world_default's survival-hook
+    // route serves extensions without a world planner and no registered
+    // extension sets those hooks.
     a.plan_world = scripts\zm\_savequit_transit::plan_world;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
@@ -39,9 +40,7 @@ register()
 plan_world(plan, state, player, adapter)
 {
     plan.survival = is_survival();
-    plan.power = scripts\zm\_savequit_json::at(state, "power");
-    if (!scripts\zm\_savequit_codec::valid("map_state", plan.power))
-        return scripts\zm\_savequit_restore::restore_fail("restore: bad power");
+    if (!isdefined(scripts\zm\_savequit_restore::map_power(plan, state))) return undefined;
     plan.has_power = plan.power.keys.size > 0;
     plan.replay_power = 0;
     plan.has_craftables = 0;
@@ -56,21 +55,9 @@ plan_world(plan, state, player, adapter)
         name = craftables.keys[i];
         // v4 table data owns replay; the legacy boolean ledger never replays it.
         if (name == "powerswitch") continue;
-        payload = scripts\zm\_savequit_json::at(state, "buildables");
-        if (isdefined(payload) && payload.kind == "object")
-        {
-            tables = scripts\zm\_savequit_json::at(payload, "tables"); owned = 0;
-            if (isdefined(tables) && tables.kind == "array")
-                for (j = 0; j < tables.items.size; j++)
-                {
-                    id = scripts\zm\_savequit_json::at(tables.items[j], "id");
-                    if (isdefined(id) && id.kind == "string" && getsubstr(id.value, 0, name.size + 1) == name + "@") owned = 1;
-                }
-            if (!owned) plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
-            continue;
-        }
         // No table route: this map never replays a boolean ledger.
-        plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
+        if (!scripts\zm\_savequit_restore::craftable_owned_by_tables(plan, state, name))
+            plan.report.unsupported[plan.report.unsupported.size] = "craftable:" + name;
     }
 
     if (!isdefined(scripts\zm\_savequit_buildables_plan::prepare(plan, scripts\zm\_savequit_json::at(state, "buildables"), player)))
@@ -140,11 +127,6 @@ restore(state)
     }
     plan = scripts\zm\_savequit_core::plan(state, who);
     if (!isdefined(plan)) return 0;
-    keep = [];
-    for (i = 0; i < plan.report.unsupported.size; i++)
-        if (plan.report.unsupported[i] != "craftable:powerswitch")
-            keep[keep.size] = plan.report.unsupported[i];
-    plan.report.unsupported = keep;
     rollback = state == rt.transit_snapshot;
     if (rollback)
     {
@@ -179,8 +161,6 @@ restore(state)
             return scripts\zm\_savequit_diag::fail("transit: door readback failed");
     if (!scripts\zm\_savequit_core::verify_player(plan, who, "transit")) return 0;
     level.sq_restore_report = plan.report;
-    if (!plan.survival && scripts\zm\_savequit_ids::string_in(plan.report.unsupported, "power"))
-        rt.transit_skipped_power = plan.power;
     if (plan.report.unsupported.size || plan.report.skipped.size)
     {
         scripts\zm\_savequit_buildables_report::warning(plan.report);
@@ -207,8 +187,6 @@ is_survival()
 capture_power()
 {
     if (is_survival()) return scripts\zm\_savequit_json::obj();
-    if (isdefined(level.sq_runtime) && isdefined(level.sq_runtime.transit_skipped_power))
-        return level.sq_runtime.transit_skipped_power;
     return live_power();
 }
 

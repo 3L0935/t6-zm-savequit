@@ -227,10 +227,10 @@ off, and built_off on an on world leaves it on, with the warning. (The generic
 core-only capability does turn power ON, once, when the save says ON and the live
 flag is OFF; that is not the TranZit path.) Skipped power payloads stay opaque in
 the save; on a core-only map power is no longer carried forward from the retained
-tree — only `wonder_quest` is. The adapter
-handles the legacy craftable:powerswitch entry as part of power, suppressing
-its duplicate generic warning. Other craftable ids are named individually as
-unsupported, never guessed or made fatal. Capture may still carry powerswitch
+tree — only `wonder_quest` is. The `powerswitch` craftable never appears as a
+report entry: planning skips it, because the power envelope and the v4 table
+data own its replay; there is no separate warning to suppress. Other craftable
+ids are named individually as unsupported, never guessed or made fatal. Capture may still carry powerswitch
 in the generic built ledger; its replay meaning belongs solely to TranZit.
 
 A foreign model or unsupported version is not interpreted or compared against
