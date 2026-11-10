@@ -1794,6 +1794,37 @@ function execute(input) {
         // A provider that still believed the panel was open would report 1 here.
         value = call('integration', 'panel', 0);
       }
+      // Round wait chain as the loader builds it on a DLC5 map
+      // (research/script-cap-fusion.md §2.4): the map's own callback exists
+      // before our init(); a third-party init() runs after ours and assigns the
+      // field, either replacing it (zzz_protoround) or chaining it; the round
+      // driver calls whatever is left (`_zm.gsc:3397-3401`).
+      if (name === 'map_wait') {
+        ctx.level.initial_round_wait_func = () => { gateEvents.push('map_wait'); };
+        value = 1;
+      }
+      if (name === 'third_party_wait') {
+        // zzz_protoround::init(): `level.initial_round_wait_func = ::proto_initial_round_wait;`
+        ctx.level.initial_round_wait_func = () => { gateEvents.push('third_party'); };
+        value = 1;
+      }
+      if (name === 'third_party_chain') {
+        const chained = ctx.level.initial_round_wait_func;
+        ctx.level.initial_round_wait_func = () => {
+          gateEvents.push('third_party_before');
+          if (chained !== undefined) chained();
+          gateEvents.push('third_party_after');
+        };
+        value = 1;
+      }
+      // What main.gsc's sq_rechain_after_init thread and the entry tick call.
+      if (name === 'rechain') value = call('main', 'sq_gate_rechain');
+      if (name === 'tick') value = call('main', 'sq_gate_release_tick');
+      if (name === 'round_think') {
+        const wait = ctx.level.initial_round_wait_func;
+        value = wait === undefined ? null : wait();
+        value = value === undefined ? null : value;
+      }
       if (name === 'hold') {
         // Record the actual callback order through the gate.
         ctx.level.sq_previous_round_wait = () => {

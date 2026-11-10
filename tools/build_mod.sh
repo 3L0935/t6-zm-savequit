@@ -25,9 +25,15 @@ Options:
   -h, --help         Show this help
 
 Source layout:
-  *.gsc              Packaged as scripts/zm/<filename>
+  *.gsc              Packaged as scripts/zm/<filename>, unless bundles.json exists
+  bundles.json       Fuse the *.gsc modules into the release files it declares
+                     (tools/gsc_bundle.py); only those are packaged (64-script
+                     cap, research/script-cap-fusion.md)
   iwd/**             Copied verbatim to the root of mod.iwd
   mod.json           Used verbatim instead of generating metadata
+
+Output: mod.ff, mod.iwd, mod.json, and scripts/ (the packaged scripts tree as
+it goes into the game root, the drop-in folder).
 
 The FF contains only a project-owned build marker. GSC source is deliberately
 kept in the IWD because Plutonium T6 loads source scripts from raw.
@@ -108,6 +114,14 @@ if [[ -d "$source_dir/iwd" ]]; then
   cp -a "$source_dir/iwd/." "$work_dir/iwd/"
 fi
 
+# A source tree with bundles.json ships its fused release files (64-script cap,
+# research/script-cap-fusion.md), never its modules one by one.
+package_dir=$source_dir
+if [[ -f "$source_dir/bundles.json" ]]; then
+  python3 "$script_dir/gsc_bundle.py" build --source "$source_dir" --output "$work_dir/fused"
+  package_dir=$work_dir/fused
+fi
+
 while IFS= read -r -d '' script; do
   destination="$work_dir/iwd/scripts/zm/$(basename "$script")"
   if [[ -e "$destination" || -L "$destination" ]]; then
@@ -115,7 +129,7 @@ while IFS= read -r -d '' script; do
     exit 1
   fi
   cp -- "$script" "$destination"
-done < <(find "$source_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
+done < <(find "$package_dir" -maxdepth 1 -type f -name '*.gsc' -print0 | sort -z)
 
 # Parse what will actually be published, including scripts supplied through
 # iwd/**. The assembled IWD root is the include root seen by packaged scripts.
@@ -175,4 +189,11 @@ mkdir -p -- "$output_dir"
 for artifact in mod.ff mod.iwd mod.json; do
   install -m 0644 -- "$work_dir/artifacts/$artifact" "$output_dir/$artifact"
 done
+# The drop-in folder: the packaged scripts/ tree exactly as it goes into the
+# game root (Android: the BO2 folder), ready to paste. Replaced as a whole so a
+# script dropped from the build cannot linger from a previous one.
+rm -rf -- "$output_dir/scripts"
+cp -a -- "$work_dir/iwd/scripts" "$output_dir/scripts"
+chmod -R u=rwX,go=rX -- "$output_dir/scripts"
 sha256sum "$output_dir/mod.ff" "$output_dir/mod.iwd" "$output_dir/mod.json"
+find "$output_dir/scripts" -type f -name '*.gsc' -print0 | sort -z | xargs -0 sha256sum

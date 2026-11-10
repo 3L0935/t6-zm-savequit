@@ -14,6 +14,7 @@ main()
 init()
 {
     if (!scripts\zm\_savequit_main::arm()) return;
+    level thread sq_rechain_after_init();
     if (scripts\zm\_savequit_main::sq_boundary_auto())
         level thread sq_watch_round_boundary();
     else
@@ -22,6 +23,15 @@ init()
         level thread sq_watch_diag_round();
     level thread sq_watch_end_game();
     level thread sq_watch_entry();
+}
+
+// Every custom init() of the frame runs after ours (DLC5's zzz_protoround
+// replaces the round wait callback there): put the gate back on top once they
+// are done. The entry tick keeps doing it until the gate is entered.
+sq_rechain_after_init()
+{
+    waittillframeend;
+    scripts\zm\_savequit_main::sq_gate_rechain();
 }
 
 sq_watch_round_boundary()

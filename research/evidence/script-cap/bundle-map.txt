@@ -1,0 +1,667 @@
+_savequit_adapters.gsc::adapter -> sq_runtime.gsc::adapter
+_savequit_adapters.gsc::apply_restore -> sq_runtime.gsc::apply_restore
+_savequit_adapters.gsc::capture -> sq_runtime.gsc::adapters_capture  (renamed)
+_savequit_adapters.gsc::flush -> sq_runtime.gsc::flush
+_savequit_adapters.gsc::register_adapter -> sq_runtime.gsc::register_adapter
+_savequit_adapters.gsc::register_flusher -> sq_runtime.gsc::register_flusher
+_savequit_adapters.gsc::register_panel -> sq_runtime.gsc::register_panel
+_savequit_adapters.gsc::terminal_failure -> sq_runtime.gsc::terminal_failure
+_savequit_anchor_layout.gsc::apply -> sq_maps.gsc::apply
+_savequit_anchor_layout.gsc::current -> sq_maps.gsc::current
+_savequit_anchor_layout.gsc::fail -> sq_maps.gsc::anchor_layout_fail  (renamed)
+_savequit_anchor_layout.gsc::key_of -> sq_maps.gsc::anchor_layout_key_of  (renamed)
+_savequit_anchor_layout.gsc::layout -> sq_maps.gsc::anchor_layout_layout  (renamed)
+_savequit_anchor_layout.gsc::layout_add -> sq_maps.gsc::anchor_layout_layout_add  (renamed)
+_savequit_anchor_layout.gsc::lift -> sq_maps.gsc::lift
+_savequit_anchor_layout.gsc::occupant -> sq_maps.gsc::occupant
+_savequit_anchor_layout.gsc::plan -> sq_maps.gsc::plan
+_savequit_anchor_layout.gsc::refuse -> sq_maps.gsc::anchor_layout_refuse  (renamed)
+_savequit_anchor_layout.gsc::same_layout -> sq_maps.gsc::anchor_layout_same_layout  (renamed)
+_savequit_anchor_layout.gsc::slot -> sq_maps.gsc::slot
+_savequit_anchor_layout.gsc::slot_index -> sq_maps.gsc::slot_index
+_savequit_anchor_layout.gsc::target_id -> sq_maps.gsc::target_id
+_savequit_boundary.gsc::arm -> sq_restore.gsc::arm
+_savequit_boundary.gsc::disarm -> sq_restore.gsc::disarm
+_savequit_boundary.gsc::sq_round_change -> sq_restore.gsc::sq_round_change
+_savequit_buildables_capture.gsc::increment -> sq_transit.gsc::increment
+_savequit_buildables_capture.gsc::rounded -> sq_transit.gsc::rounded
+_savequit_buildables_capture.gsc::snapshot -> sq_transit.gsc::snapshot
+_savequit_buildables_capture.gsc::table -> sq_transit.gsc::table
+_savequit_buildables_capture.gsc::table_id -> sq_transit.gsc::table_id
+_savequit_buildables_carried.gsc::apply -> sq_transit.gsc::buildables_carried_apply  (renamed)
+_savequit_buildables_carried.gsc::prepare -> sq_transit.gsc::buildables_carried_prepare  (renamed)
+_savequit_buildables_format.gsc::id -> sq_transit.gsc::id
+_savequit_buildables_format.gsc::valid -> sq_transit.gsc::valid
+_savequit_buildables_graph.gsc::discover -> sq_transit.gsc::discover
+_savequit_buildables_graph.gsc::find -> sq_transit.gsc::find
+_savequit_buildables_graph.gsc::reason -> sq_transit.gsc::reason
+_savequit_buildables_plan.gsc::apply -> sq_transit.gsc::buildables_plan_apply  (renamed)
+_savequit_buildables_plan.gsc::note -> sq_transit.gsc::buildables_plan_note  (renamed)
+_savequit_buildables_plan.gsc::prepare -> sq_transit.gsc::buildables_plan_prepare  (renamed)
+_savequit_buildables_power.gsc::check -> sq_transit.gsc::buildables_power_check  (renamed)
+_savequit_buildables_power.gsc::conflict -> sq_transit.gsc::conflict
+_savequit_buildables_power.gsc::verify -> sq_transit.gsc::verify
+_savequit_buildables_preflight.gsc::check -> sq_transit.gsc::buildables_preflight_check  (renamed)
+_savequit_buildables_replay.gsc::apply -> sq_transit.gsc::buildables_replay_apply  (renamed)
+_savequit_buildables_replay.gsc::callbacks -> sq_transit.gsc::callbacks
+_savequit_buildables_replay.gsc::completion -> sq_transit.gsc::completion
+_savequit_buildables_replay.gsc::completion_state -> sq_transit.gsc::completion_state
+_savequit_buildables_replay.gsc::empty_slot -> sq_transit.gsc::empty_slot
+_savequit_buildables_replay.gsc::failed -> sq_transit.gsc::failed
+_savequit_buildables_replay.gsc::frozen -> sq_transit.gsc::frozen
+_savequit_buildables_replay.gsc::frozen_equal -> sq_transit.gsc::frozen_equal
+_savequit_buildables_replay.gsc::piece_equal -> sq_transit.gsc::piece_equal
+_savequit_buildables_replay.gsc::protected_equal -> sq_transit.gsc::protected_equal
+_savequit_buildables_replay.gsc::protected_world -> sq_transit.gsc::protected_world
+_savequit_buildables_replay.gsc::ready -> sq_transit.gsc::ready
+_savequit_buildables_replay.gsc::safe_piece -> sq_transit.gsc::safe_piece
+_savequit_buildables_replay.gsc::same -> sq_transit.gsc::same
+_savequit_buildables_replay.gsc::same_counts -> sq_transit.gsc::same_counts
+_savequit_buildables_replay.gsc::step -> sq_transit.gsc::step
+_savequit_buildables_replay.gsc::step_unchanged -> sq_transit.gsc::step_unchanged
+_savequit_buildables_replay.gsc::transit -> sq_transit.gsc::transit
+_savequit_buildables_replay.gsc::transit_piece -> sq_transit.gsc::transit_piece
+_savequit_buildables_replay.gsc::transit_world -> sq_transit.gsc::transit_world
+_savequit_buildables_report.gsc::die_rise_label -> sq_transit.gsc::die_rise_label
+_savequit_buildables_report.gsc::label -> sq_transit.gsc::label
+_savequit_buildables_report.gsc::note -> sq_transit.gsc::buildables_report_note  (renamed)
+_savequit_buildables_report.gsc::warning -> sq_transit.gsc::warning
+_savequit_bytes.gsc::b64 -> sq_storage.gsc::b64
+_savequit_bytes.gsc::constants -> sq_storage.gsc::constants
+_savequit_bytes.gsc::hex -> sq_storage.gsc::hex
+_savequit_bytes.gsc::hex32 -> sq_storage.gsc::hex32
+_savequit_bytes.gsc::initial -> sq_storage.gsc::initial
+_savequit_bytes.gsc::sha256 -> sq_storage.gsc::sha256
+_savequit_bytes.gsc::unb64 -> sq_storage.gsc::unb64
+_savequit_bytes.gsc::unhex -> sq_storage.gsc::unhex
+_savequit_capture.gsc::capture_and_write -> sq_restore.gsc::capture_and_write
+_savequit_capture.gsc::capture_state -> sq_restore.gsc::capture_state
+_savequit_capture.gsc::craftable_flags -> sq_restore.gsc::craftable_flags
+_savequit_capture.gsc::debris_flagged -> sq_restore.gsc::debris_flagged
+_savequit_capture.gsc::debris_ids -> sq_restore.gsc::debris_ids
+_savequit_capture.gsc::decimal_node -> sq_restore.gsc::decimal_node
+_savequit_capture.gsc::decimal_text -> sq_restore.gsc::decimal_text
+_savequit_capture.gsc::door_ids -> sq_restore.gsc::door_ids
+_savequit_capture.gsc::equipment_ids -> sq_restore.gsc::equipment_ids
+_savequit_capture.gsc::in_list -> sq_restore.gsc::in_list
+_savequit_capture.gsc::in_slots -> sq_restore.gsc::in_slots
+_savequit_capture.gsc::melee_id -> sq_restore.gsc::melee_id
+_savequit_capture.gsc::natural_node -> sq_restore.gsc::natural_node
+_savequit_capture.gsc::optional_natural -> sq_restore.gsc::optional_natural
+_savequit_capture.gsc::perk_ids -> sq_restore.gsc::perk_ids
+_savequit_capture.gsc::power_flags -> sq_restore.gsc::power_flags
+_savequit_capture.gsc::retained_unobserved -> sq_restore.gsc::retained_unobserved
+_savequit_capture.gsc::snapshot_debris -> sq_restore.gsc::snapshot_debris
+_savequit_capture.gsc::vector_node -> sq_restore.gsc::vector_node
+_savequit_capture.gsc::weapon_record -> sq_restore.gsc::weapon_record
+_savequit_capture.gsc::weapon_slots -> sq_restore.gsc::weapon_slots
+_savequit_codec.gsc::bounded_decimal -> sq_storage.gsc::bounded_decimal
+_savequit_codec.gsc::compatible -> sq_storage.gsc::compatible
+_savequit_codec.gsc::deserialize -> sq_storage.gsc::deserialize
+_savequit_codec.gsc::fingerprint -> sq_storage.gsc::fingerprint
+_savequit_codec.gsc::natural -> sq_storage.gsc::natural
+_savequit_codec.gsc::serialize -> sq_storage.gsc::serialize
+_savequit_codec.gsc::text -> sq_storage.gsc::text
+_savequit_codec.gsc::valid -> sq_storage.gsc::valid
+_savequit_codec.gsc::validate -> sq_storage.gsc::validate
+_savequit_core.gsc::apply_player -> sq_runtime.gsc::apply_player
+_savequit_core.gsc::capture -> sq_runtime.gsc::core_capture  (renamed)
+_savequit_core.gsc::independent_snapshot -> sq_runtime.gsc::independent_snapshot
+_savequit_core.gsc::plan -> sq_runtime.gsc::core_plan  (renamed)
+_savequit_core.gsc::snapshot_debris -> sq_runtime.gsc::snapshot_debris
+_savequit_core.gsc::verify_player -> sq_runtime.gsc::verify_player
+_savequit_deployed.gsc::apply -> sq_restore.gsc::deployed_apply  (renamed)
+_savequit_deployed.gsc::deployed_listed -> sq_restore.gsc::deployed_listed
+_savequit_deployed.gsc::deployed_ok -> sq_restore.gsc::deployed_ok
+_savequit_deployed.gsc::existing -> sq_restore.gsc::existing
+_savequit_deployed.gsc::failed -> sq_restore.gsc::failed
+_savequit_deployed.gsc::listed -> sq_restore.gsc::listed
+_savequit_deployed.gsc::locate -> sq_restore.gsc::locate
+_savequit_deployed.gsc::names_of -> sq_restore.gsc::names_of
+_savequit_deployed.gsc::note -> sq_restore.gsc::note
+_savequit_deployed.gsc::owned -> sq_restore.gsc::owned
+_savequit_deployed.gsc::prepare -> sq_restore.gsc::prepare
+_savequit_deployed.gsc::record -> sq_restore.gsc::record
+_savequit_deployed.gsc::registered -> sq_restore.gsc::deployed_registered  (renamed)
+_savequit_deployed.gsc::snapshot -> sq_restore.gsc::snapshot
+_savequit_deployed.gsc::vector_from_tree -> sq_restore.gsc::vector_from_tree
+_savequit_deployed.gsc::zone_matches -> sq_restore.gsc::zone_matches
+_savequit_deployed_format.gsc::text_value -> sq_restore.gsc::text_value
+_savequit_deployed_format.gsc::valid -> sq_restore.gsc::deployed_format_valid  (renamed)
+_savequit_diag.gsc::fail -> sq_runtime.gsc::fail
+_savequit_diag.gsc::note -> sq_runtime.gsc::note
+_savequit_diag.gsc::trace -> sq_runtime.gsc::trace
+_savequit_diag.gsc::trace_limit -> sq_runtime.gsc::trace_limit
+_savequit_entry.gsc::arm -> sq_runtime.gsc::entry_arm  (renamed)
+_savequit_entry.gsc::close -> sq_runtime.gsc::close
+_savequit_entry.gsc::confirm -> sq_runtime.gsc::confirm
+_savequit_entry.gsc::disarm -> sq_runtime.gsc::entry_disarm  (renamed)
+_savequit_entry.gsc::entry_height -> sq_runtime.gsc::entry_height
+_savequit_entry.gsc::entry_radius -> sq_runtime.gsc::entry_radius
+_savequit_entry.gsc::entry_tag -> sq_runtime.gsc::entry_tag
+_savequit_entry.gsc::poll -> sq_runtime.gsc::poll
+_savequit_generic.gsc::add_retained -> sq_runtime.gsc::add_retained
+_savequit_generic.gsc::add_unsupported -> sq_runtime.gsc::add_unsupported
+_savequit_generic.gsc::capture -> sq_runtime.gsc::generic_capture  (renamed)
+_savequit_generic.gsc::has_payload -> sq_runtime.gsc::has_payload
+_savequit_generic.gsc::plan_world -> sq_runtime.gsc::plan_world
+_savequit_generic.gsc::register -> sq_runtime.gsc::register
+_savequit_generic.gsc::restore -> sq_runtime.gsc::restore
+_savequit_generic.gsc::validate -> sq_runtime.gsc::validate
+_savequit_highrise.gsc::add -> sq_maps.gsc::highrise_add  (renamed)
+_savequit_highrise.gsc::capture -> sq_maps.gsc::highrise_capture  (renamed)
+_savequit_highrise.gsc::capture_world -> sq_maps.gsc::highrise_capture_world  (renamed)
+_savequit_highrise.gsc::highrise_perks -> sq_maps.gsc::highrise_perks
+_savequit_highrise.gsc::known_weapon -> sq_maps.gsc::highrise_known_weapon  (renamed)
+_savequit_highrise.gsc::matches_profile -> sq_maps.gsc::matches_profile
+_savequit_highrise.gsc::nonempty -> sq_maps.gsc::highrise_nonempty  (renamed)
+_savequit_highrise.gsc::player_plan -> sq_maps.gsc::player_plan
+_savequit_highrise.gsc::profile -> sq_maps.gsc::profile
+_savequit_highrise.gsc::progression -> sq_maps.gsc::highrise_progression  (renamed)
+_savequit_highrise.gsc::real_craftable -> sq_maps.gsc::real_craftable
+_savequit_highrise.gsc::real_table -> sq_maps.gsc::real_table
+_savequit_highrise.gsc::refuse -> sq_maps.gsc::highrise_refuse  (renamed)
+_savequit_highrise.gsc::register -> sq_maps.gsc::highrise_register  (renamed)
+_savequit_highrise.gsc::report_world -> sq_maps.gsc::highrise_report_world  (renamed)
+_savequit_highrise.gsc::restore -> sq_maps.gsc::highrise_restore  (renamed)
+_savequit_highrise.gsc::same_node -> sq_maps.gsc::same_node
+_savequit_highrise.gsc::slipgun_complete -> sq_maps.gsc::slipgun_complete
+_savequit_highrise.gsc::sliquifier_bought -> sq_maps.gsc::sliquifier_bought
+_savequit_highrise.gsc::stock_craftable -> sq_maps.gsc::stock_craftable
+_savequit_highrise.gsc::stock_perk -> sq_maps.gsc::stock_perk
+_savequit_highrise.gsc::stock_perks -> sq_maps.gsc::stock_perks
+_savequit_highrise.gsc::strip_stock -> sq_maps.gsc::strip_stock
+_savequit_highrise.gsc::validate -> sq_maps.gsc::highrise_validate  (renamed)
+_savequit_highrise_format.gsc::bad -> sq_maps.gsc::highrise_format_bad  (renamed)
+_savequit_highrise_format.gsc::build -> sq_maps.gsc::highrise_format_build  (renamed)
+_savequit_highrise_format.gsc::green_key -> sq_maps.gsc::green_key
+_savequit_highrise_format.gsc::green_perk -> sq_maps.gsc::green_perk
+_savequit_highrise_format.gsc::is_world -> sq_maps.gsc::highrise_format_is_world  (renamed)
+_savequit_highrise_format.gsc::key_of -> sq_maps.gsc::highrise_format_key_of  (renamed)
+_savequit_highrise_format.gsc::keys -> sq_maps.gsc::keys
+_savequit_highrise_format.gsc::layout -> sq_maps.gsc::highrise_format_layout  (renamed)
+_savequit_highrise_format.gsc::layout_add -> sq_maps.gsc::highrise_format_layout_add  (renamed)
+_savequit_highrise_format.gsc::layout_error -> sq_maps.gsc::layout_error
+_savequit_highrise_format.gsc::model -> sq_maps.gsc::highrise_format_model  (renamed)
+_savequit_highrise_format.gsc::parse -> sq_maps.gsc::highrise_format_parse  (renamed)
+_savequit_highrise_format.gsc::perks -> sq_maps.gsc::highrise_format_perks  (renamed)
+_savequit_highrise_format.gsc::same_layout -> sq_maps.gsc::highrise_format_same_layout  (renamed)
+_savequit_highrise_machines.gsc::apply_saved -> sq_maps.gsc::apply_saved
+_savequit_highrise_machines.gsc::exhausted_revive -> sq_maps.gsc::exhausted_revive
+_savequit_highrise_machines.gsc::forced_key -> sq_maps.gsc::forced_key
+_savequit_highrise_machines.gsc::identity_of -> sq_maps.gsc::identity_of
+_savequit_highrise_machines.gsc::part -> sq_maps.gsc::part
+_savequit_highrise_machines.gsc::perk_type -> sq_maps.gsc::perk_type
+_savequit_highrise_machines.gsc::perks_ready -> sq_maps.gsc::perks_ready
+_savequit_highrise_machines.gsc::read_identity -> sq_maps.gsc::read_identity
+_savequit_highrise_machines.gsc::read_linked -> sq_maps.gsc::read_linked
+_savequit_highrise_machines.gsc::replay_saved -> sq_maps.gsc::replay_saved
+_savequit_highrise_machines.gsc::spec -> sq_maps.gsc::spec
+_savequit_highrise_machines.gsc::unreadable -> sq_maps.gsc::highrise_machines_unreadable  (renamed)
+_savequit_highrise_machines.gsc::vending -> sq_maps.gsc::highrise_machines_vending  (renamed)
+_savequit_highrise_machines.gsc::wait_ready -> sq_maps.gsc::wait_ready
+_savequit_highrise_machines.gsc::write_identity -> sq_maps.gsc::write_identity
+_savequit_highrise_power.gsc::fail -> sq_maps.gsc::highrise_power_fail  (renamed)
+_savequit_highrise_power.gsc::live -> sq_maps.gsc::highrise_power_live  (renamed)
+_savequit_highrise_power.gsc::machines_powered -> sq_maps.gsc::machines_powered
+_savequit_highrise_power.gsc::preflight -> sq_maps.gsc::preflight
+_savequit_highrise_power.gsc::readback -> sq_maps.gsc::readback
+_savequit_highrise_power.gsc::restore_power -> sq_maps.gsc::restore_power
+_savequit_hud.gsc::backdrop -> sq_interface.gsc::backdrop
+_savequit_hud.gsc::boundary -> sq_interface.gsc::boundary
+_savequit_hud.gsc::build -> sq_interface.gsc::build
+_savequit_hud.gsc::choice_head_y -> sq_interface.gsc::choice_head_y
+_savequit_hud.gsc::choice_message_y -> sq_interface.gsc::choice_message_y
+_savequit_hud.gsc::choice_row0_y -> sq_interface.gsc::choice_row0_y
+_savequit_hud.gsc::choice_step -> sq_interface.gsc::choice_step
+_savequit_hud.gsc::choice_title_y -> sq_interface.gsc::choice_title_y
+_savequit_hud.gsc::choice_x -> sq_interface.gsc::choice_x
+_savequit_hud.gsc::close -> sq_interface.gsc::close
+_savequit_hud.gsc::configure -> sq_interface.gsc::configure
+_savequit_hud.gsc::confirmation_clear -> sq_interface.gsc::confirmation_clear
+_savequit_hud.gsc::confirmation_tick -> sq_interface.gsc::confirmation_tick
+_savequit_hud.gsc::discard_elem -> sq_interface.gsc::discard_elem
+_savequit_hud.gsc::draw -> sq_interface.gsc::draw
+_savequit_hud.gsc::edge -> sq_interface.gsc::edge
+_savequit_hud.gsc::handle -> sq_interface.gsc::handle
+_savequit_hud.gsc::head_y -> sq_interface.gsc::head_y
+_savequit_hud.gsc::ICON_BUDGET -> sq_interface.gsc::ICON_BUDGET
+_savequit_hud.gsc::interacted -> sq_interface.gsc::interacted
+_savequit_hud.gsc::inv_max -> sq_interface.gsc::inv_max
+_savequit_hud.gsc::inv_x -> sq_interface.gsc::inv_x
+_savequit_hud.gsc::inv_y -> sq_interface.gsc::inv_y
+_savequit_hud.gsc::is_open -> sq_interface.gsc::is_open
+_savequit_hud.gsc::layer_back -> sq_interface.gsc::layer_back
+_savequit_hud.gsc::layer_body -> sq_interface.gsc::layer_body
+_savequit_hud.gsc::layer_elem -> sq_interface.gsc::layer_elem
+_savequit_hud.gsc::layer_front -> sq_interface.gsc::layer_front
+_savequit_hud.gsc::layer_notice -> sq_interface.gsc::layer_notice
+_savequit_hud.gsc::layer_status -> sq_interface.gsc::layer_status
+_savequit_hud.gsc::make -> sq_interface.gsc::make
+_savequit_hud.gsc::notice_y -> sq_interface.gsc::notice_y
+_savequit_hud.gsc::open -> sq_interface.gsc::open
+_savequit_hud.gsc::open_choice -> sq_interface.gsc::open_choice
+_savequit_hud.gsc::open_list -> sq_interface.gsc::open_list
+_savequit_hud.gsc::panel_loop -> sq_interface.gsc::panel_loop
+_savequit_hud.gsc::perk_max -> sq_interface.gsc::perk_max
+_savequit_hud.gsc::perk_slots -> sq_interface.gsc::perk_slots
+_savequit_hud.gsc::perk_y -> sq_interface.gsc::perk_y
+_savequit_hud.gsc::pool_limit -> sq_interface.gsc::pool_limit
+_savequit_hud.gsc::pressed -> sq_interface.gsc::pressed
+_savequit_hud.gsc::prompt_step -> sq_interface.gsc::prompt_step
+_savequit_hud.gsc::prompt_y -> sq_interface.gsc::prompt_y
+_savequit_hud.gsc::read_buttons -> sq_interface.gsc::read_buttons
+_savequit_hud.gsc::release -> sq_interface.gsc::release
+_savequit_hud.gsc::row0_y -> sq_interface.gsc::row0_y
+_savequit_hud.gsc::row_step -> sq_interface.gsc::row_step
+_savequit_hud.gsc::scroll_y -> sq_interface.gsc::scroll_y
+_savequit_hud.gsc::select -> sq_interface.gsc::select
+_savequit_hud.gsc::session -> sq_interface.gsc::session
+_savequit_hud.gsc::set_header -> sq_interface.gsc::set_header
+_savequit_hud.gsc::show_inventory -> sq_interface.gsc::show_inventory
+_savequit_hud.gsc::status -> sq_interface.gsc::hud_status  (renamed)
+_savequit_hud.gsc::status_clear -> sq_interface.gsc::status_clear
+_savequit_hud.gsc::status_tick -> sq_interface.gsc::status_tick
+_savequit_hud.gsc::status_y -> sq_interface.gsc::status_y
+_savequit_hud.gsc::sync_rows -> sq_interface.gsc::sync_rows
+_savequit_hud.gsc::text_elem -> sq_interface.gsc::text_elem
+_savequit_hud.gsc::title_y -> sq_interface.gsc::title_y
+_savequit_hud.gsc::watch_boundary -> sq_interface.gsc::watch_boundary
+_savequit_ids.gsc::cell -> sq_storage.gsc::cell
+_savequit_ids.gsc::entity_id -> sq_storage.gsc::entity_id
+_savequit_ids.gsc::legacy_id_variants -> sq_storage.gsc::legacy_id_variants
+_savequit_ids.gsc::present_ids -> sq_storage.gsc::present_ids
+_savequit_ids.gsc::string_in -> sq_storage.gsc::string_in
+_savequit_index.gsc::after -> sq_storage.gsc::after
+_savequit_index.gsc::entry -> sq_storage.gsc::entry
+_savequit_index.gsc::find -> sq_storage.gsc::find
+_savequit_index.gsc::recheck -> sq_storage.gsc::recheck
+_savequit_index.gsc::scan -> sq_storage.gsc::scan
+_savequit_index.gsc::sort -> sq_storage.gsc::sort
+_savequit_input.gsc::add -> sq_interface.gsc::add
+_savequit_input.gsc::bindings -> sq_interface.gsc::bindings
+_savequit_input.gsc::delay -> sq_interface.gsc::delay
+_savequit_input.gsc::rate -> sq_interface.gsc::rate
+_savequit_input.gsc::repeats -> sq_interface.gsc::repeats
+_savequit_input.gsc::state -> sq_interface.gsc::state
+_savequit_input.gsc::step -> sq_interface.gsc::step
+_savequit_integration.gsc::active -> sq_runtime.gsc::active
+_savequit_integration.gsc::available -> sq_runtime.gsc::available
+_savequit_integration.gsc::boundary_notice -> sq_runtime.gsc::boundary_notice
+_savequit_integration.gsc::choice_decidable -> sq_runtime.gsc::choice_decidable
+_savequit_integration.gsc::detect_target -> sq_runtime.gsc::detect_target
+_savequit_integration.gsc::exit_to_menu -> sq_runtime.gsc::exit_to_menu
+_savequit_integration.gsc::final_death -> sq_runtime.gsc::final_death
+_savequit_integration.gsc::gate_bypassed -> sq_runtime.gsc::gate_bypassed
+_savequit_integration.gsc::has_readable_save -> sq_runtime.gsc::has_readable_save
+_savequit_integration.gsc::host_ended -> sq_runtime.gsc::host_ended
+_savequit_integration.gsc::install -> sq_runtime.gsc::install
+_savequit_integration.gsc::intent -> sq_runtime.gsc::intent
+_savequit_integration.gsc::intent_decidable -> sq_runtime.gsc::intent_decidable
+_savequit_integration.gsc::keep_save -> sq_runtime.gsc::keep_save
+_savequit_integration.gsc::launch_equal -> sq_runtime.gsc::launch_equal
+_savequit_integration.gsc::launch_identity -> sq_runtime.gsc::launch_identity
+_savequit_integration.gsc::live_launch -> sq_runtime.gsc::live_launch
+_savequit_integration.gsc::map_key -> sq_runtime.gsc::map_key
+_savequit_integration.gsc::map_start -> sq_runtime.gsc::map_start
+_savequit_integration.gsc::panel -> sq_runtime.gsc::panel
+_savequit_integration.gsc::read_intent -> sq_runtime.gsc::read_intent
+_savequit_integration.gsc::ready_key -> sq_runtime.gsc::ready_key
+_savequit_integration.gsc::refresh_launch -> sq_runtime.gsc::refresh_launch
+_savequit_integration.gsc::round_boundary -> sq_runtime.gsc::round_boundary
+_savequit_integration.gsc::round_driver_started -> sq_runtime.gsc::round_driver_started
+_savequit_integration.gsc::round_number -> sq_runtime.gsc::round_number
+_savequit_integration.gsc::same_text -> sq_runtime.gsc::same_text
+_savequit_integration.gsc::save_hold_ms -> sq_runtime.gsc::save_hold_ms
+_savequit_integration.gsc::set_intent -> sq_runtime.gsc::set_intent
+_savequit_integration.gsc::slot_key -> sq_runtime.gsc::slot_key
+_savequit_integration.gsc::target -> sq_runtime.gsc::target
+_savequit_integration.gsc::voluntary_quit -> sq_runtime.gsc::voluntary_quit
+_savequit_json.gsc::arr -> sq_storage.gsc::arr
+_savequit_json.gsc::at -> sq_storage.gsc::at
+_savequit_json.gsc::b64_alphabet -> sq_storage.gsc::b64_alphabet
+_savequit_json.gsc::boolean -> sq_storage.gsc::boolean
+_savequit_json.gsc::char_tables -> sq_storage.gsc::char_tables
+_savequit_json.gsc::chr -> sq_storage.gsc::chr
+_savequit_json.gsc::digit -> sq_storage.gsc::json_digit  (renamed)
+_savequit_json.gsc::encode -> sq_storage.gsc::encode
+_savequit_json.gsc::fail -> sq_storage.gsc::fail
+_savequit_json.gsc::hex_digit -> sq_storage.gsc::hex_digit
+_savequit_json.gsc::hex_digit_linear -> sq_storage.gsc::hex_digit_linear
+_savequit_json.gsc::lookup_selftest -> sq_storage.gsc::lookup_selftest
+_savequit_json.gsc::node -> sq_storage.gsc::node
+_savequit_json.gsc::null_node -> sq_storage.gsc::null_node
+_savequit_json.gsc::num -> sq_storage.gsc::num
+_savequit_json.gsc::obj -> sq_storage.gsc::obj
+_savequit_json.gsc::ord -> sq_storage.gsc::ord
+_savequit_json.gsc::ord_linear -> sq_storage.gsc::ord_linear
+_savequit_json.gsc::parse -> sq_storage.gsc::parse
+_savequit_json.gsc::peek -> sq_storage.gsc::peek
+_savequit_json.gsc::printable -> sq_storage.gsc::printable
+_savequit_json.gsc::push -> sq_storage.gsc::push
+_savequit_json.gsc::put -> sq_storage.gsc::put
+_savequit_json.gsc::quote -> sq_storage.gsc::quote
+_savequit_json.gsc::same_int -> sq_storage.gsc::same_int
+_savequit_json.gsc::space -> sq_storage.gsc::space
+_savequit_json.gsc::str -> sq_storage.gsc::str
+_savequit_json.gsc::string_value -> sq_storage.gsc::string_value
+_savequit_json.gsc::value -> sq_storage.gsc::value
+_savequit_labels.gsc::asset_label -> sq_storage.gsc::asset_label
+_savequit_labels.gsc::digit -> sq_storage.gsc::labels_digit  (renamed)
+_savequit_labels.gsc::field -> sq_storage.gsc::labels_field  (renamed)
+_savequit_labels.gsc::launch -> sq_storage.gsc::launch
+_savequit_labels.gsc::map_label -> sq_storage.gsc::map_label
+_savequit_labels.gsc::zone -> sq_storage.gsc::zone
+_savequit_latency.gsc::arm -> sq_runtime.gsc::latency_arm  (renamed)
+_savequit_latency.gsc::armed -> sq_runtime.gsc::armed
+_savequit_latency.gsc::entry_tick -> sq_runtime.gsc::entry_tick
+_savequit_latency.gsc::gate_enter -> sq_runtime.gsc::gate_enter
+_savequit_latency.gsc::gate_exit -> sq_runtime.gsc::gate_exit
+_savequit_latency.gsc::panel_first_input -> sq_runtime.gsc::panel_first_input
+_savequit_latency.gsc::panel_first_tick -> sq_runtime.gsc::panel_first_tick
+_savequit_latency.gsc::panel_request -> sq_runtime.gsc::panel_request
+_savequit_latency.gsc::restore_end -> sq_runtime.gsc::restore_end
+_savequit_latency.gsc::stamp -> sq_runtime.gsc::stamp
+_savequit_listing.gsc::saves -> sq_storage.gsc::saves
+_savequit_listing.gsc::status -> sq_storage.gsc::status
+_savequit_main.gsc::arm -> sq_runtime.gsc::main_arm  (renamed)
+_savequit_main.gsc::sq_boundary_auto -> sq_runtime.gsc::sq_boundary_auto
+_savequit_main.gsc::sq_boundary_prompt_arm -> sq_runtime.gsc::sq_boundary_prompt_arm
+_savequit_main.gsc::sq_boundary_prompt_disarm -> sq_runtime.gsc::sq_boundary_prompt_disarm
+_savequit_main.gsc::sq_boundary_prompt_tick -> sq_runtime.gsc::sq_boundary_prompt_tick
+_savequit_main.gsc::sq_flush -> sq_runtime.gsc::sq_flush
+_savequit_main.gsc::sq_gate_rechain -> sq_runtime.gsc::sq_gate_rechain
+_savequit_main.gsc::sq_gate_release_tick -> sq_runtime.gsc::sq_gate_release_tick
+_savequit_main.gsc::sq_map_start_hold -> sq_runtime.gsc::sq_map_start_hold
+_savequit_main.gsc::sq_map_start_nested -> sq_runtime.gsc::sq_map_start_nested
+_savequit_main.gsc::sq_map_start_refused -> sq_runtime.gsc::sq_map_start_refused
+_savequit_main.gsc::sq_map_tick -> sq_runtime.gsc::sq_map_tick
+_savequit_main.gsc::sq_on_end_game -> sq_runtime.gsc::sq_on_end_game
+_savequit_main.gsc::sq_on_round_boundary -> sq_runtime.gsc::sq_on_round_boundary
+_savequit_main.gsc::sq_on_round_boundary_begin -> sq_runtime.gsc::sq_on_round_boundary_begin
+_savequit_main.gsc::sq_on_round_boundary_write -> sq_runtime.gsc::sq_on_round_boundary_write
+_savequit_main.gsc::sq_player_downed -> sq_runtime.gsc::sq_player_downed
+_savequit_main.gsc::sq_prompt_ms -> sq_runtime.gsc::sq_prompt_ms
+_savequit_nuketown.gsc::add -> sq_maps.gsc::nuketown_add  (renamed)
+_savequit_nuketown.gsc::capture -> sq_maps.gsc::nuketown_capture  (renamed)
+_savequit_nuketown.gsc::capture_power -> sq_maps.gsc::capture_power
+_savequit_nuketown.gsc::known_weapon -> sq_maps.gsc::nuketown_known_weapon  (renamed)
+_savequit_nuketown.gsc::nonempty -> sq_maps.gsc::nuketown_nonempty  (renamed)
+_savequit_nuketown.gsc::nuketown_perks -> sq_maps.gsc::nuketown_perks
+_savequit_nuketown.gsc::plan_world -> sq_maps.gsc::plan_world
+_savequit_nuketown.gsc::progression -> sq_maps.gsc::nuketown_progression  (renamed)
+_savequit_nuketown.gsc::register -> sq_maps.gsc::nuketown_register  (renamed)
+_savequit_nuketown.gsc::report_world -> sq_maps.gsc::nuketown_report_world  (renamed)
+_savequit_nuketown.gsc::restore -> sq_maps.gsc::nuketown_restore  (renamed)
+_savequit_nuketown.gsc::validate -> sq_maps.gsc::nuketown_validate  (renamed)
+_savequit_nuketown_format.gsc::bad -> sq_maps.gsc::nuketown_format_bad  (renamed)
+_savequit_nuketown_format.gsc::build -> sq_maps.gsc::nuketown_format_build  (renamed)
+_savequit_nuketown_format.gsc::find -> sq_maps.gsc::find
+_savequit_nuketown_format.gsc::is_legacy -> sq_maps.gsc::is_legacy
+_savequit_nuketown_format.gsc::is_world -> sq_maps.gsc::nuketown_format_is_world  (renamed)
+_savequit_nuketown_format.gsc::loc_max -> sq_maps.gsc::loc_max
+_savequit_nuketown_format.gsc::loc_min -> sq_maps.gsc::loc_min
+_savequit_nuketown_format.gsc::model -> sq_maps.gsc::nuketown_format_model  (renamed)
+_savequit_nuketown_format.gsc::parse -> sq_maps.gsc::nuketown_format_parse  (renamed)
+_savequit_nuketown_format.gsc::perks -> sq_maps.gsc::nuketown_format_perks  (renamed)
+_savequit_nuketown_format.gsc::row -> sq_maps.gsc::row
+_savequit_nuketown_machines.gsc::add -> sq_maps.gsc::nuketown_machines_add  (renamed)
+_savequit_nuketown_machines.gsc::bundle -> sq_maps.gsc::bundle
+_savequit_nuketown_machines.gsc::capture_world -> sq_maps.gsc::nuketown_machines_capture_world  (renamed)
+_savequit_nuketown_machines.gsc::entry -> sq_maps.gsc::entry
+_savequit_nuketown_machines.gsc::flag_declared -> sq_maps.gsc::flag_declared
+_savequit_nuketown_machines.gsc::flag_name -> sq_maps.gsc::flag_name
+_savequit_nuketown_machines.gsc::flag_up -> sq_maps.gsc::flag_up
+_savequit_nuketown_machines.gsc::grounded -> sq_maps.gsc::grounded
+_savequit_nuketown_machines.gsc::holder -> sq_maps.gsc::holder
+_savequit_nuketown_machines.gsc::in_flight -> sq_maps.gsc::in_flight
+_savequit_nuketown_machines.gsc::in_structs -> sq_maps.gsc::in_structs
+_savequit_nuketown_machines.gsc::land -> sq_maps.gsc::land
+_savequit_nuketown_machines.gsc::lifting -> sq_maps.gsc::lifting
+_savequit_nuketown_machines.gsc::live -> sq_maps.gsc::nuketown_machines_live  (renamed)
+_savequit_nuketown_machines.gsc::offset_length -> sq_maps.gsc::offset_length
+_savequit_nuketown_machines.gsc::park -> sq_maps.gsc::park
+_savequit_nuketown_machines.gsc::park_decision -> sq_maps.gsc::park_decision
+_savequit_nuketown_machines.gsc::park_for_saved -> sq_maps.gsc::park_for_saved
+_savequit_nuketown_machines.gsc::place -> sq_maps.gsc::place
+_savequit_nuketown_machines.gsc::point -> sq_maps.gsc::point
+_savequit_nuketown_machines.gsc::pool_of -> sq_maps.gsc::pool_of
+_savequit_nuketown_machines.gsc::pool_struct -> sq_maps.gsc::pool_struct
+_savequit_nuketown_machines.gsc::pool_structs -> sq_maps.gsc::pool_structs
+_savequit_nuketown_machines.gsc::postpone_if_in_flight -> sq_maps.gsc::postpone_if_in_flight
+_savequit_nuketown_machines.gsc::pristine -> sq_maps.gsc::pristine
+_savequit_nuketown_machines.gsc::recall -> sq_maps.gsc::recall
+_savequit_nuketown_machines.gsc::recall_disabled -> sq_maps.gsc::recall_disabled
+_savequit_nuketown_machines.gsc::release -> sq_maps.gsc::release
+_savequit_nuketown_machines.gsc::relocate -> sq_maps.gsc::relocate
+_savequit_nuketown_machines.gsc::restart_solo_fx -> sq_maps.gsc::restart_solo_fx
+_savequit_nuketown_machines.gsc::resume -> sq_maps.gsc::resume
+_savequit_nuketown_machines.gsc::revive_exhausted -> sq_maps.gsc::revive_exhausted
+_savequit_nuketown_machines.gsc::rt_park -> sq_maps.gsc::rt_park
+_savequit_nuketown_machines.gsc::settled -> sq_maps.gsc::settled
+_savequit_nuketown_machines.gsc::solo_revive_loc -> sq_maps.gsc::solo_revive_loc
+_savequit_nuketown_machines.gsc::struct_bundle -> sq_maps.gsc::struct_bundle
+_savequit_nuketown_machines.gsc::swap -> sq_maps.gsc::swap
+_savequit_nuketown_machines.gsc::top_height -> sq_maps.gsc::top_height
+_savequit_nuketown_machines.gsc::unreadable -> sq_maps.gsc::nuketown_machines_unreadable  (renamed)
+_savequit_nuketown_machines.gsc::vending -> sq_maps.gsc::nuketown_machines_vending  (renamed)
+_savequit_nuketown_machines.gsc::wait_settled -> sq_maps.gsc::wait_settled
+_savequit_nuketown_machines.gsc::write_bundle -> sq_maps.gsc::write_bundle
+_savequit_nuketown_schedule.gsc::draw -> sq_maps.gsc::draw
+_savequit_nuketown_schedule.gsc::event -> sq_maps.gsc::event
+_savequit_nuketown_schedule.gsc::mask -> sq_maps.gsc::mask
+_savequit_nuketown_schedule.gsc::observe -> sq_maps.gsc::observe
+_savequit_nuketown_schedule.gsc::parked_unowned -> sq_maps.gsc::parked_unowned
+_savequit_nuketown_schedule.gsc::quick_mask -> sq_maps.gsc::quick_mask
+_savequit_nuketown_schedule.gsc::start -> sq_maps.gsc::start
+_savequit_nuketown_schedule.gsc::step -> sq_maps.gsc::step
+_savequit_nuketown_schedule.gsc::tick -> sq_maps.gsc::tick
+_savequit_nuketown_schedule.gsc::window -> sq_maps.gsc::window
+_savequit_nuketown_schedule.gsc::windows -> sq_maps.gsc::windows
+_savequit_offhand.gsc::add -> sq_restore.gsc::add
+_savequit_offhand.gsc::apply -> sq_restore.gsc::offhand_apply  (renamed)
+_savequit_offhand.gsc::capture -> sq_restore.gsc::capture
+_savequit_offhand.gsc::cross_check -> sq_restore.gsc::cross_check
+_savequit_offhand.gsc::deferred_identity -> sq_restore.gsc::deferred_identity
+_savequit_offhand.gsc::field_value -> sq_restore.gsc::field_value
+_savequit_offhand.gsc::give -> sq_restore.gsc::give
+_savequit_offhand.gsc::plan -> sq_restore.gsc::plan
+_savequit_offhand.gsc::registered -> sq_restore.gsc::offhand_registered  (renamed)
+_savequit_offhand.gsc::registry -> sq_restore.gsc::registry
+_savequit_offhand.gsc::route -> sq_restore.gsc::route
+_savequit_offhand.gsc::skip -> sq_restore.gsc::skip
+_savequit_offhand.gsc::slot_node -> sq_restore.gsc::slot_node
+_savequit_offhand.gsc::verify -> sq_restore.gsc::verify
+_savequit_offhand.gsc::write_field -> sq_restore.gsc::write_field
+_savequit_offhand_format.gsc::classes -> sq_restore.gsc::classes
+_savequit_offhand_format.gsc::valid -> sq_restore.gsc::offhand_format_valid  (renamed)
+_savequit_offhand_format.gsc::valid_slot -> sq_restore.gsc::valid_slot
+_savequit_panel.gsc::action -> sq_interface.gsc::action
+_savequit_panel.gsc::bounded -> sq_interface.gsc::bounded
+_savequit_panel.gsc::cell -> sq_interface.gsc::cell
+_savequit_panel.gsc::columns -> sq_interface.gsc::columns
+_savequit_panel.gsc::confirmation -> sq_interface.gsc::confirmation
+_savequit_panel.gsc::confirmation_live -> sq_interface.gsc::confirmation_live
+_savequit_panel.gsc::date -> sq_interface.gsc::date
+_savequit_panel.gsc::diagnostic -> sq_interface.gsc::diagnostic
+_savequit_panel.gsc::empty_text -> sq_interface.gsc::empty_text
+_savequit_panel.gsc::follow -> sq_interface.gsc::follow
+_savequit_panel.gsc::footer -> sq_interface.gsc::footer
+_savequit_panel.gsc::idiv -> sq_interface.gsc::idiv
+_savequit_panel.gsc::keep_warning_open -> sq_interface.gsc::keep_warning_open
+_savequit_panel.gsc::label -> sq_interface.gsc::label
+_savequit_panel.gsc::line -> sq_interface.gsc::line
+_savequit_panel.gsc::live -> sq_interface.gsc::live
+_savequit_panel.gsc::map_text -> sq_interface.gsc::map_text
+_savequit_panel.gsc::map_width -> sq_interface.gsc::map_width
+_savequit_panel.gsc::model -> sq_interface.gsc::model
+_savequit_panel.gsc::move -> sq_interface.gsc::move
+_savequit_panel.gsc::opacity -> sq_interface.gsc::opacity
+_savequit_panel.gsc::pad2 -> sq_interface.gsc::pad2
+_savequit_panel.gsc::prompts -> sq_interface.gsc::prompts
+_savequit_panel.gsc::replace -> sq_interface.gsc::replace
+_savequit_panel.gsc::restore_back -> sq_interface.gsc::restore_back
+_savequit_panel.gsc::scroll -> sq_interface.gsc::scroll
+_savequit_panel.gsc::selected -> sq_interface.gsc::selected
+_savequit_panel.gsc::set_message -> sq_interface.gsc::set_message
+_savequit_panel.gsc::status -> sq_interface.gsc::panel_status  (renamed)
+_savequit_panel.gsc::title -> sq_interface.gsc::title
+_savequit_panel.gsc::visible -> sq_interface.gsc::visible
+_savequit_panel.gsc::warning_rows -> sq_interface.gsc::warning_rows
+_savequit_panel.gsc::with_warning -> sq_interface.gsc::with_warning
+_savequit_players.gsc::sq_first_player -> sq_runtime.gsc::sq_first_player
+_savequit_players.gsc::sq_players -> sq_runtime.gsc::sq_players
+_savequit_players.gsc::sq_solo_player -> sq_runtime.gsc::sq_solo_player
+_savequit_power.gsc::apply -> sq_runtime.gsc::apply
+_savequit_power.gsc::capture -> sq_runtime.gsc::power_capture  (renamed)
+_savequit_power.gsc::is_generic -> sq_runtime.gsc::is_generic
+_savequit_power.gsc::plan -> sq_runtime.gsc::power_plan  (renamed)
+_savequit_provider.gsc::add_zone -> sq_interface.gsc::add_zone
+_savequit_provider.gsc::choice_dismissed -> sq_interface.gsc::choice_dismissed
+_savequit_provider.gsc::choice_header -> sq_interface.gsc::choice_header
+_savequit_provider.gsc::choice_rows -> sq_interface.gsc::choice_rows
+_savequit_provider.gsc::choice_selected -> sq_interface.gsc::choice_selected
+_savequit_provider.gsc::display_id -> sq_interface.gsc::display_id
+_savequit_provider.gsc::display_map -> sq_interface.gsc::display_map
+_savequit_provider.gsc::equipment_line -> sq_interface.gsc::equipment_line
+_savequit_provider.gsc::hold_choice -> sq_interface.gsc::hold_choice
+_savequit_provider.gsc::in_zones -> sq_interface.gsc::in_zones
+_savequit_provider.gsc::inventory -> sq_interface.gsc::inventory
+_savequit_provider.gsc::list_selected -> sq_interface.gsc::list_selected
+_savequit_provider.gsc::perk_entry -> sq_interface.gsc::perk_entry
+_savequit_provider.gsc::perk_fallback -> sq_interface.gsc::perk_fallback
+_savequit_provider.gsc::perk_id -> sq_interface.gsc::perk_id
+_savequit_provider.gsc::perk_row -> sq_interface.gsc::perk_row
+_savequit_provider.gsc::perk_table -> sq_interface.gsc::perk_table
+_savequit_provider.gsc::perk_text_max -> sq_interface.gsc::perk_text_max
+_savequit_provider.gsc::perk_zones -> sq_interface.gsc::perk_zones
+_savequit_provider.gsc::provider_open_choice -> sq_interface.gsc::provider_open_choice
+_savequit_provider.gsc::provider_open_list -> sq_interface.gsc::provider_open_list
+_savequit_provider.gsc::provider_panel -> sq_interface.gsc::provider_panel
+_savequit_provider.gsc::provider_shutdown -> sq_interface.gsc::provider_shutdown
+_savequit_provider.gsc::provider_state -> sq_interface.gsc::provider_state
+_savequit_provider.gsc::push_perk -> sq_interface.gsc::push_perk
+_savequit_provider.gsc::register -> sq_interface.gsc::register
+_savequit_provider.gsc::release_entry -> sq_interface.gsc::release_entry
+_savequit_provider.gsc::resume_if_saved -> sq_interface.gsc::resume_if_saved
+_savequit_provider.gsc::save_row -> sq_interface.gsc::save_row
+_savequit_provider.gsc::save_state -> sq_interface.gsc::save_state
+_savequit_provider.gsc::shorten -> sq_interface.gsc::shorten
+_savequit_provider.gsc::spaces -> sq_interface.gsc::spaces
+_savequit_provider.gsc::startup_choice_timeout_ms -> sq_interface.gsc::startup_choice_timeout_ms
+_savequit_provider.gsc::startup_tick -> sq_interface.gsc::startup_tick
+_savequit_provider.gsc::startup_timeout_tick -> sq_interface.gsc::startup_timeout_tick
+_savequit_provider.gsc::weapon_line -> sq_interface.gsc::weapon_line
+_savequit_registry.gsc::entries -> sq_runtime.gsc::entries
+_savequit_registry.gsc::entry -> sq_runtime.gsc::entry
+_savequit_registry.gsc::latched -> sq_runtime.gsc::latched
+_savequit_registry.gsc::register_for -> sq_runtime.gsc::register_for
+_savequit_registry.gsc::row_for -> sq_runtime.gsc::row_for
+_savequit_registry.gsc::select -> sq_runtime.gsc::select
+_savequit_restore.gsc::apply_core_world -> sq_restore.gsc::apply_core_world
+_savequit_restore.gsc::apply_irreversible -> sq_restore.gsc::apply_irreversible
+_savequit_restore.gsc::apply_restore -> sq_restore.gsc::apply_restore
+_savequit_restore.gsc::apply_world -> sq_restore.gsc::apply_world
+_savequit_restore.gsc::craftable_owned_by_tables -> sq_restore.gsc::craftable_owned_by_tables
+_savequit_restore.gsc::debris_cost -> sq_restore.gsc::debris_cost
+_savequit_restore.gsc::debris_present -> sq_restore.gsc::debris_present
+_savequit_restore.gsc::map_power -> sq_restore.gsc::map_power
+_savequit_restore.gsc::melee_for -> sq_restore.gsc::melee_for
+_savequit_restore.gsc::new_report -> sq_restore.gsc::new_report
+_savequit_restore.gsc::plan_restore -> sq_restore.gsc::plan_restore
+_savequit_restore.gsc::plan_world_default -> sq_restore.gsc::plan_world_default
+_savequit_restore.gsc::readback_fail -> sq_restore.gsc::readback_fail
+_savequit_restore.gsc::report_entry -> sq_restore.gsc::report_entry
+_savequit_restore.gsc::resolve_debris -> sq_restore.gsc::resolve_debris
+_savequit_restore.gsc::restore_debris -> sq_restore.gsc::restore_debris
+_savequit_restore.gsc::restore_decimal -> sq_restore.gsc::restore_decimal
+_savequit_restore.gsc::restore_equipment -> sq_restore.gsc::restore_equipment
+_savequit_restore.gsc::restore_fail -> sq_restore.gsc::restore_fail
+_savequit_restore.gsc::restore_int -> sq_restore.gsc::restore_int
+_savequit_restore.gsc::restore_perks -> sq_restore.gsc::restore_perks
+_savequit_restore.gsc::restore_position -> sq_restore.gsc::restore_position
+_savequit_restore.gsc::restore_score -> sq_restore.gsc::restore_score
+_savequit_restore.gsc::restore_solo_counters -> sq_restore.gsc::restore_solo_counters
+_savequit_restore.gsc::restore_state -> sq_restore.gsc::restore_state
+_savequit_restore.gsc::restore_strings -> sq_restore.gsc::restore_strings
+_savequit_restore.gsc::restore_text -> sq_restore.gsc::restore_text
+_savequit_restore.gsc::restore_vector -> sq_restore.gsc::restore_vector
+_savequit_restore.gsc::restore_weapons -> sq_restore.gsc::restore_weapons
+_savequit_restore.gsc::sync_perks -> sq_restore.gsc::sync_perks
+_savequit_restore.gsc::verify_player -> sq_restore.gsc::verify_player
+_savequit_restore.gsc::weapons_from_state -> sq_restore.gsc::weapons_from_state
+_savequit_restore_doors.gsc::activate_door_model -> sq_restore.gsc::activate_door_model
+_savequit_restore_doors.gsc::door_destination -> sq_restore.gsc::door_destination
+_savequit_restore_doors.gsc::door_model_supported -> sq_restore.gsc::door_model_supported
+_savequit_restore_doors.gsc::resolve_doors -> sq_restore.gsc::resolve_doors
+_savequit_restore_doors.gsc::restore_doors -> sq_restore.gsc::restore_doors
+_savequit_resume.gsc::install -> sq_restore.gsc::install
+_savequit_schema.gsc::character_perks -> sq_storage.gsc::character_perks
+_savequit_schema.gsc::field -> sq_storage.gsc::schema_field  (renamed)
+_savequit_schema.gsc::fields -> sq_storage.gsc::fields
+_savequit_schema.gsc::replayable -> sq_storage.gsc::replayable
+_savequit_schema.gsc::version -> sq_storage.gsc::version
+_savequit_session.gsc::disarm -> sq_runtime.gsc::session_disarm  (renamed)
+_savequit_session.gsc::refusal -> sq_runtime.gsc::refusal
+_savequit_session.gsc::refused -> sq_runtime.gsc::refused
+_savequit_session.gsc::report -> sq_runtime.gsc::report
+_savequit_store.gsc::allocate -> sq_storage.gsc::allocate
+_savequit_store.gsc::append -> sq_storage.gsc::append
+_savequit_store.gsc::apply -> sq_storage.gsc::apply
+_savequit_store.gsc::chunks -> sq_storage.gsc::chunks
+_savequit_store.gsc::clear_plan -> sq_storage.gsc::clear_plan
+_savequit_store.gsc::destroy -> sq_storage.gsc::destroy
+_savequit_store.gsc::discard_pending -> sq_storage.gsc::discard_pending
+_savequit_store.gsc::json -> sq_storage.gsc::json
+_savequit_store.gsc::key -> sq_storage.gsc::key
+_savequit_store.gsc::launch_key -> sq_storage.gsc::launch_key
+_savequit_store.gsc::live -> sq_storage.gsc::live
+_savequit_store.gsc::locate -> sq_storage.gsc::locate
+_savequit_store.gsc::map_valid -> sq_storage.gsc::map_valid
+_savequit_store.gsc::marker -> sq_storage.gsc::marker
+_savequit_store.gsc::metadata -> sq_storage.gsc::metadata
+_savequit_store.gsc::new_plan -> sq_storage.gsc::new_plan
+_savequit_store.gsc::next_order -> sq_storage.gsc::next_order
+_savequit_store.gsc::number -> sq_storage.gsc::number
+_savequit_store.gsc::order -> sq_storage.gsc::order
+_savequit_store.gsc::plan -> sq_storage.gsc::plan
+_savequit_store.gsc::profile -> sq_storage.gsc::profile
+_savequit_store.gsc::promote -> sq_storage.gsc::promote
+_savequit_store.gsc::prune -> sq_storage.gsc::prune
+_savequit_store.gsc::publish_profile -> sq_storage.gsc::publish_profile
+_savequit_store.gsc::raw -> sq_storage.gsc::raw
+_savequit_store.gsc::read -> sq_storage.gsc::read
+_savequit_store.gsc::read_restore -> sq_storage.gsc::read_restore
+_savequit_store.gsc::read_slot -> sq_storage.gsc::read_slot
+_savequit_store.gsc::rebuild -> sq_storage.gsc::rebuild
+_savequit_store.gsc::reserved -> sq_storage.gsc::reserved
+_savequit_store.gsc::slots -> sq_storage.gsc::slots
+_savequit_store.gsc::state_key -> sq_storage.gsc::state_key
+_savequit_store.gsc::string -> sq_storage.gsc::string
+_savequit_store.gsc::write -> sq_storage.gsc::write
+_savequit_transit.gsc::apply_world -> sq_transit.gsc::apply_world
+_savequit_transit.gsc::capture -> sq_transit.gsc::capture
+_savequit_transit.gsc::capture_power -> sq_transit.gsc::capture_power
+_savequit_transit.gsc::is_survival -> sq_transit.gsc::is_survival
+_savequit_transit.gsc::live_power -> sq_transit.gsc::live_power
+_savequit_transit.gsc::plan_world -> sq_transit.gsc::plan_world
+_savequit_transit.gsc::register -> sq_transit.gsc::register
+_savequit_transit.gsc::report_power -> sq_transit.gsc::report_power
+_savequit_transit.gsc::restore -> sq_transit.gsc::restore
+_savequit_transit.gsc::survival_plan -> sq_transit.gsc::survival_plan
+_savequit_transit.gsc::survival_power -> sq_transit.gsc::survival_power
+_savequit_transit.gsc::validate -> sq_transit.gsc::validate
+_savequit_transit.gsc::validate_power -> sq_transit.gsc::validate_power
+_savequit_transit_power.gsc::fail -> sq_transit.gsc::fail
+_savequit_transit_power.gsc::preflight -> sq_transit.gsc::preflight
+_savequit_transit_power.gsc::replay -> sq_transit.gsc::replay
+_savequit_transit_power.gsc::state_name -> sq_transit.gsc::state_name
+_savequit_transit_power.gsc::stub -> sq_transit.gsc::stub
+main.gsc::init -> sq_runtime.gsc::init
+main.gsc::main -> sq_runtime.gsc::main
+main.gsc::sq_rechain_after_init -> sq_runtime.gsc::sq_rechain_after_init
+main.gsc::sq_watch_diag_round -> sq_runtime.gsc::sq_watch_diag_round
+main.gsc::sq_watch_end_game -> sq_runtime.gsc::sq_watch_end_game
+main.gsc::sq_watch_entry -> sq_runtime.gsc::sq_watch_entry
+main.gsc::sq_watch_round_boundary -> sq_runtime.gsc::sq_watch_round_boundary
+main.gsc::sq_watch_round_prompt -> sq_runtime.gsc::sq_watch_round_prompt

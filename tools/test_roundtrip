@@ -424,6 +424,7 @@ from gsc_restore_tests import (GSCRestoreTests, GSCCaptureTests, GSCBuildableCap
 from panel_tests import PanelTests
 from provider_tests import ProviderTests
 from session_guard_tests import SessionGuardTests, SessionGuardMutationTests
+from gate_rechain_tests import GateRechainTests, GateRechainMutationTests, GateRechainWiringTests
 from hud_lint import HudLintTests
 from hud_status_tests import HudStatusTests, HudStatusMutationTests
 from nuketown_queue_tests import NuketownQueueTests

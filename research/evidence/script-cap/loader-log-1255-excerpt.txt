@@ -1,0 +1,87 @@
+5966: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_extras.gsc
+5968: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_permaperks.gsc
+5970: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_wunderwaffe.gsc
+5972: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_nmlendless.gsc
+5974: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_nmlperks.gsc
+5976: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_nmlwallbuys.gsc
+5978: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_protoround.gsc
+5980: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_temple_specials.gsc
+5982: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moona51power.gsc
+5984: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonalarm.gsc
+5986: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonearth.gsc
+5988: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moongate.gsc
+5990: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonmusic.gsc
+5992: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonnml.gsc
+5994: [mods] more than 64 scripts; ignoring C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_roundfix.gsc
+5996: [mods] 64 autoexec script(s) found for zm / zm_transit
+5998: [mods] loaded C:\t6zm\scripts\zm\_savequit_adapters.gsc as scripts/zm/_savequit_adapters (main no, init no)
+6000: [mods] loaded C:\t6zm\scripts\zm\_savequit_anchor_layout.gsc as scripts/zm/_savequit_anchor_layout (main no, init no)
+6002: [mods] loaded C:\t6zm\scripts\zm\_savequit_boundary.gsc as scripts/zm/_savequit_boundary (main no, init no)
+6004: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_capture.gsc as scripts/zm/_savequit_buildables_capture (main no, init no)
+6006: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_carried.gsc as scripts/zm/_savequit_buildables_carried (main no, init no)
+6008: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_format.gsc as scripts/zm/_savequit_buildables_format (main no, init no)
+6010: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_graph.gsc as scripts/zm/_savequit_buildables_graph (main no, init no)
+6012: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_plan.gsc as scripts/zm/_savequit_buildables_plan (main no, init no)
+6014: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_power.gsc as scripts/zm/_savequit_buildables_power (main no, init no)
+6016: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_preflight.gsc as scripts/zm/_savequit_buildables_preflight (main no, init no)
+6018: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_replay.gsc as scripts/zm/_savequit_buildables_replay (main no, init no)
+6020: [mods] loaded C:\t6zm\scripts\zm\_savequit_buildables_report.gsc as scripts/zm/_savequit_buildables_report (main no, init no)
+6022: [mods] loaded C:\t6zm\scripts\zm\_savequit_bytes.gsc as scripts/zm/_savequit_bytes (main no, init no)
+6024: [mods] loaded C:\t6zm\scripts\zm\_savequit_capture.gsc as scripts/zm/_savequit_capture (main no, init no)
+6026: [mods] loaded C:\t6zm\scripts\zm\_savequit_codec.gsc as scripts/zm/_savequit_codec (main no, init no)
+6028: [mods] loaded C:\t6zm\scripts\zm\_savequit_core.gsc as scripts/zm/_savequit_core (main no, init no)
+6030: [mods] loaded C:\t6zm\scripts\zm\_savequit_deployed.gsc as scripts/zm/_savequit_deployed (main no, init no)
+6032: [mods] loaded C:\t6zm\scripts\zm\_savequit_deployed_format.gsc as scripts/zm/_savequit_deployed_format (main no, init no)
+6034: [mods] loaded C:\t6zm\scripts\zm\_savequit_diag.gsc as scripts/zm/_savequit_diag (main no, init no)
+6036: [mods] loaded C:\t6zm\scripts\zm\_savequit_entry.gsc as scripts/zm/_savequit_entry (main no, init no)
+6038: [mods] loaded C:\t6zm\scripts\zm\_savequit_generic.gsc as scripts/zm/_savequit_generic (main no, init no)
+6040: [mods] loaded C:\t6zm\scripts\zm\_savequit_highrise.gsc as scripts/zm/_savequit_highrise (main no, init no)
+6042: [mods] loaded C:\t6zm\scripts\zm\_savequit_highrise_format.gsc as scripts/zm/_savequit_highrise_format (main no, init no)
+6044: [mods] loaded C:\t6zm\scripts\zm\_savequit_highrise_machines.gsc as scripts/zm/_savequit_highrise_machines (main no, init no)
+6046: [mods] loaded C:\t6zm\scripts\zm\_savequit_highrise_power.gsc as scripts/zm/_savequit_highrise_power (main no, init no)
+6048: [mods] loaded C:\t6zm\scripts\zm\_savequit_hud.gsc as scripts/zm/_savequit_hud (main no, init no)
+6050: [mods] loaded C:\t6zm\scripts\zm\_savequit_ids.gsc as scripts/zm/_savequit_ids (main no, init no)
+6052: [mods] loaded C:\t6zm\scripts\zm\_savequit_index.gsc as scripts/zm/_savequit_index (main no, init no)
+6054: [mods] loaded C:\t6zm\scripts\zm\_savequit_input.gsc as scripts/zm/_savequit_input (main no, init no)
+6056: [mods] loaded C:\t6zm\scripts\zm\_savequit_integration.gsc as scripts/zm/_savequit_integration (main no, init no)
+6058: [mods] loaded C:\t6zm\scripts\zm\_savequit_json.gsc as scripts/zm/_savequit_json (main no, init no)
+6060: [mods] loaded C:\t6zm\scripts\zm\_savequit_labels.gsc as scripts/zm/_savequit_labels (main no, init no)
+6062: [mods] loaded C:\t6zm\scripts\zm\_savequit_latency.gsc as scripts/zm/_savequit_latency (main no, init no)
+6064: [mods] loaded C:\t6zm\scripts\zm\_savequit_listing.gsc as scripts/zm/_savequit_listing (main no, init no)
+6066: [mods] loaded C:\t6zm\scripts\zm\_savequit_main.gsc as scripts/zm/_savequit_main (main no, init no)
+6068: [mods] loaded C:\t6zm\scripts\zm\_savequit_nuketown.gsc as scripts/zm/_savequit_nuketown (main no, init no)
+6070: [mods] loaded C:\t6zm\scripts\zm\_savequit_nuketown_format.gsc as scripts/zm/_savequit_nuketown_format (main no, init no)
+6072: [mods] loaded C:\t6zm\scripts\zm\_savequit_nuketown_machines.gsc as scripts/zm/_savequit_nuketown_machines (main no, init no)
+6074: [mods] loaded C:\t6zm\scripts\zm\_savequit_nuketown_schedule.gsc as scripts/zm/_savequit_nuketown_schedule (main no, init no)
+6076: [mods] loaded C:\t6zm\scripts\zm\_savequit_offhand.gsc as scripts/zm/_savequit_offhand (main no, init no)
+6078: [mods] loaded C:\t6zm\scripts\zm\_savequit_offhand_format.gsc as scripts/zm/_savequit_offhand_format (main no, init no)
+6080: [mods] loaded C:\t6zm\scripts\zm\_savequit_panel.gsc as scripts/zm/_savequit_panel (main no, init no)
+6082: [mods] loaded C:\t6zm\scripts\zm\_savequit_players.gsc as scripts/zm/_savequit_players (main no, init no)
+6084: [mods] loaded C:\t6zm\scripts\zm\_savequit_power.gsc as scripts/zm/_savequit_power (main no, init no)
+6086: [mods] loaded C:\t6zm\scripts\zm\_savequit_provider.gsc as scripts/zm/_savequit_provider (main no, init no)
+6088: [mods] loaded C:\t6zm\scripts\zm\_savequit_registry.gsc as scripts/zm/_savequit_registry (main no, init no)
+6090: [mods] loaded C:\t6zm\scripts\zm\_savequit_restore.gsc as scripts/zm/_savequit_restore (main no, init no)
+6092: [mods] loaded C:\t6zm\scripts\zm\_savequit_restore_doors.gsc as scripts/zm/_savequit_restore_doors (main no, init no)
+6094: [mods] loaded C:\t6zm\scripts\zm\_savequit_resume.gsc as scripts/zm/_savequit_resume (main no, init no)
+6096: [mods] loaded C:\t6zm\scripts\zm\_savequit_schema.gsc as scripts/zm/_savequit_schema (main no, init no)
+6098: [mods] loaded C:\t6zm\scripts\zm\_savequit_session.gsc as scripts/zm/_savequit_session (main no, init no)
+6100: [mods] loaded C:\t6zm\scripts\zm\_savequit_store.gsc as scripts/zm/_savequit_store (main no, init no)
+6102: [mods] loaded C:\t6zm\scripts\zm\_savequit_transit.gsc as scripts/zm/_savequit_transit (main no, init no)
+6104: [mods] loaded C:\t6zm\scripts\zm\_savequit_transit_power.gsc as scripts/zm/_savequit_transit_power (main no, init no)
+6106: [mods] loaded C:\t6zm\scripts\zm\main.gsc as scripts/zm/main (main yes, init yes)
+6108: [mods] loaded C:\t6zm\scripts\zm\reviveIconFIX.gsc as scripts/zm/reviveiconfix (main no, init yes)
+6110: [mods] loaded C:\t6zm\scripts\zm\zzz_sq_diag.gsc as scripts/zm/zzz_sq_diag (main yes, init yes)
+6112: [mods] loaded C:\t6zm\scripts\zm\zzz_sq_latency.gsc as scripts/zm/zzz_sq_latency (main yes, init yes)
+6114: [mods] loaded C:\t6zm\scripts\zm\zzz_sq_map_identity.gsc as scripts/zm/zzz_sq_map_identity (main yes, init yes)
+6116: [mods] loaded C:\t6zm\scripts\zm\zzz_sq_nuketown.gsc as scripts/zm/zzz_sq_nuketown (main yes, init yes)
+6120: [mods] C:\t6zm\scripts\zm\zzz_sq_replacefunc.gsc: NOT loaded: unresolved maps/mp/zm_nuked_perks::turn_perks_on (0 arguments): not a builtin of this game and not in the included scripts (Plutonium-only function?)
+6122: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_aifixes.gsc as scripts/zm/zzz_dlc5_aifixes (main yes, init yes)
+6124: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_bo1vox.gsc as scripts/zm/zzz_dlc5_bo1vox (main yes, init yes)
+6126: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_deathfall.gsc as scripts/zm/zzz_dlc5_deathfall (main yes, init yes)
+6128: [mods] 63 of 64 script(s) loaded
+6485: [mods/csc] 4 autoexec script(s) found for zm / zm_transit
+6487: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_permaperks.csc as scripts/zm/zzz_dlc5_permaperks (main yes, init yes)
+6489: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_kinoreviveicon.csc as scripts/zm/zzz_kinoreviveicon (main yes, init yes)
+6491: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonalarm.csc as scripts/zm/zzz_zm_moonalarm (main yes, init yes)
+6493: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonearth.csc as scripts/zm/zzz_zm_moonearth (main yes, init yes)
+6495: [mods/csc] 4 of 4 script(s) loaded

@@ -1,0 +1,77 @@
+{
+  "comment": "Release layout: each key is one file of the shipped scripts/zm/ folder, each value the mod/ sources fused into it by tools/build_mod.sh (tools/lib/gsc_bundle.py). Every mod/*.gsc must appear exactly once. Rationale and budget: research/script-cap-fusion.md.",
+  "bundles": {
+    "sq_runtime.gsc": [
+      "main.gsc",
+      "_savequit_main.gsc",
+      "_savequit_integration.gsc",
+      "_savequit_session.gsc",
+      "_savequit_latency.gsc",
+      "_savequit_diag.gsc",
+      "_savequit_players.gsc",
+      "_savequit_registry.gsc",
+      "_savequit_adapters.gsc",
+      "_savequit_entry.gsc",
+      "_savequit_generic.gsc",
+      "_savequit_core.gsc",
+      "_savequit_power.gsc"
+    ],
+    "sq_storage.gsc": [
+      "_savequit_json.gsc",
+      "_savequit_bytes.gsc",
+      "_savequit_codec.gsc",
+      "_savequit_schema.gsc",
+      "_savequit_store.gsc",
+      "_savequit_ids.gsc",
+      "_savequit_labels.gsc",
+      "_savequit_index.gsc",
+      "_savequit_listing.gsc"
+    ],
+    "sq_interface.gsc": [
+      "_savequit_hud.gsc",
+      "_savequit_status.gsc",
+      "_savequit_panel.gsc",
+      "_savequit_input.gsc",
+      "_savequit_provider.gsc"
+    ],
+    "sq_restore.gsc": [
+      "_savequit_capture.gsc",
+      "_savequit_restore.gsc",
+      "_savequit_position.gsc",
+      "_savequit_restore_doors.gsc",
+      "_savequit_offhand.gsc",
+      "_savequit_offhand_format.gsc",
+      "_savequit_deployed.gsc",
+      "_savequit_deployed_format.gsc",
+      "_savequit_boundary.gsc",
+      "_savequit_resume.gsc"
+    ],
+    "sq_transit.gsc": [
+      "_savequit_transit.gsc",
+      "_savequit_transit_power.gsc",
+      "_savequit_buildables_capture.gsc",
+      "_savequit_buildables_carried.gsc",
+      "_savequit_buildables_format.gsc",
+      "_savequit_buildables_graph.gsc",
+      "_savequit_buildables_plan.gsc",
+      "_savequit_buildables_power.gsc",
+      "_savequit_buildables_preflight.gsc",
+      "_savequit_buildables_replay.gsc",
+      "_savequit_buildables_report.gsc"
+    ],
+    "sq_maps.gsc": [
+      "_savequit_ccube.gsc",
+      "_savequit_ccube_format.gsc",
+      "_savequit_ccube_power.gsc",
+      "_savequit_nuketown.gsc",
+      "_savequit_nuketown_format.gsc",
+      "_savequit_nuketown_machines.gsc",
+      "_savequit_nuketown_schedule.gsc",
+      "_savequit_highrise.gsc",
+      "_savequit_highrise_format.gsc",
+      "_savequit_highrise_machines.gsc",
+      "_savequit_highrise_power.gsc",
+      "_savequit_anchor_layout.gsc"
+    ]
+  }
+}

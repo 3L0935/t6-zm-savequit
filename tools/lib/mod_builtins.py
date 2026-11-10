@@ -166,9 +166,14 @@ def definitions(source):
 
 
 def includes(source):
-    """Mod scripts pulled in by `#include scripts\\zm\\<name>;`."""
+    """Mod scripts pulled in by `#include scripts\\zm\\<name>;`.
+
+    Line comments are not directives: a comment that quotes an include (the
+    fused release files keep the sources' comments) pulls nothing in.
+    """
+    code = '\n'.join(line.split('//', 1)[0] for line in source.splitlines())
     return [m.group(1) + '.gsc'
-            for m in re.finditer(r'#include\s+scripts\\zm\\(\w+)\s*;', source)]
+            for m in re.finditer(r'#include\s+scripts\\zm\\(\w+)\s*;', code)]
 
 
 def _opens_paren(tokens, close):
