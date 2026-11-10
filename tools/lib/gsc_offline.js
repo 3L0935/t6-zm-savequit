@@ -92,7 +92,7 @@ function translate(name) {
   const expressionEnd = i => (/^[A-Za-z_]\w*$/.test(tokens[prev[i]] || '') &&
     !KEYWORDS.has(tokens[prev[i]])) || tokens[prev[i]] === ']' || tokens[prev[i]] === ')';
   let depth = 0, waiting = 0;
-  return tokens.map((t, i) => {
+  const chain = tokens.map((t, i) => {
     if (t === '{') depth++;
     if (t === '}') depth--;
     if (t.startsWith('//') || t.startsWith('#')) return '';
@@ -139,6 +139,57 @@ function translate(name) {
       `${x} = Array.isArray(${x}) ? ${x}.slice() : ${x};`).join('\n');
     return s + '\n' + (vars.length ? 'var ' + vars.join(',') + ';\n' : '') + copies + '\n';
   });
+  return guestDynamicAccess(chain);
+}
+
+// The T6Requiem guest VM resolves a struct indexed by a runtime key through
+// Scr_EvalArray, which only accepts arrays, and raises "struct is not an
+// array" (measured on zm_ccube_u_waw, 2026-11-10: eight debris entities, the
+// registry read and the registry write of snapshot_debris each failed per
+// entity, engine offsets +133 and +195). A literal key compiles to a field
+// op instead and works on that run (capture_state read
+// level.zombie_vars["zombie_spawn_delay"] with no error), and runtime keys
+// on plain arrays are the proven dynamic-access shape on that guest
+// (level.sq_lookup tables, _savequit_json::put). The oracle models exactly
+// that: rewritten dynamic access throws on a spawnstruct product and passes
+// through everywhere else, so code compiled against the raw construct fails
+// here the way it fails on the device.
+const GUESTSTRUCT = Symbol('gueststruct');
+// Model hooks live on ctx below; see guestDynamicAccess for the guest facts.
+
+// Rewrite `obj[key]` / `obj[key] = expr` (bare identifier key) to the guarded
+// builtins. Numeric and literal-string keys compile to field ops on the guest
+// and must keep working, and `obj[obj.size] = x` carries a dotted key, so
+// neither matches and stays plain JS.
+function guestDynamicAccess(code) {
+  code = guestDynamicSets(code);
+  return code.replace(
+    /([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)\[([A-Za-z_][A-Za-z_0-9]*)\]/g,
+    (_, obj, key) => `__dynget(${obj}, ${key})`);
+}
+
+// Right-to-left so earlier match indices stay valid while splicing.
+function guestDynamicSets(code) {
+  const set = /([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)\[([A-Za-z_][A-Za-z_0-9]*)\] = (?!=)/g;
+  const sites = [];
+  for (const m of code.matchAll(set)) {
+    // The statement ends at a paren-depth-0 `;`: the right side may contain
+    // calls (and later `__dynget` rewrites add none), and a for-keeper's
+    // semicolons sit inside its own parens.
+    let depth = 0, end = -1;
+    for (let j = m.index + m[0].length; j < code.length; j++) {
+      if (code[j] === '(') depth++;
+      else if (code[j] === ')') { if (--depth < 0) break; }
+      else if (code[j] === ';' && depth === 0) { end = j; break; }
+    }
+    if (end < 0) throw new Error('unterminated dynamic set: ' + m[0]);
+    sites.push({start: m.index, open: m.index + m[0].length, end, obj: m[1], key: m[2]});
+  }
+  for (const s of sites.reverse()) {
+    const rhs = code.slice(s.open, s.end);
+    code = code.slice(0, s.start) + `__dynset(${s.obj}, ${s.key}, ${rhs});` + code.slice(s.end + 1);
+  }
+  return code;
 }
 let world = null;
 const calls = [];
@@ -149,7 +200,7 @@ let undefinedKeys = new Set();
 const ctx = {
   // Suspend the call at its first wait; exitlevel intentionally returns.
   __wait: () => { throw gateHeld; },
-  level: {}, spawnstruct: () => ({}),
+  level: {}, spawnstruct: () => { const s = {}; s[GUESTSTRUCT] = true; return s; },
   isdefined: x => x !== undefined,
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
   vec: (x, y, z) => [x, y, z],
@@ -220,6 +271,16 @@ let randomPick = 'low';
 ctx.randomintrange = (a, b) => (randomPick === 'high' ? b - 1 : a);
 ctx.randomfloatrange = (a, b) => (randomPick === 'high' ? b : a);
 vm.createContext(ctx);
+// Guest-struct model hooks on the context (see guestDynamicAccess above).
+ctx.__dynget = (o, k) => {
+  if (o && o[GUESTSTRUCT]) throw new Error('struct is not an array');
+  return o[k];
+};
+ctx.__dynset = (o, k, v) => {
+  if (o && o[GUESTSTRUCT]) throw new Error('struct is not an array');
+  o[k] = v;
+  return v;
+};
 const probes = {};
 for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
   const name = file.slice(0, -4);

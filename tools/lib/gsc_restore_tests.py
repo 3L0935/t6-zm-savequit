@@ -595,6 +595,38 @@ class GSCRestoreTests(GSCRunner):
                                 open_debris=['junk'])
         self.assertEqual(captured['result']['debris'], ['junk@100_100_100'])
 
+    def test_debris_opened_by_retained_script_flag(self):
+        # A map-level custom_debris_function keeps the trigger and sets the
+        # script_flag it declared at init (generic restore re-derives the same
+        # ids), so capture counts the debris as opened with no deletion. This
+        # is also the whole runtime path over the flag registry: it must never
+        # touch a struct the guest VM would index ("struct is not an array",
+        # zm_ccube_u_waw 2026-11-10) — see snapshot_debris.
+        world = restore_world()
+        world['level']['flag'] = {'junk': 1}
+        captured = self.run_gsc(op='capture', world=world, snapshot=True)
+        self.assertEqual(captured['result']['debris'], ['junk@100_100_100'])
+        self.assertEqual(captured['skipped'], 0)
+        # A cleared flag closes the same debris again: presence plus flag state,
+        # not entity deletion, is the source of truth here.
+        world['level']['flag'] = {}
+        captured = self.run_gsc(op='capture', world=world, snapshot=True)
+        self.assertEqual(captured['result']['debris'], [])
+
+    def test_unresolvable_debris_identities_refuse_the_save(self):
+        # An identity init cannot derive means the debris set is not
+        # trustworthy on this map: opened debris would replay wrong. The
+        # capture refuses loudly instead of writing a half state, through
+        # capture's own failure channel (level.sq_error, which the store write
+        # would reset on entry - here the write never runs).
+        world = restore_world()
+        world['debris'] = [{'script_flag': 'junk', 'zombie_cost': 750},
+                           {'script_flag': 'solid', 'zombie_cost': 750}]
+        captured = self.run_gsc(op='capture', world=world, snapshot=True)
+        self.assertIsNone(captured['result'])
+        self.assertEqual(captured['error'],
+                         'capture: 2 debris identities unresolvable')
+
 
 
 class GSCCaptureTests(GSCRunner):
