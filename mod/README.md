@@ -943,9 +943,17 @@ unknown or missing flags produce `power-unobserved:<asset>` without action.
 Foreign envelopes are omitted by name, never reinterpreted as a switch.
 The ON call reports both `power-generic-flag:<asset>` (best-effort capability)
 and `power-visual-not-replayed:<asset>` (no map-specific source/animation replay),
-without claiming a complete power restore. No forced lever rotation, sparks,
+without claiming a complete power restore. The flag is read back right after
+the stock call: if `level.flag["power_on"]` is still off, the first marker is
+replaced by `power-flag-readback-failed:<asset>`. No forced lever rotation, sparks,
 sound, trigger notification or timed visual fallback is installed. State-based
 stock flag listeners may run their own sequence; completed handlers do not restart.
+
+An extension that plans its own power without `restore_power` leaves its
+mutation in `plan.extension_power` (a function taking the plan); the core power
+slot (`_savequit_power::apply`, same point of the dependency order on both world
+routes) runs it once instead of the generic switch. `switch_on(plan)` is the
+generic ON with its readback, callable by such an extension as a fallback.
 
 TranZit/Trapu buildable switches, Shangri-La's two stages and Origins generators
 require extensions; asset names never opt them into the generic switch model.
@@ -970,6 +978,66 @@ keep their existing unsupported warnings. The opaque power schema is unchanged.
 Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
 above only for a planned test. Offline proof and the pending PC/Android runtime
 recipe: [transit-power-replay.md](../research/transit-power-replay.md).
+
+## zm_ccube_u_waw power: `ccube.power` v1 (offline only)
+
+Custom map (WaW conversion), registry row `zm_ccube_u_waw / zclassic / default`
+(the tuple of the 2026-11-10 device save). Its power is a private three-part
+build (panel, handle, wire) plus a lever, which sets the WaW flag
+`electricity_on`; the map's own bridge then sets `power_on`. The generic switch
+only set `power_on` and left the build fresh. Design and map evidence:
+[power-replay-generic.md](../research/power-replay-generic.md) (Q2-Q4).
+
+`_savequit_ccube.gsc` is the core adapter with two hooks: `capture_power`
+(`_savequit_ccube_power::capture`) and `plan_world`, which keeps the core-only
+payload policy (`_savequit_generic::plan_payloads`) and owns power only.
+Validation, capture, restore, rollback and position retention are the core's.
+`_savequit_ccube_format.gsc` is the one declaration of the payload:
+
+    {"model":"ccube.power","version":1,"data":{"counter":0..3,
+     "parts":{"panel"|"handle"|"wire":"floor"|"carried"|"placed"},
+     "switch":"locked"|"ready"|"pulled","lever":[x,y,z],"cage":<n>,
+     "arm":"locked"|"open"|"taken","electricity_on":0|1,"power_on":0|1}}
+
+A build the capture cannot observe (no `level.power_build`, no `handle_build`,
+no declared flags) is written as `generic.switch` instead, and so is every save
+written before this extension: both resume through the generic switch, as before.
+
+`_savequit_ccube_power::classify` is the one replay decision:
+
+- `fresh` (nothing built, lever locked): nothing to do.
+- `complete` (3 placed, lever pulled, cage gone, arm open, both flags on):
+  after a read-only preflight, the end state of `build_part`/`power_ready` is
+  put back without a trigger event or a player (pick triggers and pieces
+  deleted, placed models shown, `level.power_build = 3`, switch deleted, lever
+  at its saved origin, cages deleted, arm trigger re-enabled with stock
+  `enable_trigger`), then `flag_set("electricity_on")` so the map's bridge
+  sets `power_on` in its native order. A bounded readback (2 s) names any
+  miss as `ccube-power-readback-failed:<field>`; success reports `power`.
+- the arm already taken: `ccube-ironman-unobserved`, nothing mutated.
+- anything else (a part carried or partly built, built but not pulled, the
+  template switch, any impossible mix): `ccube-power-partial:<field>`, nothing
+  mutated, where `<field>` is the first guard that failed. With the lever
+  pulled: `counter` (not 3), `parts` (not all placed), `cage` (left),
+  `flags` (`electricity_on` or `power_on` off), `arm` (locked). Otherwise:
+  `counter` (not 0), `parts` (not all on the floor), `switch` (not locked),
+  `cage` (none left), `arm` (not locked), `flags` (either on). The full
+  observation goes to the journal (`ccube: power partial (<field>): ...`).
+  One guard per line, one isolated case per guard; removing any guard alone
+  turns its case into a replay, a silent fresh or another name, and a test
+  fails.
+
+The preflight waits up to 5 s for the map's listeners (every place trigger and
+the arm trigger disabled by `lets_build`), then checks the fresh build is in
+place, the switch locked, the live lever within 16 units of the saved one and
+both flags off. A failure is `ccube-power-not-ready:<reason>` (`listeners`,
+`counter`, `part <name>`, `switch`, `lever`, `flags`, `power-on`): the build is
+left untouched and the saved ON falls back to the generic switch, so the
+functional flag is never lost. Offline proof: `tools/lib/ccube_power_tests.py`
+(each refusal is also removed by mutation and its case must notice). Not yet
+seen in game: the replayed build on screen (parts shown, lever down, cage gone),
+the arm trigger usable, perks/Pack-a-Punch powered, and after a partial refusal
+the build still completable by hand (parts pickable, lever usable).
 
 ## Inter-round save window
 

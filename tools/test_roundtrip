@@ -433,6 +433,8 @@ from nuketown_world_tests import (NuketownFormatTests, NuketownMachineTests, Nuk
 from extension_tests import ExtensionMigrationTests, CoreHasNoMapDependencyTests
 from offhand_tests import (OffhandCodecTests, OffhandCaptureTests, OffhandRestoreTests,
                            OffhandReadbackTests, OffhandDoubleGrantTests, OffhandExtensionTests)
+from ccube_power_tests import (CcubePowerTests, GenericPowerReadbackTests,
+                               CcubeRefusalMutationTests)
 
 
 if __name__ == '__main__':

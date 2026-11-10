@@ -257,7 +257,8 @@ class CoreHasNoMapDependencyTests(GSCRunner):
     CORE = ('_savequit_core.gsc', '_savequit_generic.gsc', '_savequit_capture.gsc',
             '_savequit_restore.gsc', '_savequit_main.gsc', '_savequit_power.gsc')
     MAP_TOKENS = ('zm_transit', 'zm_nuked', 'zm_highrise', '_savequit_transit',
-                  '_savequit_nuketown', '_savequit_highrise', 'transit_')
+                  '_savequit_nuketown', '_savequit_highrise', 'transit_',
+                  'zm_ccube', '_savequit_ccube', 'electricity_on')
     # TranZit-owned world replay helpers: invoked only by their owner (design §2).
     OWNER_ONLY = ('_savequit_buildables_plan::', '_savequit_deployed::prepare',
                   '_savequit_deployed::apply', '_savequit_transit_power::')
@@ -279,6 +280,7 @@ class CoreHasNoMapDependencyTests(GSCRunner):
         code = '\n'.join(self.code_lines('_savequit_registry.gsc'))
         self.assertEqual(code.count('scripts\\zm\\_savequit_transit::register'), 4)
         self.assertEqual(code.count('scripts\\zm\\_savequit_nuketown::register'), 1)
+        self.assertEqual(code.count('scripts\\zm\\_savequit_ccube::register'), 1)
 
     def test_transit_owns_its_world_replay(self):
         code = '\n'.join(self.code_lines('_savequit_transit.gsc'))

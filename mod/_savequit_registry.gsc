@@ -36,6 +36,10 @@ entries()
           scripts\zm\_savequit_nuketown::register);
     entry(rows, "highrise", "zm_highrise", "zclassic", "rooftop",
           scripts\zm\_savequit_highrise::register);
+    // Custom map (WaW conversion), tuple measured on the device save of
+    // 2026-11-10: research/power-replay-generic.md.
+    entry(rows, "ccube", "zm_ccube_u_waw", "zclassic", "default",
+          scripts\zm\_savequit_ccube::register);
     return rows.rows;
 }
 
