@@ -46,21 +46,59 @@ window_open(flag, until, now)
     return now < until;
 }
 
+// How far the claim may go on this map: the display rule of
+// research/invulnerability-paths.md §3 (audit t_f917cc28, 7a5369c).
+//   "window"   every stock disableinvulnerability() of the map ends in a death,
+//              a down or end_game (verdict MENTION VRAIE): the void latch sees
+//              each of them, so the whole mod window may be claimed.
+//   "enforced" a stock path removes the protection with the player standing
+//              (verdict MENTION FAUSSE: Buried time bomb, Mob afterlife and
+//              plane, Origins robot head, Moon pad, Shangri-La minecart and
+//              flush, Ascension lander): only claimed while the gate enforcer
+//              re-asserts it every tick (_savequit_main::sq_gate_release_tick).
+//   "silent"   anything the audit could not settle (INCERTAIN: Die Rise, where
+//              Who's Who disables without a last stand; Call of the Dead;
+//              custom and unknown maps) and every gametype but zclassic and
+//              zstandard (Grief, Turned): never claimed, enforcer or not.
+// Silence is the default: a map absent from both lists says nothing.
+// Both names arrive lower-cased (_savequit_main::sq_claim_rule_init).
+claim_rule(mapname, gametype)
+{
+    if (!isdefined(gametype) || !isdefined(mapname)) return "silent";
+    if (gametype != "zclassic" && gametype != "zstandard") return "silent";
+    m = mapname;
+    if (m == "zm_transit" || m == "zm_nuked" || m == "zm_pentagon" || m == "zm_prototype"
+        || m == "zm_asylum" || m == "zm_sumpf" || m == "zm_factory" || m == "zm_theater")
+        return "window";
+    if (m == "zm_buried" || m == "zm_prison" || m == "zm_tomb" || m == "zm_moon"
+        || m == "zm_temple" || m == "zm_cosmodrome")
+        return "enforced";
+    return "silent";
+}
+
 // Whether the line may say "(invincible)". The engine state is not readable on
 // either build: no getter, no entity or client field, and isgodmode is a
-// release stub sharing its handler with is_xenon (design §4). So this is the
-// mod's own bookkeeping, and it may under-report but never over-report:
-//   - a mod window is open (the gate's or the boundary's, before its `until`);
-//   - no tick inside that window saw a death or a last stand (level.sq_guard_void,
-//     latched by _savequit_main::sq_gate_release_tick): stock paths the mod
-//     does not see (out of the playable area, Who's Who) disable the
-//     invulnerability and then down or kill the player;
-//   - the player is alive and not in last stand now.
+// release stub sharing its handler with is_xenon (design §4), so nothing can
+// observe it. The claim is therefore either made true or proved by the audit,
+// and it may under-report but never over-report:
+//   - the player is alive and not in last stand now;
+//   - no tick inside the current window saw a death or a last stand
+//     (level.sq_guard_void, latched by _savequit_main::sq_gate_release_tick);
+//   - the map's rule is not "silent";
+//   - the gate enforcer re-asserted the protection on the last entry tick
+//     (level.sq_guard_enforced): true by construction, up to one 50 ms tick
+//     after a stock disable, on any map the audit settled;
+//   - or, on a "window" map only, a mod window is open (the gate's or the
+//     boundary's, before its `until`): no stock path there removes the
+//     protection without a down the void latch sees.
 // The caller adds the panel and end_game conditions (it owns the screen).
-guard_claim(now, alive, downed)
+guard_claim(now, alive, downed, rule)
 {
     if (!alive || downed) return 0;
     if (isdefined(level.sq_guard_void)) return 0;
+    if (!isdefined(rule) || (rule != "window" && rule != "enforced")) return 0;
+    if (isdefined(level.sq_guard_enforced)) return 1;
+    if (rule != "window") return 0;
     if (window_open(level.sq_gate_protected, level.sq_gate_protected_until, now)) return 1;
     return window_open(level.sq_boundary_protected, level.sq_boundary_protected_until, now);
 }

@@ -81,6 +81,7 @@ sq_map_start_hold()
     refused = scripts\zm\_savequit_session::refusal( "gate" );
     if (refused.size) return sq_map_start_refused( refused );
     scripts\zm\_savequit_latency::gate_enter();
+    sq_claim_rule_init();
     player = scripts\zm\_savequit_players::sq_first_player();
     if (isdefined(player))
     {
@@ -132,6 +133,17 @@ sq_map_start_hold()
     return result;
 }
 
+// The indicator's display rule for this level (_savequit_status::claim_rule,
+// research/invulnerability-paths.md §3), read once at the gate: the map and the
+// gametype do not change inside a level, and every mod window opens at or after
+// the gate. Until then the rule is undefined, which claims nothing.
+sq_claim_rule_init()
+{
+    level.sq_claim_rule = scripts\zm\_savequit_status::claim_rule(tolower(getdvar( "mapname" )),
+        tolower(getdvar( "g_gametype" )));
+    return level.sq_claim_rule;
+}
+
 // The round gate of a session refused at its second phase (SPEC §1.0): the
 // map's own callback and nothing else, so the round driver resumes as stock.
 // The completion flag lets the Nuketown tick hand an init-time parking back to
@@ -168,6 +180,24 @@ sq_gate_release_tick()
     {
         who = scripts\zm\_savequit_players::sq_first_player();
         if (!isdefined(who) || !isalive(who) || sq_player_downed(who)) level.sq_guard_void = 1;
+    }
+    // The gate enforcer (research/invulnerability-paths.md §2): stock paths can
+    // drop the protection with the player standing (Moon's start-of-game pad
+    // reset, Ascension's lander intro, ...) and nothing can read it back. While
+    // the gate holds the frozen player, re-assert it every tick, so the claim
+    // _savequit_status::guard_claim makes from level.sq_guard_enforced is true
+    // by construction. It stops in the tick the gate returns: past that point
+    // the player moves, and an invulnerability the stock game took away must
+    // not be given back under his feet.
+    level.sq_guard_enforced = undefined;
+    if (isdefined(level.sq_gate_protected) && !isdefined(level.sq_map_start_complete))
+    {
+        who = scripts\zm\_savequit_players::sq_first_player();
+        if (isdefined(who) && isalive(who) && !sq_player_downed(who))
+        {
+            who enableinvulnerability();
+            level.sq_guard_enforced = 1;
+        }
     }
     released = 0;
     if (isdefined(level.sq_gate_protected) && isdefined(level.sq_gate_protected_until)

@@ -610,7 +610,7 @@ status_render(player, now)
     if (!status_ended() && !is_open(player))
     {
         claim = scripts\zm\_savequit_status::guard_claim(now, isalive(player),
-            scripts\zm\_savequit_main::sq_player_downed(player));
+            scripts\zm\_savequit_main::sq_player_downed(player), level.sq_claim_rule);
         text = scripts\zm\_savequit_status::compose(level.sq_status_text, claim);
         shade = scripts\zm\_savequit_status::tone(level.sq_status_kind, claim);
     }

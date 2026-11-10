@@ -1239,6 +1239,12 @@ function execute(input) {
     };
     const player = hud_player();
     const flags = {alive: 1, time: 0};
+    // The map and gametype the audit's display rule reads (claim_rule): the
+    // default is a MENTION VRAIE map in zclassic.
+    worldDvars.mapname = input.map ?? 'zm_transit';
+    if (input.gametype !== undefined) worldDvars.g_gametype = input.gametype;
+    // The gate computes it once (sq_map_start_hold); here, the same function.
+    if (input.rule !== false) call('main', 'sq_claim_rule_init');
     ctx.isalive = () => flags.alive;
     ctx.gettime = () => flags.time;
     ctx.getplayers = () => [player];
@@ -1250,10 +1256,11 @@ function execute(input) {
         return;
       }
       if (ctx.level[`sq_${name}_protected`] === undefined) {
-        // S1 / S3: the engine call and the field, then an unvoided window.
+        // S1 / S3: the engine call and the field. The void reset is the mod's
+        // own (S1 sq_map_start_hold, S3 sq_on_round_boundary_begin) and is
+        // tested through those paths, never assumed here.
         player.enableinvulnerability();
         ctx.level[`sq_${name}_protected`] = 1;
-        ctx.level.sq_guard_void = undefined;
       }
       ctx.level[`sq_${name}_protected_until`] = value === 0 ? undefined : value;
     };
@@ -1471,6 +1478,11 @@ function execute(input) {
           // the map's own callback runs, with the confirming press still down.
           if (input.status_in_previous) {
             player.use_down = 1;
+            // A stock path dropping the protection while the gate holds the
+            // player (Moon pad reset, Ascension lander), then the entry loop's
+            // release tick (the enforcer) before its HUD tick.
+            if (input.stock_disable_in_previous) player.disableinvulnerability();
+            if (input.release_in_previous) call('main', 'sq_gate_release_tick');
             call('hud', 'status_tick', player, providerTime);
             gateEvents.push({status: player.sq_status_hud ? player.sq_status_hud.text : '',
                              invulnerable: player.invulnerable ? 1 : 0});
@@ -1486,6 +1498,10 @@ function execute(input) {
                  invulnerable: player.invulnerable ? 1 : 0};
       }
       if (name === 'release_tick') value = call('main', 'sq_gate_release_tick');
+      // A void latched by an earlier window (a down the release tick saw): the
+      // real S1/S3 must clear it, not this harness.
+      if (name === 'void_fixture') { ctx.level.sq_guard_void = 1; value = 1; }
+      if (name === 'stock_disable') { player.disableinvulnerability(); value = 0; }
       if (name === 'gate') value = call('integration', 'map_start');
       // The round driver reaching `_zm.gsc:3454` (gettime() stamp before the spawner).
       if (name === 'round_start') { ctx.level.round_start_time = action.value; value = action.value; }

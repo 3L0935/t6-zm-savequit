@@ -170,6 +170,15 @@ explicit GO.
   map fake death `_zm.gsc:4770`) removes the stock protection too. Found by the
   HUD accuracy design (`research/hud-status-accuracy.md` §5.2); not changed by
   the indicator, which only reports the mod's window.
+- **Per-map latches for the INVINCIBLE mention.** On the MENTION FAUSSE maps
+  (Buried, Mob, Origins, Shangri-La, Ascension) the indicator is only claimed
+  while the gate enforcer runs; the audit (`research/invulnerability-paths.md`
+  §3, task t_f917cc28) lists, per map, the field or flag that brackets the
+  stock disable (`time_bomb_restore_active`, `afterlife`/`on_a_plane`,
+  `giant_robot_transition`, `flushed`/`minecart_splash_time`, `lander`) and
+  would let the whole window be claimed again. Each needs its own test with a
+  `stock_disable` without down and a mutation. Moon has no such field. Die Rise
+  stays silent until U1 (damage callback under invulnerability) is measured.
 
 ## Deferred by the capture task (2026-10-29)
 

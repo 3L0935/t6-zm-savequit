@@ -17,7 +17,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
-| `_savequit_status.gsc` | phase line and invulnerability indicator: pure decisions (LOADING until the gate returns, LOADED on `sq_map_start_complete`, `(invincible)` only while a mod window holds) |
+| `_savequit_status.gsc` | phase line and invulnerability indicator: pure decisions (LOADING until the gate returns, LOADED on `sq_map_start_complete`, `(invincible)` only while the gate enforcer runs or a mod window holds on a map the audit proved) |
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state + perk machines, named world warnings |
@@ -1049,12 +1049,33 @@ level. Decisions: `_savequit_status.gsc`; design and evidence:
 The same element carries the invulnerability indicator: a second line
 `(invincible)` under the phase, or `INVINCIBLE` alone (light blue) when no
 phase is live. The engine state is not readable on either build (no getter, no
-field; `isgodmode` is a release stub), so the line reports the mod's own
-windows only (gate: until 20 s after a resume; boundary: until 10 s after the
-write) and goes silent at the first doubt: a death or a last stand inside the
-window withdraws it until the next window opens. The open panel hides it (it
-comes back once the panel closes); `end_game` drops it for good. It may
-under-report; it never claims a window the mod does not hold.
+field; `isgodmode` is a release stub), so nothing can observe it: the mention is
+either made true by the mod or proved by the audit of every stock
+`disableinvulnerability` call, map by map
+([invulnerability-paths.md](../research/invulnerability-paths.md) §3,
+task t_f917cc28). The rule is read once at the gate
+(`_savequit_main::sq_claim_rule_init`, `_savequit_status::claim_rule`):
+
+- **Gate enforcer, every audited map.** While the round gate holds the frozen
+  player, the 50 ms entry tick re-asserts `enableinvulnerability` and the
+  mention is true by construction (at most one tick late after a stock
+  disable). It stops in the tick the gate returns, so a protection the stock
+  game removes afterwards is never given back.
+- **MENTION VRAIE** (`zm_transit`, `zm_nuked`, `zm_pentagon`, `zm_prototype`,
+  `zm_asylum`, `zm_sumpf`, `zm_factory`, `zm_theater`): every stock disable
+  ends in a death or a down, so the whole mod window is claimed (gate: until
+  20 s after a resume; boundary: until 10 s after the write).
+- **MENTION FAUSSE** (`zm_buried`, `zm_prison`, `zm_tomb`, `zm_moon`,
+  `zm_temple`, `zm_cosmodrome`): a stock path removes the protection with the
+  player standing, so only the enforced gate is claimed; the rest of the window
+  still protects but says nothing.
+- **Silent** (`zm_highrise`, `zm_coast`, custom and unknown maps, any gametype
+  but `zclassic`/`zstandard`): never claimed, the enforcer still protects.
+
+A death or a last stand inside a window withdraws the mention until the next
+window opens. The open panel hides it (it comes back once the panel closes);
+`end_game` drops it for good. It may under-report; it never claims a state the
+mod has neither enforced nor proved.
 
 Previous-bank recovery requires a complete readable bank to survive the config
 rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
