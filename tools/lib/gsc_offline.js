@@ -1167,6 +1167,14 @@ function execute(input) {
   }
   ctx.common_scripts_utility__flag_set = baseFlagSet;
   ctx.common_scripts_utility__flag_clear = baseFlagClear;
+  // The phase line is raised from the round gate itself (a resume decided
+  // before the gate, _savequit_provider::loading_decided), so every op that
+  // runs sq_map_start_hold draws through the HUD. Per-request defaults, so an
+  // earlier op's override never leaks into the next one; hud ops replace them.
+  ctx.isalive = () => 1;
+  ctx.newclienthudelem = () => ({settext(text) { this.text = text; },
+    setshader(material) { this.material = material; },
+    destroy() { this.destroyed = true; }});
   randomPick = input.random || 'low';
   keys = {...(input.keys || {})}; writes = []; reads = []; logs = []; exits = []; flushes = [];
   spawned = []; deleted = 0; previousCalls = 0;
@@ -1404,26 +1412,86 @@ function execute(input) {
             confirmation: struct(ctx.level.sq_confirmation), flushes};
   }
   if (input.op === 'status') {
+    // The real phase line and indicator (_savequit_hud status/status_tick over
+    // _savequit_status), the real void latch (_savequit_main
+    // sq_gate_release_tick) and mocked engine facts. The mod windows are set as
+    // the fields S1/S2/S3 write (research/hud-status-accuracy.md §5.1), with
+    // the mock's invulnerable bit moved in the same event, so the invariant
+    // "claim implies invulnerable" can be asserted on every step. The real
+    // gate and boundary paths are covered by the provider and boundary_prompt
+    // ops.
     const allocated = [];
+    let settexts = 0;
     ctx.newclienthudelem = () => {
-      const e = {settext(t) { this.text = t; }, destroy() { this.destroyed = true; }};
+      const e = {settext(t) { settexts++; this.text = t; }, destroy() { this.destroyed = true; }};
       allocated.push(e); return e;
     };
     const player = hud_player();
-    ctx.isalive = () => true;
+    const flags = {alive: 1, time: 0};
+    // The map and gametype the audit's display rule reads (claim_rule): the
+    // default is a MENTION VRAIE map in zclassic.
+    worldDvars.mapname = input.map ?? 'zm_transit';
+    if (input.gametype !== undefined) worldDvars.g_gametype = input.gametype;
+    // The gate computes it once (sq_map_start_hold); here, the same function.
+    if (input.rule !== false) call('main', 'sq_claim_rule_init');
+    ctx.isalive = () => flags.alive;
+    ctx.gettime = () => flags.time;
+    ctx.getplayers = () => [player];
+    const window = (name, value) => {
+      // value: null = no window, 0 = open with no deadline, n = open until n.
+      if (value === null) {
+        ctx.level[`sq_${name}_protected`] = undefined;
+        ctx.level[`sq_${name}_protected_until`] = undefined;
+        return;
+      }
+      if (ctx.level[`sq_${name}_protected`] === undefined) {
+        // S1 / S3: the engine call and the field. The void reset is the mod's
+        // own (S1 sq_map_start_hold, S3 sq_on_round_boundary_begin) and is
+        // tested through those paths, never assumed here.
+        player.enableinvulnerability();
+        ctx.level[`sq_${name}_protected`] = 1;
+      }
+      ctx.level[`sq_${name}_protected_until`] = value === 0 ? undefined : value;
+    };
     result = [];
     for (const event of input.events) {
+      if (event.now !== undefined) flags.time = event.now;
+      if (event.alive !== undefined) flags.alive = event.alive;
+      if (event.laststand !== undefined) player.laststand = event.laststand ? 1 : undefined;
+      if (event.gate !== undefined) window('gate', event.gate);
+      if (event.boundary !== undefined) window('boundary', event.boundary);
+      // A stock path the mod does not see (out of the playable area, Who's Who
+      // revive) drops the engine bit while the mod field stays set.
+      if (event.stock_disable) player.disableinvulnerability();
+      if (event.complete) ctx.level.sq_map_start_complete = 1;
+      if (event.runtime !== undefined) ctx.level.sq_runtime = event.runtime;
+      if (event.panel !== undefined) player.sq_panel_open = event.panel;
+      const press = event.press ? 1 : 0;
+      for (const b of ['use', 'frag', 'melee', 'attack', 'ads'])
+        player[b + 'buttonpressed'] = () => press;
       if (event.text !== undefined)
         call('hud', 'status', player, event.text, event.kind, event.until);
-      if (event.panel !== undefined) player.sq_panel_open = event.panel;
-      player.attackbuttonpressed = () => (event.press ? 1 : 0);
-      call('hud', 'status_tick', player, event.now);
-      result.push({shown: !!player.sq_status_hud,
+      if (event.clear) call('hud', 'status_clear', player);
+      if (event.end) call('hud', 'status_end', player);
+      // The entry loop's order: the release tick (and its void latch) first,
+      // then the HUD tick with the same clock (mod/main.gsc sq_watch_entry).
+      if (event.release) call('main', 'sq_gate_release_tick');
+      if (event.tick !== false) call('hud', 'status_tick', player, flags.time);
+      const row = {shown: !!player.sq_status_hud,
         text: player.sq_status_hud?.text || '',
         sort: player.sq_status_hud?.sort ?? null,
         y: player.sq_status_hud?.y ?? null,
         kind: ctx.level.sq_status_kind ?? null,
-        until: ctx.level.sq_status_until ?? null});
+        until: ctx.level.sq_status_until ?? null};
+      if (input.detail) Object.assign(row, {
+        // The mock collapses a GSC vector literal to its last component:
+        // amber 0.35, green 0.45, light blue 1.
+        color: player.sq_status_hud?.color ?? null,
+        invulnerable: player.invulnerable ? 1 : 0,
+        void: ctx.level.sq_guard_void ? 1 : 0,
+        settexts, allocations: allocated.length,
+        live: allocated.filter(e => !e.destroyed).length});
+      result.push(row);
     }
   }
   if (input.op === 'hud') {
@@ -1535,12 +1603,14 @@ function execute(input) {
     let openFailures = input.open_failures || 0;
     ctx.hud__open = (...args) => { if (openFailures > 0) { openFailures--; return 0; } return hudOpen(...args); };
     let gateTicks = 0;
+    // A capture that fails from now on (capture_fail_fixture): a refused save.
+    let captureFails = false;
     const replayRead = ctx.store__read_restore;
     ctx.store__read_restore = (...args) => { gateEvents.push('read_restore'); return replayRead(...args); };
     if (input.gate_fixture) {
       call('adapters', 'register_adapter', {map: input.map,
         validate: () => { gateEvents.push('validate'); return 1; },
-        capture: phase => { gateEvents.push(phase); return tree(input.gate_fixture); },
+        capture: phase => { gateEvents.push(phase); return captureFails ? undefined : tree(input.gate_fixture); },
         restore: () => { gateEvents.push('restore'); return 1; }});
     }
     ctx.__wait = () => {
@@ -1557,6 +1627,7 @@ function execute(input) {
       }
     };
     const steps = [];
+    let mark = 0, lastBegin = 0;
     for (const action of input.actions || []) {
       const name = typeof action === 'string' ? action : action.op;
       let value;
@@ -1567,7 +1638,7 @@ function execute(input) {
         finally { players = clientList(clients); }
       }
       if (name === 'boundary') value = call('integration', 'round_boundary');
-      if (name === 'boundary_begin') value = call('main', 'sq_on_round_boundary_begin');
+      if (name === 'boundary_begin') { value = call('main', 'sq_on_round_boundary_begin'); lastBegin = value; }
       if (name === 'prompt') value = call('main', 'sq_boundary_prompt_arm');
       if (name === 'death') value = call('integration', 'final_death');
       if (name === 'open') value = call('integration', 'panel', 1);
@@ -1593,8 +1664,67 @@ function execute(input) {
       }
       if (name === 'hold') {
         // Record the actual callback order through the gate.
-        ctx.level.sq_previous_round_wait = () => { previousCalls++; gateEvents.push('previous'); };
+        ctx.level.sq_previous_round_wait = () => {
+          previousCalls++; gateEvents.push('previous');
+          // `status_in_previous`: the entry loop ticks the phase line while
+          // the map's own callback runs, with the confirming press still down.
+          if (input.status_in_previous) {
+            player.use_down = 1;
+            // A stock path dropping the protection while the gate holds the
+            // player (Moon pad reset, Ascension lander), then the entry loop's
+            // release tick (the enforcer) before its HUD tick.
+            if (input.stock_disable_in_previous) player.disableinvulnerability();
+            if (input.release_in_previous) call('main', 'sq_gate_release_tick');
+            call('hud', 'status_tick', player, providerTime);
+            gateEvents.push({status: player.sq_status_hud ? player.sq_status_hud.text : '',
+                             invulnerable: player.invulnerable ? 1 : 0});
+            player.use_down = 0;
+          }
+        };
         value = call('main', 'sq_map_start_hold');
+      }
+      // One entry-loop tick of the phase line / indicator, and of the release.
+      if (name === 'status_tick') {
+        call('hud', 'status_tick', player, providerTime);
+        value = {text: player.sq_status_hud ? player.sq_status_hud.text : '',
+                 invulnerable: player.invulnerable ? 1 : 0};
+      }
+      if (name === 'release_tick') value = call('main', 'sq_gate_release_tick');
+      // A void latched by an earlier window (a down the release tick saw): the
+      // real S1/S3 must clear it, not this harness.
+      if (name === 'void_fixture') { ctx.level.sq_guard_void = 1; value = 1; }
+      if (name === 'stock_disable') { player.disableinvulnerability(); value = 0; }
+      // The save's second half (sq_on_round_boundary_write), fed what the last
+      // boundary_begin returned, exactly as main.gsc does after its one frame.
+      if (name === 'boundary_write') value = call('main', 'sq_on_round_boundary_write', lastBegin);
+      if (name === 'capture_fail_fixture') { captureFails = true; value = 1; }
+      // Window bounds are judged against the clock the mod read, never set by
+      // the harness: `mark` remembers now (typically the gate return), and a
+      // `tick` moves the clock to mark + after, then runs one entry-loop tick in
+      // main.gsc's order (release/enforcer, then confirmation, then status).
+      // `stock_disable` drops the engine bit first (a stock path firing while
+      // the player is free); `move` displaces him (he walks: elo's decision of
+      // 2026-11-11 says it changes nothing).
+      if (name === 'mark') { mark = providerTime; value = providerTime; }
+      if (name === 'tick') {
+        const at = mark + action.after;
+        if (at < providerTime) throw new Error(`tick goes back in time: ${at} < ${providerTime}`);
+        providerTime = at;
+        if (action.move) player.origin = [player.origin[0] + 64, player.origin[1], player.origin[2]];
+        if (action.stock_disable) player.disableinvulnerability();
+        call('main', 'sq_gate_release_tick');
+        call('hud', 'status_tick', player, providerTime);
+        const notice = ctx.level.sq_confirmation;
+        value = {after: action.after,
+                 text: player.sq_status_hud ? player.sq_status_hud.text : '',
+                 invulnerable: player.invulnerable ? 1 : 0,
+                 notice: notice && call('panel', 'confirmation_live', notice, providerTime) ? notice.text : ''};
+      }
+      if (name === 'bounds') {
+        const rel = v => v === undefined ? null : v - mark;
+        value = {gate: ctx.level.sq_gate_protected ? 1 : 0, gate_until: rel(ctx.level.sq_gate_protected_until),
+                 boundary: ctx.level.sq_boundary_protected ? 1 : 0,
+                 boundary_until: rel(ctx.level.sq_boundary_protected_until)};
       }
       if (name === 'gate') value = call('integration', 'map_start');
       // The round driver reaching `_zm.gsc:3454` (gettime() stamp before the spawner).

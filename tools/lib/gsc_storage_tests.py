@@ -117,27 +117,30 @@ class GSCStorageTests(GSCRunner):
                 'kind': None, 'until': None}
 
     def test_loading_banner_survives_the_freeze_and_ends_with_loaded(self):
-        result = self.run_gsc(op='status', events=[
-            {'text': 'LOADING...', 'kind': 'loading', 'until': 16000, 'now': 0},
-            # The engine is frozen: game time does not advance, the banner stays.
-            {'now': 0}, {'now': 15999},
-            # The deadline is game time, so sixteen seconds after the freeze ends.
-            {'now': 16000}, {'now': 17999}, {'now': 18000}])['result']
-        self.assertEqual(result[0], self.status_line('loading', 'LOADING...', 16000))
-        self.assertEqual(result[1], self.status_line('loading', 'LOADING...', 16000))
-        self.assertEqual(result[2], self.status_line('loading', 'LOADING...', 16000))
-        self.assertEqual(result[3], self.status_line('loaded', 'LOADED', 18000))
-        self.assertEqual(result[4], self.status_line('loaded', 'LOADED', 18000))
-        self.assertEqual(result[5], self.status_hidden())
-
-    def test_loading_banner_yields_to_the_first_input_before_its_deadline(self):
+        # LOADED follows the gate's completion (level.sq_map_start_complete),
+        # not a deadline counted from the choice (research/hud-status-accuracy.md).
         result = self.run_gsc(op='status', events=[
             {'text': 'LOADING...', 'kind': 'loading', 'until': 60000, 'now': 0},
-            {'now': 500, 'press': 1},
-            {'now': 2499}, {'now': 2500}])['result']
-        self.assertEqual(result[1], self.status_line('loaded', 'LOADED', 2500))
-        self.assertEqual(result[2], self.status_line('loaded', 'LOADED', 2500))
-        self.assertEqual(result[3], self.status_hidden())
+            # The engine is frozen: game time does not advance, the banner stays.
+            {'now': 0}, {'now': 15999},
+            # The old sixteen-second deadline no longer ends it.
+            {'now': 16000},
+            {'now': 17000, 'complete': True}, {'now': 18999}, {'now': 19000}])['result']
+        for row in result[:4]:
+            self.assertEqual(row, self.status_line('loading', 'LOADING...', 60000))
+        self.assertEqual(result[4], self.status_line('loaded', 'LOADED', 19000))
+        self.assertEqual(result[5], self.status_line('loaded', 'LOADED', 19000))
+        self.assertEqual(result[6], self.status_hidden())
+
+    def test_loading_banner_ignores_gameplay_input(self):
+        # Defect E1: the confirming press (and any later one) used to end
+        # LOADING before the map callback and the restore had even started.
+        result = self.run_gsc(op='status', events=[
+            {'text': 'LOADING...', 'kind': 'loading', 'until': 60000, 'now': 0},
+            {'now': 50, 'press': 1}, {'now': 500, 'press': 1},
+            {'now': 2499}, {'now': 2500, 'press': 1}])['result']
+        for row in result:
+            self.assertEqual(row, self.status_line('loading', 'LOADING...', 60000))
 
     def test_saving_banner_ignores_input_and_expires_on_its_deadline(self):
         result = self.run_gsc(op='status', events=[

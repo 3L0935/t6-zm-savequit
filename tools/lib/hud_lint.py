@@ -268,27 +268,66 @@ class HudLintTests(unittest.TestCase):
         self.assertEqual(len(set(layers.values())), len(layers),
                          'no two layers may share a sort value')
         self.assertLess(layers['notice'], layers['status'])
-        status = re.search(r'\nstatus\(player, text, kind, until\)\s*\{(.*?)\n\}',
+        status = re.search(r'\nstatus_set\(player, text, kind, until, now\)\s*\{(.*?)\n\}',
                            self.source, re.S)
-        self.assertIsNotNone(status, 'status() not found in _savequit_hud.gsc')
-        body = status.group(1)
+        self.assertIsNotNone(status, 'status_set() not found in _savequit_hud.gsc')
+        self.assertIn('is_open(player)', status.group(1),
+                      'the banner must not be drawn over an open panel')
+        self.assertLess(status.group(1).index('is_open(player)'),
+                        status.group(1).index('status_render('),
+                        'the panel check must run before anything is drawn')
+        render = re.search(r'\nstatus_render\(player, now\)\s*\{(.*?)\n\}',
+                           self.source, re.S)
+        self.assertIsNotNone(render, 'status_render() not found in _savequit_hud.gsc')
+        body = render.group(1)
         self.assertIn('layer_status()', body)
         self.assertIn('status_y()', body)
-        self.assertIn('is_open(player)', body,
-                      'the banner must not be drawn over an open panel')
-        self.assertLess(body.index('is_open(player)'), body.index('make(player'),
+        self.assertIn('!is_open(player)', body,
+                      'neither the phase nor the indicator may be drawn over an open panel')
+        self.assertLess(body.index('!is_open(player)'), body.index('make(player'),
                         'the panel check must run before the element is allocated')
-        # The confirmation is green; the running phases stay orange.
+        # Exactly one element for the phase line and the indicator (design 6.1:
+        # no new HUD element; the per-client owned maximum stays 25 of 31).
+        self.assertEqual(self.source.count('player.sq_status_hud = make('), 1)
+        self.assertEqual(self.source.count('newclienthudelem('), 1)
+        # LOADED is green, the indicator alone light blue, running phases amber.
         self.assertIn('e.color = (0.35, 1, 0.45)', body)
-        self.assertIn('if (kind == "loaded")', body)
+        self.assertIn('if (shade == "loaded")', body)
+        self.assertIn('e.color = (0.55, 0.85, 1)', body)
+        self.assertIn('e.color = (1, 0.82, 0.35)', body)
+        # settext only when the composed string changes.
+        self.assertIn('player.sq_status_text != text', body)
         tick = re.search(r'\nstatus_tick\(player, now\)\s*\{(.*?)\n\}',
                          self.source, re.S).group(1)
-        self.assertIn('kind == "loading"', tick)
+        self.assertIn('_savequit_status::phase_step(', tick)
+        self.assertIn('isdefined(level.sq_map_start_complete)', tick,
+                      'LOADED follows the gate completion signal')
         self.assertIn('"LOADED"', tick, 'the loading phase must hand over to LOADED')
-        self.assertIn('now + 2000', tick, 'the LOADED confirmation lasts two seconds')
+        self.assertIn('_savequit_status::loaded_hold_ms()', tick)
+        # Defect E1: no button read may end the phase line.
+        self.assertNotIn('pressed(', tick)
+        self.assertNotIn('interacted(', self.source)
+        decide = (MOD / '_savequit_status.gsc').read_text()
+        self.assertIn('loaded_hold_ms() { return 2000; }', decide,
+                      'the LOADED confirmation lasts two seconds')
+        self.assertIn('loading_bound_ms() { return 60000; }', decide)
+        # The decisions stay pure: no engine call at all.
+        self.assertEqual(engine_calls(re.sub(r'"(?:\\.|[^"\\])*"', '""', decide)), set())
+        # isgodmode is a release stub on both builds (design §4): never read.
+        for path in MOD.glob('*.gsc'):
+            self.assertNotIn('isgodmode', re.sub(r'//[^\n]*', '', path.read_text()),
+                             f'{path.name} reads isgodmode')
         entry = (ROOT / 'mod/main.gsc').read_text()
         self.assertIn('_savequit_hud::status_tick', entry,
                       'the entry poll must drop the banner')
+        # The release tick (which also latches the indicator's void) runs
+        # before the HUD tick, so the tick that disables the invulnerability
+        # is the tick that drops "(invincible)".
+        loop = re.search(r'\nsq_watch_entry\(\)\s*\{(.*?)\n\}', entry, re.S).group(1)
+        self.assertLess(loop.index('::sq_gate_release_tick()'), loop.index('::status_tick('))
+        end = re.search(r'\nsq_watch_end_game\(\)\s*\{(.*?)\n\}', entry, re.S).group(1)
+        self.assertIn('_savequit_hud::status_end(', end,
+                      'end_game must drop the line: the entry loop dies with it')
         # The save banner must be on screen before the write freezes the engine.
         self.assertLess(entry.index('sq_on_round_boundary_begin'),
                         entry.index('wait 0.1'))

@@ -73,8 +73,10 @@ perk_slots() { n = ICON_BUDGET() + 2; if (n > perk_max()) n = perk_max(); return
 // the notice is suppressed while the panel is open so the save-list rows
 // (row0_y() -80 plus n * row_step() 30, seventh row at 100) are never under it.
 notice_y() { return 90; }
-// Phase banner: centred, 30 units above the centre. It must not sit on the
-// boundary notice (90) nor on the stock match-start banner (-40 and 0).
+// Phase banner: centred, 70 units above the centre. It must not sit on the
+// boundary notice (90) nor on the stock match-start banner (-40 and 0). A
+// second line "(invincible)" extends downward from this anchor (about -47 at
+// fontscale 1.5); overlap with the stock banner is checked in game.
 status_y() { return -70; }
 is_open(player)
 {
@@ -536,74 +538,137 @@ confirmation_clear(player)
     player.sq_confirmation_text = undefined;
 }
 
-// Phase banner: "LOADING…" while the restore/streaming phase runs, "SAVING…"
-// across the save write. Both phases freeze the engine, and a frozen engine
-// still draws its last frame; a plain HUD element therefore outlives the
-// stall, while a script loop would simply stop updating. The banner is drawn
-// here, at the call site, so it exists before the freeze starts; the 50 ms
-// entry poll only decides when it goes away.
+// Phase banner: "LOADING..." while the gate restores, "SAVING..." across the
+// save write, the inter-round invitation, and the mod's invulnerability window
+// as a second line "(invincible)" (or "INVINCIBLE" alone when no phase is
+// live). One element carries all of it: the decisions are in
+// _savequit_status.gsc, this adapter reads the engine facts and draws.
+// Design: research/hud-status-accuracy.md.
 //
-// `until` is a game-time deadline. Game time does not advance while the engine
-// is frozen, so the banner never expires behind the freeze: it stays for the
-// whole stall and only then counts its last seconds.
+// The freezes stop every script, so no rule can end or update the line during
+// one: the engine keeps drawing the last frame. The line is drawn at the call
+// site, before a freeze starts; the 50 ms entry poll (status_tick) decides when
+// it changes. `until` is a game-time deadline.
 status(player, text, kind, until)
 {
+    return status_set(player, text, kind, until, gettime());
+}
+
+status_set(player, text, kind, until, now)
+{
     if (!isdefined(player)) return 0;
+    if (status_ended()) return 0;
     if (is_open(player)) return 0;
-    if (!isdefined(player.sq_status_hud))
-        player.sq_status_hud = make(player, "center", 0, status_y(), 1.5, 1, layer_status());
-    e = player.sq_status_hud;
-    text_elem(e, text, 1);
-    e.color = (1, 0.82, 0.35);
-    // The confirmation is the only green state: the phase is over, not running.
-    if (kind == "loaded") e.color = (0.35, 1, 0.45);
+    level.sq_status_text = text;
     level.sq_status_kind = kind;
     level.sq_status_until = until;
+    status_render(player, now);
     return 1;
 }
 
 status_tick(player, now)
 {
-    if (!isdefined(player) || !isdefined(player.sq_status_hud)) return 0;
+    if (!isdefined(player) || status_ended()) return 0;
+    changed = 0;
     if (is_open(player))
     {
-        status_clear(player);
-        return 1;
+        // The panel owns the screen: the phase line goes, as before. The
+        // indicator comes back on the first tick after the panel closed.
+        changed = isdefined(level.sq_status_kind);
+        status_forget();
     }
-    kind = level.sq_status_kind;
-    expired = isdefined(level.sq_status_until) && now >= level.sq_status_until;
-    // The loading line ends the moment the player controls the game again: the
-    // first gameplay input is the only cross-build signal we have for that
-    // (there is no "weapons mounted" hook), and the deadline is the fallback.
-    // Both end with a short green confirmation instead of a silent drop.
-    if (isdefined(kind) && kind == "loading" && (expired || interacted(player)))
+    else
     {
-        status(player, "LOADED", "loaded", now + 2000);
-        return 1;
+        // LOADING ends on the gate's completion only, never on a press.
+        step = scripts\zm\_savequit_status::phase_step(level.sq_status_kind, level.sq_status_until,
+            isdefined(level.sq_map_start_complete),
+            scripts\zm\_savequit_status::resume_kept(level.sq_runtime), now);
+        if (step == "loaded")
+        {
+            level.sq_status_text = "LOADED";
+            level.sq_status_kind = "loaded";
+            level.sq_status_until = now + scripts\zm\_savequit_status::loaded_hold_ms();
+            changed = 1;
+        }
+        else if (step == "clear")
+        {
+            status_forget();
+            changed = 1;
+        }
     }
-    if (expired)
-    {
-        status_clear(player);
-        return 1;
-    }
-    return 0;
+    status_render(player, now);
+    return changed;
 }
 
+// Draw the composed line, or drop the element when it is empty. One element
+// for the whole sequence: LOADED -> INVINCIBLE is a text change, not a
+// destroy/create, and settext runs only when the string changes.
+status_render(player, now)
+{
+    text = "";
+    shade = "phase";
+    if (!status_ended() && !is_open(player))
+    {
+        claim = scripts\zm\_savequit_status::guard_claim(now, isalive(player),
+            scripts\zm\_savequit_main::sq_player_downed(player), level.sq_claim_rule);
+        text = scripts\zm\_savequit_status::compose(level.sq_status_text, claim);
+        shade = scripts\zm\_savequit_status::tone(level.sq_status_kind, claim);
+    }
+    if (text == "")
+    {
+        status_discard(player);
+        return 0;
+    }
+    if (!isdefined(player.sq_status_hud))
+    {
+        player.sq_status_hud = make(player, "center", 0, status_y(), 1.5, 1, layer_status());
+        player.sq_status_text = undefined;
+    }
+    e = player.sq_status_hud;
+    if (!isdefined(player.sq_status_text) || player.sq_status_text != text)
+    {
+        text_elem(e, text, 1);
+        player.sq_status_text = text;
+    }
+    e.color = (1, 0.82, 0.35);
+    // LOADED is the only green state: the phase is over, not running.
+    if (shade == "loaded") e.color = (0.35, 1, 0.45);
+    if (shade == "invincible") e.color = (0.55, 0.85, 1);
+    return 1;
+}
+
+// Drop the phase; the indicator stays while the mod window still holds.
 status_clear(player)
 {
+    status_forget();
     if (!isdefined(player)) return;
-    discard_elem(player.sq_status_hud);
-    player.sq_status_hud = undefined;
+    status_render(player, gettime());
+}
+
+// end_game: the entry loop dies with it, so nothing could expire the line
+// afterwards. Nothing is drawn again in this level.
+status_end(player)
+{
+    level.sq_status_ended = 1;
+    status_forget();
+    if (isdefined(player)) status_discard(player);
+}
+
+status_ended()
+{
+    return isdefined(level.sq_status_ended) && level.sq_status_ended;
+}
+
+status_forget()
+{
+    level.sq_status_text = undefined;
     level.sq_status_kind = undefined;
     level.sq_status_until = undefined;
 }
 
-interacted(player)
+status_discard(player)
 {
-    if (pressed(player, "attack")) return 1;
-    if (pressed(player, "aim")) return 1;
-    if (pressed(player, "use")) return 1;
-    if (pressed(player, "frag")) return 1;
-    if (pressed(player, "melee")) return 1;
-    return 0;
+    discard_elem(player.sq_status_hud);
+    player.sq_status_hud = undefined;
+    player.sq_status_text = undefined;
 }

@@ -163,6 +163,25 @@ explicit GO.
   as minor debt.
 - Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
   If it does, it counts as a game over.
+- **Blind disable at the end of a mod protection window.** The gate and boundary
+  windows end with an unconditional `disableinvulnerability`
+  (`mod/_savequit_main.gsc`, `sq_gate_release_tick`). A window that ends inside
+  a stock invulnerable sequence (Who's Who revive `_zm_chugabud.gsc:384-433`, a
+  map fake death `_zm.gsc:4770`) removes the stock protection too. Found by the
+  HUD accuracy design (`research/hud-status-accuracy.md` §5.2); not changed by
+  the indicator, which only reports the mod's window.
+- **Per-map latches for the INVINCIBLE mention.** Superseded for the mention by
+  elo's decision of 2026-11-11: the enforcer re-asserts the protection over the
+  whole bounded window, player moving or not, so the MENTION FAUSSE maps
+  (Buried, Mob, Origins, Moon, Shangri-La, Ascension) claim the whole window.
+  Still open: whether the enforcer should yield to the stock sequences the
+  audit (`research/invulnerability-paths.md` §3, task t_f917cc28) brackets per
+  map (`time_bomb_restore_active`, `afterlife`/`on_a_plane`,
+  `giant_robot_transition`, `flushed`/`minecart_splash_time`, `lander`) instead
+  of overriding them for at most the window (20 s after a resume, 14.5 s after
+  a save). Each would need its own test with a `stock_disable` without down and
+  a mutation. Moon has no such field. Die Rise stays silent until U1 (damage
+  callback under invulnerability) is measured.
 
 ## Deferred by the capture task (2026-10-29)
 

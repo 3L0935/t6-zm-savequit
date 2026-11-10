@@ -81,6 +81,7 @@ sq_map_start_hold()
     refused = scripts\zm\_savequit_session::refusal( "gate" );
     if (refused.size) return sq_map_start_refused( refused );
     scripts\zm\_savequit_latency::gate_enter();
+    sq_claim_rule_init();
     player = scripts\zm\_savequit_players::sq_first_player();
     if (isdefined(player))
     {
@@ -93,6 +94,8 @@ sq_map_start_hold()
         // _zm_chugabud.gsc. Cleared below, before the gate returns.
         player enableinvulnerability();
         level.sq_gate_protected = 1;
+        // A new window starts unvoided (_savequit_status::guard_claim).
+        level.sq_guard_void = undefined;
     }
     // Ask before the map's own wait callback runs. That callback can be a
     // single flag wait, so asking first stops the intro blackscreen from being
@@ -101,25 +104,22 @@ sq_map_start_hold()
     // is unchanged. The player already exists here: this callback is called
     // from round_think after the level spawned him.
     scripts\zm\_savequit_integration::refresh_launch();
-    scripts\zm\_savequit_provider::hold_choice();
+    if (!scripts\zm\_savequit_provider::hold_choice())
+        scripts\zm\_savequit_provider::loading_decided();
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
     result = scripts\zm\_savequit_integration::map_start();
     scripts\zm\_savequit_latency::restore_end();
-    // A resume replays into the world: keep the protection 20 s past the gate so
-    // a restore onto the TranZit sleepers cannot kill the player before he can
-    // move (round starts are not a place to die). A new game restores nothing:
-    // release at once. sq_gate_release_tick() ends the window.
+    // The gate returns: S1 gets its bounded end (_savequit_status::
+    // load_window_end). A resume keeps 20 s, round starts are not a place to
+    // die; a new game keeps the LOADED line plus the margin (elo, 2026-11-11:
+    // loading/loaded is protected, a NEW GAME included). sq_gate_release_tick()
+    // ends the window.
     if (isdefined(level.sq_gate_protected))
     {
         rt = scripts\zm\_savequit_integration::install();
-        if (rt.intent == "resume") level.sq_gate_protected_until = gettime() + 20000;
-        else
-        {
-            guard = scripts\zm\_savequit_players::sq_first_player();
-            if (isdefined(guard)) guard disableinvulnerability();
-            level.sq_gate_protected = undefined;
-        }
+        level.sq_gate_protected_until = scripts\zm\_savequit_status::load_window_end(gettime(),
+            rt.intent == "resume");
     }
     rt = level.sq_runtime;
     // Observers must not mistake an entered gate for a completed replay: the
@@ -127,6 +127,17 @@ sq_map_start_hold()
     level.sq_map_start_complete = 1;
     scripts\zm\_savequit_latency::gate_exit();
     return result;
+}
+
+// The indicator's display rule for this level (_savequit_status::claim_rule,
+// research/invulnerability-paths.md §3), read once at the gate: the map and the
+// gametype do not change inside a level, and every mod window opens at or after
+// the gate. Until then the rule is undefined, which claims nothing.
+sq_claim_rule_init()
+{
+    level.sq_claim_rule = scripts\zm\_savequit_status::claim_rule(tolower(getdvar( "mapname" )),
+        tolower(getdvar( "g_gametype" )));
+    return level.sq_claim_rule;
 }
 
 // The round gate of a session refused at its second phase (SPEC §1.0): the
@@ -154,14 +165,44 @@ sq_map_tick()
 }
 
 // Called every tick from the entry loop: ends the post-resume protection.
+//
+// Since the window bounds (elo, 2026-11-11) it also enforces the protection
+// over the windows still open, then closes the ones that reached their bound.
 sq_gate_release_tick()
 {
+    now = gettime();
+    // The indicator's void latch (research/hud-status-accuracy.md §5.3): a
+    // death or a last stand inside a mod window means a stock path the mod
+    // does not see may have removed the invulnerability (out of the playable
+    // area, Who's Who). The window keeps its own release below; only the
+    // "(invincible)" claim is withdrawn, until the next window opens.
+    if (isdefined(level.sq_gate_protected) || isdefined(level.sq_boundary_protected))
+    {
+        who = scripts\zm\_savequit_players::sq_first_player();
+        if (!isdefined(who) || !isalive(who) || sq_player_downed(who)) level.sq_guard_void = 1;
+    }
+    // The enforcer (research/invulnerability-paths.md §2): stock paths drop the
+    // protection with the player standing (Buried time bomb, Mob afterlife and
+    // plane, Moon pad, Ascension lander, ...) and nothing can read it back. Elo's
+    // decision (2026-11-11): re-assert it on every tick while a window is open,
+    // player moving or not, and stop only at the window's bounded end. A downed
+    // player is left as stock left him. The claim reads the same
+    // _savequit_status::windows_open, so the mention is true by construction.
+    if (scripts\zm\_savequit_status::windows_open(now))
+    {
+        who = scripts\zm\_savequit_players::sq_first_player();
+        if (isdefined(who) && isalive(who) && !sq_player_downed(who)) who enableinvulnerability();
+    }
+    // A window at its bound closes below. The protection goes with the last
+    // open one; a window that ends inside the other (S1's tail under a save)
+    // leaves it to the other: windows_open(now) is already 0 for the closing
+    // one and still 1 for the other.
     released = 0;
     if (isdefined(level.sq_gate_protected) && isdefined(level.sq_gate_protected_until)
         && gettime() >= level.sq_gate_protected_until)
     {
         guard = scripts\zm\_savequit_players::sq_first_player();
-        if (isdefined(guard)) guard disableinvulnerability();
+        if (isdefined(guard) && !scripts\zm\_savequit_status::windows_open(now)) guard disableinvulnerability();
         level.sq_gate_protected = undefined;
         level.sq_gate_protected_until = undefined;
         released = 1;
@@ -173,7 +214,7 @@ sq_gate_release_tick()
         && gettime() >= level.sq_boundary_protected_until)
     {
         who = scripts\zm\_savequit_players::sq_first_player();
-        if (isdefined(who)) who disableinvulnerability();
+        if (isdefined(who) && !scripts\zm\_savequit_status::windows_open(now)) who disableinvulnerability();
         level.sq_boundary_protected = undefined;
         level.sq_boundary_protected_until = undefined;
         released = 1;
@@ -290,16 +331,20 @@ sq_on_round_boundary_begin()
 {
     // Writing a save must not be a death sentence: on a lava map the player can
     // die inside the write/flush window, and the pending save is what protects
-    // him. Protection is only added when the gate does not already hold one.
+    // him. S3 opens here even when S1 still holds (a save inside the resume
+    // tail): it then outlasts S1 instead of being cut by S1's end mid-SAVING.
     // A session refused at the gate (SPEC §1.0) gets neither: the eager
     // diagnostic boundary calls this before round_boundary() checks active().
     if (scripts\zm\_savequit_session::refused()) return 0;
     player = scripts\zm\_savequit_players::sq_first_player();
     protected_now = 0;
-    if (isdefined(player) && !isdefined(level.sq_gate_protected) && !isdefined(level.sq_boundary_protected))
+    if (isdefined(player))
     {
         player enableinvulnerability();
         level.sq_boundary_protected = 1;
+        // Open-ended while the write runs; the write's return bounds it.
+        level.sq_boundary_protected_until = undefined;
+        level.sq_guard_void = undefined;
         protected_now = 1;
     }
     // A far deadline while the write runs: the banner must not vanish behind the
@@ -313,8 +358,11 @@ sq_on_round_boundary_write(protected_now)
 {
     result = scripts\zm\_savequit_integration::round_boundary();
     // Hold the protection past the write: the freeze that follows is when a
-    // lava death lands.
-    if (protected_now) level.sq_boundary_protected_until = gettime() + 10000;
+    // lava death lands, and elo's window covers the whole saving/saved phase:
+    // the SAVING line, then the "ROUND N SAVED" notice, plus the margin.
+    if (protected_now)
+        level.sq_boundary_protected_until = scripts\zm\_savequit_status::save_window_end(gettime(),
+            scripts\zm\_savequit_integration::save_hold_ms(), level.sq_confirmation);
     if (isdefined(level.sq_status_until))
         level.sq_status_until = gettime() + scripts\zm\_savequit_integration::save_hold_ms();
     // A refused save publishes its red notice immediately; the banner must not
