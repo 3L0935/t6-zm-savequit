@@ -38,6 +38,12 @@ without a rebuild:
   size, CRC) for reading, not for `sha256sum -c`; digest:
   `958879dc132d62d649caf373349b0e0116da47ca8aee4f289123671b7edb56b8`.
 
+Convenience wrapper for the transfer, same bytes as `scripts/` plus the
+manifest at its root (extract it over the game root, after §2):
+`build/mod/t6-savequit-drop-in.zip`, 110854 bytes,
+`1e2e1fdb3de00bbe744b0bb2ecc093bef49f5ea9e7ee04f1d942bc34242ff520`. The
+manifest, not the ZIP hash, is the authority: the ZIP stores file times.
+
 ## 2. Upgrade from an installer-managed install (do this first)
 
 If `<BO2>/.savequit-install/manifest.json` exists, the loose-script installer
