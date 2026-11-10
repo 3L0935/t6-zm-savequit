@@ -1,3 +1,42 @@
+## 2026-11-10 — Docs integration: MODLOG/RECON journal, SPEC 1.0, perk-HUD recon (merges 2e19f69, fb38214, 2e4d321)
+
+Docs-only integration of three branches into `main` (base `87377ec`), no code, no
+deployment, no push:
+
+- `2e19f69` (`wt/t_93bf0904`, `8f5797c`): `MODLOG.md` journals the six
+  2026-11-07 merges (`ef26034`, `b0f3995`, `a6aa50a`, `36d9c2a`, `d6f1dd6`,
+  `87377ec`) plus an awaiting-review entry for the unmerged debris fix
+  (`wt/t_21b9013c`, `e552908`+`9093b8e`); `research/RECON.md` absorbs the four
+  2026-11-10 perk-HUD facts from the scout deliverable, PROVED/DEDUCTION labels
+  and the Unverified list kept.
+- `fb38214` (`wt/t_6d1c8e46`, `86a9ac2`): `docs/SPEC-v1.md` §1.0 now describes
+  the implemented session guard (fail-closed refusal, one
+  `sq_session|inert|<reason>` line per level, a gate refusal disarming
+  `rt.available`/`disabled`), the builtin list is corrected (`sessionmode*`
+  0x595/0x596/0x597; `onlinegame` is a level variable set at `_zm.csc:30`,
+  absent from both builtin JSON tables) and co-op/online-single-player/multi are
+  marked Unverified; the new §5.2 documents the v7 offhand row, the v6
+  planned-omission warning and the 2026-11-10 in-game status.
+- `2e4d321` (`wt/t_3f15c488`, `585e937`): new `research/perk-hud-materials.md`,
+  the `specialty_*` material inventory and its display chain.
+
+Deliberately not merged: `wt/t_21b9013c` (debris fix), whose review card
+t_05794950 still sits in Backlog.
+
+Verification measured at the merged tree: `tools/test_roundtrip` 574 tests OK
+(no skips), `tools/test_mod_builtins.py` 35 OK, `tools/test_install_savequit.py`
+22 OK, `tools/build_mod.sh --compile-gsc` compiles 55 sources with 0 warnings and
+0 errors, `git diff --check` clean, `git status --short` shows only the untracked
+`.worktrees/`. The compiled package is reproducible byte for byte (two
+consecutive builds): `build/mod/mod.iwd` SHA-256
+`992b84eb285b26e51ed654f3d1f671f0a18815a413ec80ca6880c2778acd041d`, 132216
+bytes, 55 entries; entry manifest digest (SHA-256 over the sorted
+`<sha256(entry)>  <name>` lines, newline-terminated)
+`87d71e87fcac168833f70f46f4e0d39bb59fc9881e745706dbdaec8bf01349fc`;
+`mod.ff` `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`,
+`mod.json` `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da`.
+No push, no deployment, no game launch.
+
 ## 2026-11-10 — Debris capture on the guest VM: the keyed-struct registry is replaced (awaiting review — NOT merged)
 
 Branch `wt/t_21b9013c`, commits `e552908` (fix) + `9093b8e` (RECON fact);
