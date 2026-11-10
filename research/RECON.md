@@ -1828,3 +1828,41 @@ Full analysis and design: `research/hud-status-accuracy.md`.
 - Whether the confirming tap is still read by the first `status_tick`; whether
   `level.time` catches up after an engine stall; `arecontrolsfrozen` return
   semantics. Experiments in `research/hud-status-accuracy.md` §11.
+
+## 2026-11-10 — zm_ccube_u_waw: map files, scripts and power chain (card t_d4da7f85)
+
+Full analysis: `research/power-replay-generic.md`. Facts worth keeping here:
+
+- **PROVED: map bundle on the phone.** `adb -s 192.168.1.134:40805`,
+  `/sdcard/Emu/pluto_t6_full_game/mods/zm_ccube_u_waw/`, pulled read-only to
+  `artifacts/ccube/ff/` (git-ignored). SHA-256:
+  `zm_ccube_u_waw.ff` `ed7ca2badf44fcf2b927995647a77432251eeb2163596f1caee965a8a472e663`,
+  `mod.ff` `cd38829f9bd6dd9729dd24c611a3a5e7b4ab2a933ceec358733e26f3a3344578`,
+  `mod_load.ff` `9768c3b00c743534ba9eff9ff278b196589b211a653afb046de12183a64e202a`,
+  `mod.json` `3c615b131f52892f5b8b935319e971ccba7be47eba818d8d6c4f72e9fb9bdb0d`.
+  The map is not installed on the PC (no `mods/zm_ccube_u_waw` under the
+  Plutonium `storage/t6`); the PC only has the original WaW map under
+  `storage/t4/mods/nazi_zombie_ccube_u/`.
+- **PROVED: the bundle decompiles completely.** `tools/gsc_sources.py` with the
+  pinned Unlinker/gsc-tool: 99 scripts (map zone) + 34 (`mod.ff`), 0 errors,
+  output `artifacts/ccube/gsc/` (manifest with every digest). 99 matches the
+  device log `[client] zone zm_ccube_u_waw: 2180/2180 assets loaded, abort 0,
+  99 scripts`. Mapents: `artifacts/ccube/mapents/maps/mp/zm_ccube_u_waw.d3dbsp.ents`,
+  SHA-256 `aea55dfc794d0157096f2fbd47a32b7a4eb0d4126937e64b5e3644d16aba4d88`.
+- **PROVED (PC-format bytecode, static): power is a 3-part build plus a lever**
+  (`maps/mp/waw/_power_build.gsc`), which sets the WaW flag `electricity_on`;
+  `maps/mp/waw/_waw2bo2_compat.gsc:176-223` bridges `electricity_on` and
+  `power_on` both ways. The stock `turn_power_on_and_open_doors()` only sets
+  the BO2 side; the build table, lever, spawn cage and Iron Man arm trigger
+  are map-private entity state.
+- **PROVED: doors use the stock marker.** 9 `zombie_door` triggers, all
+  `script_noteworthy "magic_door"`, handled by stock `_zm_blockers`
+  (`door_opened` writes `_door_open`). The capture's `_door_open` rule is right
+  for this map.
+
+### Unverified
+
+- Runtime value of `electricity_on`, `level.power_build` and the build
+  entities after a resume (experiment 1 of the report).
+- Cause of the 8×2 `snapshot_debris: struct is not an array` errors: matches
+  the map's 8 flagged `zombie_debris`; VM difference suspected, not measured.
