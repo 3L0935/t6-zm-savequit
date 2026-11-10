@@ -1,3 +1,144 @@
+## 2026-11-10 — Debris capture on the guest VM: the keyed-struct registry is replaced (awaiting review — NOT merged)
+
+Branch `wt/t_21b9013c`, commits `e552908` (fix) + `9093b8e` (RECON fact);
+review card t_05794950 sits in Backlog (Opus gate), so nothing of this entry
+is merged into `main` yet.
+
+Measured on the 2026-11-10 `zm_ccube_u_waw` run (WaW→BO2 conversion): the
+init `snapshot_debris` produced 16 server errors,
+`_savequit_capture::snapshot_debris +133 / +195: struct is not an array`,
+on 8 `zombie_debris` entities — the guest VM resolves a struct indexed by a
+runtime key through Scr_EvalArray and throws; literal struct keys and
+runtime keys on plain arrays ran error-free on the same load. The fix
+(`e552908`) replaces the `spawnstruct()` registry on `level.sq_debris_flags`
+with two parallel arrays `sq_debris_flag_ids` / `sq_debris_flag_flags`
+scanned linearly by the new `debris_flag_at()`; an entity whose identity
+cannot be resolved now increments `level.sq_debris_unresolved` and
+`debris_ids()` refuses the whole capture with a named `level.sq_error`
+instead of returning a half-trustworthy debris payload (no write runs when
+capture fails undefined). The offline oracle models the raise
+(`tools/lib/gsc_offline.js`, `guestDynamicAccess`) and the harness fails on
+any return to a keyed struct. 3 files, +144/−9. `9093b8e` journals the guest
+VM fact in `research/RECON.md` (+26).
+
+Verification: measured at the `9093b8e` tree in a fresh worktree,
+`tools/test_roundtrip` 576 tests OK, 25 skipped (stock oracle).
+
+## 2026-11-07 — Cleanup: shared craftable/power helpers in the restore planner, transit leftovers removed (merge 87377ec)
+
+Answers the four LOW findings of the base review (task t_3b450a99). The
+craftable-ownership rule (a v4 table id `equipname@x_y_z` owns the replay;
+`research/buildables.md:269`) and the power-envelope validation were written
+out three times — generic `plan_world_default`, `_savequit_transit::plan_world`
+and `_savequit_nuketown::plan_world` all re-scanned `buildables.tables` per
+craftable and re-validated `power`. They are now two shared helpers of
+`_savequit_restore.gsc`, `craftable_owned_by_tables()` and `map_power()`;
+the three call sites only route and the failure text `restore: bad power` is
+unchanged. The removed transit paths are genuinely unreachable: `restore()`
+no longer strips `craftable:powerswitch` from the report (planning never
+emits it, so there is no separate warning to suppress — pinned by the
+`research/restore-replay.md` wording change), no longer stashes skipped
+power into `rt.transit_skipped_power` (deleted, `capture_power()` returns
+`live_power()`), and the `survival`/`survival_plan` adapter hooks are removed
+because no registered extension sets them (survival policy lives inside the
+extension's own `plan_world` since the registry merge). New test
+`test_highrise_legacy_stock_tables_report_as_buildables` pins that a map
+without `plan_world` (Die Rise) reports its stock `none` tables once, by the
+socle, as `buildables` unsupported+retained and never as a
+`buildable-table:*` key (5 files, +93/−67).
+
+Verification: measured at the merge tree in a fresh worktree,
+`tools/test_roundtrip` 574 tests OK, 25 skipped (stock oracle).
+
+## 2026-11-07 — Gate-bypass guard: no map-start choice over a running round driver (merge d6f1dd6)
+
+Follow-up to the spawn-hold research (merge `a6aa50a`): if a loose script
+overwrites `level.initial_round_wait_func` without chaining it
+(`zzz_protoround.gsc` does exactly that on nine DLC5 maps), the gate never
+runs, `rt.entered` stays 0 and the in-world entry could open the map-start
+choice panel mid-round, over a live spawner. `_savequit_integration.gsc`
+gains `round_driver_started()` (stock zeroes `level.round_start_time` at
+init, `_zm.gsc:840`, and stamps `gettime()` there at `:3454` right before it
+threads the spawner), `choice_decidable()` (intent decidable AND driver not
+past the gate) and `gate_bypassed()` (driver running, no
+`level.sq_map_start_complete`, run not yet entered). `provider_panel()` now
+serves the map-start question only when the choice is decidable; once the
+driver passed a gate that never ran the request is served the consultation
+list instead, with one `provider: gate bypassed` note per level (latched on
+the player, `p.bypass_noted`). New provider tests pin the routing
+(`tools/lib/provider_tests.py`, +56; 4 files, +104/−4).
+
+Verification: measured at the merge tree in a fresh worktree,
+`tools/test_roundtrip` 573 tests OK, 25 skipped (stock oracle).
+
+## 2026-11-07 — Session guard: the mod is inert outside local solo zombies (merge 36d9c2a)
+
+Implements SPEC §1.0 (task t_e01efc8b). New `mod/_savequit_session.gsc`
+(127 lines), read-only and fail-closed, two phases. Signals: `g_gametype`
+starting with `z` (`sessionmodeiszombiesgame` is NOT used — its t6zm handler
+at `0x850f80` pushes the constant 1, so it cannot tell the modes apart);
+`sessionmodeisonlinegame()` (builtin id 0x595, guest handler `0x4daaf8`) and
+`sessionmodeisprivateonlinegame()` (0x597, `0x4dab70`); `getnumexpectedplayers()`
+(0x299) and the `getplayers()` count. Anything undefined refuses the
+session, because a guest stub that pushes no value read as "false" would arm
+the mod unchecked. Phase `init` runs first in `arm()` before anything is
+armed or read; phase `gate` runs at `sq_map_start_hold()`, where stock has
+proved every expected client connected. A refusal writes exactly one
+`sq_session|inert|<reason>` line per level, and a gate refusal disarms the
+runtime (`rt.available = 0`, `disabled = 1`) so the threads already started
+are inert while the map's own previous callback still runs and
+`sq_map_start_complete` is set — an init-time Nuketown machine parking is
+handed back to the stock queue silently (`release(quiet)`), and the boundary
+protection/banner, the schedule tick and the machine parking all skip a
+refused session. An admitted local solo session runs the same calls in the
+same order as before (10 files, +673/−28).
+
+Verification: measured at the merge tree in a fresh worktree,
+`tools/test_roundtrip` 569 tests OK, 25 skipped (stock oracle).
+
+## 2026-11-07 — Zombie spawn hold: the choice gate already holds the spawner (merge a6aa50a)
+
+Docs-only, offline, PC x86 decompiled sources (`research/zombie-spawn-hold.md`,
++335; task t_b5c89cce). Verdict: on current `main` the round spawner is not
+running while the map-start choice panel is open — the choice lives inside
+the `level.initial_round_wait_func` callback and `round_think` cannot reach
+the spawner thread (`_zm.gsc:3459`) before it returns — so
+`start_zombie_round_logic` is the wrong lever for the parked card
+t_5146ca8e. The 2026-11-01 complaint dates from the async deferred panel,
+which opened after the gate. What remains exposed is (1) map actors spawned
+outside the round driver, e.g. the TranZit inert zombies that wake on
+proximity (covered by the gate invulnerability), and (2) the gate bypass a
+loose script produces by overwriting `initial_round_wait_func` — which
+became merge `d6f1dd6`'s guard the same day.
+
+## 2026-11-07 — Journal backfill: six merges and the Android facts (merge b0f3995)
+
+Docs-only (task t_af5be615): MODLOG gained the six 2026-11-05/06 merges
+(7679934, 060ea08, 921dea9, 92443d6, 0c95efb, 58f0d9a) and
+`research/RECON.md` gained "Facts measured on the Android port" (2026-11-06,
++66 lines): the per-map qualified-reference load rejection, the startup
+latency timeline, the Nuketown machine census ring, the `sq_diag_*` key
+reuse across runs, `games_mp.log` as the `logprint` sink, and the 1-in-4
+solo Quick Revive draw.
+
+## 2026-11-07 — Harness: test_roundtrip green in a fresh worktree (merge ef26034)
+
+`tools/lib/gsc_testkit.py` (+30): only the two requests whose ops execute
+extracted PC stock bodies (`transit_stock`, `transit_runtime`) are skipped,
+and only when their gitignored source trees
+(`artifacts/pc-round-source-recovered/source/patch_zm`,
+(`artifacts/deployed-replay-transit/source/zm_transit_patch`) are absent —
+`artifacts/` lives only in the primary checkout, so a fresh git worktree
+ran those tests red for an environment reason it could not fix. The skip
+reason names the
+missing paths and the one-command fix (`ln -s ../../artifacts artifacts`).
+A present-but-broken tree still runs and red-fails, so a red-free run is
+never mistaken for a silent regression.
+
+Verification: measured at the merge tree in a fresh worktree,
+`tools/test_roundtrip` 553 tests OK, 25 skipped (exactly the stock-oracle
+ones).
+
 ## 2026-11-06 — Nuketown Quick Revive missing after resume: diagnosis note (merge 58f0d9a)
 
 Docs-only merge of `research/nuketown-quickrevive-resume.md` (task t_81a27589,
