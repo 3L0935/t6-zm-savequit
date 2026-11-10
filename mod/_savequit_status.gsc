@@ -39,6 +39,11 @@ resume_kept(rt)
     return isdefined(rt.restored) && rt.restored;
 }
 
+// One mod window: S1 (the gate) or S3 (the save). `flag` is the window's
+// field, `until` its bounded end (undefined while the seam that opened it still
+// runs: the frozen gate, the write). Without the field there is no window, and
+// nothing may be enforced or claimed: this first line is what keeps the
+// protection from outliving its window.
 window_open(flag, until, now)
 {
     if (!isdefined(flag)) return 0;
@@ -46,20 +51,59 @@ window_open(flag, until, now)
     return now < until;
 }
 
+// The protection window: S1 or S3 open now. The gate enforcer
+// (_savequit_main::sq_gate_release_tick) and the claim (guard_claim) read this
+// same function with the same clock, so the indicator can neither anticipate
+// nor outlive the protection.
+windows_open(now)
+{
+    if (window_open(level.sq_gate_protected, level.sq_gate_protected_until, now)) return 1;
+    return window_open(level.sq_boundary_protected, level.sq_boundary_protected_until, now);
+}
+
+// The bounded margin past the last visible phase of a window (elo, 2026-11-11:
+// loading/loaded and saving/saved are covered "with a small margin"). It
+// absorbs the one 50 ms entry tick between a seam and the line it raises.
+window_margin_ms() { return 2000; }
+
+// Where S1 ends, counted from the gate return (`now`). A resume replays into
+// the world: 20 s, so a restore onto the TranZit sleepers cannot kill the
+// player before he can move. Anything else restores nothing, but the line still
+// says LOADED for loaded_hold_ms(): the window covers it, plus the margin.
+load_window_end(now, resume)
+{
+    if (resume) return now + 20000;
+    return now + loaded_hold_ms() + window_margin_ms();
+}
+
+// Where S3 ends, counted from the write's return (`now`): the SAVING line is
+// held `hold` ms, then the "ROUND N SAVED" notice runs until `notice.expires`
+// (_savequit_panel::confirmation). The window covers the later of the two, plus
+// the margin. A notice from an earlier save has expired long before `now` and
+// changes nothing.
+save_window_end(now, hold, notice)
+{
+    end = now + hold;
+    if (isdefined(notice) && isdefined(notice.expires) && notice.expires > end) end = notice.expires;
+    return end + window_margin_ms();
+}
+
 // How far the claim may go on this map: the display rule of
 // research/invulnerability-paths.md §3 (audit t_f917cc28, 7a5369c).
 //   "window"   every stock disableinvulnerability() of the map ends in a death,
-//              a down or end_game (verdict MENTION VRAIE): the void latch sees
-//              each of them, so the whole mod window may be claimed.
+//              a down or end_game (verdict MENTION VRAIE).
 //   "enforced" a stock path removes the protection with the player standing
 //              (verdict MENTION FAUSSE: Buried time bomb, Mob afterlife and
 //              plane, Origins robot head, Moon pad, Shangri-La minecart and
-//              flush, Ascension lander): only claimed while the gate enforcer
-//              re-asserts it every tick (_savequit_main::sq_gate_release_tick).
+//              flush, Ascension lander).
 //   "silent"   anything the audit could not settle (INCERTAIN: Die Rise, where
 //              Who's Who disables without a last stand; Call of the Dead;
 //              custom and unknown maps) and every gametype but zclassic and
 //              zstandard (Grief, Turned): never claimed, enforcer or not.
+// Since elo's decision of 2026-11-11 the enforcer re-asserts the protection on
+// every tick of the whole window, player moving or not, so "window" and
+// "enforced" claim the same span: the window. They stay distinct because they
+// are the audit's verdicts, and a per-map change must name which one it moves.
 // Silence is the default: a map absent from both lists says nothing.
 // Both names arrive lower-cased (_savequit_main::sq_claim_rule_init).
 claim_rule(mapname, gametype)
@@ -85,22 +129,16 @@ claim_rule(mapname, gametype)
 //   - no tick inside the current window saw a death or a last stand
 //     (level.sq_guard_void, latched by _savequit_main::sq_gate_release_tick);
 //   - the map's rule is not "silent";
-//   - the gate enforcer re-asserted the protection on the last entry tick
-//     (level.sq_guard_enforced): true by construction, up to one 50 ms tick
-//     after a stock disable, on any map the audit settled;
-//   - or, on a "window" map only, a mod window is open (the gate's or the
-//     boundary's, before its `until`): no stock path there removes the
-//     protection without a down the void latch sees.
+//   - a mod window is open (windows_open): the enforcer re-asserts the
+//     protection on every entry tick of it, so the mention is true by
+//     construction, at most one 50 ms tick late after a stock disable.
 // The caller adds the panel and end_game conditions (it owns the screen).
 guard_claim(now, alive, downed, rule)
 {
     if (!alive || downed) return 0;
     if (isdefined(level.sq_guard_void)) return 0;
     if (!isdefined(rule) || (rule != "window" && rule != "enforced")) return 0;
-    if (isdefined(level.sq_guard_enforced)) return 1;
-    if (rule != "window") return 0;
-    if (window_open(level.sq_gate_protected, level.sq_gate_protected_until, now)) return 1;
-    return window_open(level.sq_boundary_protected, level.sq_boundary_protected_until, now);
+    return windows_open(now);
 }
 
 // The one string the phase element shows. A closed set: the four phase texts,

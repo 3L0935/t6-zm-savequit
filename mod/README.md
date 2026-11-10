@@ -17,7 +17,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
-| `_savequit_status.gsc` | phase line and invulnerability indicator: pure decisions (LOADING until the gate returns, LOADED on `sq_map_start_complete`, `(invincible)` only while the gate enforcer runs or a mod window holds on a map the audit proved) |
+| `_savequit_status.gsc` | phase line and invulnerability indicator: pure decisions (LOADING until the gate returns, LOADED on `sq_map_start_complete`, the protection window and its bounds, `(invincible)` only while that window holds on a map the audit settled) |
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state + perk machines, named world warnings |
@@ -1056,21 +1056,40 @@ either made true by the mod or proved by the audit of every stock
 task t_f917cc28). The rule is read once at the gate
 (`_savequit_main::sq_claim_rule_init`, `_savequit_status::claim_rule`):
 
-- **Gate enforcer, every audited map.** While the round gate holds the frozen
-  player, the 50 ms entry tick re-asserts `enableinvulnerability` and the
-  mention is true by construction (at most one tick late after a stock
-  disable). It stops in the tick the gate returns, so a protection the stock
-  game removes afterwards is never given back.
+- **Enforcer, every window, every audited map.** While a mod window is open
+  (below), the 50 ms entry tick re-asserts `enableinvulnerability`, player
+  frozen or moving (elo's decision, 2026-11-11), and the mention is true by
+  construction (at most one tick late after a stock disable). It stops only at
+  the window's bounded end, where the protection is removed unless the other
+  window is still open.
 - **MENTION VRAIE** (`zm_transit`, `zm_nuked`, `zm_pentagon`, `zm_prototype`,
-  `zm_asylum`, `zm_sumpf`, `zm_factory`, `zm_theater`): every stock disable
-  ends in a death or a down, so the whole mod window is claimed (gate: until
-  20 s after a resume; boundary: until 10 s after the write).
-- **MENTION FAUSSE** (`zm_buried`, `zm_prison`, `zm_tomb`, `zm_moon`,
-  `zm_temple`, `zm_cosmodrome`): a stock path removes the protection with the
-  player standing, so only the enforced gate is claimed; the rest of the window
-  still protects but says nothing.
+  `zm_asylum`, `zm_sumpf`, `zm_factory`, `zm_theater`) and **MENTION FAUSSE**
+  (`zm_buried`, `zm_prison`, `zm_tomb`, `zm_moon`, `zm_temple`,
+  `zm_cosmodrome`, where a stock path removes the protection with the player
+  standing): the whole window is claimed. The enforcer gives back what such a
+  path removed (afterlife entry, plane, robot head, time bomb, pad, lander)
+  until the window ends; that is the accepted cost of elo's decision.
 - **Silent** (`zm_highrise`, `zm_coast`, custom and unknown maps, any gametype
   but `zclassic`/`zstandard`): never claimed, the enforcer still protects.
+
+The window (`_savequit_status::windows_open`, read by the enforcer and by the
+claim with the same clock) covers the mod's visible phases, each with a bounded
+margin of `window_margin_ms()` (2 s):
+
+- **Gate (S1).** From the gate's entry, through LOADING, to its bound counted
+  from the gate return (`load_window_end`): 20 s after a resume (a restore onto
+  the TranZit sleepers must not kill a player who cannot move yet); LOADED
+  (2 s) plus the margin otherwise, a NEW GAME or a game without a save
+  included.
+- **Save (S3).** From `SAVING…` to the end of the `ROUND N SAVED` notice plus
+  the margin, counted from the write's return (`save_window_end`): 10 s of
+  SAVING, 2.5 s of notice, 2 s, so 14.5 s; a refused save, 12 s. A save inside
+  the resume tail opens its own window and outlasts it instead of being cut
+  mid-SAVING.
+
+Each bound is tested on both sides (held one 50 ms tick before, gone at it)
+through the real seams (`tools/lib/hud_status_tests.py`). Without an open
+window nothing is enforced or claimed.
 
 A death or a last stand inside a window withdraws the mention until the next
 window opens. The open panel hides it (it comes back once the panel closes);

@@ -1414,12 +1414,14 @@ function execute(input) {
     let openFailures = input.open_failures || 0;
     ctx.hud__open = (...args) => { if (openFailures > 0) { openFailures--; return 0; } return hudOpen(...args); };
     let gateTicks = 0;
+    // A capture that fails from now on (capture_fail_fixture): a refused save.
+    let captureFails = false;
     const replayRead = ctx.store__read_restore;
     ctx.store__read_restore = (...args) => { gateEvents.push('read_restore'); return replayRead(...args); };
     if (input.gate_fixture) {
       call('adapters', 'register_adapter', {map: input.map,
         validate: () => { gateEvents.push('validate'); return 1; },
-        capture: phase => { gateEvents.push(phase); return tree(input.gate_fixture); },
+        capture: phase => { gateEvents.push(phase); return captureFails ? undefined : tree(input.gate_fixture); },
         restore: () => { gateEvents.push('restore'); return 1; }});
     }
     ctx.__wait = () => {
@@ -1436,6 +1438,7 @@ function execute(input) {
       }
     };
     const steps = [];
+    let mark = 0, lastBegin = 0;
     for (const action of input.actions || []) {
       const name = typeof action === 'string' ? action : action.op;
       let value;
@@ -1446,7 +1449,7 @@ function execute(input) {
         finally { players = clientList(clients); }
       }
       if (name === 'boundary') value = call('integration', 'round_boundary');
-      if (name === 'boundary_begin') value = call('main', 'sq_on_round_boundary_begin');
+      if (name === 'boundary_begin') { value = call('main', 'sq_on_round_boundary_begin'); lastBegin = value; }
       if (name === 'prompt') value = call('main', 'sq_boundary_prompt_arm');
       if (name === 'death') value = call('integration', 'final_death');
       if (name === 'open') value = call('integration', 'panel', 1);
@@ -1502,6 +1505,38 @@ function execute(input) {
       // real S1/S3 must clear it, not this harness.
       if (name === 'void_fixture') { ctx.level.sq_guard_void = 1; value = 1; }
       if (name === 'stock_disable') { player.disableinvulnerability(); value = 0; }
+      // The save's second half (sq_on_round_boundary_write), fed what the last
+      // boundary_begin returned, exactly as main.gsc does after its one frame.
+      if (name === 'boundary_write') value = call('main', 'sq_on_round_boundary_write', lastBegin);
+      if (name === 'capture_fail_fixture') { captureFails = true; value = 1; }
+      // Window bounds are judged against the clock the mod read, never set by
+      // the harness: `mark` remembers now (typically the gate return), and a
+      // `tick` moves the clock to mark + after, then runs one entry-loop tick in
+      // main.gsc's order (release/enforcer, then confirmation, then status).
+      // `stock_disable` drops the engine bit first (a stock path firing while
+      // the player is free); `move` displaces him (he walks: elo's decision of
+      // 2026-11-11 says it changes nothing).
+      if (name === 'mark') { mark = providerTime; value = providerTime; }
+      if (name === 'tick') {
+        const at = mark + action.after;
+        if (at < providerTime) throw new Error(`tick goes back in time: ${at} < ${providerTime}`);
+        providerTime = at;
+        if (action.move) player.origin = [player.origin[0] + 64, player.origin[1], player.origin[2]];
+        if (action.stock_disable) player.disableinvulnerability();
+        call('main', 'sq_gate_release_tick');
+        call('hud', 'status_tick', player, providerTime);
+        const notice = ctx.level.sq_confirmation;
+        value = {after: action.after,
+                 text: player.sq_status_hud ? player.sq_status_hud.text : '',
+                 invulnerable: player.invulnerable ? 1 : 0,
+                 notice: notice && call('panel', 'confirmation_live', notice, providerTime) ? notice.text : ''};
+      }
+      if (name === 'bounds') {
+        const rel = v => v === undefined ? null : v - mark;
+        value = {gate: ctx.level.sq_gate_protected ? 1 : 0, gate_until: rel(ctx.level.sq_gate_protected_until),
+                 boundary: ctx.level.sq_boundary_protected ? 1 : 0,
+                 boundary_until: rel(ctx.level.sq_boundary_protected_until)};
+      }
       if (name === 'gate') value = call('integration', 'map_start');
       // The round driver reaching `_zm.gsc:3454` (gettime() stamp before the spawner).
       if (name === 'round_start') { ctx.level.round_start_time = action.value; value = action.value; }
