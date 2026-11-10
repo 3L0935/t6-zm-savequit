@@ -228,6 +228,19 @@ class PositionProbeTests(PositionCase, GSCRunner):
     def test_drift_after_settle_rolls_back(self):
         self.assert_rolled_back(self.run_case(geometry(drift=[0, 0, -30])), 'drift')
 
+    def test_kill_brush_touching_only_the_hull_rolls_back(self):
+        # K2 tests a point (Q + 40) while the stock monitor tests the player
+        # entity (_zm.gsc:1493 in_kill_brush). This brush starts 10 units off
+        # P on x: the point is outside, the 15-unit half hull is inside. Only
+        # the post-settle zone verdict on the player itself can catch it.
+        kill = {'kind': 'kill_brush', 'min': [110, 100, -10], 'max': [300, 300, 200]}
+        out = self.run_case(geometry(volumes=[ZONE_A, kill]))
+        # K1-K6 all passed: the zone poll saw no kill brush and all five
+        # probe traces ran before the move.
+        self.assertEqual(len([c for c in out['calls'] if c[0] in TRACES]), 5, out['calls'])
+        self.assertIn('zone_touched=zone_a/', out['position_diag'])
+        self.assert_rolled_back(out, 'zone:kill-brush')
+
     def test_unverifiable_rollback_is_terminal(self):
         out = self.run_gsc(**self.request(geometry(origin_errors=[[0, 0, 40], [0, 0, 40]])))
         self.assertTrue(out['suspended'])
@@ -270,6 +283,30 @@ class PositionProbeTests(PositionCase, GSCRunner):
         self.assertFalse([c for c in out['calls'] if c[0] in TRACES])
         self.assertIn('prereq=debris-protocol', out['position_diag'])
 
+    def test_planning_skip_runs_no_probe(self):
+        # A saved door the live map does not have is skipped at planning: the
+        # zone layout is unknown, so design §5 forbids any probe or move.
+        saved = self.saved(doors=['NoSuchDoor@1_2_3'])
+        out = self.run_case(geometry(), saved=saved)
+        self.assertIn('door:NoSuchDoor@1_2_3', out['report']['skipped'])
+        self.assertEqual(position_entries(out['report']), ['position-world-unproven'])
+        self.assertNotIn('position', out['report']['restored'])
+        self.assertFalse([c for c in out['calls'] if c[0] in TRACES])
+        self.assertEqual(self.setorigins(out), [])
+        self.assertEqual(out['probe_entities'], 0)
+        self.assertEqual(out['after']['origin'], S)
+        self.assertIn('prereq=skipped:door:NoSuchDoor@1_2_3', out['position_diag'])
+
+    def test_disabled_saved_zone_is_refused_under_an_enabled_neighbour(self):
+        # The saved zone is touched but disabled; an overlapping enabled zone
+        # must not stand in for it.
+        zone_b = dict(ZONE_A, targetname='zone_b')
+        spec = geometry(volumes=[ZONE_A, zone_b],
+                        zones={'zone_a': {'is_enabled': 0}, 'zone_b': {'is_enabled': 1}})
+        out = self.run_case(spec, saved=self.saved(zone='zone_a'))
+        self.assert_refused(out, 'zone-disabled')
+        self.assertIn('zone_enabled=zone_b/', out['position_diag'])
+
 
 # Each guard removed in turn: the case that names it must stop refusing.
 MUTATIONS = {
@@ -282,6 +319,9 @@ MUTATIONS = {
     'ground-entity': ('if (on_entity) return refuse(probe, "ground-entity");', ''),
     'settle': ('if (!isdefined(failure))\n    {', 'failure = undefined;\n    if (!isdefined(failure))\n    {'),
     'dry-run': ('if (m == 1)\n        return finish', 'if (0)\n        return finish'),
+    'settle-zone': ('if (isdefined(zone.reason)) failure = "zone:" + zone.reason;', ''),
+    'planning-skip': ('if (plan.report.skipped.size) return', 'if (0) return'),
+    'saved-zone-disabled': ('(saved.size && !saved_enabled) || !enabled', '!enabled'),
 }
 
 
@@ -337,3 +377,21 @@ class PositionProbeMutationTests(PositionCase, unittest.TestCase):
 
     def test_removing_the_dry_run_guard_moves_in_mode_1(self):
         self.assert_moved(self.mutated('dry-run', geometry(), mode='1'), P, 'dry-run')
+
+    def test_removing_the_settle_zone_guard_leaves_the_hull_in_a_kill_brush(self):
+        kill = {'kind': 'kill_brush', 'min': [110, 100, -10], 'max': [300, 300, 200]}
+        out = self.mutated('settle-zone', geometry(volumes=[ZONE_A, kill]))
+        self.assertEqual([c[1] for c in out['calls'] if c[0] == 'setorigin'], [P])
+        self.assertIn('position', out['report']['restored'])
+
+    def test_removing_the_planning_skip_guard_teleports_past_a_skipped_door(self):
+        out = self.mutated('planning-skip', geometry(),
+                           saved=self.saved(doors=['NoSuchDoor@1_2_3']))
+        self.assert_moved(out, P, 'planning-skip')
+
+    def test_removing_the_saved_zone_guard_accepts_a_disabled_saved_zone(self):
+        zone_b = dict(ZONE_A, targetname='zone_b')
+        spec = geometry(volumes=[ZONE_A, zone_b],
+                        zones={'zone_a': {'is_enabled': 0}, 'zone_b': {'is_enabled': 1}})
+        out = self.mutated('saved-zone-disabled', spec, saved=self.saved(zone='zone_a'))
+        self.assert_moved(out, P, 'saved-zone-disabled')

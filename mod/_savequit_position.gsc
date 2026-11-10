@@ -296,6 +296,11 @@ teleport(plan, player, line)
         else if (distancesquared(player.origin, plan.origin) > settle_tol() * settle_tol()) failure = "drift";
         else
         {
+            // K2 judged a point (Q + 40); the stock monitor judges the player
+            // entity (_zm.gsc:1493 in_kill_brush). A kill brush the 30-unit
+            // hull touches but the point does not passes K2, so the same
+            // verdict runs again on the settled player and rolls back to the
+            // spawn (position-unproven:settle, fail=zone:<reason>).
             zone = zone_verdict(player, saved_zone(plan));
             if (isdefined(zone.reason)) failure = "zone:" + zone.reason;
         }
