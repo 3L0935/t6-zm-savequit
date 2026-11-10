@@ -10,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
                                serialize, deserialize, dump, replay_ids, console_command,
                                decode_token, declarations, write_call, install_declarations,
-                               READY_KEY, READY_VALUE, INTENT_KEY, PROFILE_KEYS, SKIP_WRITE_KEY, launch_key)
+                               READY_KEY, READY_VALUE, INTENT_KEY, PROFILE_KEYS, POSITION_KEYS,
+                               SKIP_WRITE_KEY, launch_key)
 
 
 def fixture_key(name):
@@ -403,7 +404,7 @@ class ContractTests(unittest.TestCase):
         exactly the slot keys.
         """
         block = install_declarations()
-        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY, SKIP_WRITE_KEY, *PROFILE_KEYS})
+        self.assertEqual(set(block) - set(declarations()), {READY_KEY, INTENT_KEY, SKIP_WRITE_KEY, *PROFILE_KEYS, *POSITION_KEYS})
         self.assertEqual(block[READY_KEY], READY_VALUE)
         self.assertEqual(block[INTENT_KEY], '')
         self.assertEqual(block[SKIP_WRITE_KEY], '0')
@@ -427,6 +428,7 @@ from hud_lint import HudLintTests
 from nuketown_queue_tests import NuketownQueueTests
 from generic_identity_tests import GenericIdentityTests
 from generic_plan_tests import GenericPlanTests
+from position_probe_tests import PositionProbeTests, PositionProbeMutationTests
 from highrise_world_tests import HighriseWorldTests
 from nuketown_world_tests import (NuketownFormatTests, NuketownMachineTests, NuketownTransactionTests,
                                   NuketownGateRefusalMutationTests)

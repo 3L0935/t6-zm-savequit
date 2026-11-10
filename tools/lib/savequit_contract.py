@@ -561,6 +561,15 @@ PROFILE_KEYS = tuple('sq_diag_' + name for name in (
     'capture_ms', 'json_ms', 'plan_ms', 'encode_ms', 'write_ms', 'flush_ms',
     'chunks', 'identical', 'keys', 'payload_bytes', 'stored_bytes'))
 
+# Generic position replay (mod/_savequit_position.gsc). `sq_pos_probe` is read
+# only: "" or "1" dry-run, "0" off, "2" live. `sq_diag_position` is the one
+# diagnostic line the probe writes per resume. Declared so both survive a
+# restart on the port; the installer only adds missing keys, so a value the
+# player set is kept.
+POSITION_MODE_KEY = 'sq_pos_probe'
+POSITION_DIAG_KEY = 'sq_diag_position'
+POSITION_KEYS = (POSITION_MODE_KEY, POSITION_DIAG_KEY)
+
 
 # Opt-in lab keys; never part of the production save pool.
 GETFUNCTION_PROBE_KEYS = tuple('sq_gf_' + name for name in (
@@ -651,6 +660,7 @@ def install_declarations(slots=SLOTS, max_chunks=MAX_CHUNKS):
     block[INTENT_KEY] = ''
     block[SKIP_WRITE_KEY] = '0'
     block.update({key: '' for key in PROFILE_KEYS})
+    block.update({key: '' for key in POSITION_KEYS})
     return block
 
 

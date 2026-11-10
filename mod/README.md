@@ -193,10 +193,23 @@ core alone:
 - named and retained, never mutated: craftables (`craftable:<name>`), buildable tables, deployed equipment, quest
   state, character identity (named `unsupported`, not retained), and
   `map-extension-absent:<asset>` when no extension owns the tuple;
-- position: generic relocation stays disabled until a supported collision probe
-  exists (`position-world-unproven`); the recorded launch position is retained.
-  The map adapters keep their measured position replay through the shared
-  `restore_position` clamp-and-report path.
+- position: the player phase never relocates (`plan.retain_position`, narrowed
+  meaning). After the world readback, still inside the gate,
+  `_savequit_position.gsc` runs a read-only probe (enabled playable zone, kill
+  and life brushes, bodies, two opposite `playerphysicstrace` sweeps of the
+  standing hull, ground within one step, static ground) and, only in live mode,
+  teleports then verifies the write, the settle (`isonground`, drift, zone) and
+  rolls back to the engine spawn on any deviation. Dvar `sq_pos_probe`: `0`
+  off, `1` or empty dry-run (the default: probe and log, never move), `2` live.
+  Report names: `position-world-unproven` (probe not run: mode 0, or a door,
+  debris or debris protocol the restore did not replay),
+  `position-unproven:<check>` (refused; `<check>` in `self-overlap`,
+  `zone-none`, `zone-disabled`, `zone-mismatch`, `kill-brush`, `occupied`,
+  `hull`, `ground`, `ground-entity`, `settle`), `position-dryrun:pass`, and
+  `restored: position` on a verified teleport. One line per resume goes to
+  `sq_diag_position`. Design and evidence:
+  `research/position-restore-design.md`. The map adapters keep their measured
+  position replay through the shared `restore_position` clamp-and-report path.
 
 `level.sq_restore_report` carries `restored`, `skipped`, `unsupported` and
 `retained`. `retained` means the payload is not applied during this resume. The
@@ -219,7 +232,10 @@ launch dvars are covered by `tools/lib/generic_plan_tests.py` (core fallback,
 exact report, recognized doors/debris once, unknown power named, unobserved power
 named, only quest retained across the next capture, live
 buildables/deployed/craftables winning over a retained tree, an extension
-ignoring the retained tree, apply failures terminal, retained position). This is
+ignoring the retained tree, apply failures terminal, spawn kept without probe
+proof). The probe decisions, the teleport, the rollback and one mutation per
+guard are in `tools/lib/position_probe_tests.py`, on a collision model that
+encodes the design's trace hypothesis. This is
 offline evidence only; no PC or Android session was run for this step.
 
 ## Buildable progression (schema v4)

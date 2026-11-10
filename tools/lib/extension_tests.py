@@ -116,13 +116,14 @@ class ExtensionMigrationTests(GSCRunner):
         self.assertIsNone(core['extension_selected'])
 
         # Core-owned player state is identical on both paths. Position is the
-        # documented exception on the core-only path: without a collision probe
-        # the generic planner retains the launch position
-        # (position-world-unproven) while the extension relocates.
+        # documented exception on the core-only path: the generic probe
+        # (_savequit_position) finds no playable volume in this fixture and
+        # keeps the engine spawn by name, while the extension relocates.
         for field in ('round', 'points', 'kills', 'downs', 'headshots',
                       'weapons', 'perks', 'equipment'):
             self.assertEqual(extension['after'][field], core['after'][field], field)
-        self.assertIn('position-world-unproven', core['report']['unsupported'])
+        self.assertIn('position-unproven:zone-none', core['report']['unsupported'])
+        self.assertNotIn('position', core['report']['retained'])
         self.assertEqual(core['after']['origin'], world_origin)
         self.assertEqual(extension['after']['origin'], ext_saved['origin'])
 

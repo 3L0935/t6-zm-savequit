@@ -642,7 +642,11 @@ class GSCStorageTests(GSCRunner):
         sources = '\n'.join(p.read_text() for p in (ROOT/'mod').glob('_savequit_*.gsc')
                             if p.name != '_savequit_latency.gsc')
         self.assertNotIn('println(',sources.lower())
-        self.assertEqual(sources.count('setdvar('), 3 + len(PROFILE_KEYS))
+        # +1: the position probe's one diagnostic line (POSITION_DIAG_KEY).
+        self.assertEqual(sources.count('setdvar('), 3 + len(PROFILE_KEYS) + 1)
+        position = (ROOT / 'mod/_savequit_position.gsc').read_text()
+        self.assertEqual(position.count('setdvar('), 1)
+        self.assertIn('setdvar("sq_diag_position",', position)
         profile = (ROOT / 'mod/_savequit_store.gsc').read_text()
         for key in PROFILE_KEYS:
             self.assertIn(f'setdvar("{key}",', profile)
@@ -718,7 +722,8 @@ class GSCStorageTests(GSCRunner):
                             if p.name != '_savequit_latency.gsc')
         self.assertNotIn('println(', (ROOT / 'mod/_savequit_latency.gsc').read_text().lower())
         from savequit_contract import PROFILE_KEYS
-        self.assertEqual(storage.count('setdvar('), 3 + len(PROFILE_KEYS))
+        # +1: the declared position diagnostic (savequit_contract.POSITION_DIAG_KEY).
+        self.assertEqual(storage.count('setdvar('), 3 + len(PROFILE_KEYS) + 1)
         self.assertIn('setdvar( "sq_intent", key )', (ROOT / 'mod/_savequit_provider.gsc').read_text())
         wiring = (ROOT / 'mod/_savequit_main.gsc').read_text()
         self.assertEqual(wiring.count('setdvar('), 1)

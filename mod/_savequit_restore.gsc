@@ -240,8 +240,8 @@ apply_restore(plan, player, adapter)
     // mine, with their identity fields (research/offhand-capture.md Q7).
     if (scripts\zm\_savequit_offhand::apply(plan, player)) report_entry(report, "offhand");
 
-    // A core-only plan has no evidenced collision probe: relocation stays
-    // disabled and the recorded launch position is retained (design §5).
+    // A core-only plan never relocates in the player phase (retain_position);
+    // its saved spot is replayed later by _savequit_position, after the world.
     if (!isdefined(plan.retain_position) || !plan.retain_position)
         restore_position(plan, player, report);
     level.zombie_move_speed = plan.spawn_speed;
