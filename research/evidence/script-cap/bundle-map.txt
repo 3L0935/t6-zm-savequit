@@ -370,8 +370,10 @@ _savequit_main.gsc::sq_boundary_prompt_arm -> sq_runtime.gsc::sq_boundary_prompt
 _savequit_main.gsc::sq_boundary_prompt_disarm -> sq_runtime.gsc::sq_boundary_prompt_disarm
 _savequit_main.gsc::sq_boundary_prompt_tick -> sq_runtime.gsc::sq_boundary_prompt_tick
 _savequit_main.gsc::sq_flush -> sq_runtime.gsc::sq_flush
+_savequit_main.gsc::sq_gate_rechain -> sq_runtime.gsc::sq_gate_rechain
 _savequit_main.gsc::sq_gate_release_tick -> sq_runtime.gsc::sq_gate_release_tick
 _savequit_main.gsc::sq_map_start_hold -> sq_runtime.gsc::sq_map_start_hold
+_savequit_main.gsc::sq_map_start_nested -> sq_runtime.gsc::sq_map_start_nested
 _savequit_main.gsc::sq_map_start_refused -> sq_runtime.gsc::sq_map_start_refused
 _savequit_main.gsc::sq_map_tick -> sq_runtime.gsc::sq_map_tick
 _savequit_main.gsc::sq_on_end_game -> sq_runtime.gsc::sq_on_end_game
@@ -657,6 +659,7 @@ _savequit_transit_power.gsc::state_name -> sq_transit.gsc::state_name
 _savequit_transit_power.gsc::stub -> sq_transit.gsc::stub
 main.gsc::init -> sq_runtime.gsc::init
 main.gsc::main -> sq_runtime.gsc::main
+main.gsc::sq_rechain_after_init -> sq_runtime.gsc::sq_rechain_after_init
 main.gsc::sq_watch_diag_round -> sq_runtime.gsc::sq_watch_diag_round
 main.gsc::sq_watch_end_game -> sq_runtime.gsc::sq_watch_end_game
 main.gsc::sq_watch_entry -> sq_runtime.gsc::sq_watch_entry
