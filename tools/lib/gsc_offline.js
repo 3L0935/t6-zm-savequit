@@ -95,6 +95,8 @@ function translate(name) {
   const chain = tokens.map((t, i) => {
     if (t === '{') depth++;
     if (t === '}') depth--;
+    // The position probe waits on the real timer (zone poll, settle frames).
+    if (name === 'position' && t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
     if (t.startsWith('//') || t.startsWith('#')) return '';
     if (t.startsWith('"')) return t;
     // ccube_power's preflight really waits for the map's listeners. Its own
@@ -202,7 +204,10 @@ const ctx = {
   getplayers: () => players,
   distance: (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]),
   spawn: (name, origin) => {
-    const ent = {classname: name, origin, delete: () => { deleted++; }};
+    const ent = {classname: name, origin, deleted: false,
+                 delete: () => { deleted++; ent.deleted = true; },
+                 // A point entity: touching means inside the volume box.
+                 istouching: vol => (world?.positionTouch ? world.positionTouch(origin, false, vol) : 0)};
     spawned.push(ent);
     return ent;
   },
@@ -276,6 +281,111 @@ function call(module, fn, ...args) { return ctx[module+'__'+fn](...args); }
 function probe(fn, ...args) { return call('_sq_input_edges', fn, ...args); }
 function tree(x) { return call('json','parse',JSON.stringify(x)); }
 function plain(x) { return x === undefined ? null : JSON.parse(call('json','encode',x)); }
+// Collision world for the generic position probe
+// (research/position-restore-design.md §4, §7). It models the design's
+// HYPOTHESIS about T6 traces (axis-aligned solids, convex start-inside rule);
+// the suite tests the decision logic, not the engine. Spec fields:
+//   solids   [{min, max, entity?}]  world brushes, or brush models with `entity`
+//   volumes  [{kind, targetname?, min, max}]  player_volume/kill_brush/life_brush
+//   zones    {name: {is_enabled, enable_after?}}  -> level.zones
+//   bodies   [[x, y, z]]  other bodies for positionwouldtelefrag
+//   onground false        isonground() after the move
+//   drift    [dx, dy, dz] applied once at the first wait after the teleport
+//   teleport_error / angles_error  added to the first setorigin/setplayerangles
+//   origin_errors [[dx, dy, dz], ...]  added to successive setorigin writes
+//                (null = exact); supersedes teleport_error
+const HULL_MIN = [-15, -15, 0], HULL_MAX = [15, 15, 70];
+function sweepBox(a, b, lo, hi) {
+  // Slab test of segment a->b against [lo, hi]; strict inside, touching is free.
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const d = b[i] - a[i];
+    if (Math.abs(d) < 1e-9) { if (a[i] <= lo[i] || a[i] >= hi[i]) return null; continue; }
+    let ta = (lo[i] - a[i]) / d, tb = (hi[i] - a[i]) / d;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+    if (t0 >= t1) return null;
+  }
+  return t0;
+}
+function traceSolids(a, b, solids, mins, maxs) {
+  let best = 1, hit = null;
+  for (const s of solids) {
+    const lo = s.min.map((v, i) => v - maxs[i]), hi = s.max.map((v, i) => v - mins[i]);
+    const inside = p => p.every((v, i) => v > lo[i] && v < hi[i]);
+    if (inside(a)) {
+      if (inside(b)) return {fraction: 0, solid: s};   // all-solid
+      continue;                                         // leaving: not cut
+    }
+    const t = sweepBox(a, b, lo, hi);
+    if (t !== null && t < best) { best = t; hit = s; }
+  }
+  return {fraction: best, solid: hit};
+}
+function positionWorld(out, spec, log) {
+  const player = out.player;
+  const solids = spec.solids || [];
+  const bodies = spec.bodies || [];
+  let elapsed = 0, teleported = false, drifted = false;
+  let originErrors = (spec.origin_errors || (spec.teleport_error ? [spec.teleport_error] : [])).slice();
+  let angleErrors = spec.angles_error ? 1 : 0;
+  out.level.zones = {};
+  for (const [name, zone] of Object.entries(spec.zones || {}))
+    out.level.zones[name] = {is_enabled: zone.is_enabled ? 1 : 0};
+  out.positionVolumes = (spec.volumes || []).map(v => ({
+    script_noteworthy: v.kind, targetname: v.targetname, min: v.min, max: v.max}));
+  out.positionTouch = (origin, hull, vol) => {
+    const lo = hull ? origin.map((v, i) => v + HULL_MIN[i]) : origin;
+    const hi = hull ? origin.map((v, i) => v + HULL_MAX[i]) : origin;
+    return lo.every((v, i) => v <= vol.max[i] && hi[i] >= vol.min[i]) ? 1 : 0;
+  };
+  out.positionTrace = (a, b) => {
+    const r = traceSolids(a, b, solids, HULL_MIN, HULL_MAX);
+    log.push(['playerphysicstrace', a, b]);
+    return a.map((v, i) => v + (b[i] - v) * r.fraction);
+  };
+  out.positionGround = (a, b) => {
+    const r = traceSolids(a, b, solids, [0, 0, 0], [0, 0, 0]);
+    log.push(['groundtrace', a, b]);
+    const position = a.map((v, i) => v + (b[i] - v) * r.fraction);
+    return r.solid && r.solid.entity ? {position, entity: {targetname: r.solid.entity}} : {position};
+  };
+  out.positionTelefrag = v => {
+    log.push(['positionwouldtelefrag', v]);
+    return bodies.some(p => Math.abs(p[0] - v[0]) < 30 && Math.abs(p[1] - v[1]) < 30
+      && p[2] < v[2] + 70 && p[2] + 70 > v[2]) ? 1 : 0;
+  };
+  out.positionSetOrigin = origin => {
+    let v = [origin[0], origin[1], origin[2] + 1];
+    const error = originErrors.shift();
+    if (error) v = v.map((x, i) => x + error[i]);
+    teleported = true;
+    return v;
+  };
+  out.positionSetAngles = angles => {
+    if (angleErrors) { angleErrors--; return angles.map((x, i) => x + spec.angles_error[i]); }
+    return angles;
+  };
+  const previous = out.advance;
+  out.advance = seconds => {
+    if (previous) previous(seconds);
+    elapsed += seconds;
+    for (const [name, zone] of Object.entries(spec.zones || {}))
+      if (zone.enable_after !== undefined && elapsed + 1e-9 >= zone.enable_after)
+        out.level.zones[name].is_enabled = 1;
+    if (teleported && spec.drift && !drifted) {
+      drifted = true;
+      player.origin = player.origin.map((x, i) => x + spec.drift[i]);
+    }
+    if (teleported && !drifted && !spec.drift) {
+      // The engine settles the 1.0 lift back onto the floor.
+      const g = out.positionTrace(player.origin, [player.origin[0], player.origin[1], player.origin[2] - 2]);
+      log.pop();
+      player.origin = g;
+    }
+  };
+}
+
 // Mock world for the capture adapter: only the engine calls the adapter makes.
 function makeWorld(input) {
   const w = input;
@@ -338,8 +448,19 @@ function makeWorld(input) {
       player.current_placeable_mine = 'claymore_zm';
       player.setweaponammostock('claymore_zm', 2);
     },
-    setorigin: (origin) => { log.push(['setorigin', origin]); if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
-    setplayerangles: (angles) => { log.push(['setplayerangles', angles]); player.angles = angles; },
+    setorigin: (origin) => { log.push(['setorigin', origin]);
+      // Position world: the engine body as read (design §1), z += 1.0, plus
+      // an optional fixture error on the first write only.
+      if (w.position) { player.origin = out.positionSetOrigin(origin); return; }
+      if (w.fail_position_once) { w.fail_position_once = false; } else if (!w.player.clamped) player.origin = origin; },
+    setplayerangles: (angles) => { log.push(['setplayerangles', angles]);
+      player.angles = w.position ? out.positionSetAngles(angles) : angles; },
+    // Position probe player surface (design §2). Inert outside a position world.
+    setvelocity: (v) => { log.push(['setvelocity', v]); },
+    isonground: () => (w.position ? (w.position.onground === false ? 0 : 1) : 1),
+    arecontrolsfrozen: () => (player.frozen ? 1 : 0),
+    freezecontrols: (b) => { log.push(['freezecontrols', b ? 1 : 0]); player.frozen = b ? 1 : 0; },
+    istouching: (vol) => (out.positionTouch ? out.positionTouch(player.origin, true, vol) : 0),
     notify: event => {
       log.push(['player_notify', event]);
       w.player.perks = w.player.perks.filter(perk => {
@@ -483,6 +604,8 @@ function makeWorld(input) {
     }};
     if (w.missing_power_entity) delete out.powerEntities[w.missing_power_entity];
   }
+  player.frozen = w.player.frozen ? 1 : 0;
+  if (w.position) positionWorld(out, w.position, log);
   if (w.highrise) highriseWorld(out, w.highrise, log);
   if (w.nuketown) nuketownWorld(out, w.nuketown, log);
   if (w.ccube) ccubeWorld(out, w.ccube, log);
@@ -1236,8 +1359,17 @@ function execute(input) {
     if (field === 'target') return world.doors.filter(e => e.target === name);
     if (name === 'zombie_door') return world.doors;
     if (name === 'zombie_debris') return world.debris;
+    // Position probe volumes (player_volume/kill_brush/life_brush).
+    if (field === 'script_noteworthy' && world.positionVolumes)
+      return world.positionVolumes.filter(v => v.script_noteworthy === name);
     return [];
   };
+  // Position probe traces (design §2). Outside a position world a call is a
+  // fixture error, never a silent pass.
+  const noPositionWorld = name => () => { throw new Error(name + ' called without a position world'); };
+  ctx.playerphysicstrace = (a, b) => (world?.positionTrace || noPositionWorld('playerphysicstrace'))(a, b);
+  ctx.groundtrace = (a, b) => (world?.positionGround || noPositionWorld('groundtrace'))(a, b);
+  ctx.positionwouldtelefrag = v => (world?.positionTelefrag || noPositionWorld('positionwouldtelefrag'))(v);
   // A handled operation may legitimately return undefined; an untouched result
   // means its handler is missing (including a block lost during a merge).
   const unhandled = Symbol('unhandled operation');
@@ -2564,6 +2696,11 @@ function execute(input) {
             first_round:ctx.level.first_round, error:ctx.level.sq_error,
             trace, failure_error, report:ctx.level.sq_restore_report, warning:ctx.level.sq_restore_warning, runtime_trace:ctx.level.sq_runtime.trace,
             live_perks: world.player.getperks(),
+            // Probe entities still alive after the request (design §7 case 13).
+            live_probe_entities: spawned.filter(e => e.classname === 'script_origin' && !e.deleted).length,
+            probe_entities: spawned.filter(e => e.classname === 'script_origin').length,
+            position_diag: keys.sq_diag_position ?? null,
+            frozen: world.player.frozen ?? 0,
             highrise: world.highriseSummary ? world.highriseSummary() : null,
             highrise_layout: ctx.level.sq_runtime.highrise_layout ?? null,
             nuketown: world.nuketownSummary ? world.nuketownSummary() : null,

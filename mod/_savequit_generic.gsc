@@ -7,10 +7,11 @@
 // never mutated. The static registry in _savequit_registry may register a map
 // extension in addition; adapters::adapter prefers the exact map entry.
 //
-// Position guard (research/generic-core-design.md §5): generic relocation needs
-// a supported collision probe, which does not exist yet. The recorded launch
-// position is therefore retained and `position-world-unproven` is reported.
-// Readback alone is not proof of safety.
+// Position (research/position-restore-design.md): setorigin never tests
+// collision, so readback alone is not proof of safety. The saved spot is
+// replayed only through _savequit_position (read-only probe, then a verified
+// teleport, dvar sq_pos_probe); any doubt keeps the engine spawn and names a
+// `position-*` entry in the restore report.
 //
 // This module never branches on an asset name. An unknown map and a map whose
 // extension is missing use exactly the same path.
@@ -94,6 +95,11 @@ restore(state)
             || !isdefined(plan.doors[i].has_been_opened) || !plan.doors[i].has_been_opened)
             return scripts\zm\_savequit_diag::fail("generic: door readback failed");
     if (!scripts\zm\_savequit_core::verify_player(plan, who, "generic")) return 0;
+    // Position replay, still inside the gate and after the world readback
+    // (research/position-restore-design.md §5). A refusal keeps the engine
+    // spawn and is named; only an unverifiable rollback is terminal.
+    if (isdefined(plan.position_probe) && plan.position_probe)
+        if (!scripts\zm\_savequit_position::replay(plan, who)) return 0;
     if (isdefined(retained)) rt.retained_state = retained;
     level.sq_restore_report = plan.report;
     if (plan.report.unsupported.size || plan.report.skipped.size)
@@ -155,10 +161,14 @@ plan_payloads(plan, state)
         plan.debris = [];
     }
 
-    // No collision probe is available for an unknown map: retain the launch
-    // position rather than claiming an unproven relocation.
+    // Position (research/position-restore-design.md §6.1): the player phase
+    // never relocates on this path (retain_position, narrowed meaning). The
+    // read-only probe runs after the world readback and either replays the
+    // saved spot or names why not. Until it runs, the position is unproven.
     plan.retain_position = 1;
-    add_retained(plan, "position");
+    plan.position_probe = 1;
+    plan.position_zone = scripts\zm\_savequit_store::string(state, "zone");
+    if (!isdefined(plan.position_zone)) plan.position_zone = "";
     add_unsupported(plan, "position-world-unproven");
 
     // Character identity is map-owned; the core records but does not re-apply it.

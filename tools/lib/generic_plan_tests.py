@@ -93,14 +93,17 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('map-extension-absent:zm_custom_test', report['unsupported'])
         self.assertIn('power-unrecognized:custom.generator', report['unsupported'])
         self.assertIn('craftable:custom_machine', report['unsupported'])
-        self.assertIn('position-world-unproven', report['unsupported'])
         self.assertIn('character', report['unsupported'])
+        # Position: the default dry-run probe finds no playable volume in this
+        # fixture and refuses by name; nothing is retained or relocated.
+        self.assertIn('position-unproven:zone-none', report['unsupported'])
+        self.assertNotIn('position-world-unproven', report['unsupported'])
         # Unobserved quest and unsupported world payloads are named; power is not retained.
         self.assertNotIn('power:custom.generator', report['retained'])
         self.assertIn('buildables', report['retained'])
         self.assertIn('deployed', report['retained'])
         self.assertIn('wonder-quest', report['retained'])
-        self.assertIn('position', report['retained'])
+        self.assertNotIn('position', report['retained'])
         # The plan never takes ownership of a world capability on the core path.
         self.assertEqual(out['plan']['world'], [])
         self.assertEqual(out['plan']['has_craftables'], 0)
@@ -247,15 +250,19 @@ class GenericPlanTests(GSCRunner):
         self.assertNotIn('debris:' + DEBRIS, out['report']['restored'])
         self.assertEqual([c for c in out['calls'] if c[0] == 'notify' and c[1] == 'debris'], [])
 
-    def test_position_on_unknown_map_retains_the_launch_position(self):
+    def test_position_on_unknown_map_keeps_the_spawn_without_proof(self):
         out = self.transaction()
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
-        self.assertIn('position-world-unproven', out['report']['unsupported'])
-        self.assertIn('position', out['report']['retained'])
+        # Named before the first mutation: until the probe runs, unproven.
+        self.assertIn('position-world-unproven', out['plan']['report']['unsupported'])
+        self.assertNotIn('position', out['plan']['report']['retained'])
+        # The probe ran (default dry-run) and refused: no playable volume.
+        self.assertIn('position-unproven:zone-none', out['report']['unsupported'])
+        self.assertNotIn('position', out['report']['retained'])
         self.assertNotIn('position', out['report']['restored'])
-        # The recorded launch position is kept; the saved origin is not applied.
+        # The engine spawn is kept; the saved origin is never applied.
         self.assertEqual(out['after']['origin'], [10, 20, 30])
-        self.assertNotIn(['setorigin', [-4835.125, -7493.5, -15]], out['calls'])
+        self.assertEqual([c for c in out['calls'] if c[0] == 'setorigin'], [])
 
     def test_unknown_power_observation_is_named_even_when_empty(self):
         # A legacy save with no power observation carries `power: {}`.
