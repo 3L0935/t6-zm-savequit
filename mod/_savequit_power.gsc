@@ -66,11 +66,33 @@ plan(plan, state, adapter)
     return plan;
 }
 
+// Power slot of both world routes (apply_irreversible, apply_core_world).
+// A map extension whose world planner decided a power replay leaves its
+// mutation in `plan.extension_power` (function (plan)); it runs here, once, at
+// the same point of the dependency order as the generic switch. The core never
+// names the extension.
 apply(plan)
 {
+    if (isdefined(plan.extension_power))
+    {
+        hook = plan.extension_power;
+        plan.extension_power = undefined;
+        [[hook]](plan);
+        return;
+    }
     if (!isdefined(plan.generic_power) || !plan.generic_power) return;
     // Consume once, and recheck live state immediately before mutation.
     plan.generic_power = 0;
+    switch_on(plan);
+}
+
+// The generic ON: the stock primitive, then a readback of the flag it is meant
+// to set (research/power-replay-generic.md Q4, "Generic readback"). The report
+// states the measured flag, never the map's own dressing: that is what
+// `power-visual-not-replayed` says. An extension that refused its own replay
+// may fall back to this with a saved ON.
+switch_on(plan)
+{
     if (!(isdefined(level.flag) && isdefined(level.flag["power_on"])))
     {
         scripts\zm\_savequit_generic::add_unsupported(plan, "power-unobserved:" + plan.power_asset);
@@ -78,6 +100,9 @@ apply(plan)
     }
     if (level.flag["power_on"]) return;
     maps\mp\zombies\_zm_game_module::turn_power_on_and_open_doors();
-    scripts\zm\_savequit_generic::add_unsupported(plan, "power-generic-flag:" + plan.power_asset);
+    if (level.flag["power_on"])
+        scripts\zm\_savequit_generic::add_unsupported(plan, "power-generic-flag:" + plan.power_asset);
+    else
+        scripts\zm\_savequit_generic::add_unsupported(plan, "power-flag-readback-failed:" + plan.power_asset);
     scripts\zm\_savequit_generic::add_unsupported(plan, "power-visual-not-replayed:" + plan.power_asset);
 }

@@ -114,7 +114,14 @@ plan_world(plan, state, player, adapter)
     plan.map = asset;
     add_unsupported(plan, "map-extension-absent:" + asset);
     add_unsupported(plan, "map-private-state-unobserved:" + asset);
+    return plan_payloads(plan, state);
+}
 
+// The core-only treatment of every map-owned payload except power. Shared with
+// a power-only map extension: it owns power and nothing else, so the rest of
+// its plan must stay exactly this one.
+plan_payloads(plan, state)
+{
     craftables = scripts\zm\_savequit_json::at(state, "craftables");
     if (!isdefined(craftables) || craftables.kind != "object")
         return scripts\zm\_savequit_restore::restore_fail("restore: bad craftables");
