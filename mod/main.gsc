@@ -52,6 +52,9 @@ sq_watch_end_game()
     level waittill( "end_game" );
     scripts\zm\_savequit_main::sq_boundary_prompt_disarm();
     scripts\zm\_savequit_hud::confirmation_clear(scripts\zm\_savequit_players::sq_first_player());
+    // The entry loop dies on end_game: a phase line or the indicator left
+    // drawn here could never expire.
+    scripts\zm\_savequit_hud::status_end(scripts\zm\_savequit_players::sq_first_player());
     scripts\zm\_savequit_main::sq_on_end_game();
 }
 

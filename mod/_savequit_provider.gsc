@@ -179,11 +179,26 @@ hold_choice()
         note("provider: startup timeout resume");
     }
     note("provider: gate choice " + rt.intent);
-    // The menu is gone but the restore and the engine's streaming are not. The
-    // deadline is sixteen seconds of game time; the first gameplay input still
-    // ends it earlier. Both hand over to a short green "LOADED" confirmation.
-    scripts\zm\_savequit_hud::status(sq_first_player(), "LOADING...", "loading", gettime() + 16000);
+    // The menu is gone but the gate has not restored anything yet. The line
+    // stays until the gate returns (_savequit_status::phase_step); the
+    // deadline is only the fail-open bound, which clears it without LOADED.
+    loading();
     return 1;
+}
+
+// A resume decided before the gate (launch intent): the panel never opened,
+// so hold_choice() raised nothing. Same line, same end rule.
+loading_decided()
+{
+    rt = scripts\zm\_savequit_integration::install();
+    if (rt.intent != "resume" || !scripts\zm\_savequit_integration::active()) return 0;
+    return loading();
+}
+
+loading()
+{
+    return scripts\zm\_savequit_hud::status(sq_first_player(), "LOADING...", "loading",
+        gettime() + scripts\zm\_savequit_status::loading_bound_ms());
 }
 
 // Called from the entry loop: closes a deferred choice nobody answered.

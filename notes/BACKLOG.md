@@ -163,6 +163,13 @@ explicit GO.
   as minor debt.
 - Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
   If it does, it counts as a game over.
+- **Blind disable at the end of a mod protection window.** The gate and boundary
+  windows end with an unconditional `disableinvulnerability`
+  (`mod/_savequit_main.gsc`, `sq_gate_release_tick`). A window that ends inside
+  a stock invulnerable sequence (Who's Who revive `_zm_chugabud.gsc:384-433`, a
+  map fake death `_zm.gsc:4770`) removes the stock protection too. Found by the
+  HUD accuracy design (`research/hud-status-accuracy.md` §5.2); not changed by
+  the indicator, which only reports the mod's window.
 
 ## Deferred by the capture task (2026-10-29)
 

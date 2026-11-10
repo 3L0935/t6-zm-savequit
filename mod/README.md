@@ -17,6 +17,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_adapters.gsc` | adapter/panel/flusher registry, all-or-nothing restore |
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
+| `_savequit_status.gsc` | phase line and invulnerability indicator: pure decisions (LOADING until the gate returns, LOADED on `sq_map_start_complete`, `(invincible)` only while a mod window holds) |
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state + perk machines, named world warnings |
@@ -1024,23 +1025,37 @@ the save list; it returns on the next poll if its window is still live.
 
 Both phases the engine freezes get a line of their own: `SAVING…` from just
 before the write until `save_hold_ms()` (ten seconds of game time) after it
-returns, and `LOADING…` from the moment the startup panel closes until the
-first gameplay input or sixteen seconds of game time. The save line is raised
-one frame (`wait 0.1` in `main.gsc`) before the write starts, so it is drawn
-before the engine freezes. The element is drawn at the call site, not by a
-loop, because a frozen engine keeps drawing its last frame while a script loop
-stops updating; the 50 ms entry poll only decides when it goes away.
+returns, and `LOADING…` from the moment the startup panel closes (or, for a
+resume decided before the gate, from the gate itself) until the round gate
+returns. The save line is raised one frame (`wait 0.1` in `main.gsc`) before
+the write starts, so it is drawn before the engine freezes. The element is
+drawn at the call site, not by a loop, because a frozen engine keeps drawing
+its last frame while a script loop stops updating; the 50 ms entry poll only
+decides when it changes.
 
-Both ends are green: `LOADING…` hands over to `LOADED` for two more seconds and
-`SAVING…` is followed by the green `ROUND N SAVED` notice, delayed by the same
-`save_hold_ms()` so it arrives after the write and the stall that follows it.
-Game time does not advance during a freeze, so a deadline never expires behind
-it: the banner covers the whole stall and only then counts its last seconds.
-This deliberately accepts a line that appears a little before and disappears a
-little after the real freeze. `SAVING…` ignores gameplay input (the write can
-freeze mid-round); `LOADING…` also yields to the first attack/aim/use/frag/
-melee press, which is the only cross-build signal that the player controls the
-game again. Neither line is drawn while the panel is open.
+`LOADING…` ends on `level.sq_map_start_complete`, set right after
+`map_start()` returned, in the frame where stock gives the controls back. It
+turns into the green `LOADED` for two seconds, except after a resume the gate
+did not restore, where it goes without `LOADED`. No button press ends it (the
+confirming press is still down when the line appears, and buttons stay
+readable while frozen). Without a gate exit, it is cleared after
+`loading_bound_ms()` (60 s) without ever saying `LOADED`. `SAVING…` is followed
+by the green `ROUND N SAVED` notice, delayed by the same `save_hold_ms()` so it
+arrives after the write and the stall that follows it. Neither line is drawn
+while the panel is open, and `end_game` drops the line for the rest of the
+level. Decisions: `_savequit_status.gsc`; design and evidence:
+`research/hud-status-accuracy.md`.
+
+The same element carries the invulnerability indicator: a second line
+`(invincible)` under the phase, or `INVINCIBLE` alone (light blue) when no
+phase is live. The engine state is not readable on either build (no getter, no
+field; `isgodmode` is a release stub), so the line reports the mod's own
+windows only (gate: until 20 s after a resume; boundary: until 10 s after the
+write) and goes silent at the first doubt: a death or a last stand inside the
+window withdraws it until the next window opens. The open panel hides it (it
+comes back once the panel closes); `end_game` drops it for good. It may
+under-report; it never claims a window the mod does not hold.
+
 Previous-bank recovery requires a complete readable bank to survive the config
 rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
 limited to one round is guaranteed. The first save has no previous snapshot. The

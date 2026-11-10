@@ -93,6 +93,8 @@ sq_map_start_hold()
         // _zm_chugabud.gsc. Cleared below, before the gate returns.
         player enableinvulnerability();
         level.sq_gate_protected = 1;
+        // A new window starts unvoided (_savequit_status::guard_claim).
+        level.sq_guard_void = undefined;
     }
     // Ask before the map's own wait callback runs. That callback can be a
     // single flag wait, so asking first stops the intro blackscreen from being
@@ -101,7 +103,8 @@ sq_map_start_hold()
     // is unchanged. The player already exists here: this callback is called
     // from round_think after the level spawned him.
     scripts\zm\_savequit_integration::refresh_launch();
-    scripts\zm\_savequit_provider::hold_choice();
+    if (!scripts\zm\_savequit_provider::hold_choice())
+        scripts\zm\_savequit_provider::loading_decided();
     previous = level.sq_previous_round_wait;
     if (isdefined( previous )) [[previous]]();
     result = scripts\zm\_savequit_integration::map_start();
@@ -156,6 +159,16 @@ sq_map_tick()
 // Called every tick from the entry loop: ends the post-resume protection.
 sq_gate_release_tick()
 {
+    // The indicator's void latch (research/hud-status-accuracy.md §5.3): a
+    // death or a last stand inside a mod window means a stock path the mod
+    // does not see may have removed the invulnerability (out of the playable
+    // area, Who's Who). The window keeps its own release below; only the
+    // "(invincible)" claim is withdrawn, until the next window opens.
+    if (isdefined(level.sq_gate_protected) || isdefined(level.sq_boundary_protected))
+    {
+        who = scripts\zm\_savequit_players::sq_first_player();
+        if (!isdefined(who) || !isalive(who) || sq_player_downed(who)) level.sq_guard_void = 1;
+    }
     released = 0;
     if (isdefined(level.sq_gate_protected) && isdefined(level.sq_gate_protected_until)
         && gettime() >= level.sq_gate_protected_until)
@@ -300,6 +313,7 @@ sq_on_round_boundary_begin()
     {
         player enableinvulnerability();
         level.sq_boundary_protected = 1;
+        level.sq_guard_void = undefined;
         protected_now = 1;
     }
     // A far deadline while the write runs: the banner must not vanish behind the
