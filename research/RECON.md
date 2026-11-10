@@ -1802,3 +1802,29 @@ runtime and computed key shapes by `GSCDebrisStructSubscriptMutationTests`
 - The same behaviour on PC Plutonium (the v7 payload itself wrote fine; the
   save-session errors, if any, live in that session's log, which was not
   pulled).
+
+## 2026-11-10 — Phase banner accuracy and invulnerability readability (task t_29322312)
+
+Full analysis and design: `research/hud-status-accuracy.md`.
+
+- **PROVED (both tables): no builtin reads invulnerability.** Only the setters
+  are registered (`guest-server-builtins.tsv:1050-1051`,
+  `pc-builtins.tsv:1050-1051`). `isgodmode` (row 429 in both) shares its
+  handler with `is_ps3`/`is_xenon`/`is_wiiu`/`ispregameenabled`
+  (guest `0xa15b3c` `PlayerCmd_buttonPressedDEVONLY`, PC `0x857ff0`): a
+  release stub, not a state reader. No entity/client field either.
+- **PROVED (code, `14d4e9e`): LOADING ends on the first press of
+  attack/aim/use/frag/melee (`mod/_savequit_hud.gsc:579`) or 16 s of game time
+  after the choice (`mod/_savequit_provider.gsc:185`)**, never on the restore's
+  end. The restore's real end is `level.sq_map_start_complete`
+  (`mod/_savequit_main.gsc:127`), in the frame stock unfreezes controls
+  (`_zm.gsc:3400-3411`).
+- **MEASURED (port, Nuketown, 2026-11-10 campaign log):** gate entry 2050 ms,
+  `initial_blackscreen_passed` observed at 7300 ms, adapter replay at 7350 ms
+  (`dlc5_games_mp.log:71532-71595`).
+
+### Unverified
+
+- Whether the confirming tap is still read by the first `status_tick`; whether
+  `level.time` catches up after an engine stall; `arecontrolsfrozen` return
+  semantics. Experiments in `research/hud-status-accuracy.md` §11.
