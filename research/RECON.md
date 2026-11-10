@@ -1736,7 +1736,7 @@ cited bytes/log lines, DEDUCTION = consequence of proved facts.
 - Whether the port renders a resolved icon material correctly (stock-map
   Nuketown check, deliverable §4, manual run asked from elo).
 
-## 2026-11-10 — Guest VM: a struct indexed by a runtime key raises "struct is not an array"
+## 2026-11-10 — Guest VM: a subscripted struct raises "struct is not an array" (any key)
 
 Measured on `zm_ccube_u_waw` (WaW→BO2 conversion, mod 0.2.14, run 2026-11-10):
 during the **init** debris snapshot (58.5 s wall time, before any capture),
@@ -1747,17 +1747,58 @@ eight `zombie_debris` entities produced 16 server script errors — per entity
 gsc-tool 1.6.2.364 `-m comp -g t6 -s pc -d` + `-m disasm` of the deployed
 source puts +133 on the registry read
 (`isdefined(level.sq_debris_flags[name])`) and +195 on the registry write
-(`level.sq_debris_flags[name] = ents[i].script_flag;`), both dynamic-key
-accesses on a `spawnstruct()` product; identical `getentarray` enumeration
-and `entity_id` runs in `_savequit_ids::present_ids` produced **zero** errors.
-On the same run, literal keys compiled to field ops worked
-(`level.zombie_vars["zombie_spawn_delay"]` captured with no error) and runtime
-keys on plain arrays worked (the codec tables built and base64-encoded the
-valid payload). So on that guest: runtime string keys on **arrays** are safe,
-on **structs** they are not. Fix: parallel-array registry
-(`mod/_savequit_capture.gsc`, snapshot_debris/debris_flagged) + the offline
-oracle models the raise (`tools/lib/gsc_offline.js` `guestDynamicAccess`).
-Unverified off-device: whether reads on structs throw for keys that name an
-**existing** field, and the same behaviour on PC Plutonium (the v7 payload
-itself wrote fine; the save-session errors, if any, live in that session's
-log, which was not pulled).
+(`level.sq_debris_flags[name] = ents[i].script_flag;`), both subscripts on a
+`spawnstruct()` product; identical `getentarray` enumeration and `entity_id`
+runs in `_savequit_ids::present_ids` produced **zero** errors.
+
+The key shape does not matter, the container does. gsc-tool 1.6.2.364
+(`-m comp -g t6 -s pc` then `-m disasm`, PC-format bytecode, the format the
+port loads) compiles every subscript to `OP_EvalArray`: for
+`s = spawnstruct();` the reads `s["lit"]`, `s[name]` and `s[name + ""]` each
+emit their key (`OP_GetString "lit"`, `OP_EvalLocalVariableCached`,
+`... OP_GetString "" OP_Plus`) then `OP_EvalLocalVariableCached <s>` +
+`OP_EvalArray`; only `s.field` emits `OP_CastFieldObject` +
+`OP_EvalFieldVariable field`. Probe compiled 2026-11-10 (save as
+`scripts/zm/probe.gsc`, `gsc-tool -m comp -g t6 -s pc`, then `-m disasm` on
+`compiled/t6/probe.gsc`):
+
+```
+probe(name)
+{
+    s = spawnstruct();
+    s.field = 1;
+    a = s["lit"];
+    b = s[name];
+    c = s[name + ""];
+    d = s.field;
+    e = level.zombie_vars["zombie_spawn_delay"];
+    return a;
+}
+```
+
+So a literal key on a
+struct is the same `OP_EvalArray` the device rejected, not a field op. The
+literal-key read that worked on that run, `level.zombie_vars["zombie_spawn_delay"]`
+(`OP_GetString` + `OP_GetLevelObject` + `OP_EvalFieldVariable zombie_vars` +
+`OP_EvalArray`), worked because `zombie_vars` is an **array**
+(`level.zombie_vars = [];`, stock `_zm.gsc:853` in
+`artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/`), and
+runtime keys on plain arrays worked too (the codec tables built and
+base64-encoded the valid payload). So on that guest: subscripts on **arrays**
+are safe whatever the key, subscripts on **structs** are not. Fix:
+parallel-array registry (`mod/_savequit_capture.gsc`,
+snapshot_debris/debris_flagged); the offline oracle routes every translated
+subscript through a guest index check that raises on a `spawnstruct()`
+product (`tools/lib/gsc_offline.js` `GUESTINDEX`), pinned for the literal,
+runtime and computed key shapes by `GSCDebrisStructSubscriptMutationTests`
+(`tools/lib/gsc_restore_tests.py`).
+
+### Unverified
+
+- A literal or computed key on a struct raising on the device: deduced from
+  the identical opcode (`OP_EvalArray`), only the runtime-key form was
+  observed failing.
+- Whether reads on structs throw for keys that name an **existing** field.
+- The same behaviour on PC Plutonium (the v7 payload itself wrote fine; the
+  save-session errors, if any, live in that session's log, which was not
+  pulled).

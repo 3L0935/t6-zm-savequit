@@ -127,6 +127,9 @@ function translate(name) {
         return '.' + t;
     }
     if (t === '(' && vector.has(i)) return 'vec(';
+    // Every subscript compiles to OP_EvalArray whatever the key (see
+    // GUESTINDEX below): route it through the guest index check.
+    if (t === '[' && expressionEnd(i)) return '[__IX][';
     return t;
   }).join('').replace(/\bwait\s+([0-9.]+);/g, '__wait($1);').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
     .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
@@ -139,57 +142,33 @@ function translate(name) {
       `${x} = Array.isArray(${x}) ? ${x}.slice() : ${x};`).join('\n');
     return s + '\n' + (vars.length ? 'var ' + vars.join(',') + ';\n' : '') + copies + '\n';
   });
-  return guestDynamicAccess(chain);
+  return chain;
 }
 
-// The T6Requiem guest VM resolves a struct indexed by a runtime key through
-// Scr_EvalArray, which only accepts arrays, and raises "struct is not an
-// array" (measured on zm_ccube_u_waw, 2026-11-10: eight debris entities, the
-// registry read and the registry write of snapshot_debris each failed per
-// entity, engine offsets +133 and +195). A literal key compiles to a field
-// op instead and works on that run (capture_state read
-// level.zombie_vars["zombie_spawn_delay"] with no error), and runtime keys
-// on plain arrays are the proven dynamic-access shape on that guest
-// (level.sq_lookup tables, _savequit_json::put). The oracle models exactly
-// that: rewritten dynamic access throws on a spawnstruct product and passes
-// through everywhere else, so code compiled against the raw construct fails
+// The T6Requiem guest VM raises "struct is not an array" when a struct is
+// subscripted (measured on zm_ccube_u_waw, 2026-11-10: eight debris entities,
+// the registry read and the registry write of snapshot_debris each failed per
+// entity, engine offsets +133 and +195). gsc-tool 1.6.2.364 compiles EVERY
+// subscript to OP_EvalArray, whatever the key: `s["lit"]`, `s[name]` and
+// `s[name + ""]` all emit the key then OP_EvalArray; only `s.field` emits
+// OP_EvalFieldVariable (comp + disasm, research/RECON.md 2026-11-10). So the
+// unsafe shape is "subscript on a struct", not "runtime key": a literal key on
+// a struct is the same OP_EvalArray. The one literal-key read that worked on
+// that run, level.zombie_vars["zombie_spawn_delay"], subscripts an ARRAY
+// (stock _zm.gsc:853 `level.zombie_vars = [];`), like the runtime keys on
+// plain arrays that also worked (level.sq_lookup tables, _savequit_json::put).
+// The oracle models exactly that: the translator turns every subscript
+// `x[k]` into `x[__IX][k]`, and the __IX getter throws on a spawnstruct
+// product and returns the receiver everywhere else (arrays, fixtures,
+// strings), for reads and writes alike, so code subscripting a struct fails
 // here the way it fails on the device.
 const GUESTSTRUCT = Symbol('gueststruct');
-// Model hooks live on ctx below; see guestDynamicAccess for the guest facts.
-
-// Rewrite `obj[key]` / `obj[key] = expr` (bare identifier key) to the guarded
-// builtins. Numeric and literal-string keys compile to field ops on the guest
-// and must keep working, and `obj[obj.size] = x` carries a dotted key, so
-// neither matches and stays plain JS.
-function guestDynamicAccess(code) {
-  code = guestDynamicSets(code);
-  return code.replace(
-    /([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)\[([A-Za-z_][A-Za-z_0-9]*)\]/g,
-    (_, obj, key) => `__dynget(${obj}, ${key})`);
-}
-
-// Right-to-left so earlier match indices stay valid while splicing.
-function guestDynamicSets(code) {
-  const set = /([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)\[([A-Za-z_][A-Za-z_0-9]*)\] = (?!=)/g;
-  const sites = [];
-  for (const m of code.matchAll(set)) {
-    // The statement ends at a paren-depth-0 `;`: the right side may contain
-    // calls (and later `__dynget` rewrites add none), and a for-keeper's
-    // semicolons sit inside its own parens.
-    let depth = 0, end = -1;
-    for (let j = m.index + m[0].length; j < code.length; j++) {
-      if (code[j] === '(') depth++;
-      else if (code[j] === ')') { if (--depth < 0) break; }
-      else if (code[j] === ';' && depth === 0) { end = j; break; }
-    }
-    if (end < 0) throw new Error('unterminated dynamic set: ' + m[0]);
-    sites.push({start: m.index, open: m.index + m[0].length, end, obj: m[1], key: m[2]});
-  }
-  for (const s of sites.reverse()) {
-    const rhs = code.slice(s.open, s.end);
-    code = code.slice(0, s.start) + `__dynset(${s.obj}, ${s.key}, ${rhs});` + code.slice(s.end + 1);
-  }
-  return code;
+const GUESTINDEX = Symbol('guestindex');
+function guestIndex() {
+  'use strict';
+  if (this !== null && this !== undefined && this[GUESTSTRUCT])
+    throw new Error('struct is not an array');
+  return this;
 }
 let world = null;
 const calls = [];
@@ -271,16 +250,12 @@ let randomPick = 'low';
 ctx.randomintrange = (a, b) => (randomPick === 'high' ? b - 1 : a);
 ctx.randomfloatrange = (a, b) => (randomPick === 'high' ? b : a);
 vm.createContext(ctx);
-// Guest-struct model hooks on the context (see guestDynamicAccess above).
-ctx.__dynget = (o, k) => {
-  if (o && o[GUESTSTRUCT]) throw new Error('struct is not an array');
-  return o[k];
-};
-ctx.__dynset = (o, k, v) => {
-  if (o && o[GUESTSTRUCT]) throw new Error('struct is not an array');
-  o[k] = v;
-  return v;
-};
+// Guest index model (see GUESTINDEX above). Installed on both realms: fixtures
+// and `level` are host objects, `[]`/`{}` literals in translated code belong to
+// the context realm. Non-enumerable symbol, so key walks never see it.
+for (const proto of [Object.prototype, vm.runInContext('Object.prototype', ctx)])
+  Object.defineProperty(proto, GUESTINDEX, {get: guestIndex, configurable: true});
+ctx.__IX = GUESTINDEX;
 const probes = {};
 for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
   const name = file.slice(0, -4);

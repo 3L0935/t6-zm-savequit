@@ -363,18 +363,19 @@ door_ids()
 // trigger. The snapshot therefore also records each trigger's script_flag, and a
 // set flag counts as opened. Restore re-derives the same ids.
 //
-// The per-id flag registry is two parallel arrays, never a spawnstruct keyed by
-// a runtime string: the guest VM resolves a struct indexed by a runtime key
-// through Scr_EvalArray and raises "struct is not an array" (measured on
-// zm_ccube_u_waw, 2026-11-10: eight debris entities, the registry read and the
-// registry write each failed per entity, engine offsets +133 and +195 in
-// _savequit_capture::snapshot_debris; t6requiem_log.txt in the evidence pack).
-// A literal key compiles to a field op and worked on that same run
-// (capture_state read level.zombie_vars["zombie_spawn_delay"] with no error),
-// and runtime keys on plain arrays are the proven dynamic-access shape on that
-// guest (level.sq_lookup tables, _savequit_json::put). The offline oracle
-// models the raise; test_debris_opened_by_retained_script_flag fails on any
-// return to a keyed struct.
+// The per-id flag registry is two parallel arrays, never a spawnstruct
+// subscripted by any key: the guest VM raises "struct is not an array" on a
+// struct subscript (measured on zm_ccube_u_waw, 2026-11-10: eight debris
+// entities, the registry read and the registry write each failed per entity,
+// engine offsets +133 and +195 in _savequit_capture::snapshot_debris;
+// t6requiem_log.txt in the evidence pack). gsc-tool compiles every subscript to
+// OP_EvalArray whatever the key, literal ("lit"), runtime (name) or computed
+// (name + ""); only s.field is a field op. Subscripts are safe on arrays only:
+// capture_state's level.zombie_vars["zombie_spawn_delay"] worked on that same
+// run because zombie_vars is an array (stock _zm.gsc:853), like the
+// level.sq_lookup tables and _savequit_json::put. The offline oracle models the
+// raise for every key shape; GSCDebrisStructSubscriptMutationTests reintroduces
+// a struct subscript here and must go red.
 snapshot_debris()
 {
     // Init snapshot is unique per level: the first caller owns it. A map
@@ -428,9 +429,9 @@ debris_ids()
     return out;
 }
 
-// Index of name in the init flag registry, or -1. Integer keys only: a runtime
-// key on a struct is not a safe access on the guest VM (see snapshot_debris),
-// so the registry is scanned linearly, like _savequit_json::at.
+// Index of name in the init flag registry, or -1. Integer keys only: a struct
+// subscript is not a safe access on the guest VM whatever the key (see
+// snapshot_debris), so the registry is scanned linearly, like _savequit_json::at.
 debris_flag_at(name)
 {
     if (!isdefined(level.sq_debris_flag_ids)) return -1;
