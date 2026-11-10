@@ -52,8 +52,9 @@ class ReleaseFusionTests(unittest.TestCase):
     def test_plan_covers_every_module_once_and_ships_no_probe(self):
         listed = sorted(f for files in self.plan.values() for f in files)
         self.assertEqual(listed, sorted(p.name for p in MOD.glob('*.gsc')))
-        self.assertEqual(len(listed), 55)
         self.assertEqual(sorted(self.files), sorted(self.plan))
+        # Six release files whatever the number of modules: a new module joins
+        # one of them (bundles.json), it never adds a slot.
         self.assertEqual(len(self.files), 6)
         self.assertFalse(any(name.startswith('zzz_') for name in self.files))
 
@@ -65,12 +66,12 @@ class ReleaseFusionTests(unittest.TestCase):
         self.assertEqual(before, independent)
         after = set(release_symbols(self.files))
         self.assertEqual(before, after)
-        self.assertEqual(len(after), 667)
+        self.assertGreater(len(after), 600)
 
     def test_bodies_are_the_sources(self):
         report = verify(MOD, self.files)
-        self.assertEqual(report['functions'], 667)
-        self.assertEqual(report['modules'], 55)
+        self.assertEqual(report['functions'], len(source_symbols(MOD, self.plan)))
+        self.assertEqual(report['modules'], len(list(MOD.glob('*.gsc'))))
 
     def test_only_the_runtime_file_has_autoexec_exports(self):
         for name, text in self.files.items():

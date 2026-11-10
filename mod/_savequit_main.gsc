@@ -217,11 +217,9 @@ sq_map_start_nested()
     return 0;
 }
 
-// Called every tick from the entry loop: keeps the gate on top of the round
-// wait chain, then ends the post-resume protection.
+// Called every tick from the entry loop: ends the post-resume protection.
 sq_gate_release_tick()
 {
-    sq_gate_rechain();
     now = gettime();
     // Since the window bounds (elo, 2026-11-11) the tick also enforces the
     // protection over the windows still open, then closes the ones that
@@ -274,6 +272,9 @@ sq_gate_release_tick()
         level.sq_boundary_protected_until = undefined;
         released = 1;
     }
+    // Every tick also keeps the gate on top of the round wait chain until it
+    // is entered (sq_gate_rechain).
+    sq_gate_rechain();
     return released;
 }
 

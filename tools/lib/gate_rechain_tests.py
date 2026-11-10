@@ -55,7 +55,7 @@ MUTATIONS = {
     'reassert': ('    level.initial_round_wait_func = scripts\\zm\\_savequit_main::sq_map_start_hold;\n'
                  '    if (!isdefined( level.sq_gate_rechained ))',
                  '    if (!isdefined( level.sq_gate_rechained ))'),
-    'tick': ('    sq_gate_rechain();\n    released = 0;', '    released = 0;'),
+    'tick': ('    sq_gate_rechain();\n    return released;', '    return released;'),
     'reentry': ('    if (isdefined( level.sq_gate_entered )) return sq_map_start_nested();\n', ''),
 }
 
@@ -234,7 +234,7 @@ class GateRechainWiringTests(unittest.TestCase):
         self.assertEqual(self.body(runtime, 'sq_rechain_after_init').split(),
                          ['waittillframeend;', 'sq_gate_rechain();'])
         tick = self.body(runtime, 'sq_gate_release_tick').split()
-        self.assertEqual(tick[0], 'sq_gate_rechain();')
+        self.assertEqual(tick[-3:], ['sq_gate_rechain();', 'return', 'released;'])
         rechain = self.body(runtime, 'sq_gate_rechain')
         self.assertIn('level.initial_round_wait_func = ::sq_map_start_hold;', rechain)
         self.assertIn('current == ::sq_map_start_hold', rechain)
