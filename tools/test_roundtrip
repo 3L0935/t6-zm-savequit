@@ -418,7 +418,7 @@ from launch_storage_tests import LaunchStorageTests
 from gsc_storage_tests import GSCStorageTests, InterRoundPromptTests
 from gsc_restore_tests import (GSCRestoreTests, GSCCaptureTests, GSCBuildableCaptureTests,
                                  GSCSurvivalPowerTests, GSCLaunchIdentityTests,
-                                 GSCCharacterPerkTests)
+                                 GSCCharacterPerkTests, GSCDebrisStructSubscriptMutationTests)
 
 from panel_tests import PanelTests
 from provider_tests import ProviderTests

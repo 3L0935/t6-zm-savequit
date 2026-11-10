@@ -3,6 +3,11 @@
 The shared harness lives in gsc_testkit; the storage contract stays in
 gsc_storage_tests.
 """
+import json
+import os
+import subprocess
+import unittest
+
 from savequit_contract import ROWS, declarations, decode_token, identity_key
 from gsc_testkit import (nuketown_machines, GSCRunner, ROOT, expected_capture, restore_state,
                          restore_world, state, world)
@@ -595,6 +600,108 @@ class GSCRestoreTests(GSCRunner):
                                 open_debris=['junk'])
         self.assertEqual(captured['result']['debris'], ['junk@100_100_100'])
 
+    def test_debris_opened_by_retained_script_flag(self):
+        # A map-level custom_debris_function keeps the trigger and sets the
+        # script_flag it declared at init (generic restore re-derives the same
+        # ids), so capture counts the debris as opened with no deletion. This
+        # is also the whole runtime path over the flag registry: it must never
+        # touch a struct the guest VM would index ("struct is not an array",
+        # zm_ccube_u_waw 2026-11-10) — see snapshot_debris.
+        world = restore_world()
+        world['level']['flag'] = {'junk': 1}
+        captured = self.run_gsc(op='capture', world=world, snapshot=True)
+        self.assertEqual(captured['result']['debris'], ['junk@100_100_100'])
+        self.assertEqual(captured['skipped'], 0)
+        # A cleared flag closes the same debris again: presence plus flag state,
+        # not entity deletion, is the source of truth here.
+        world['level']['flag'] = {}
+        captured = self.run_gsc(op='capture', world=world, snapshot=True)
+        self.assertEqual(captured['result']['debris'], [])
+
+    def test_unresolvable_debris_identities_refuse_the_save(self):
+        # An identity init cannot derive means the debris set is not
+        # trustworthy on this map: opened debris would replay wrong. The
+        # capture refuses loudly instead of writing a half state, through
+        # capture's own failure channel (level.sq_error, which the store write
+        # would reset on entry - here the write never runs).
+        world = restore_world()
+        world['debris'] = [{'script_flag': 'junk', 'zombie_cost': 750},
+                           {'script_flag': 'solid', 'zombie_cost': 750}]
+        captured = self.run_gsc(op='capture', world=world, snapshot=True)
+        self.assertIsNone(captured['result'])
+        self.assertEqual(captured['error'],
+                         'capture: 2 debris identities unresolvable')
+
+
+class GSCDebrisStructSubscriptMutationTests(unittest.TestCase):
+    """Reintroduce a struct registry in snapshot_debris: the oracle must raise.
+
+    gsc-tool 1.6.2.364 compiles every subscript to OP_EvalArray, whatever the
+    key (`s["lit"]`, `s[name]`, `s[name + ""]`); only `s.field` compiles to
+    OP_EvalFieldVariable. The guest raises "struct is not an array" on
+    OP_EvalArray over a struct (zm_ccube_u_waw 2026-11-10, research/RECON.md).
+    Each mutation keeps the parallel-array registry intact and only adds the
+    struct access, so a red here is the struct subscript and nothing else.
+    """
+
+    ANCHOR_INIT = 'level.sq_debris_unresolved = 0;'
+    ANCHOR_WRITE = 'level.sq_debris_flag_ids[level.sq_debris_flag_ids.size] = name;'
+    KEYS = ('name', 'name + ""', '"junk@100_100_100"')
+
+    @staticmethod
+    def request():
+        value = restore_world()
+        value['level']['flag'] = {'junk': 1}
+        return {'op': 'capture', 'world': value, 'snapshot': True}
+
+    def fragment(self):
+        source = (ROOT / 'mod' / '_savequit_capture.gsc').read_text()
+        start = source.index(self.ANCHOR_INIT)
+        end = source.index(self.ANCHOR_WRITE, start) + len(self.ANCHOR_WRITE)
+        return source[start:end]
+
+    def mutated(self, statement):
+        old = self.fragment()
+        new = old.replace(self.ANCHOR_INIT,
+                          self.ANCHOR_INIT + '\n    level.sq_debris_flags = spawnstruct();')
+        new = new.replace(self.ANCHOR_WRITE, statement + '\n        ' + self.ANCHOR_WRITE)
+        return {'file': '_savequit_capture.gsc', 'old': old, 'new': new}
+
+    @staticmethod
+    def run_once(mutation=None):
+        env = dict(os.environ)
+        env.pop('SQ_OFFLINE_MUTATION', None)
+        if mutation:
+            env['SQ_OFFLINE_MUTATION'] = json.dumps(mutation)
+        return subprocess.run(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
+                              input=json.dumps(GSCDebrisStructSubscriptMutationTests.request()) + '\n',
+                              capture_output=True, text=True, env=env, timeout=60)
+
+    def test_fragment_is_unique_in_the_source(self):
+        source = (ROOT / 'mod' / '_savequit_capture.gsc').read_text()
+        self.assertEqual(source.count(self.fragment()), 1)
+
+    def test_unmutated_capture_counts_the_flagged_debris(self):
+        # Control: the request itself is valid, so the reds below are not a
+        # broken fixture.
+        out = self.run_once()
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout)['result']['debris'], ['junk@100_100_100'])
+
+    def test_struct_field_access_is_not_a_subscript(self):
+        # OP_EvalFieldVariable: a named field on the same struct stays legal.
+        out = self.run_once(self.mutated('level.sq_debris_flags.probe = ents[i].script_flag;'))
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout)['result']['debris'], ['junk@100_100_100'])
+
+    def test_struct_subscript_raises_for_every_key_shape(self):
+        for key in self.KEYS:
+            for statement in ('if (isdefined(level.sq_debris_flags[%s])) continue;' % key,
+                              'level.sq_debris_flags[%s] = ents[i].script_flag;' % key):
+                with self.subTest(statement=statement):
+                    out = self.run_once(self.mutated(statement))
+                    self.assertNotEqual(out.returncode, 0, 'oracle stayed green: ' + statement)
+                    self.assertIn('struct is not an array', out.stderr)
 
 
 class GSCCaptureTests(GSCRunner):

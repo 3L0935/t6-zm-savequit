@@ -50,7 +50,9 @@ capture_state(player)
     // Zone is derived from the origin at restore time; v1 records it empty.
     put(state, "zone", str(""));
     put(state, "doors", door_ids());
-    put(state, "debris", debris_ids());
+    debris = debris_ids();
+    if (!isdefined(debris)) return undefined;
+    put(state, "debris", debris);
     // Power is observed live, including an explicit unknown when undeclared.
     put(state, "power", power_flags());
     put(state, "craftables", craftable_flags());
@@ -360,6 +362,20 @@ door_ids()
 // it sets the trigger's script_flag tokens and breaks out without deleting the
 // trigger. The snapshot therefore also records each trigger's script_flag, and a
 // set flag counts as opened. Restore re-derives the same ids.
+//
+// The per-id flag registry is two parallel arrays, never a spawnstruct
+// subscripted by any key: the guest VM raises "struct is not an array" on a
+// struct subscript (measured on zm_ccube_u_waw, 2026-11-10: eight debris
+// entities, the registry read and the registry write each failed per entity,
+// engine offsets +133 and +195 in _savequit_capture::snapshot_debris;
+// t6requiem_log.txt in the evidence pack). gsc-tool compiles every subscript to
+// OP_EvalArray whatever the key, literal ("lit"), runtime (name) or computed
+// (name + ""); only s.field is a field op. Subscripts are safe on arrays only:
+// capture_state's level.zombie_vars["zombie_spawn_delay"] worked on that same
+// run because zombie_vars is an array (stock _zm.gsc:853), like the
+// level.sq_lookup tables and _savequit_json::put. The offline oracle models the
+// raise for every key shape; GSCDebrisStructSubscriptMutationTests reintroduces
+// a struct subscript here and must go red.
 snapshot_debris()
 {
     // Init snapshot is unique per level: the first caller owns it. A map
@@ -370,16 +386,23 @@ snapshot_debris()
     // load, so its presence means this level's snapshot already ran.
     if (isdefined(level.sq_debris_all)) return level.sq_debris_all.size;
     level.sq_debris_all = scripts\zm\_savequit_ids::present_ids("zombie_debris");
-    level.sq_debris_flags = spawnstruct();
+    level.sq_debris_flag_ids = [];
+    level.sq_debris_flag_flags = [];
+    level.sq_debris_unresolved = 0;
     ents = getentarray("zombie_debris", "targetname");
     if (!isdefined(ents)) return 0;
     for (i = 0; i < ents.size; i++)
     {
         name = scripts\zm\_savequit_ids::entity_id(ents[i]);
-        if (!isdefined(name) || !name.size) continue;
-        if (isdefined(level.sq_debris_flags[name])) continue;
+        if (!isdefined(name) || !name.size)
+        {
+            level.sq_debris_unresolved = level.sq_debris_unresolved + 1;
+            continue;
+        }
+        if (debris_flag_at(name) >= 0) continue;
         if (!isdefined(ents[i].script_flag) || !ents[i].script_flag.size) continue;
-        level.sq_debris_flags[name] = ents[i].script_flag;
+        level.sq_debris_flag_ids[level.sq_debris_flag_ids.size] = name;
+        level.sq_debris_flag_flags[level.sq_debris_flag_flags.size] = ents[i].script_flag;
     }
     return level.sq_debris_all.size;
 }
@@ -388,6 +411,14 @@ debris_ids()
 {
     out = arr();
     if (!isdefined(level.sq_debris_all)) return out;
+    // An identity init could not resolve means this map's debris set is not
+    // trustworthy: opened debris would replay wrong and closed debris would
+    // stay closed. Refuse like any other required field the capture cannot
+    // observe: level.sq_error carries the reason and the write never runs, so
+    // no report channel can clear it (store::write resets level.sq_error on
+    // entry; the diag trace belongs to the other fail() graph, never this one).
+    if (isdefined(level.sq_debris_unresolved) && level.sq_debris_unresolved)
+        return fail("capture: " + level.sq_debris_unresolved + " debris identities unresolvable");
     present = scripts\zm\_savequit_ids::present_ids("zombie_debris");
     for (i = 0; i < level.sq_debris_all.size; i++)
     {
@@ -398,13 +429,25 @@ debris_ids()
     return out;
 }
 
+// Index of name in the init flag registry, or -1. Integer keys only: a struct
+// subscript is not a safe access on the guest VM whatever the key (see
+// snapshot_debris), so the registry is scanned linearly, like _savequit_json::at.
+debris_flag_at(name)
+{
+    if (!isdefined(level.sq_debris_flag_ids)) return -1;
+    for (i = 0; i < level.sq_debris_flag_ids.size; i++)
+        if (level.sq_debris_flag_ids[i] == name) return i;
+    return -1;
+}
+
 // A debris counts as opened when one of the flags its trigger declared at init
 // is set. The generic path deletes the trigger; Nuketown's custom path keeps it
 // and sets these flags, so presence alone is not the answer there.
 debris_flagged(name)
 {
-    if (!isdefined(level.sq_debris_flags) || !isdefined(level.sq_debris_flags[name])) return 0;
-    declared = level.sq_debris_flags[name];
+    at = debris_flag_at(name);
+    if (at < 0) return 0;
+    declared = level.sq_debris_flag_flags[at];
     if (!isdefined(declared) || !declared.size) return 0;
     tokens = strtok(declared, ",");
     for (i = 0; i < tokens.size; i++)

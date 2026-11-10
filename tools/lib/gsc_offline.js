@@ -92,7 +92,7 @@ function translate(name) {
   const expressionEnd = i => (/^[A-Za-z_]\w*$/.test(tokens[prev[i]] || '') &&
     !KEYWORDS.has(tokens[prev[i]])) || tokens[prev[i]] === ']' || tokens[prev[i]] === ')';
   let depth = 0, waiting = 0;
-  return tokens.map((t, i) => {
+  const chain = tokens.map((t, i) => {
     if (t === '{') depth++;
     if (t === '}') depth--;
     if (t.startsWith('//') || t.startsWith('#')) return '';
@@ -127,6 +127,9 @@ function translate(name) {
         return '.' + t;
     }
     if (t === '(' && vector.has(i)) return 'vec(';
+    // Every subscript compiles to OP_EvalArray whatever the key (see
+    // GUESTINDEX below): route it through the guest index check.
+    if (t === '[' && expressionEnd(i)) return '[__IX][';
     return t;
   }).join('').replace(/\bwait\s+([0-9.]+);/g, '__wait($1);').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
     .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
@@ -139,6 +142,33 @@ function translate(name) {
       `${x} = Array.isArray(${x}) ? ${x}.slice() : ${x};`).join('\n');
     return s + '\n' + (vars.length ? 'var ' + vars.join(',') + ';\n' : '') + copies + '\n';
   });
+  return chain;
+}
+
+// The T6Requiem guest VM raises "struct is not an array" when a struct is
+// subscripted (measured on zm_ccube_u_waw, 2026-11-10: eight debris entities,
+// the registry read and the registry write of snapshot_debris each failed per
+// entity, engine offsets +133 and +195). gsc-tool 1.6.2.364 compiles EVERY
+// subscript to OP_EvalArray, whatever the key: `s["lit"]`, `s[name]` and
+// `s[name + ""]` all emit the key then OP_EvalArray; only `s.field` emits
+// OP_EvalFieldVariable (comp + disasm, research/RECON.md 2026-11-10). So the
+// unsafe shape is "subscript on a struct", not "runtime key": a literal key on
+// a struct is the same OP_EvalArray. The one literal-key read that worked on
+// that run, level.zombie_vars["zombie_spawn_delay"], subscripts an ARRAY
+// (stock _zm.gsc:853 `level.zombie_vars = [];`), like the runtime keys on
+// plain arrays that also worked (level.sq_lookup tables, _savequit_json::put).
+// The oracle models exactly that: the translator turns every subscript
+// `x[k]` into `x[__IX][k]`, and the __IX getter throws on a spawnstruct
+// product and returns the receiver everywhere else (arrays, fixtures,
+// strings), for reads and writes alike, so code subscripting a struct fails
+// here the way it fails on the device.
+const GUESTSTRUCT = Symbol('gueststruct');
+const GUESTINDEX = Symbol('guestindex');
+function guestIndex() {
+  'use strict';
+  if (this !== null && this !== undefined && this[GUESTSTRUCT])
+    throw new Error('struct is not an array');
+  return this;
 }
 let world = null;
 const calls = [];
@@ -149,7 +179,7 @@ let undefinedKeys = new Set();
 const ctx = {
   // Suspend the call at its first wait; exitlevel intentionally returns.
   __wait: () => { throw gateHeld; },
-  level: {}, spawnstruct: () => ({}),
+  level: {}, spawnstruct: () => { const s = {}; s[GUESTSTRUCT] = true; return s; },
   isdefined: x => x !== undefined,
   getsubstr: (s,a,b) => s.substring(Math.min(a,s.length),Math.min(b,s.length)),
   vec: (x, y, z) => [x, y, z],
@@ -220,6 +250,12 @@ let randomPick = 'low';
 ctx.randomintrange = (a, b) => (randomPick === 'high' ? b - 1 : a);
 ctx.randomfloatrange = (a, b) => (randomPick === 'high' ? b : a);
 vm.createContext(ctx);
+// Guest index model (see GUESTINDEX above). Installed on both realms: fixtures
+// and `level` are host objects, `[]`/`{}` literals in translated code belong to
+// the context realm. Non-enumerable symbol, so key walks never see it.
+for (const proto of [Object.prototype, vm.runInContext('Object.prototype', ctx)])
+  Object.defineProperty(proto, GUESTINDEX, {get: guestIndex, configurable: true});
+ctx.__IX = GUESTINDEX;
 const probes = {};
 for (const file of fs.readdirSync(path.join(root, 'tools/probe/input')).filter(x => /^_sq_input_.*\.gsc$/.test(x))) {
   const name = file.slice(0, -4);
