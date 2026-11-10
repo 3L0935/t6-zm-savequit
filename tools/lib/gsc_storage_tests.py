@@ -736,7 +736,9 @@ class GSCStorageTests(GSCRunner):
         entry = (ROOT / 'mod/main.gsc').read_text()
         self.assertNotIn('setdvar(', entry)
         self.assertNotIn('cmdexec(', entry)
-        self.assertEqual(entry.count('level thread '), 5)  # prompt and diagnostic watchers are exclusive
+        # Five watchers (prompt and diagnostic are exclusive) plus the one-shot
+        # gate re-chain after the init frame (research/script-cap-fusion.md §2.4).
+        self.assertEqual(entry.count('level thread '), 6)
         self.assertIn('if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")\n        level thread sq_watch_diag_round();', entry)
 
     def test_gsc_integration_seams_are_inert_without_installer(self):

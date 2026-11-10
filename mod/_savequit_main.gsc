@@ -76,6 +76,11 @@ arm()
 
 sq_map_start_hold()
 {
+    // The body runs once per level. A third-party waiter that chained us and
+    // that sq_gate_rechain() then wrapped calls back in here from inside our own
+    // call; that nested call runs what we displaced and returns.
+    if (isdefined( level.sq_gate_entered )) return sq_map_start_nested();
+    level.sq_gate_entered = 1;
     // SPEC §1.0, second phase: the first point where stock has every client
     // connected, before the protection, the panel and the restore.
     refused = scripts\zm\_savequit_session::refusal( "gate" );
@@ -164,13 +169,63 @@ sq_map_tick()
     return 1;
 }
 
-// Called every tick from the entry loop: ends the post-resume protection.
+// --- gate re-chain (research/script-cap-fusion.md §2.4) -------------------
 //
-// Since the window bounds (elo, 2026-11-11) it also enforces the protection
-// over the windows still open, then closes the ones that reached their bound.
+// arm() chains `level.initial_round_wait_func` inside our init(). A custom
+// script whose init() runs after ours can assign it without chaining: DLC5's
+// zzz_protoround does exactly that on its nine maps (`init()` sets
+// `::proto_initial_round_wait`), and the loader runs every init() of the set in
+// collection order, ours first (game root before mods\<fs_game>\, scripts\zm\
+// before scripts\zm\<map>\). Without this the round driver calls protoround's
+// waiter and never our gate: no question, no resume.
+//
+// So, until the gate is entered, whatever callback replaced ours becomes the
+// one we chain and ours goes back on top: the third-party waiter still runs,
+// inside the gate, at the place the map's own callback ran. Called once at the
+// end of the init frame (main.gsc) and on every entry tick (below), long before
+// round_think reaches the callback (`_zm.gsc:3397-3401`, after the players
+// spawned). Returns 1 when it re-chained.
+sq_gate_rechain()
+{
+    if (!isdefined( level.sq_armed ) || level.sq_armed != 1) return 0;
+    if (isdefined( level.sq_gate_entered )) return 0;
+    current = level.initial_round_wait_func;
+    if (isdefined( current ))
+    {
+        if (current == scripts\zm\_savequit_main::sq_map_start_hold) return 0;
+    }
+    // The first displaced callback is what we chained in arm(). A waiter that
+    // wrapped us calls it through the nested gate call (sq_map_start_nested).
+    if (!isdefined( level.sq_gate_displaced )) level.sq_gate_displaced = level.sq_previous_round_wait;
+    level.sq_previous_round_wait = current;
+    level.initial_round_wait_func = scripts\zm\_savequit_main::sq_map_start_hold;
+    if (!isdefined( level.sq_gate_rechained )) level.sq_gate_rechained = 0;
+    level.sq_gate_rechained++;
+    note( "main: gate re-chained " + level.sq_gate_rechained );
+    logprint( "sq_gate|rechained|" + level.sq_gate_rechained + "\n" );
+    return 1;
+}
+
+// The gate called again from inside itself, through a third-party waiter that
+// chained us before we wrapped it: run the callback that waiter displaced (at
+// most once), never the gate body a second time.
+sq_map_start_nested()
+{
+    displaced = level.sq_gate_displaced;
+    level.sq_gate_displaced = undefined;
+    if (isdefined( displaced )) [[displaced]]();
+    return 0;
+}
+
+// Called every tick from the entry loop: keeps the gate on top of the round
+// wait chain, then ends the post-resume protection.
 sq_gate_release_tick()
 {
+    sq_gate_rechain();
     now = gettime();
+    // Since the window bounds (elo, 2026-11-11) the tick also enforces the
+    // protection over the windows still open, then closes the ones that
+    // reached their bound.
     // The indicator's void latch (research/hud-status-accuracy.md §5.3): a
     // death or a last stand inside a mod window means a stock path the mod
     // does not see may have removed the invulnerability (out of the playable
