@@ -1866,3 +1866,51 @@ Full analysis: `research/power-replay-generic.md`. Facts worth keeping here:
   entities after a resume (experiment 1 of the report).
 - Cause of the 8×2 `snapshot_debris: struct is not an array` errors: matches
   the map's 8 flagged `zombie_debris`; VM difference suspected, not measured.
+
+## 2026-11-10 — Position replay levers: 2.3 call surface and trace bodies (card t_99bba55e)
+
+Design: [position-restore-design.md](position-restore-design.md). Evidence:
+`research/evidence/position-restore/` (`SHA256SUMS` lists every file).
+
+- **PROVED (static, Android 2.3 guest): the server builtin tables are
+  identical to 2.1.** Guest ELF
+  `/home/elo/.hermes/evidence/t6requiem-2.3-apk/extracted/assets/guest/t6zm_guest.elf`,
+  SHA-256 `ea0004e48e55d75da037fd951726faf648a9a595f61ae3a8b05a84447ed0eeba`.
+  Reconstruction script `evidence/position-restore/guest23_tables.py`
+  (2.3 constants: copy records `0x183c2b8` x 46,357, blob `*(u32*)0x1956be8 =
+  0x126e238`, fixups `0x18c63f8`, x87 branch for 10-byte records; table
+  symbols `functions 0x2106108`, `common_functions 0x1f33370`). Output
+  `guest23-server-builtins.tsv`, 1,516 rows; its (table, name, id, min, max)
+  set equals `evidence/guest-server-builtins.tsv` (2.1, `6addeabe…`).
+  Handler addresses differ; the proven call surface carries over to the
+  phone's build.
+- **PROVED (both targets): `setorigin` has no collision test and no clamp.**
+  It writes the origin, adds `1.0` to `z`, toggles `eFlags` bit `0x2`, and
+  relinks. Guest 2.3 `PlayerCmd_setOrigin` `0x87d4f0` (`fadd` `0x87d6cc`,
+  `eor #0x2` `0x87d6ec`); PC `0x821d30` (`addss [0xbfdd24]` = `1.0f`,
+  `xor [eax+0xfc],2`). A position readback is a write check, not a safety
+  proof.
+- **PROVED (both targets): `playerphysicstrace(a, b)` is a standing-hull
+  sweep** with `(-15,-15,0)`/`(15,15,70)`, mask `0x820011`, no excluded entity
+  (`0x3ff`), returning only the end position. Guest 2.3 `0x4d8fdc`
+  (`SV_TraceCapsule 0xfa1ef8`, `playerMins 0x33546a8`, `playerMaxs 0x3354698`);
+  PC `0x84e5d0` (`.rdata 0xc8176c`/`0xc81778`). The same mask appears in
+  `BG_CheckProne` and `node_droptofloor`.
+- **PROVED (both targets): `positionwouldtelefrag(v)` tests bodies only**
+  (`CM_AreaEntities` mask `0x2800000`, client or entity type `14`), never
+  world geometry. Guest `0x796cbc` → `_Scr_BoundsWouldTelefrag 0x3de898`;
+  PC `0x84c550`.
+- **PROVED (static): no script-visible start-solid flag.** The 2.3 guest has
+  no `startsolid`/`allsolid` string; `physicstrace` (guest `0x4d82cc`) always
+  returns an array (`Scr_MakeArray` unconditional after the trace).
+- **PROVED (source): the zombies out-of-playable-area monitor kills a player
+  outside an enabled `player_volume` within 3 s** (`_zm.gsc:1467-1531`,
+  copied in `zm_ccube_u_waw` `_waw2bo2_zm.gsc:1395-1440`). Any position
+  replay must check zone enablement after the door replay.
+
+### Unverified
+
+- Start-inside behaviour of `SV_TraceCapsule` per collision kind, which the
+  design's pair sweep relies on (experiment 1 of the design).
+- Whether the live player's body is hit by `playerphysicstrace` (content
+  bit `0x800000` is shared with the telefrag mask).

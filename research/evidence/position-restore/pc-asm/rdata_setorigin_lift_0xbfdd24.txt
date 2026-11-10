@@ -1,0 +1,5 @@
+
+/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     format de fichier pei-i386
+
+Contenu de la section .rdata :
+ bfdd24 0000803f                             ...?            

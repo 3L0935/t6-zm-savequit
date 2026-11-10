@@ -245,3 +245,17 @@ as facts, no plan attached.
   tomahawk, Der Riese bouncing betty) are named omissions
   `offhand:<class>:<id>`. Each needs its own give path read from the stock
   before it joins the known routes (research/offhand-capture.md Q5).
+
+## Position replay beyond v1 (2026-11-10, design `research/position-restore-design.md` §6.3)
+
+- **Nearest safe node fallback:** when the saved point is refused, the stock
+  safe-node search (`getnodesinradiussorted` + `positionwouldtelefrag` +
+  enabled zone + trace, `_zm_chugabud.gsc:500-540`) could place the player
+  near it. Not in v1: the point was never observed, and an explicit refusal
+  beats a re-derived state.
+- **Stance replay:** a crouched/prone save under a low ceiling is refused by
+  the standing-hull probe; `getstance`/`setstance` are registered but a
+  stance-aware hull is not designed.
+- **Map extensions adopting the probe:** TranZit, Nuketown and Die Rise keep
+  their player-phase relocation; moving parents (bus, elevators) stay
+  extension-owned.
