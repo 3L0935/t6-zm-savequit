@@ -13,32 +13,49 @@ Product spec for the first shippable version. Requirements come from the user
 
 ### 1.0 Runtime guard — the mod must be inert outside local solo zombies
 
-Added 2026-11-01 on a user instruction, and **not implemented yet**: the scripts
-are currently armed by the install gate alone, so a co-op lobby, an online
-zombies session or a multiplayer match would run the capture/restore path over
-state it does not own.
+Added 2026-11-01 on a user instruction. **Implemented 2026-11-07, merge
+`36d9c2a`**: `mod/_savequit_session.gsc` (`refusal()`, `report()`, `disarm()`),
+called from `mod/_savequit_main.gsc::arm` (`refusal("init")`,
+`_savequit_main.gsc:32`) before `level.sq_armed = 1`, and re-checked at the
+round gate before any panel, capture or restore (`refusal("gate")`,
+`_savequit_main.gsc:81`).
 
-A game that is not **local solo zombies** must never reach the save path. Before
-any capture, restore, panel or write, the mod must establish all the facts below
-and stay inert otherwise (log a single reason, arm nothing, touch no dvar):
+A game that is not **local solo zombies** must never reach the save path. The
+mod establishes all the facts below and stays inert otherwise (log a single
+reason, arm nothing, touch no dvar):
 
-1. **Exactly one client.** `getplayers()` yields one element per connected
-   client (`mod/_savequit_players.gsc`); solo means size 1.
+1. **A zombies gametype**, not a multiplayer one. Read the live gametype
+   `getdvar( "g_gametype" )` and require the zombies prefix
+   (`refusal()`, `_savequit_session.gsc:68-72`), rather than assuming `zm_*` map
+   names are enough: the port loads the same scripts for both modes.
 2. **Not an online session.** Online zombies is out of scope even alone: the
-   session owns persistence and sync, and the save path must not run there.
-   The stock scripts set `level.onlinegame = sessionmodeisonlinegame()`
-   (recovered `clientscripts/mp/zombies/_zm.csc:30`) and branch on
-   `sessionmodeisprivateonlinegame()` (`_zm.gsc:5261`). `sessionmodeisonlinegame`,
-   `sessionmodeisprivate` and `onlinegame` are present in both
-   `research/evidence/guest-builtins.json` and `pc-builtins.json`.
-3. **A zombies gametype**, not a multiplayer one. Read the live gametype and
-   require the zombies prefix, rather than assuming `zm_*` map names are enough:
-   the port loads the same scripts for both modes.
+   session owns persistence and sync, and the save path must not run there. The
+   delivered code calls the builtins `sessionmodeisonlinegame` (0x595) and
+   `sessionmodeisprivateonlinegame` (0x597), both present in
+   `research/evidence/guest-builtins.json` and `pc-builtins.json`;
+   `sessionmodeisprivate` (0x596) is present in both tables too but is not
+   called. **`onlinegame` is not a builtin in either table**: it is the stock
+   level variable `level.onlinegame`, set by `sessionmodeisonlinegame()` in the
+   client script (`_zm.csc:30`), so the mod calls the builtin directly instead
+   of trusting the field (`_savequit_session.gsc:38-42`).
+3. **Exactly one client.** `getplayers()` yields one element per connected
+   client (`mod/_savequit_players.gsc`); at init fewer or none may be visible
+   but more than one expected client refuses (`_savequit_session.gsc:79-90`),
+   and at the round gate stock has every client connected, so anything but
+   exactly one refuses (same file, 85-89).
 
-The guard belongs in `mod/_savequit_main.gsc::arm`, before `level.sq_armed = 1`,
-so no seam can run on a refused session. Until it exists, treat any non-local,
-non-solo or non-zombies session as unsupported and out of scope for every test
-claim.
+The checks are **fail-closed**: a builtin that answers nothing (undefined, which
+a guest handler stub can produce) refuses the session
+(`_savequit_session.gsc:9-13`). On refusal `report()` logs exactly one
+`logprint "sq_session|inert|<phase>: <reason>"` per level whatever the phase,
+and a gate refusal additionally runs `disarm()`, which sets
+`level.sq_armed = 0` and marks the runtime unavailable so the seams main()
+already started turn inert (`_savequit_session.gsc:110-120`).
+
+**Unverified in game**: no co-op lobby, online zombies session (even with a
+single player) or multiplayer match was ever launched with the mod installed,
+so the refusing paths of this guard have not been exercised. Every test claim
+stays out of scope for those sessions.
 - Loading a save puts the player back on that map, at that round, with the
   scoreboard, inventory and craftable state restored.
 
@@ -561,6 +578,40 @@ player can add one.
 A real `unlink` stays a native-only optional cleanup and is never a v1
 dependency: it would only free the engine's own config file, which is not ours
 to shorten.
+
+### 5.2 Loadout coverage: grenades, tactical, mine (schema v7)
+
+Since schema **v7** (decision in `research/RECON.md:1544-1547`; the field was
+added on top instead of inside the v6 fingerprint so every v6 save would survive),
+a save carries one top-level `offhand` row:
+`{lethal,tactical,mine: {id,held,clip,reserve}|null} | null` — one entry per
+stock offhand class, read from `player.current_lethal_grenade`,
+`current_tactical_grenade` and `current_placeable_mine` (`_zm_utility.gsc:
+3213-3345`), `null` meaning no identity. Capture is read-only
+(`mod/_savequit_offhand.gsc::capture`); the row shape is validated by
+`mod/_savequit_offhand_format.gsc`. A `null` offhand — the shape of every v1-v6
+save — is a **planned omission, not a refusal**: the restore reports the named
+unsupported entry `offhand` and warns "offhand not recorded in this save",
+leaving grenades, tactical and mine to the map's defaults
+(`mod/_savequit_offhand.gsc:174-178`).
+
+Verified in game to 2026-11-10 (elo campaign on the Android port, report
+consolidated in t_c9561423, evidence
+`/home/elo/.hermes/evidence/t6-savequit-2026-11-10-campagne/config_zm.cfg`):
+basic lethal grenades only, with the HUD count identical before the save and
+after the resume on a v7 save. The TranZit save reloaded during that same
+campaign was pre-v7: `sq_diag_unsupported` carried `offhand` and the warning
+above, which is the designed v6 omission, not a regression.
+
+**Unverified**: semtex (`sticky_grenade_zm`), the cymbal monkey and the claymore
+have never been captured then restored in game. Their restore routes exist in
+code (raw grant for semtex, `player_give_cymbal_monkey`,
+`claymore_setup`, `mod/_savequit_offhand.gsc:146-163`), but no held
+semtex/monkey/claymore has gone through a save + resume cycle. Also unverified:
+any map-owned offhand identity (time bomb, tomahawk, beacon, bouncing betty),
+which the core deliberately records but omits from the replay unless a route
+exists, surfacing as `offhand:<class>:<id>` — never a bare giveweapon
+(`mod/_savequit_offhand.gsc:10-15`).
 
 ## 6. Non-goals for v1
 
