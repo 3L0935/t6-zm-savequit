@@ -191,3 +191,84 @@ Function pointer equality (`current == scripts\zm\...::sq_map_start_hold`) is
 used by compiled third-party code that runs on this port
 (`artifacts/ccube/gsc/source/zm_ccube_u_waw/maps/mp/waw/_waw2bo2_compat.gsc:135`,
 decompiled from the shipped object of the map elo plays on the phone).
+
+## 3. Implementation (as built)
+
+- Fusion: `mod/bundles.json`, `tools/lib/release_fusion.py`, `tools/gsc_bundle.py`.
+  `tools/build_mod.sh` packages only the release files when `bundles.json`
+  exists and publishes `build/mod/scripts/` (the drop-in folder).
+- Gate re-chain: `mod/_savequit_main.gsc` `sq_gate_rechain()`,
+  `sq_map_start_nested()`, re-entry guard at the top of `sq_map_start_hold()`,
+  call at the end of `sq_gate_release_tick()`; `mod/main.gsc`
+  `sq_rechain_after_init()` (`waittillframeend`, then the re-chain), started
+  right after `arm()`. One `logprint` line per re-chain: `sq_gate|rechained|<n>`.
+- Probes: never packaged (they live in `tools/probe/`).
+
+## 4. Measurements after fusion (offline, 2026-11-10)
+
+| Check | Command | Result |
+|---|---|---|
+| Fusion | `tools/gsc_bundle.py build --source mod --output OUT/scripts/zm` | `fused 55 modules, 667 functions into 6 files (83 renamed); verified` |
+| Symbols | `diff <(tools/gsc_bundle.py symbols --source mod) <(tools/gsc_bundle.py symbols --release OUT/scripts/zm)` | empty; vs `14d4e9e` only `+sq_gate_rechain`, `+sq_map_start_nested`, `+sq_rechain_after_init` |
+| Compile | `bash tools/build_mod.sh --compile-gsc` | six objects, 30 918 to 47 281 bytes |
+| Budget | `tools/script_budget.py --listing research/evidence/script-cap/device-gsc-sha256-2026-11-10.txt --map zm_transit --map zm_moon --fs-game mods/DLC5 --release build/mod/scripts` | transit 25 demanded (6 ours, 19 third party), margin 39; Moon 29 (6, 23), margin 35; 0 refused |
+| Previously refused | `tools/test_release_fusion.py` | the 15 files of `t6requiem_log-1255.txt` and the 19 Moon refusals all load |
+| DLC5 init order | `tools/lib/gate_rechain_tests.py` (wiring) | on the nine DLC5 maps both `zzz_protoround` copies load after `sq_runtime.gsc` |
+| Suites | `tools/test_roundtrip` | 590 OK, 0 skip (main `14d4e9e`: 574) |
+
+Per-symbol table: `research/evidence/script-cap/bundle-map.txt`.
+
+## 5. Installation (drop-in, Android acceptance target)
+
+Build once: `bash tools/build_mod.sh --compile-gsc` (the port loads compiled
+objects only). Then, in the BO2 game root (`/sdcard/Emu/pluto_t6_full_game`):
+
+1. Delete our old files: `scripts/zm/main.gsc`, `scripts/zm/_savequit_*.gsc`,
+   `scripts/zm/zzz_sq_*.gsc`. Touch nothing else (`scripts/zm/reviveIconFIX.gsc`,
+   `scripts/zm/zm_*/`, `mods/`, `usermaps/` are third party).
+2. Paste `build/mod/scripts/` over the game root's `scripts/` (adds the six
+   `scripts/zm/sq_*.gsc`). Same folder for vanilla and custom maps: the
+   registry selects the extension at runtime, nothing is per map.
+3. Config unchanged: the storage declarations and `sq_ready "1"` written by the
+   installer stay valid. A fresh profile without them leaves the mod inert
+   (`main: inert (no installer)`), never broken; `tools/install_savequit.py`
+   writes them once.
+
+Log lines to check after a launch (`t6requiem_log.txt`): no
+`more than 64 scripts`, `[mods] 29 autoexec script(s) found for zm / zm_moon`
+(25 on `zm_transit`), `loaded C:\t6zm\scripts\zm\sq_runtime.gsc`,
+`loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_protoround.gsc`. In `games_mp.log`
+on a DLC5 map: `sq_gate|rechained|1`.
+
+PC: same six files under `storage/t6/raw/scripts/zm/` (installer destination,
+`tools/INSTALL_SAVEQUIT.md`).
+
+## 6. Merging the other lanes
+
+`bundles.json` fails closed on an unassigned module. Dry run on 2026-11-10
+(this branch + `wt/t_12fbd7b9`, `wt/t_6c40f998`, `wt/t_32e7cd5b`, `wt/t_21b9013c`,
+all merged without conflict): adding `_savequit_status` to `sq_interface`,
+`_savequit_position` to `sq_restore` and the three `_savequit_ccube*` to
+`sq_maps` gives `fused 60 modules, 752 functions into 6 files (101 renamed);
+verified`, empty symbol diff, all six compile (largest `sq_maps` 57 131 bytes),
+builtin guard OK. Still six slots.
+
+## 7. Annex: client VM (CSC), not part of the delivery
+
+The client VM has its own 64 cap (`[mods/csc]` lines), so moving code there
+frees nothing on the server side unless whole server files move. Our HUD is
+hudelem-based server code driven by server state (panel, store, gate); none of
+the 1079 stock `.csc` uses hudelems, and the mod plays no sound. The only
+server-to-client channels are `clientsyssetstate`/`registersystem` (strings),
+which would add a protocol to sync the panel model. Risk high, gain zero slots
+today (we use 6 of 64). Conclusion: **non**.
+
+## Unverified
+
+- Zone scripts of DLC5 maps (ScriptParseTrees inside FFs) are not counted; the
+  margin (35 on Moon) absorbs them unless a map ships more than 35.
+- Largest loose compiled file measured loading on the port is 38 KB (zmeat);
+  `sq_maps` is 47 KB (57 KB after the lane merges). No size limit is known.
+- That `waittillframeend` in a thread started by a custom `init()` resumes after
+  every other `init()` of the same `scrcustom_run` loop. The 50 ms tick covers
+  it; the in-game proof is the `sq_gate|rechained|1` line.
