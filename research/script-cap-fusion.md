@@ -18,7 +18,7 @@ Platform tags: **[guest]** T6Requiem 2.3 guest ELF (AArch64), **[log]**
 listing: pass (`scripts/`, `scripts/zm/`, `scripts/zm/<map>/`) outer loop, root
 (game root, `raw/`, `mods/<fs_game>/`, `usermaps/<map>/`) inner loop,
 case-insensitive name sort inside a directory, one shared 64 counter
-(OPP §2.3, LOADER §4.2; model in `tools/lib/script_budget.py`).
+(OPP §2.3, LOADER §4.2; model in `tools/lib/cap_model.py`).
 
 Listing used: `research/evidence/script-cap/device-gsc-sha256-2026-11-10.txt`,
 produced read-only on the phone (T6Requiem Beta 2.3) on 2026-11-10:

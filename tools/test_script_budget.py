@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The 64-script budget model must reproduce the measured loader logs.
 
-`tools/lib/script_budget.py` is only trusted because it reproduces, on the
+`tools/lib/cap_model.py` is only trusted because it reproduces, on the
 2026-11-10 device listing, what T6Requiem 2.3 logged on that device:
 
 - zm_transit + mods/DLC5 (`t6requiem_log-1255.txt`, excerpt committed in
@@ -21,7 +21,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools' / 'lib'))
-from script_budget import CAP, collect, parse_listing, replace_ours  # noqa: E402
+from cap_model import CAP, collect, parse_listing, replace_ours  # noqa: E402
 
 EVIDENCE = ROOT / 'research' / 'evidence' / 'script-cap'
 LISTING = EVIDENCE / 'device-gsc-sha256-2026-11-10.txt'

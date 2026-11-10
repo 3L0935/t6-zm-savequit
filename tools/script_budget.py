@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Count the custom GSC scripts T6Requiem 2.3 collects for one map (64 cap).
 
-Reads a game-root listing (see tools/lib/script_budget.py), optionally replaces
+Reads a game-root listing (see tools/lib/cap_model.py), optionally replaces
 our files by a release tree, and prints the per pass x root demand, the slot
 order, the refusals and the margin left under the 64-script cap.
 
@@ -25,7 +25,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
-from script_budget import CAP, collect, parse_listing, replace_ours, table  # noqa: E402
+from cap_model import CAP, collect, parse_listing, replace_ours, table  # noqa: E402
 
 # Files of this project in the game root: the bundled release (`sq_*.gsc`), the
 # pre-bundle release (`main.gsc` + `_savequit_*.gsc`) and the device probes
