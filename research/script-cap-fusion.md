@@ -103,7 +103,7 @@ the release must ship few files, but:
   split sources by module name.
 
 So `mod/` is unchanged in shape, and `tools/build_mod.sh` fuses it into the
-release files declared in `mod/bundles.json` (`tools/lib/gsc_bundle.py`). The
+release files declared in `mod/bundles.json` (`tools/lib/release_fusion.py`). The
 fusion is a mechanical rewrite with three rules:
 
 1. **References become explicit.** Every `#include scripts\zm\_savequit_*;`
