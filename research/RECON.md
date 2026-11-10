@@ -1914,3 +1914,34 @@ Design: [position-restore-design.md](position-restore-design.md). Evidence:
   design's pair sweep relies on (experiment 1 of the design).
 - Whether the live player's body is hit by `playerphysicstrace` (content
   bit `0x800000` is shared with the telefrag mask).
+
+## 2026-11-10 — Adapter families: conversions are two script sub-families (card t_ec461486)
+
+Deliverable: `research/adapter-families.md`. Facts, each sourced there:
+
+- **The phone carries 10 converted maps**: 9 DLC5 *Zombies Declassified* 2.0.5
+  (`usermaps/zm_{prototype,asylum,sumpf,factory,theater,pentagon,cosmodrome,temple,moon}`)
+  and 1 B2W map (`mods/zm_ccube_u_waw`, waw2bo2 0.2.14) [device, `adb shell ls`].
+- **"B2W" is the converter** `github.com/Ticass/B2W` (package `waw2bo2`, HEAD
+  `16dc7b7` = 0.2.15). It copies `_waw2bo2_compat.gsc` verbatim into each map
+  (`gscport.py:3897-3898`); that file sets `level.waw2bo2_compat_ready = 1` and
+  holds the `electricity_on`↔`power_on` bridge, whose body is identical from
+  v0.2.2 to v0.2.14 and only wraps `clientnotify` in v0.2.15 [conv].
+- **DLC5 shares no script layer with B2W**: no `waw2bo2` symbol and no
+  `electricity_on` in the recovered DLC5 bodies; all nine maps power on through
+  the stock `_zm_game_module::turn_power_on_and_open_doors()`; none of the 585
+  recovered buffers nor the device overlay forks `_zm`, `_zm_blockers`,
+  `_zm_perks` or `_zm_game_module` [pc-bc, device].
+- **Two DLC5 switches do work after the trigger, outside any `power_on`
+  listener**: Verrückt (perk notifies, `zm_asylum.gscasm:3704-3725`) and Der
+  Riese (`connect_zones`, `zm_factory.gsc:681-682`). A generic `power_on`
+  replay skips both [pc-bc].
+- **Moon airlocks are outside the core's door scan** (`zombie_airlock_buy`,
+  `zm_moon_utility.gsc:15-35`; core reads only `targetname zombie_door`,
+  `mod/_savequit_capture.gsc:331`) [pc-bc, mod].
+
+### Unverified
+
+- That the 585 buffers are every script of the nine zones (device zone script
+  count not yet read), and that the generic `power_on` replay powers the
+  machines of the listener-pattern DLC5 maps on the port.
