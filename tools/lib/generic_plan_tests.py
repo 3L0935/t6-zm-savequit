@@ -279,6 +279,32 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('rollback forbidden', '\n'.join(out['trace']))
         self.assertNotIn('debris:' + DEBRIS, (out.get('report') or {}).get('restored', []))
 
+    def test_unresolvable_debris_identities_decline_the_resume_at_pre_restore(self):
+        # Pinned on purpose (review t_05794950 F3), not an accident of the
+        # capture refusal: apply_restore takes capture("pre_restore") before
+        # any mutation, and the generic capture refuses when init could not
+        # derive every debris identity (_savequit_capture::debris_ids). The
+        # rollback snapshot would carry the same untrustworthy debris set, so
+        # the resume is declined by name instead of being applied without a
+        # faithful rollback. The count is taken once at init from the map's
+        # entities, so this build refuses the save on such a map too; the
+        # resume path only meets it with a save from an older build or a map
+        # whose debris changed under the save.
+        world = self.live()
+        world['debris'] = [{'script_flag': 'junk', 'zombie_cost': 750},
+                           {'script_flag': 'solid', 'zombie_cost': 750}]
+        out = self.transaction(world=world)
+        reason = 'restore: capture: 2 debris identities unresolvable'
+        self.assertEqual(out['steps'], [['map_start', 0]], out)
+        self.assertEqual(out['error'], 'capture: 2 debris identities unresolvable')
+        self.assertIn('map_start: restore declined: ' + reason, out['trace'])
+        self.assertFalse(out['suspended'])
+        self.assertEqual(out['exits'], [])
+        # Declined before the first mutation: validation ran, nothing applied.
+        self.assertEqual(out['operations'], ['restore__plan_restore'])
+        self.assertEqual(out['calls'], [])
+        self.assertTrue(any(key.startswith('sq_slot') for key in out['keys']))
+
     def test_door_readback_failure_is_terminal(self):
         # The trigger stays closed even after the script wrote the flag: only the
         # readback can notice, and it must abort instead of resuming.
