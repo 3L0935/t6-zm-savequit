@@ -1735,3 +1735,29 @@ cited bytes/log lines, DEDUCTION = consequence of proved facts.
   or only frontend materials.
 - Whether the port renders a resolved icon material correctly (stock-map
   Nuketown check, deliverable §4, manual run asked from elo).
+
+## 2026-11-10 — Guest VM: a struct indexed by a runtime key raises "struct is not an array"
+
+Measured on `zm_ccube_u_waw` (WaW→BO2 conversion, mod 0.2.14, run 2026-11-10):
+during the **init** debris snapshot (58.5 s wall time, before any capture),
+eight `zombie_debris` entities produced 16 server script errors — per entity
+`_savequit_capture::snapshot_debris +133: struct is not an array` followed by
+`+195` idem (`t6requiem_log.txt` lines 5659-5689, evidence pack
+`/home/elo/.hermes/evidence/t6-savequit-2026-11-10/`). Bytecode mapping:
+gsc-tool 1.6.2.364 `-m comp -g t6 -s pc -d` + `-m disasm` of the deployed
+source puts +133 on the registry read
+(`isdefined(level.sq_debris_flags[name])`) and +195 on the registry write
+(`level.sq_debris_flags[name] = ents[i].script_flag;`), both dynamic-key
+accesses on a `spawnstruct()` product; identical `getentarray` enumeration
+and `entity_id` runs in `_savequit_ids::present_ids` produced **zero** errors.
+On the same run, literal keys compiled to field ops worked
+(`level.zombie_vars["zombie_spawn_delay"]` captured with no error) and runtime
+keys on plain arrays worked (the codec tables built and base64-encoded the
+valid payload). So on that guest: runtime string keys on **arrays** are safe,
+on **structs** they are not. Fix: parallel-array registry
+(`mod/_savequit_capture.gsc`, snapshot_debris/debris_flagged) + the offline
+oracle models the raise (`tools/lib/gsc_offline.js` `guestDynamicAccess`).
+Unverified off-device: whether reads on structs throw for keys that name an
+**existing** field, and the same behaviour on PC Plutonium (the v7 payload
+itself wrote fine; the save-session errors, if any, live in that session's
+log, which was not pulled).
