@@ -7,3 +7,6 @@ __pycache__/
 .env
 build/
 compiled/
+
+# local integration worktrees (dispatcher-owned, not part of the tree)
+.worktrees/
