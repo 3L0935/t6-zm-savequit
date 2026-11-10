@@ -1674,3 +1674,64 @@ versionCode 25), Android, `SM_F971B`.
   `MODLOG.md` 2026-11-06). Device evidence: `games_mp.log` lines 68572 vs
   68732-68733 (save `arrive loc=2`, resume `recall loc=4`);
   `research/nuketown-quickrevive-resume.md` §0, §2.
+
+## 2026-11-10 — Perk HUD materials on the port: where they live and why a converted map misses them (scout card t_3f15c488)
+
+Provenance: the four facts below are absorbed from the deliverable
+`research/perk-hud-materials.md` (branch `wt/t_3f15c488`, commit `585e937`;
+NOT merged into `main` at the time of writing — read the fact there for the
+full tables and the manual check §4). Each was re-read in that deliverable
+before being written here. Labels keep its discipline: PROVED = read in the
+cited bytes/log lines, DEDUCTION = consequence of proved facts.
+
+- **PROVED: `patch_zm.ff` carries the whole T6 LUI as rawfiles.** The in-game
+  perk HUD is `ui_mp/t6/zombie/hudperkszombie.lua`, a rawfile of
+  `patch_zm.ff` (listing `artifacts/pc-round-source-recovered/logs/patch_zm.list.txt:437`),
+  extracted read-only with Unlinker; it is Lua 5.1 bytecode (sha256
+  `e02a00cfd828979e80175abe0ccd0b53fd7350fe6bccdde4f096abf169094d9d`), whose
+  string table is readable with `strings`/`grep -a` without an extractor:
+  the per-perk `clientFieldName`/`material` pairs and their byte offsets in
+  the file are tabled in the deliverable §2 (e.g. `perk_quick_revive` →
+  `specialty_quickrevive_zombies` at offset 2316). The buildable, powerup
+  and D-pad icon tables sit in the same fastfile (`hudbuildableszombie.lua`,
+  `hudpowerupszombie.lua`, `huddpadareazombie.lua`, beside `basezombie.lua`).
+- **PROVED: perk icons are per-map fastfile content, not common or patch
+  content.** Each official map ships its icons as `image, <name>` +
+  `material, <name>` pairs inside its own `zm_<map>.ff` (TranZit listing
+  `artifacts/deployed-replay-transit/logs/zm_transit.list.txt:564-693`; the
+  six-map material sets with FF digests are in
+  `evidence/hud-provider/perk-materials.txt`). `patch_zm.ff` carries only the
+  two keycard HUD icons (`patch_zm.list.txt:144,146`), and
+  `common_zm.ff`/`code_post_gfx_zm.ff`/`code_pre_gfx_zm.ff` carry none. The
+  DLC5 packages carry none either — a weak negative on the nine map mains,
+  whose Unlinker listings are partial (strong negative on `mod_patch.ff`:
+  its 214 materials are all weapon/fx/menu).
+- **PROVED: the phone root has loose images and the port counts them.** The
+  Android game root has an `images/` directory with 21 loose `.iwi` files,
+  all supplied by DLC5 (`loadscreen_dlc5_asylum.iwi`, `menu_dlc5_moon_select.iwi`,
+  ...). The engine counts this pool per mod to fill missing frontend
+  materials: `[content] mod zm_ccube_u_waw: 0 images for its missing
+  frontend materials` (`t6requiem_log.txt:1997`, 2026-11-10 run). Loose
+  `images/<name>.iwi` therefore look like a supply channel for missing
+  materials, measured for frontend only — whether it covers HUD materials is
+  the deliverable's experiment 2.
+- **PROVED: the stock Nuketown zone on the device is byte-identical to PC.**
+  `adb shell sha256sum /sdcard/Emu/pluto_t6_full_game/zone/all/zm_nuked.ff` =
+  `c23854d5e39d2905f5df5d87ac4a9a16dabb379fb0ef337dabd2d5f556545cbf`, equal
+  to the PC digest — a stock map holds its own perk icons on the phone, so
+  the missing icons of the 2026-11-10 `zm_ccube_u_waw` run (WaW→BO2
+  conversion) are a content gap of that bundle, not a port-wide inability to
+  load these materials (DEDUCTION). The deliverable's verdict: not a mod bug
+  and not a port hole; the restore is functionally correct, and the cheapest
+  remedies are documented there (§5: document the limit, loose-image probe,
+  or ship the pairs at conversion time).
+
+### Unverified
+
+- What exactly renders the observed text where the icon should be (engine
+  fallback vs `_hud_util.gsc::showperk()` spawn row); needs a verbatim
+  screenshot (deliverable §2).
+- Whether the loose-image rule (`images/<name>.iwi`) resolves HUD materials
+  or only frontend materials.
+- Whether the port renders a resolved icon material correctly (stock-map
+  Nuketown check, deliverable §4, manual run asked from elo).
