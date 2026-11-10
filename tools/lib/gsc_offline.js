@@ -97,9 +97,12 @@ function translate(name) {
     if (t === '}') depth--;
     if (t.startsWith('//') || t.startsWith('#')) return '';
     if (t.startsWith('"')) return t;
+    // ccube_power's preflight really waits for the map's listeners. Its own
+    // line, so the shared wait list below stays untouched by this lane.
+    if (t === 'wait' && name === 'ccube_power' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule', 'ccube_power'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -448,139 +451,6 @@ function makeWorld(input) {
   if (w.nuketown) nuketownWorld(out, w.nuketown, log);
   if (w.ccube) ccubeWorld(out, w.ccube, log);
   return out;
-}
-
-// zm_ccube_u_waw power build, reduced to what the replay touches. Entity
-// names and the state each map step leaves come from the decompiled map
-// (research/power-replay-generic.md Q2: _power_build.gsc main 9-18,
-// lets_build 20-40, build_part 63-115, power_ready 42-61; _waw2bo2_compat.gsc
-// power_bridge 176-205, power_bridge_bo2_to_waw 217-223). Coordinates are
-// fixture values. `cfg`:
-//   parts {panel|handle|wire: floor|carried|placed} (default floor),
-//   switch locked|ready|pulled, arm locked|open|taken, cage (count),
-//   counter (level.power_build, default = placed parts), electricity_on,
-//   power_on, lever (handle_build origin), listener_at (seconds until
-//   lets_build runs; null = never), bridge (false = the map bridge is absent),
-//   missing [names deleted before the run], no_power_build, no_flags.
-const CCUBE_PARTS = ['panel', 'handle', 'wire'];
-const CCUBE_LEVER = [205, 246, 40];
-function ccubeWorld(out, cfg, log) {
-  const level = out.level;
-  level.flag ||= {};
-  const ents = {};
-  const cages = [];
-  let elapsed = 0, listenersRan = false, bridgeStarted = false, bridgeDue;
-  const make = (name, spec = {}) => {
-    const e = {targetname: name, origin: (spec.origin || [0, 0, 0]).slice(),
-               classname: spec.classname || 'script_model', hidden: !!spec.hidden, deleted: false};
-    e.delete = () => { e.deleted = true; log.push(['ccube_delete', name]); };
-    e.show = () => { e.hidden = false; log.push(['ccube_show', name]); };
-    e.hide = () => { e.hidden = true; };
-    // Stock enable_trigger, _zm_utility.gsc:1762-1769.
-    e.maps_mp_zombies__zm_utility__enable_trigger = () => {
-      log.push(['ccube_enable_trigger', name]);
-      if (!e.disabled) return;
-      e.disabled = 0;
-      e.origin[2] += 10000;
-    };
-    if (spec.register !== false) ents[name] = e;
-    return e;
-  };
-  // Stock disable_trigger, _zm_utility.gsc:1753-1760.
-  const disable = e => { if (e && !e.disabled) { e.disabled = 1; e.origin[2] -= 10000; } };
-  const enable = e => { if (e && e.disabled) { e.disabled = 0; e.origin[2] += 10000; } };
-  const parts = cfg.parts || {};
-  const partState = p => parts[p] || 'floor';
-  const switchState = cfg.switch || 'locked';
-  const armState = cfg.arm || 'locked';
-  let placed = 0;
-  for (const p of CCUBE_PARTS) {
-    const state = partState(p);
-    const origin = p === 'handle' ? (cfg.lever || (switchState === 'pulled'
-      ? [CCUBE_LEVER[0], CCUBE_LEVER[1], CCUBE_LEVER[2] - 9] : CCUBE_LEVER)) : [200, 240, 30];
-    make(p + '_build', {origin, hidden: state !== 'placed'});
-    if (state === 'floor') {
-      make(p + '_pick');
-      make(p + '_pick_trig', {classname: 'trigger_use'});
-    }
-    if (state !== 'placed') make(p + '_build_trig', {classname: 'trigger_use', origin: [205, 246, 50]});
-    if (state === 'placed') placed++;
-  }
-  // main() disables the switch at map init (16); power_ready enables it (47)
-  // and deletes it once used (52).
-  if (switchState !== 'pulled') {
-    disable(make('turn_power_on', {classname: 'trigger_use', origin: [189, 226, 66]}));
-    if (switchState === 'ready') enable(ents.turn_power_on);
-  }
-  if (armState !== 'taken') make('pick_arm_r_trig', {classname: 'trigger_use', origin: [-37, -295, 60]});
-  const cageCount = cfg.cage ?? (switchState === 'pulled' ? 0 : 1);
-  for (let i = 0; i < cageCount; i++)
-    cages.push(make('spawn_part_cage', {classname: 'script_brushmodel', origin: [-37, -295, 61], register: false}));
-  if (!cfg.no_power_build) level.power_build = cfg.counter ?? placed;
-  if (!cfg.no_flags) {
-    level.flag.electricity_on = cfg.electricity_on ?? (switchState === 'pulled' ? 1 : 0);
-    level.flag.power_on = cfg.power_on ?? level.flag.electricity_on;
-    // A save taken with the power on already ran the bridge.
-    bridgeStarted = !!level.flag.electricity_on;
-  }
-  // lets_build (after all_players_connected): every parked build_part
-  // prologue disables its place trigger (67), then the arm trigger (39). A
-  // carried part's place trigger was re-enabled at pickup (85); an open arm
-  // was re-enabled by power_ready (60).
-  const runListeners = () => {
-    listenersRan = true;
-    for (const p of CCUBE_PARTS) {
-      if (partState(p) !== 'placed') disable(ents[p + '_build_trig']);
-      if (partState(p) === 'carried') enable(ents[p + '_build_trig']);
-    }
-    disable(ents.pick_arm_r_trig);
-    if (armState === 'open') enable(ents.pick_arm_r_trig);
-  };
-  const listenerAt = cfg.listener_at === undefined ? 0 : cfg.listener_at;
-  if (listenerAt === 0) runListeners();
-  for (const name of (cfg.missing || [])) if (ents[name]) ents[name].deleted = true;
-  const bridgeTick = () => {
-    if (cfg.bridge === false || cfg.no_flags) return;
-    if (level.flag.power_on && !level.flag.electricity_on) {
-      level.flag.electricity_on = 1;
-      log.push(['ccube_bridge', 'electricity_on']);
-    }
-    if (level.flag.electricity_on && !bridgeStarted) {
-      bridgeStarted = true;
-      bridgeDue = elapsed + 0.25; // five network frames (183-192)
-    }
-    if (bridgeDue !== undefined && elapsed >= bridgeDue) {
-      bridgeDue = undefined;
-      if (!level.flag.power_on) {
-        level.flag.power_on = 1;
-        log.push(['ccube_bridge', 'power_on']);
-      }
-    }
-  };
-  out.ccubeBridge = bridgeTick;
-  const priorAdvance = out.advance;
-  out.advance = seconds => {
-    if (priorAdvance) priorAdvance(seconds);
-    elapsed += seconds;
-    if (!listenersRan && listenerAt !== null && elapsed >= listenerAt) runListeners();
-    bridgeTick();
-  };
-  const priorLookup = out.lookup;
-  out.lookup = (name, field) => {
-    const e = ents[name];
-    if (field === 'targetname' && e) return e.deleted ? undefined : e;
-    return priorLookup ? priorLookup(name, field) : out.powerEntities?.[name];
-  };
-  out.entarray = (name, field) => (name === 'spawn_part_cage' && field === 'targetname')
-    ? cages.filter(c => !c.deleted) : undefined;
-  out.ccubeSummary = () => ({
-    counter: level.power_build ?? null,
-    electricity_on: level.flag.electricity_on ?? null,
-    power_on: level.flag.power_on ?? null,
-    cages: cages.filter(c => !c.deleted).length,
-    entities: Object.fromEntries(Object.entries(ents).map(([n, e]) => [n, e.deleted ? 'deleted'
-      : {hidden: e.hidden, disabled: e.disabled ?? null, origin: e.origin.slice()}])),
-  });
 }
 
 // Stock-shaped Die Rise machine world (PC x86 GSC sources, see
@@ -1026,6 +896,139 @@ function nuketownWorld(out, nk, log) {
     return result;
   };
 }
+// zm_ccube_u_waw power build, reduced to what the replay touches. Entity
+// names and the state each map step leaves come from the decompiled map
+// (research/power-replay-generic.md Q2: _power_build.gsc main 9-18,
+// lets_build 20-40, build_part 63-115, power_ready 42-61; _waw2bo2_compat.gsc
+// power_bridge 176-205, power_bridge_bo2_to_waw 217-223). Coordinates are
+// fixture values. `cfg`:
+//   parts {panel|handle|wire: floor|carried|placed} (default floor),
+//   switch locked|ready|pulled, arm locked|open|taken, cage (count),
+//   counter (level.power_build, default = placed parts), electricity_on,
+//   power_on, lever (handle_build origin), listener_at (seconds until
+//   lets_build runs; null = never), bridge (false = the map bridge is absent),
+//   missing [names deleted before the run], no_power_build, no_flags.
+const CCUBE_PARTS = ['panel', 'handle', 'wire'];
+const CCUBE_LEVER = [205, 246, 40];
+function ccubeWorld(out, cfg, log) {
+  const level = out.level;
+  level.flag ||= {};
+  const ents = {};
+  const cages = [];
+  let elapsed = 0, listenersRan = false, bridgeStarted = false, bridgeDue;
+  const make = (name, spec = {}) => {
+    const e = {targetname: name, origin: (spec.origin || [0, 0, 0]).slice(),
+               classname: spec.classname || 'script_model', hidden: !!spec.hidden, deleted: false};
+    e.delete = () => { e.deleted = true; log.push(['ccube_delete', name]); };
+    e.show = () => { e.hidden = false; log.push(['ccube_show', name]); };
+    e.hide = () => { e.hidden = true; };
+    // Stock enable_trigger, _zm_utility.gsc:1762-1769.
+    e.maps_mp_zombies__zm_utility__enable_trigger = () => {
+      log.push(['ccube_enable_trigger', name]);
+      if (!e.disabled) return;
+      e.disabled = 0;
+      e.origin[2] += 10000;
+    };
+    if (spec.register !== false) ents[name] = e;
+    return e;
+  };
+  // Stock disable_trigger, _zm_utility.gsc:1753-1760.
+  const disable = e => { if (e && !e.disabled) { e.disabled = 1; e.origin[2] -= 10000; } };
+  const enable = e => { if (e && e.disabled) { e.disabled = 0; e.origin[2] += 10000; } };
+  const parts = cfg.parts || {};
+  const partState = p => parts[p] || 'floor';
+  const switchState = cfg.switch || 'locked';
+  const armState = cfg.arm || 'locked';
+  let placed = 0;
+  for (const p of CCUBE_PARTS) {
+    const state = partState(p);
+    const origin = p === 'handle' ? (cfg.lever || (switchState === 'pulled'
+      ? [CCUBE_LEVER[0], CCUBE_LEVER[1], CCUBE_LEVER[2] - 9] : CCUBE_LEVER)) : [200, 240, 30];
+    make(p + '_build', {origin, hidden: state !== 'placed'});
+    if (state === 'floor') {
+      make(p + '_pick');
+      make(p + '_pick_trig', {classname: 'trigger_use'});
+    }
+    if (state !== 'placed') make(p + '_build_trig', {classname: 'trigger_use', origin: [205, 246, 50]});
+    if (state === 'placed') placed++;
+  }
+  // main() disables the switch at map init (16); power_ready enables it (47)
+  // and deletes it once used (52).
+  if (switchState !== 'pulled') {
+    disable(make('turn_power_on', {classname: 'trigger_use', origin: [189, 226, 66]}));
+    if (switchState === 'ready') enable(ents.turn_power_on);
+  }
+  if (armState !== 'taken') make('pick_arm_r_trig', {classname: 'trigger_use', origin: [-37, -295, 60]});
+  const cageCount = cfg.cage ?? (switchState === 'pulled' ? 0 : 1);
+  for (let i = 0; i < cageCount; i++)
+    cages.push(make('spawn_part_cage', {classname: 'script_brushmodel', origin: [-37, -295, 61], register: false}));
+  if (!cfg.no_power_build) level.power_build = cfg.counter ?? placed;
+  if (!cfg.no_flags) {
+    level.flag.electricity_on = cfg.electricity_on ?? (switchState === 'pulled' ? 1 : 0);
+    level.flag.power_on = cfg.power_on ?? level.flag.electricity_on;
+    // A save taken with the power on already ran the bridge.
+    bridgeStarted = !!level.flag.electricity_on;
+  }
+  // lets_build (after all_players_connected): every parked build_part
+  // prologue disables its place trigger (67), then the arm trigger (39). A
+  // carried part's place trigger was re-enabled at pickup (85); an open arm
+  // was re-enabled by power_ready (60).
+  const runListeners = () => {
+    listenersRan = true;
+    for (const p of CCUBE_PARTS) {
+      if (partState(p) !== 'placed') disable(ents[p + '_build_trig']);
+      if (partState(p) === 'carried') enable(ents[p + '_build_trig']);
+    }
+    disable(ents.pick_arm_r_trig);
+    if (armState === 'open') enable(ents.pick_arm_r_trig);
+  };
+  const listenerAt = cfg.listener_at === undefined ? 0 : cfg.listener_at;
+  if (listenerAt === 0) runListeners();
+  for (const name of (cfg.missing || [])) if (ents[name]) ents[name].deleted = true;
+  const bridgeTick = () => {
+    if (cfg.bridge === false || cfg.no_flags) return;
+    if (level.flag.power_on && !level.flag.electricity_on) {
+      level.flag.electricity_on = 1;
+      log.push(['ccube_bridge', 'electricity_on']);
+    }
+    if (level.flag.electricity_on && !bridgeStarted) {
+      bridgeStarted = true;
+      bridgeDue = elapsed + 0.25; // five network frames (183-192)
+    }
+    if (bridgeDue !== undefined && elapsed >= bridgeDue) {
+      bridgeDue = undefined;
+      if (!level.flag.power_on) {
+        level.flag.power_on = 1;
+        log.push(['ccube_bridge', 'power_on']);
+      }
+    }
+  };
+  out.ccubeBridge = bridgeTick;
+  const priorAdvance = out.advance;
+  out.advance = seconds => {
+    if (priorAdvance) priorAdvance(seconds);
+    elapsed += seconds;
+    if (!listenersRan && listenerAt !== null && elapsed >= listenerAt) runListeners();
+    bridgeTick();
+  };
+  const priorLookup = out.lookup;
+  out.lookup = (name, field) => {
+    const e = ents[name];
+    if (field === 'targetname' && e) return e.deleted ? undefined : e;
+    return priorLookup ? priorLookup(name, field) : out.powerEntities?.[name];
+  };
+  out.entarray = (name, field) => (name === 'spawn_part_cage' && field === 'targetname')
+    ? cages.filter(c => !c.deleted) : undefined;
+  out.ccubeSummary = () => ({
+    counter: level.power_build ?? null,
+    electricity_on: level.flag.electricity_on ?? null,
+    power_on: level.flag.power_on ?? null,
+    cages: cages.filter(c => !c.deleted).length,
+    entities: Object.fromEntries(Object.entries(ents).map(([n, e]) => [n, e.deleted ? 'deleted'
+      : {hidden: e.hidden, disabled: e.disabled ?? null, origin: e.origin.slice()}])),
+  });
+}
+
 function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
 function cells(m) {

@@ -75,22 +75,32 @@ trigger_state(t, gone, disabled, usable)
 
 // The ONE replay decision. "fresh" and "complete" are the two supported
 // end states; "ironman" names a pulled build whose Iron Man arm was taken
-// (quest state this extension does not observe); everything else, including
-// the template switch (`electricity_on` without a pulled lever) and any
-// combination the map cannot produce, is "partial".
+// (quest state this extension does not observe). Anything else is partial
+// and the result is the field of the first guard that failed (`counter`,
+// `parts`, `switch`, `cage`, `arm`, `flags`), which plan() names as
+// `ccube-power-partial:<field>`: the template switch (`electricity_on`
+// without a pulled lever) and every combination the map cannot produce
+// (a pulled lever needs counter 3 and three placed parts, power_ready 42-61)
+// are refused by name, one guard per line so each one is mutable alone.
 classify(o)
 {
-    built = o.counter == 3 && all_parts(o, "placed");
     if (o.switch_state == "pulled")
     {
-        if (!built || o.cage != 0 || !o.electricity_on || !o.power_on) return "partial";
+        if (o.counter != 3) return "counter";
+        if (!all_parts(o, "placed")) return "parts";
+        if (o.cage != 0) return "cage";
+        if (!o.electricity_on || !o.power_on) return "flags";
         if (o.arm == "open") return "complete";
         if (o.arm == "taken") return "ironman";
-        return "partial";
+        return "arm";
     }
-    if (o.counter == 0 && all_parts(o, "floor") && o.switch_state == "locked" && o.cage > 0
-        && o.arm == "locked" && !o.electricity_on && !o.power_on) return "fresh";
-    return "partial";
+    if (o.counter != 0) return "counter";
+    if (!all_parts(o, "floor")) return "parts";
+    if (o.switch_state != "locked") return "switch";
+    if (o.cage == 0) return "cage";
+    if (o.arm != "locked") return "arm";
+    if (o.electricity_on || o.power_on) return "flags";
+    return "fresh";
 }
 
 all_parts(o, value)
@@ -116,11 +126,14 @@ plan(plan, o, asset)
         plan.extension_power = scripts\zm\_savequit_ccube_power::apply;
         return plan;
     }
-    scripts\zm\_savequit_diag::note("ccube: power " + kind + ": " + describe(o));
     if (kind == "ironman")
+    {
+        scripts\zm\_savequit_diag::note("ccube: power ironman: " + describe(o));
         scripts\zm\_savequit_generic::add_unsupported(plan, "ccube-ironman-unobserved");
-    else
-        scripts\zm\_savequit_generic::add_unsupported(plan, "ccube-power-partial");
+        return plan;
+    }
+    scripts\zm\_savequit_diag::note("ccube: power partial (" + kind + "): " + describe(o));
+    scripts\zm\_savequit_generic::add_unsupported(plan, "ccube-power-partial:" + kind);
     return plan;
 }
 

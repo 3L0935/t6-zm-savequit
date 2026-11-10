@@ -1016,8 +1016,16 @@ written before this extension: both resume through the generic switch, as before
   miss as `ccube-power-readback-failed:<field>`; success reports `power`.
 - the arm already taken: `ccube-ironman-unobserved`, nothing mutated.
 - anything else (a part carried or partly built, built but not pulled, the
-  template switch, any impossible mix): `ccube-power-partial`, nothing
-  mutated. The detail goes to the journal (`ccube: power partial: ...`).
+  template switch, any impossible mix): `ccube-power-partial:<field>`, nothing
+  mutated, where `<field>` is the first guard that failed. With the lever
+  pulled: `counter` (not 3), `parts` (not all placed), `cage` (left),
+  `flags` (`electricity_on` or `power_on` off), `arm` (locked). Otherwise:
+  `counter` (not 0), `parts` (not all on the floor), `switch` (not locked),
+  `cage` (none left), `arm` (not locked), `flags` (either on). The full
+  observation goes to the journal (`ccube: power partial (<field>): ...`).
+  One guard per line, one isolated case per guard; removing any guard alone
+  turns its case into a replay, a silent fresh or another name, and a test
+  fails.
 
 The preflight waits up to 5 s for the map's listeners (every place trigger and
 the arm trigger disabled by `lets_build`), then checks the fresh build is in

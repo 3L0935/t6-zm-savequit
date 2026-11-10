@@ -10,7 +10,10 @@ the Iron Man arm trigger usable in game remain to be checked by a real run.
 
 Every refusal has its own case, and CcubeRefusalMutationTests removes each
 refusal from the mod source (SQ_OFFLINE_MUTATION) and shows that the same case
-then stops naming it: a refusal no test notices is not tested.
+then stops naming it: a refusal no test notices is not tested. The classifier
+has one guard per line and one isolated case per guard (CcubePowerTests.PARTIAL,
+exactly one field away from fresh or complete), so removing any single guard
+turns its own case into a replay, a silent fresh, or another name.
 """
 import json
 import os
@@ -27,6 +30,7 @@ PARTS = ('panel', 'handle', 'wire')
 # Fixture lever (ccubeWorld CCUBE_LEVER) and its 9-unit pull (power_ready 53).
 LEVER_UP = [205, 246, 40]
 LEVER_PULLED = [205, 246, 31]
+POWER_GSC = '_savequit_ccube_power.gsc'
 
 
 def payload(**data):
@@ -139,10 +143,12 @@ class CcubePowerTests(CcubeCase):
         self.assertEqual(out['extension_key'], 'zm_ccube_u_waw/zclassic/default')
         unsupported = out['report']['unsupported']
         self.assertNotIn('map-extension-absent:' + ASSET, unsupported)
-        # Only power is owned: the rest of the map stays named, position retained.
-        for key in ('map-private-state-unobserved:' + ASSET, 'position-world-unproven', 'character'):
+        # Only power is owned: the rest of the map stays named. Position is the
+        # core's whatever its contract (world-unproven on main, a probe verdict
+        # with the position lane), so only its being named is asserted here.
+        for key in ('map-private-state-unobserved:' + ASSET, 'character'):
             self.assertIn(key, unsupported)
-        self.assertIn('position', out['report']['retained'])
+        self.assertTrue([k for k in unsupported if k.startswith('position-')], unsupported)
         self.assertTrue(out['core_only'])
 
     def test_capture_writes_the_observed_build(self):
@@ -222,42 +228,78 @@ class CcubePowerTests(CcubeCase):
 
     # --- refusals: one case each ----------------------------------------------
 
+    # label -> (payload, the classify() guard that must name it). The cases
+    # marked "one field" differ from FRESH or COMPLETE by that field only, so
+    # the guard is the only thing standing between them and a fresh (silent)
+    # or complete (replayed) classification.
     PARTIAL = {
-        'one part placed': payload(counter=1, parts={'panel': 'placed', 'handle': 'floor', 'wire': 'floor'},
-                                   switch='locked', lever=LEVER_UP, cage=1, arm='locked',
-                                   electricity_on=0, power_on=0),
-        'part carried': payload(counter=0, parts={'panel': 'carried', 'handle': 'floor', 'wire': 'floor'},
-                                switch='locked', lever=LEVER_UP, cage=1, arm='locked',
-                                electricity_on=0, power_on=0),
-        'built, lever not pulled': payload(switch='ready', lever=LEVER_UP, cage=1, arm='locked',
-                                           electricity_on=0, power_on=0),
-        'template switch': payload(counter=0, parts={p: 'floor' for p in PARTS}, switch='locked',
-                                   lever=LEVER_UP, cage=1, arm='locked'),
-        'pulled with a cage left': payload(cage=1),
-        'pulled with the arm locked': payload(arm='locked'),
+        'one part placed': (payload(counter=1, parts={'panel': 'placed', 'handle': 'floor', 'wire': 'floor'},
+                                    switch='locked', lever=LEVER_UP, cage=1, arm='locked',
+                                    electricity_on=0, power_on=0), 'counter'),
+        'built, lever not pulled': (payload(switch='ready', lever=LEVER_UP, cage=1, arm='locked',
+                                            electricity_on=0, power_on=0), 'counter'),
+        # Fresh branch, one field each.
+        'counter 2, nothing placed': (dict(FRESH, data=dict(FRESH['data'], counter=2)), 'counter'),
+        'part carried': (dict(FRESH, data=dict(FRESH['data'], parts=dict(FRESH['data']['parts'], panel='carried'))),
+                         'parts'),
+        'nothing built, switch ready': (dict(FRESH, data=dict(FRESH['data'], switch='ready')), 'switch'),
+        'nothing built, cage gone': (dict(FRESH, data=dict(FRESH['data'], cage=0)), 'cage'),
+        'nothing built, arm open': (dict(FRESH, data=dict(FRESH['data'], arm='open')), 'arm'),
+        'template switch': (dict(FRESH, data=dict(FRESH['data'], electricity_on=1, power_on=1)), 'flags'),
+        'electricity_on alone': (dict(FRESH, data=dict(FRESH['data'], electricity_on=1)), 'flags'),
+        'power_on alone': (dict(FRESH, data=dict(FRESH['data'], power_on=1)), 'flags'),
+        # Pulled branch, one field each, then the review's wire-on-the-floor mix.
+        'pulled, counter 2': (payload(counter=2), 'counter'),
+        'pulled, wire carried': (payload(parts={'panel': 'placed', 'handle': 'placed', 'wire': 'carried'}),
+                                 'parts'),
+        'pulled with a cage left': (payload(cage=1), 'cage'),
+        'pulled, both flags off': (payload(electricity_on=0, power_on=0), 'flags'),
+        'pulled, electricity_on off': (payload(electricity_on=0), 'flags'),
+        'pulled, power_on off': (payload(power_on=0), 'flags'),
+        'pulled with the arm locked': (payload(arm='locked'), 'arm'),
+        'pulled, wire on the floor (counter 2)': (payload(counter=2, parts={'panel': 'placed', 'handle': 'placed',
+                                                                            'wire': 'floor'}), 'counter'),
     }
 
+    def assert_partial_refused(self, out, guard):
+        """Named during planning (so the pre-apply warning carries it), by its
+        own guard and only that one, with nothing of the build touched."""
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        name = 'ccube-power-partial:' + guard
+        for report in (out['plan']['report'], out['report']):
+            named = [k for k in report['unsupported'] if k.startswith('ccube-')]
+            self.assertEqual(named, [name], out)
+        self.assert_build_untouched(out)
+        self.assertEqual(calls_named(out, 'generic_power_on'), [])
+        self.assertNotIn('power', out['report']['restored'])
+        self.assertTrue([t for t in out['trace'] if t.startswith('ccube: power partial (' + guard + '): ')], out)
+
     def test_partial_build_is_refused_by_name_before_any_mutation(self):
-        for label, power in self.PARTIAL.items():
+        for label, (power, guard) in self.PARTIAL.items():
             with self.subTest(label=label):
-                out = self.transaction(saved_state(power), ccube_world())
-                self.assertEqual(out['steps'][0], ['map_start', 1], out)
-                # Named during planning, so the pre-apply warning carries it.
-                self.assertIn('ccube-power-partial', out['plan']['report']['unsupported'], out)
-                self.assertIn('ccube-power-partial', out['report']['unsupported'])
-                self.assertNotIn('ccube-ironman-unobserved', out['report']['unsupported'])
-                self.assert_build_untouched(out)
-                self.assertEqual(calls_named(out, 'generic_power_on'), [])
-                self.assertNotIn('power', out['report']['restored'])
-                self.assertTrue([t for t in out['trace'] if t.startswith('ccube: power partial: ')], out)
+                self.assert_partial_refused(self.transaction(saved_state(power), ccube_world()), guard)
+
+    def test_every_classifier_guard_has_an_isolated_case(self):
+        # Exactly one field away from FRESH (switch not pulled) or COMPLETE.
+        guards = set()
+        for label, (power, guard) in self.PARTIAL.items():
+            base = COMPLETE if power['data']['switch'] == 'pulled' else FRESH
+            diff = [k for k in base['data'] if power['data'][k] != base['data'][k]]
+            if len(diff) == 1 or set(diff) == {'electricity_on', 'power_on'}:
+                guards.add((base is COMPLETE, guard))
+        expected = {(True, g) for g in ('counter', 'parts', 'cage', 'flags', 'arm')}
+        expected |= {(False, g) for g in ('counter', 'parts', 'switch', 'cage', 'arm', 'flags')}
+        self.assertEqual(guards, expected)
 
     def test_taken_iron_man_arm_is_refused_by_name(self):
         out = self.transaction(saved_state(payload(arm='taken')), ccube_world())
         self.assertEqual(out['steps'][0], ['map_start', 1], out)
         self.assertIn('ccube-ironman-unobserved', out['plan']['report']['unsupported'], out)
-        self.assertNotIn('ccube-power-partial', out['report']['unsupported'])
+        self.assertFalse([k for k in out['report']['unsupported'] if k.startswith('ccube-power-partial')], out)
         self.assert_build_untouched(out)
         self.assertEqual(calls_named(out, 'generic_power_on'), [])
+        self.assertIn('ccube: power ironman: ' + 'counter 3, parts placed/placed/placed, switch pulled, cage 0, '
+                      'arm taken, electricity_on 1, power_on 1', out['trace'])
 
     NOT_READY = {
         'listeners': dict(listener_at=None),
@@ -385,16 +427,45 @@ class CcubeRefusalMutationTests(CcubeCase):
     runner translates it (SQ_OFFLINE_MUTATION); the fragment is checked to
     occur once, so a drifted source fails here instead of passing vacuously.
     """
-    POWER = '_savequit_ccube_power.gsc'
+    POWER = POWER_GSC
+    # classify(): each guard removed alone. Value: (fragment, replacement,
+    # its PARTIAL case, what the mutant does with it). "replayed": the case
+    # is classified complete and the build is rebuilt; "silent": classified
+    # fresh, nothing named; "misnamed": still refused, by another guard.
+    CLASSIFY_GUARDS = {
+        'pulled-counter': ('        if (o.counter != 3) return "counter";\n', '',
+                           'pulled, counter 2', 'replayed'),
+        'pulled-parts': ('        if (!all_parts(o, "placed")) return "parts";\n', '',
+                         'pulled, wire carried', 'replayed'),
+        'pulled-cage': ('        if (o.cage != 0) return "cage";\n', '', 'pulled with a cage left', 'replayed'),
+        'pulled-flags': ('        if (!o.electricity_on || !o.power_on) return "flags";\n', '',
+                         'pulled, both flags off', 'replayed'),
+        'pulled-electricity_on': ('if (!o.electricity_on || !o.power_on)', 'if (!o.power_on)',
+                                  'pulled, electricity_on off', 'replayed'),
+        'pulled-power_on': ('if (!o.electricity_on || !o.power_on)', 'if (!o.electricity_on)',
+                            'pulled, power_on off', 'replayed'),
+        'pulled-arm': ('        return "arm";\n    }\n', '    }\n', 'pulled with the arm locked', 'misnamed'),
+        'counter': ('    if (o.counter != 0) return "counter";\n', '', 'counter 2, nothing placed', 'silent'),
+        'parts': ('    if (!all_parts(o, "floor")) return "parts";\n', '', 'part carried', 'silent'),
+        'switch': ('    if (o.switch_state != "locked") return "switch";\n', '',
+                   'nothing built, switch ready', 'silent'),
+        'cage': ('    if (o.cage == 0) return "cage";\n', '', 'nothing built, cage gone', 'silent'),
+        'arm': ('    if (o.arm != "locked") return "arm";\n', '', 'nothing built, arm open', 'silent'),
+        'flags': ('    if (o.electricity_on || o.power_on) return "flags";\n', '', 'template switch', 'silent'),
+        'electricity_on': ('    if (o.electricity_on || o.power_on)', '    if (o.power_on)',
+                           'electricity_on alone', 'silent'),
+        'power_on': ('    if (o.electricity_on || o.power_on)', '    if (o.electricity_on)',
+                     'power_on alone', 'silent'),
+    }
     MUTATIONS = {
         'partial': (POWER, '    if (kind == "complete")\n',
-                    '    if (kind == "complete" || kind == "partial")\n'),
+                    '    if (kind != "fresh" && kind != "ironman")\n'),
         'ironman': (POWER, '    if (kind == "complete")\n',
                     '    if (kind == "complete" || kind == "ironman")\n'),
         'listeners': (POWER, '    if (!listeners_ready()) return "listeners";\n', ''),
         'lever': (POWER, ' || distancesquared(lever.origin, o.lever) > 256', ''),
         'part': (POWER, '            return "part " + names[i];\n', '            continue;\n'),
-        'switch': (POWER, ' != "locked") return "switch";\n', ' == "never") return "switch";\n'),
+        'switch': (POWER, '"ready") != "locked") return "switch";\n', '"ready") == "never") return "switch";\n'),
         'power-on': (POWER, '    if (level.flag["electricity_on"] || level.flag["power_on"]) return "power-on";\n', ''),
         'readback': (POWER, '    miss = readback(o);\n', '    miss = "";\n'),
         'malformed': ('_savequit_ccube_format.gsc', ' || revision.value != "1") return bad("version");',
@@ -402,6 +473,7 @@ class CcubeRefusalMutationTests(CcubeCase):
         'generic-readback': ('_savequit_power.gsc', '    if (level.flag["power_on"])\n        scripts',
                              '    if (1)\n        scripts'),
     }
+    MUTATIONS.update({'classify-' + k: (POWER_GSC, v[0], v[1]) for k, v in CLASSIFY_GUARDS.items()})
 
     @classmethod
     def setUpClass(cls):
@@ -426,10 +498,30 @@ class CcubeRefusalMutationTests(CcubeCase):
             self.node = None
 
     def test_without_the_partial_refusal_a_partial_build_is_mutated(self):
-        power = CcubePowerTests.PARTIAL['built, lever not pulled']
+        power, _ = CcubePowerTests.PARTIAL['built, lever not pulled']
         out = self.mutated('partial', lambda: self.transaction(saved_state(power), ccube_world()))
-        self.assertNotIn('ccube-power-partial', out['report']['unsupported'], out)
+        self.assertFalse([k for k in out['report']['unsupported'] if k.startswith('ccube-power-partial')], out)
         self.assertTrue(calls_named(out, 'ccube_delete'), 'the partial save reached the world')
+
+    def test_without_each_classifier_guard_its_own_case_changes(self):
+        for key, (_, _, label, effect) in self.CLASSIFY_GUARDS.items():
+            with self.subTest(guard=key):
+                power, guard = CcubePowerTests.PARTIAL[label]
+                out = self.mutated('classify-' + key, lambda: self.transaction(saved_state(power), ccube_world()))
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                unsupported = out['report']['unsupported']
+                self.assertNotIn('ccube-power-partial:' + guard, unsupported, out)
+                named = [k for k in unsupported if k.startswith('ccube-')]
+                if effect == 'replayed':
+                    self.assertEqual(named, [], out)
+                    self.assertIn(['flag_set', 'electricity_on'], out['calls'])
+                    self.assertTrue(calls_named(out, 'ccube_delete'), out)
+                elif effect == 'silent':
+                    self.assertEqual(named, [], out)
+                    self.assertEqual(calls_named(out, 'ccube_delete'), [], out)
+                else:
+                    self.assertEqual(len(named), 1, out)
+                    self.assertTrue(named[0].startswith('ccube-power-partial:'), out)
 
     def test_without_the_ironman_refusal_the_taken_arm_is_replayed(self):
         out = self.mutated('ironman', lambda: self.transaction(
