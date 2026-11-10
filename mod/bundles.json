@@ -29,6 +29,7 @@
     ],
     "sq_interface.gsc": [
       "_savequit_hud.gsc",
+      "_savequit_status.gsc",
       "_savequit_panel.gsc",
       "_savequit_input.gsc",
       "_savequit_provider.gsc"
@@ -36,6 +37,7 @@
     "sq_restore.gsc": [
       "_savequit_capture.gsc",
       "_savequit_restore.gsc",
+      "_savequit_position.gsc",
       "_savequit_restore_doors.gsc",
       "_savequit_offhand.gsc",
       "_savequit_offhand_format.gsc",
@@ -58,6 +60,9 @@
       "_savequit_buildables_report.gsc"
     ],
     "sq_maps.gsc": [
+      "_savequit_ccube.gsc",
+      "_savequit_ccube_format.gsc",
+      "_savequit_ccube_power.gsc",
       "_savequit_nuketown.gsc",
       "_savequit_nuketown_format.gsc",
       "_savequit_nuketown_machines.gsc",
