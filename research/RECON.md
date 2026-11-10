@@ -1842,7 +1842,7 @@ Full analysis: `research/power-replay-generic.md`. Facts worth keeping here:
   `mod.json` `3c615b131f52892f5b8b935319e971ccba7be47eba818d8d6c4f72e9fb9bdb0d`.
   The map is not installed on the PC (no `mods/zm_ccube_u_waw` under the
   Plutonium `storage/t6`); the PC only has the original WaW map under
-  `storage/t4/mods/nazi_zombie_ccube_u/`.
+  `/home/elo/HDD/jeux/Plutonium/drive_c/users/steamuser/AppData/Local/Plutonium/storage/t4/mods/nazi_zombie_ccube_u/`.
 - **PROVED: the bundle decompiles completely.** `tools/gsc_sources.py` with the
   pinned Unlinker/gsc-tool: 99 scripts (map zone) + 34 (`mod.ff`), 0 errors,
   output `artifacts/ccube/gsc/` (manifest with every digest). 99 matches the
