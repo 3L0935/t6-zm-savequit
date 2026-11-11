@@ -2244,3 +2244,46 @@ Design and evidence: [save-bank-extension.md](save-bank-extension.md).
 - Proposed layout 2: marker `"layout":2`, chunk = base64(`"<gen>:"` + 752-byte
   slice), 6016-byte ceiling, zero new keys, named refusal `payload exceeds bank
   capacity (6016 bytes)` from a bounded serializer.
+
+## 2026-11-11 — Mob craftables implemented: shared `_zm_craftables` layer, Mob table (card t_add09149)
+
+Design: research/craftables-shared.md, research/prison-craftables.md. Branch
+`wt/t_add09149` (base `a47dbbf`). Offline only.
+
+- [offline] `prison.world` v1 rides the `power` row; `mod/_savequit_schema.gsc`
+  is byte-identical to `a47dbbf` (test `craft_world_models_keep_power_row`).
+  New registry row `prison / zm_prison / zclassic / prison`
+  (`mod/_savequit_registry.gsc:54`). On this branch `data` = `{craft}`; the
+  afterlife lane composes `{perk, craft}`.
+- [offline] `craft` worst size 58 bytes (`fmt build`, test T23); a synthetic
+  late Mob save with 19 doors, 8 debris, 5 perks and that `craft` serializes
+  under the 6016-byte bank; 200 doors raise the capacity error.
+- [pc-bc] Stock lines the replay follows: key door open
+  `P/zm_alcatraz_sq.gsc:516-531` (flag, `run_visibility_function_for_all_triggers`
+  :517, `open_custom_door_master_key` thread, `unregister_unitrigger` :531);
+  completion tail `P/zombies/_zm_craftables.gsc:2048-2049`; serve loop
+  `equipment_buy` :2190. P/ = artifacts/map-compatibility/source/zm_prison_patch/maps/mp.
+- [offline] Root cause of the WIP "suspended transaction (steps [])": a runner
+  translation defect, not a mod or engine fault. `for (...) wait 0.05;` without
+  braces reads as a method call after `)` and fell back to the suspending
+  `__wait`. The runner now throws on an unbraced wait in a real-timer module
+  (`tools/lib/gsc_offline.js`, `REAL_WAIT`); the key-door loop is braced.
+- [offline] `tools/lib/craft_tests.py`: 30 tests, 13 mutants all red
+  (research/evidence/craft-layer/mutants.txt). `tools/test_roundtrip` 961 OK,
+  0 skip (base `a47dbbf`: 931). `tools/test_mod_builtins.py` 35 OK.
+- [offline] Build: 75 modules, 6 files, 0 warning, 0 error. Compiled
+  `sq_maps.gsc` 126 311 bytes (base `a47dbbf`: 96 588). `script_budget.py`
+  over 18 cases identical to the base build (worst margin 35 on `zm_moon` +
+  DLC5; `zm_prison` 57): research/evidence/craft-layer/script-budget-18-cases.txt.
+
+### Unverified
+
+- `sq_maps.gsc` at 126 311 bytes loading on T6Requiem 2.3: the largest loose
+  object proven on the device is 38 KB (research/family-bundles.md
+  Unverified); 83 749 and 96 588 were never checked either. The check is the
+  `[mods] loaded …\sq_maps.gsc` line after one launch.
+- The waiter of `packasplat_crafted` (`P/zm_alcatraz_utility.gsc:168-173`)
+  resuming after the current execution slice, not inside `notify`: the fixture
+  models it that way (stock `craftable_place_think` relies on the same order).
+- Every runtime claim of the replay (prompt, serve loop, key doors) holds on
+  the extracted PC bodies; nothing ran on the aarch64 port.

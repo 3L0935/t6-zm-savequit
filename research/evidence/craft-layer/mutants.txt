@@ -1,0 +1,13 @@
+crafting	_savequit_craft.gsc	green -> red: AssertionError: {'map': 'zm_prison', 'launch': {'asset': 'zm_prison', 'mode': 'zclassic', 'location': 'prison'}, 'round': 1, 'timestamp': 1000, 'character': '2', 'points': 0, 'kills': 0, 'downs': 0, 'headshots': 0, 'perks': [], 'emulated_perks': None, 'solo_lives': 0, 'solo_lives_given': 0, 'solo_fr
+door5_before_steering	_savequit_craft_replay.gsc	green -> red: Error: script error: m_plane_steering undefined (zm_alcatraz_sq.gsc:596)
+early_hold_once	_savequit_craft_replay.gsc	green -> red: AssertionError: True is not false : {'initial': {'map': 'zm_prison', 'launch': {'asset': 'zm_prison', 'mode': 'zclassic', 'location': 'prison'}, 'round': 1, 'timestamp': 1000, 'character': '2', 'points': 0, 'kills': 0, 'downs': 0, 'headshots': 0, 'perks': [], 'emulated_perks': None, 'solo_lives': 0,
+fresh_ledger	_savequit_craft.gsc	green -> red: AssertionError: 'prison: refuse:craft-live-not-fresh:plane.ledger' not found in 'restore: prison: refuse:craft-incoherent:plane'
+grant_serve_loop	_savequit_craft_replay.gsc	green -> red: AssertionError: Lists differ: [] != ['alcatraz_shield_zm']
+legacy_save	_savequit_prison.gsc	green -> red: AssertionError: 'prison: refuse:craft-save-predates-craftables' not found in 'restore: prison: refuse:craft-bad-shape:prison.world model'
+mob_readback	_savequit_prison_craft.gsc	green -> red: AssertionError: Lists differ: [] != ['exitlevel']
+need_all_partial	_savequit_craft_format.gsc	green -> red: AssertionError: {'pieces': 'CHCFFFFFFFFFNNNNN', 'tables': '--', 'ext': 0} is not None
+not_shared	_savequit_craft.gsc	green -> red: AssertionError: {'map': 'zm_prison', 'launch': {'asset': 'zm_prison', 'mode': 'zclassic', 'location': 'prison'}, 'round': 1, 'timestamp': 1000, 'character': '2', 'points': 0, 'kills': 0, 'downs': 0, 'headshots': 0, 'perks': [], 'emulated_perks': None, 'solo_lives': 0, 'solo_lives_given': 0, 'solo_fr
+onfullycrafted_same_slice	_savequit_craft_replay.gsc	green -> red: AssertionError: Lists differ: ['blundergat_upgrade.m_upgrade_machine undefined'] != []
+plane_away	_savequit_prison_craft.gsc	green -> red: AssertionError: {'map': 'zm_prison', 'launch': {'asset': 'zm_prison', 'mode': 'zclassic', 'location': 'prison'}, 'round': 1, 'timestamp': 1000, 'character': '2', 'points': 0, 'kills': 0, 'downs': 0, 'headshots': 0, 'perks': [], 'emulated_perks': None, 'solo_lives': 0, 'solo_lives_given': 0, 'solo_fr
+stats_gate	_savequit_craft_replay.gsc	green -> red: AssertionError: Lists differ: ['buildables', 'buildables', 'buildables',[113 chars]les'] != []
+stats_restore	_savequit_craft_replay.gsc	green -> red: AssertionError: Tuples differ: (1, 0) != (0, 0)

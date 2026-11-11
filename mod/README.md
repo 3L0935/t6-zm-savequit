@@ -1131,6 +1131,52 @@ refusal reachable and naming itself, one mutant per guard each shown to bite.
 It does not establish device acceptance: experiments E1 and E2 of the design
 remain to be run. Build with `timeout 600 tools/build_mod.sh --compile-gsc`.
 
+## zm_prison craftables: prison.world v1 (offline only)
+
+Mob of the Dead, solo classic mode (`zm_prison`), registry row `prison /
+zm_prison / zclassic / prison` (new). The payload and refusal contract is
+[SPEC §5.5](../docs/SPEC-v1.md); the designs are
+[craftables-shared.md](../research/craftables-shared.md) (one layer, one table)
+and [prison-craftables.md](../research/prison-craftables.md) (the Mob hooks).
+
+| File | Concern |
+|---|---|
+| `_savequit_craft_rows.gsc` | the table: one header per map, one row per craftable (Mob only; Origins rows come with the S2 card) |
+| `_savequit_craft_format.gsc` | the one declaration of the `craft` object (build, strict parse) |
+| `_savequit_craft.gsc` | live readers, capture rules 1-4, readiness, the plan (refusals #5-#10 before mutation, named omissions) |
+| `_savequit_craft_replay.gsc` | gates, guarded take, R0 crafts then holds, completion tail, serve-loop grant, terminal readback |
+| `_savequit_prison.gsc` | Mob adapter: `capture_power`, `validate` (awaits readiness), `plan_world` (#11), `apply` in the power slot |
+| `_savequit_prison_craft.gsc` | Mob hooks: key doors, plane away, fuel before reset, final quest, implications, Mob readback |
+| `_savequit_prison_world.gsc` | the `prison.world` v1 envelope (`data` = `{craft}` on this branch) |
+
+All seven files ship in `sq_maps` (no script slot added). No `_zm_craftables::`
+or `zm_alcatraz_*` qualified reference exists in `mod/`: every stock entry is a
+`getfunction` reached only after the map key matched the Mob header
+(`craft_no_static_craftables_ref`). The four qualified core references the
+replay uses (`unregister_unitrigger`, `run_visibility_function_for_all_triggers`,
+`equipment_buy`, `getstruct`) are declared in `tools/lib/mod_stock_refs.tsv`.
+
+Refusals, one label per case, each decided before the first mutation:
+capture `craft-unobservable:zm_prison` (registry not the table, a key door
+struct or the quest iteration missing), `craft-not-shared:<craftable>.<piece>`
+(a row piece the stock does not share, or a row piece carried as a personal
+piece), `craft-crafting:<craftable>` (a 3 s hold in progress, any lane),
+`craft-incoherent:<craftable>` (letters, ledger, tables or Mob implications
+disagree), `prison-plane-away`, `prison-fuel-before-reset`,
+`prison-final-quest`; restore `craft-bad-shape:<rule>`,
+`craft-world-not-ready` (10 s readiness), `craft-live-mismatch:<detail>`,
+`craft-live-not-fresh:<detail>`, `craft-entry-unresolved:<fn>`,
+`craft-callback-unknown:<craftable>.<piece>`,
+`craft-save-predates-craftables` (v6-v8 Mob saves and any `prison.world`
+without `craft`). After the first mutation a miss is terminal:
+`prison: craft-readback:<detail>` (gate held, level exited).
+
+Offline proof: `tools/lib/craft_tests.py` (30 tests in `tools/test_roundtrip`)
+on `tools/lib/craftables_stock_fixture.js`, which executes the extracted stock
+`_zm_craftables.gsc` and `zm_alcatraz_craftables.gsc` bodies. 13 mutants, one
+per guard, each shown red (research/evidence/craft-layer/mutants.txt). Not
+device acceptance: research/craftables-shared.md §9 lists the experiments.
+
 ## Inter-round save window
 
 The boundary no longer writes by itself. `sq_watch_round_prompt()` arms a fifteen
