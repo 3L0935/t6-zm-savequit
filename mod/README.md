@@ -1171,6 +1171,13 @@ disagree), `prison-plane-away`, `prison-fuel-before-reset`,
 without `craft`). After the first mutation a miss is terminal:
 `prison: craft-readback:<detail>` (gate held, level exited).
 
+Named omission deferred: `prison:brutus-lock:<table>` (a Brutus-locked
+craftable table at capture, PC §5.2) is not emitted on this branch. It can only
+reach the restore report through a capture note in the save, and that channel
+(`capture_notes`, `wonder_quest` flags row) belongs to the afterlife lane; the
+table lock joins it at the merge t_d7866788. Until then a locked table restores
+unlocked and unnamed (SPEC §5.5).
+
 Offline proof: `tools/lib/craft_tests.py` (30 tests in `tools/test_roundtrip`)
 on `tools/lib/craftables_stock_fixture.js`, which executes the extracted stock
 `_zm_craftables.gsc` and `zm_alcatraz_craftables.gsc` bodies. 13 mutants, one

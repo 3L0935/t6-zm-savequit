@@ -766,6 +766,15 @@ omissions: `craft:floor-spawn-rerolled:<craftable>`,
 `craft:reveal-not-replayed:<craftable>.<piece>`, `craft:shield-damage-reset`,
 `craft:story-vo-may-play`, `prison-craft:fuel-cycle-projected`,
 `prison-craft:dryer-rerun-hazard`, `prison-craft:key-pulley-not-replayed`.
+Deferred, not on this branch: `prison:brutus-lock:<table>` (PC §5.2,
+craftables-shared §5.1: a craftable table Brutus locked at capture,
+`stub.is_locked`, `_zm_ai_brutus.gsc:1801`; named, not refused). The restore
+cannot observe the lock (the fresh world has none), so the name has to ride in
+the save, and the only capture-note channel is `capture_notes` of the
+afterlife lane (`_savequit_prison_afterlife.gsc`, the `wonder_quest` flags
+row, which already names `prison:brutus-lock:<vending target>`), not merged
+here. Until the lanes merge (t_d7866788) a locked table comes back unlocked,
+lock and unlock cost dropped, without the name.
 Origins rows arrive with the staff lane (S2); Origins keeps R8.
 Design: research/craftables-shared.md, research/prison-craftables.md; evidence:
 research/RECON.md "Mob craftables implemented".

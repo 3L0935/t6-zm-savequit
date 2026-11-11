@@ -2275,6 +2275,14 @@ Design: research/craftables-shared.md, research/prison-craftables.md. Branch
   `sq_maps.gsc` 126 311 bytes (base `a47dbbf`: 96 588). `script_budget.py`
   over 18 cases identical to the base build (worst margin 35 on `zm_moon` +
   DLC5; `zm_prison` 57): research/evidence/craft-layer/script-budget-18-cases.txt.
+- [pc-bc] Deferred named omission `prison:brutus-lock:<table>` (PC §5.2):
+  Brutus sets `is_locked` on the craftable table trigger
+  (`P/zombies/_zm_ai_brutus.gsc:1801`); a fresh world has no lock, so only a
+  capture note in the save can name it. The capture-note channel
+  (`capture_notes`, `wonder_quest` flags row) is the afterlife lane's
+  (`wt/t_5e60cba3:mod/_savequit_prison_afterlife.gsc`, which already emits
+  `prison:brutus-lock:<vending target>`); the table lock joins it at merge
+  t_d7866788. Until then a locked table restores unlocked and unnamed.
 
 ### Unverified
 
