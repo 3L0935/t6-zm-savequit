@@ -541,6 +541,12 @@ function world(out, cfg, log, env) {
     if (c.op === 'drop_open_table') L.a_uts_craftables.splice(L.a_uts_craftables.indexOf(sorted()[c.index]), 1);
     if (c.op === 'stub') L.a_uts_craftables.find(s => s.equipname === c.name)[c.field] = c.value;
     if (c.op === 'callback') L.zombie_include_craftables[c.name].a_piecestubs[0][c.field] = () => {};
+    // Craftable-level fields (need_all_pieces) and pointers (onfullycrafted,
+    // onbuyweapon: a foreign function), and the prompt pointer of one open
+    // table (sorted index).
+    if (c.op === 'craftable') L.zombie_include_craftables[c.name][c.field] = c.value;
+    if (c.op === 'craftable_callback') L.zombie_include_craftables[c.name][c.field] = () => true;
+    if (c.op === 'open_prompt') sorted()[c.index].custom_craftablestub_update_prompt = () => {};
     if (c.op === 'door') structs['key_door_' + c.n + '_trigger'].unitrigger_stub.master_key_door_opened = 1;
     if (c.op === 'trigger_off') play.trigger_off(c.index);
   };

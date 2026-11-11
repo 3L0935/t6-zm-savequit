@@ -60,6 +60,27 @@ ACID_PLANE = ACID + [['craft', 'packasplat', 0]] + KEY_DOOR5 + \
     [['take', 'plane', 'engine'], ['take', 'plane', 'steering'], ['craft', 'plane'],
      ['take', 'plane', 'cloth']]
 
+# Unknown live state -> refusal before the first mutation (craftables-shared
+# §3.2 expectations, #7; §6.1 #9 for every pointer the replay runs).
+# name -> (fixture changes, label)
+UNKNOWN = {
+    'need_all': ([{'op': 'craftable', 'name': 'alcatraz_shield_zm', 'field': 'need_all_pieces', 'value': 0}],
+                 'craft-live-mismatch:alcatraz_shield_zm.need_all'),
+    'persistent': ([{'op': 'stub', 'name': 'alcatraz_shield_zm', 'field': 'persistent', 'value': 0}],
+                   'craft-live-mismatch:alcatraz_shield_zm.persistent'),
+    'instances': ([{'op': 'piecestub', 'name': 'plane', 'piece': 'engine', 'field': 'generated_instances', 'value': 2}],
+                  'craft-live-mismatch:plane.instances'),
+    'oncrafted': ([{'op': 'callback', 'name': 'plane', 'field': 'oncrafted'}], 'craft-callback-unknown:plane.cloth'),
+    'onfullycrafted': ([{'op': 'craftable_callback', 'name': 'plane', 'field': 'onfullycrafted'}],
+                       'craft-callback-unknown:plane.onfullycrafted'),
+    'onbuyweapon': ([{'op': 'craftable_callback', 'name': 'alcatraz_shield_zm', 'field': 'onbuyweapon'}],
+                    'craft-callback-unknown:alcatraz_shield_zm.onbuyweapon'),
+    # A row that names no callback expects none (packasplat buys nothing).
+    'onbuyweapon_none': ([{'op': 'craftable_callback', 'name': 'packasplat', 'field': 'onbuyweapon'}],
+                         'craft-callback-unknown:packasplat.onbuyweapon'),
+    'prompt': ([{'op': 'open_prompt', 'index': 1}], 'craft-callback-unknown:open_table.prompt'),
+}
+
 
 def prison_world(**cfg):
     value = restore_world()
@@ -162,6 +183,13 @@ class CraftCase(GSCRunner):
         captured = self.played(play)
         self.check_replayed(self.transaction(captured['state']), captured)
         self.check_terminal(self.transaction(captured['state'], **knobs), detail)
+
+    # One UNKNOWN case: a save that crafts the shield on an open table and
+    # holds it (EQUIP: the prompt, player_craft and the serve loop's
+    # onbuyweapon would all run) is refused untouched on that world.
+    def check_unknown(self, name):
+        changes, label = UNKNOWN[name]
+        self.check_untouched(self.transaction(self.played(EQUIP)['state'], changes=changes), 'refuse:' + label)
 
     # Refused before the first mutation: no write of any kind; only the
     # read-only lookups may appear.
@@ -401,6 +429,11 @@ class CraftCaptureTests(CraftCase):
                 self.check_refused(self.capture(changes=[change]), 'refuse:craft-unobservable:zm_prison')
         self.check_refused(self.capture(no_key_door=3), 'refuse:craft-unobservable:zm_prison')
         self.check_refused(self.capture(iteration=None), 'refuse:craft-unobservable:zm_prison')
+        # The §3.2 registration expectations the rows pin (need_all,
+        # persistent, one instance per piece): a modified map is refused.
+        for name in ('need_all', 'persistent', 'instances'):
+            with self.subTest(name):
+                self.check_refused(self.capture(changes=UNKNOWN[name][0]), 'refuse:craft-unobservable:zm_prison')
 
     def test_craft_capture_refuses_not_shared(self):
         self.check_refused(self.capture(forever_solo=0), 'refuse:craft-not-shared:plane.cloth')
@@ -474,6 +507,15 @@ class CraftRestoreTests(CraftCase):
                 self.check_untouched(out, 'refuse:' + label, letters)
         bad = world_node('CHC' + FRESH[3:], '--', 0)
         self.check_untouched(self.transaction(saved_state(power=bad)), 'refuse:craft-bad-shape:partial alcatraz_shield_zm')
+
+    def test_craft_restore_refuses_unknown_state(self):
+        # §3.2 registration expectations (#7) and every pointer the layer or
+        # a stock body it calls would run (#9): onpickup, oncrafted,
+        # onfullycrafted (replay.gsc complete), onbuyweapon (grant), the open
+        # table prompt (craft_open). A foreign one refuses before anything runs.
+        for name in sorted(UNKNOWN):
+            with self.subTest(name):
+                self.check_unknown(name)
 
     def test_craft_legacy_save_refused(self):
         for power in ({}, {'model': 'generic.switch', 'version': 1, 'data': {'state': 'off'}},
@@ -763,6 +805,23 @@ class CraftMutationTests(CraftCase):
                               '        if (0)\n', lambda s: s.check_readback('mob_lock')),
         'mob_machine': (MOB, 'if (!isdefined(machine) || !isdefined(machine.m_upgrade_machine)) return', 'if (0) return',
                         lambda s: s.check_readback('mob_machine')),
+        # F3: unknown registration or pointer -> refusal (#7, #9).
+        'reg_need_all': (LAYER, 'if (r.need_all >= 0 && on(c.need_all_pieces) != r.need_all) return', 'if (0) return',
+                         lambda s: s.check_unknown('need_all')),
+        'reg_persistent': (LAYER, '                return r.name + ".persistent";', '                continue;',
+                           lambda s: s.check_unknown('persistent')),
+        'reg_instances': (LAYER, 'if (isdefined(live[j].generated_instances) && live[j].generated_instances > 1) return',
+                          'if (0) return', lambda s: s.check_unknown('instances')),
+        'cb_oncrafted': (LAYER, 'if (!same(live[j].oncrafted, header.script, r.crafted)) return', 'if (0) return',
+                         lambda s: s.check_unknown('oncrafted')),
+        'cb_full': (LAYER, 'if (!same(c.onfullycrafted, header.script, r.full)) return', 'if (0) return',
+                    lambda s: s.check_unknown('onfullycrafted')),
+        'cb_buy': (LAYER, 'if (!same(c.onbuyweapon, header.script, r.buy)) return', 'if (0) return',
+                   lambda s: s.check_unknown('onbuyweapon')),
+        'cb_expect_none': (LAYER, '    if (!name.size) return !isdefined(live);', '    if (!name.size) return 1;',
+                           lambda s: s.check_unknown('onbuyweapon_none')),
+        'cb_prompt': (LAYER, '            return "open_table.prompt";', '            continue;',
+                      lambda s: s.check_unknown('prompt')),
     }
 
     def test_each_guard_bites(self):
