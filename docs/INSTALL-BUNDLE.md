@@ -121,9 +121,11 @@ Expected, with DLC5 active and 6 of the 64 slots used:
 - `[mods] 25 autoexec script(s) found for zm / zm_transit` (29 on `zm_moon`) —
   six are ours, the rest is stock and DLC5;
 - **no** `more than 64 scripts; ignoring`;
-- six lines `[mods] loaded C:\t6zm\scripts\zm\sq_<name>.gsc as scripts/zm/sq_<name> (main yes, init yes)`.
-  `main yes, init yes` on `sq_runtime` is the proof the fused entry file was
-  read, not merely collected;
+- six lines `[mods] loaded C:\t6zm\scripts\zm\sq_<name>.gsc as scripts/zm/sq_<name>`;
+  exactly one of them says `(main yes, init yes)` — the `sq_runtime` line, the
+  proof the fused entry file was read, not merely collected — while the five
+  other `sq_*` lines say `(main no, init no)` by construction, since only
+  `main.gsc`, fused at the head of `sq_runtime`, defines `main()` and `init()`;
 - `[mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_protoround.gsc` (DLC5 maps),
   the third-party waiter the gate re-chain wraps.
 
