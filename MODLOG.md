@@ -1,3 +1,60 @@
+## 2026-11-11 — Five research designs landed: afterlife Mob, staffs S2, craftables, save bank limits (merge f99fa76)
+
+Five `--no-ff` merges into `main` (`3eaac91` → `f99fa76`), no push, no
+deployment, no game launch. `origin/main` stays `fd75baa`. Every branch tip is
+unchanged (`a4682f7`, `95a6621`, `4de4a0a`, `0877950`, `4298eac`); no rebase, no
+squash, no branch or worktree removed. 12 research files, +3635/−0
+(`3eaac91`..`f99fa76`), plus this entry (whole range 13 files, +3692/−0);
+`research/` goes from 337 to 348 tracked files, `research/RECON.md`
+from 2135 to 2246 lines (111 insertions, 0 deletion).
+
+Documents landed, one line each, with the original commit of each branch and the
+merge commit that carries it into `main`:
+
+- `research/prison-afterlife.md` (737 lines, Mob of the Dead afterlife
+  capture/replay design, revision of card t_7837a3b6) — `0bae35b` + `a4682f7`,
+  merge `8703846`.
+- `research/tomb-staffs-s2.md` (746 lines, Origins staffs phase S2, supersedes
+  §5 and R8-R10 of `tomb-generators-staffs.md`) — `95a6621`, merge `42f86ee`.
+- `research/craftables-shared.md` (595 lines) with
+  `research/evidence/craftables-shared/measure.py` (134) and
+  `measure.out.txt` (22) — `4de4a0a`, merge `fd1ccdc`.
+- `research/prison-craftables.md` (561 lines) with
+  `research/evidence/prison-craftables/measure.py` (77) — `0877950`, merge
+  `08574da`.
+- `research/save-bank-extension.md` (385 lines) with
+  `research/evidence/save-bank-extension/inspect_config.py` (93),
+  `engine-bounds.txt` (144) and `config-audit-2026-11-11.txt` (30) — `4298eac`,
+  merge `f99fa76`. `main` already cited this path in RECON; the file now exists.
+
+Conflicts were confined to `research/RECON.md` (one per merge, both sides
+appending an index section at EOF) and resolved as union: the `main` side is the
+previous file byte for byte and the branch's added block is appended verbatim,
+so each block appears exactly once and no `main` line is dropped (0 deletion on
+the whole range). Resulting order is chronological, all five sections dated
+2026-11-11, placed after the `t_6c62d048` implementation section. Five docs plus
+six evidence files are byte-identical to their branch blobs (`git rev-parse` per
+file). No branch touches `mod/`, `tools/`, `docs/` or `notes/`: `git diff
+--name-only 3eaac91..f99fa76` filtered on non-`research/` paths is empty.
+
+Evidence scripts executed from the merged tree, not merely inspected:
+`python3 research/evidence/craftables-shared/measure.py` (late Mob 2240 →
+2408 B, 6016-byte ceiling) and `python3
+research/evidence/prison-craftables/measure.py` (`prison.world` compact, 19
+doors 2240 → 2719 B) both run clean; the two are mode 644 because their own
+documents invoke them through `python3`, `inspect_config.py` ships mode 755 and
+is invoked directly. `inspect_config.py` was run against a synthetic single-slot
+config (not a device dump) to exercise the legacy decode and the digest check:
+digest OK, layout-2 projection 1 chunk / 70 stored chars, worst-case token 1018
+chars.
+
+Verification at the merged tree `f99fa76`: `sh tools/test_build_mod.sh
+--compile-gsc` PASS (build still fails closed for missing tools, collisions,
+unparsed IWD scripts and bad bundle plans), `tools/test_roundtrip` 931 tests OK,
+0 skip — identical to `3eaac91`, no `.gsc`, `mod/` or `tools/` file moved, so no
+fingerprint or release artifact in `docs/INSTALL-BUNDLE.md` changes. Working
+tree clean, 0 conflict marker, no push.
+
 ## 2026-11-11 — Origins generators: tomb.world v1 in the power envelope (merge f2454b2)
 
 One merge into `main` (`41d8840`), no push, no deployment, no game launch.
