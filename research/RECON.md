@@ -2011,3 +2011,16 @@ Full study: `research/prison-afterlife.md`. Facts (PC x86 decompile of
   `zm_prison.d3dbsp.ents` 16539-16611); the trip reward lights them at
   `level.n_quest_iteration_count == 2` via `notify("damage", 1, level)`
   (`zm_alcatraz_classic.gsc:275-285`, `zm_alcatraz_sq.gsc:1345-1356`).
+- Revision t_7837a3b6 (elo's decisions): a ghost is never saved. One capture
+  refusal `refuse:prison-afterlife-ghost` = `afterlife == 1` or corpse defined
+  or `lightning_hands_zm` held (`_zm_afterlife.gsc:479-480,766,1253,1415`);
+  the ghost replay (re-entry, `getfunction`) is withdrawn.
+- The bridge return goes through the electric chair ghost
+  (`zm_alcatraz_sq.gsc:1940-1943`); the trip reward (`:1345-1356`) lands
+  ≤ 1 s later (`:1322-1328`), while the chair ghost lasts ≥ 2 s
+  (`_zm_afterlife.gsc:530,532,542`). A post-return save reads iteration 2 and
+  5 lit perk boxes.
+- `zm_prison.d3dbsp.ents` holds 16 shockbox models: 5 perk, 8 non-perk
+  (gondola x2, laundry, tower, intro/cell x3, docks panel) and 3 door boxes.
+  After a resume the HUD `player_lives` shows the stale stock value 3
+  (`_zm_afterlife.gsc:150,234`) until the restore writes the clientfield.
