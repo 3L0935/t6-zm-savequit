@@ -124,6 +124,9 @@ plan_world(plan, state, player, adapter)
     // on here: the registry owns the asset match.
     refused = scripts\zm\_savequit_registry::family_refusal(asset);
     if (isdefined(refused)) add_unsupported(plan, refused);
+    // Named by the registry as well; still a label, never branched on here.
+    refusal_extra = scripts\zm\_savequit_registry::family_refusal_additional(asset);
+    if (isdefined(refusal_extra)) add_unsupported(plan, refusal_extra);
     return plan_payloads(plan, state);
 }
 

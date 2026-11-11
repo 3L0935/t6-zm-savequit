@@ -187,7 +187,11 @@ maps; it selects nothing. `b2w` rows (`zm_ccube_u_waw`, `zm_ccube_waw`,
 `sq_b2w`. The `native-bo2-usermap` row (`zm_octagonal`), and any level the
 `_zm_usermap` template marked (`level._usermap == 1`), is refused by name: the
 generic core adds `refused:native-bo2-usermap:<asset>` to the restore report
-and still restores only what it owns (research/family-bundles.md §3).
+and still restores only what it owns (research/family-bundles.md §3). The
+measured map additionally names what sits outside every stock scan: the
+`doors-outside-stock-scan:script-spawned-debris` label and its count (15,
+`debris_triggers.gsc:20-34`) travel with the refusal; a label only, never
+replay logic.
 
 `_savequit_generic.gsc` is the mandatory fallback adapter, always registered.
 `map_start` only checks that the saved tuple equals the live one; it no longer
