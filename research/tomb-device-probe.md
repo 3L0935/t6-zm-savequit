@@ -57,8 +57,11 @@ les rejeux suivants ; aucun log ne sert à rien, certains à rien *encore*.
 
 ## 2. Fixtures
 
-`tools/tomb_fixtures.py` construit 4 sauvegardes complètes (schéma v8, banque
-layout 2) avec le contrat du store (`tools/lib/savequit_contract.py`).
+`tools/tomb_fixtures.py` construit 4 sauvegardes complètes (schéma v9, banque
+layout 2) avec le contrat du store (`tools/lib/savequit_contract.py`). Elles
+étaient en v8 jusqu'à `35108ee` ; la fusion de main `e733e41` (schéma v9,
+afterlife Mob, `b9690f7`) les a régénérées (carte t_a034ead9) : `version 9`,
+schéma `817de792…ff33`, champ `"afterlife": null` ajouté, `power` inchangé.
 `--check` régénère et compare octet pour octet. Spawn = struct
 `initial_spawn_points` 1 du mapents (`2752 5504 -340`, ents sha256
 `3085e6c9…69de9`). Clé : `7_zm_tomb_8_zclassic_4_tomb` (`--location` si E1
@@ -66,10 +69,33 @@ mesure autre chose que `tomb`).
 
 | Fixture | Mesure | Payload | `power` | Chunks | Attendu sur le build actuel |
 |---|---|---|---|---|---|
-| `e2-six` | E2 | 1150 o | 225 o | 2 | rejeu des six, PaP, notify `all_zones_captured_none_lost` |
-| `e2-six-lost` | E2 | 1149 o | 224 o | 2 | rejeu des six, **pas** de notify |
-| `e4-v2-fire-upgraded` | E4 | 1183 o | 228 o | 2 | refus avant mutation : `origins: invalid tomb.world version` (le parseur v1 strict refuse v2, `_savequit_tomb_format.gsc:79`) |
-| `e5-v2-pieces-taken` | E5 | 1150 o | 224 o | 2 | même refus |
+| `e2-six` | E2 | 1169 o | 225 o | 2 | rejeu des six, PaP, notify `all_zones_captured_none_lost` |
+| `e2-six-lost` | E2 | 1168 o | 224 o | 2 | rejeu des six, **pas** de notify |
+| `e4-v2-fire-upgraded` | E4 | 1202 o | 228 o | 2 | refus avant mutation : `origins: invalid tomb.world version` (le parseur v1 strict refuse v2, `_savequit_tomb_format.gsc:79`) |
+| `e5-v2-pieces-taken` | E5 | 1169 o | 224 o | 2 | même refus |
+
+Tailles relues dans la sortie de `python3 tools/tomb_fixtures.py --check`
+(`payload=…B power=…B chunks=2 layout=2`, digests `8a6cc30b…`, `c21a817b…`,
+`0e4544f7…`, `8e58dd59…`).
+
+**Version du build et version des fixtures** (mesuré offline sur le vrai
+store GSC, op `read_restore` de `tools/lib/gsc_offline.js`, t_a034ead9) :
+
+* fixture v9 sur un build **antérieur** à la fusion (schéma v8, dont le
+  `sq_maps` `2c7d38bf…` encore sur le téléphone, §6) : refus à la porte de
+  rejeu, avant toute mutation, `save revision 9 is not replayable by schema
+  v8; start a fresh run` (`_savequit_store.gsc:148`, note diag
+  `map_start: no replayable save: …`). La sauvegarde est conservée, pas
+  enterrée (la réconciliation de ce build saute une révision non rejouable,
+  `_savequit_store.gsc:298` à `35108ee`). Les quatre fixtures donnent ce même refus : L3-L6 ne mesureraient
+  rien. D'où l'étape 0 de l'installation ci-dessous.
+* fixture v8 (un JSON d'avant `t_a034ead9`) sur le build v9 : **aucun refus**,
+  la porte l'accepte (`replayable` = 6, 7, 8, 9, `_savequit_schema.gsc:13`),
+  `afterlife` est inconnu et ne se nomme que sur Mob
+  (`afterlife:round-deaths-unknown`, `_savequit_prison_afterlife.gsc:182`).
+  Ce cas n'a donc pas de nom de refus sur `zm_tomb`. Il ne se produit pas avec
+  la procédure ci-dessous : `--install` régénère la fixture en mémoire depuis
+  le générateur courant (v9), il ne lit pas les JSON.
 
 Le format v2 suit S2 §11 ; l'ordre des chiffres de `parts` (haut×9 + milieu×3 +
 bas) est ma lecture, le module de format S2 la fixera. **E4 et E5 complets
@@ -77,17 +103,35 @@ exigent le code S2** : sur ce build, ces fixtures mesurent le refus nommé sans
 mutation (E4a/E5a), la sonde mesure en jeu libre les préconditions des
 neutraliseurs et les durées stock (E4b/E5b).
 
-Installer une fixture (application arrêtée, écriture validée par elo) :
+Installer une fixture (application arrêtée, écriture validée par elo). Les
+commandes se lancent depuis la racine d'un checkout qui contient la fusion de
+main (schéma v9) :
 
 ```sh
 R=/sdcard/Emu/pluto_t6_full_game; APP=com.t6requiem.bo2arm
 # A="adb -s <série>" est défini une fois, en tête du §3 ; reprenez-le tel quel
+# 0. le téléphone doit porter CE build (schéma v9), sinon les quatre fixtures
+#    sont refusées par « save revision 9 is not replayable by schema v8 »
+bash tools/build_mod.sh --compile-gsc
+sha256sum build/mod/scripts/zm/sq_*.gsc
+$A shell "cd $R/scripts/zm && sha256sum sq_*.gsc"   # les six empreintes doivent être identiques au local ; sinon repush (§6) d'abord
 $A shell am force-stop $APP
 $A pull $R/players/config_zm.cfg cfg-before.cfg          # sauvegarde, à garder
 python3 tools/tomb_fixtures.py --install cfg-before.cfg --fixture e2-six --out cfg-e2-six.cfg
+# attendu : « e2-six: key 7_zm_tomb_8_zclassic_4_tomb written to slot00 (11 keys), read back OK -> cfg-e2-six.cfg »
+#           (slot00 si la banque est vide ; sinon le slot de la sauvegarde zm_tomb existante, ou le premier libre)
 $A push cfg-e2-six.cfg $R/players/config_zm.cfg          # ÉCRITURE
 # retour arrière : $A push cfg-before.cfg $R/players/config_zm.cfg
 ```
+
+`--install` construit la fixture en mémoire depuis le générateur (même
+`--location` que §2), donc toujours dans la version du schéma du checkout ;
+les JSON de `tools/lib/fixtures/tomb/` ne servent qu'aux tests. Vérifié
+offline (t_a034ead9) sur un `config_zm.cfg` synthétique portant les 304 clés
+déclarées : les quatre fixtures s'installent en `slot00`, 11 clés, relecture
+OK, marqueur `version 9`, `generation 1`, banque 0 ; installée par-dessus
+l'ancienne `e2-six` v8 au même slot, elle écrit l'autre banque (`generation
+2`, banque 1, `version 9`).
 
 ## 3. Lecture des logs
 
@@ -115,9 +159,10 @@ lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
 ## 4. Neuf lancements, dans l'ordre
 
 0. **Préalable** (tous) : t6requiem_log contient `loaded` pour les six `sq_*.gsc`
-   et aucun `NOT loaded`. Falsifié si : `sq_maps` absent ou `NOT loaded` → stop,
-   rien d'autre n'est mesurable (sq_maps fait 109 943 o, le plus gros objet vu
-   charger sur 2.3 fait 38 Ko).
+   et aucun `NOT loaded`, et les six empreintes sur le téléphone sont celles
+   du build local (étape 0 du §2). Falsifié si : `sq_maps` absent ou `NOT loaded` → stop,
+   rien d'autre n'est mesurable (sq_maps fait 154 351 o depuis la fusion de
+   main, §5 ; le plus gros objet vu charger sur 2.3 fait 38 Ko).
 1. **L1 E1** Origins, nouvelle partie. Capturer `generator_start_bunker`, finir
    la manche, faire le geste de sauvegarde (visée + mêlée pendant les 15 s).
    Attendu : `e1_launch` `mapname=zm_tomb|gametype=zclassic|location=tomb|...|registry=zm_tomb/zclassic/*|ext=tomb` ;
@@ -198,6 +243,25 @@ lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
 
 ## 5. Vérifications faites (2026-11-11)
 
+* **Après fusion de main `e733e41` (t_a034ead9, merge `83a4691`)** : schéma
+  v9 (afterlife Mob) et couche craftables sous la sonde. Conflits additifs
+  seulement (`mod/bundles.json` : sonde après `_savequit_tomb_power.gsc` puis
+  le bloc craft/prison, 34 entrées dans `sq_maps` ; imports de
+  `tools/test_roundtrip`). Fixtures régénérées en v9 (§2), `--check` OK.
+  Build `bash tools/build_mod.sh --compile-gsc` : 6 fichiers parsés,
+  `Finished with 0 warnings, 0 errors`, `fused 79 modules, 1068 functions
+  into 6 files (193 renamed); verified`. `sq_maps.gsc` **154 351 o**
+  `1ac00b74…7ed41`, `sq_runtime` 37 574 `08bd2d0c…9c28` ; `sq_b2w` 22 917,
+  `sq_interface` 35 014, `sq_restore` 51 168, `sq_storage` 43 478 identiques à
+  main `e733e41` (docs/INSTALL-BUNDLE.md). `sh tools/test_build_mod.sh
+  --compile-gsc` : PASS. `tools/test_roundtrip` : 1037 OK, 0 skip (main 1031 ;
+  liste des ids comparée : 0 perdu, 6 ajoutés, ceux de `tomb_probe_tests`).
+  `script_budget --map zm_tomb --release build/mod/scripts`, listings 11-10 et
+  11-11 : sans fs_game `demanded 7 (ours 6, third party 1) … margin 57`, avec
+  `mods/DLC5` `demanded 25 (ours 6, third party 19) … margin 39`, refused 0 ;
+  sortie identique (au chemin de `--release` près) à la même commande sur la
+  release de main.
+
 * **Après F1 (17:45, ring complet dans `e2_trace`)** : build
   `tools/build_mod.sh --compile-gsc` vert, `fused 69 modules, 904 functions
   into 6 files (132 renamed); verified`, 0 warning, 0 erreur. Nouveau
@@ -259,20 +323,20 @@ elle doit être retirée, la sonde tomb la remplace (marge Origins 38 → 39, §
 `INCOMPLETE` (l'appareil n'est pas sur le LAN : écran éteint, Wi-Fi coupé ou
 autre IP ; ce n'est pas un simple changement de port du débogage sans fil).
 Ni le retrait ni le repush n'ont pu être faits. Commandes exactes, à lancer
-depuis la racine du dépôt après `sh tools/build_mod.sh --compile-gsc` (l'IP
-ci-dessous est celle du moment, périmée depuis : prendre `$A` du §3) :
+depuis la racine du dépôt après `bash tools/build_mod.sh --compile-gsc`
+(mises à jour par t_a034ead9 : `$A` vient du §3, le retrait est déjà fait au
+run 5, les empreintes attendues sont celles du build local) :
 
 ```sh
-A="adb -s 192.168.1.134:40805"; R=/sdcard/Emu/pluto_t6_full_game
-adb connect 192.168.1.134:40805            # si le port a changé : voir Paramètres > Débogage sans fil
-# 1. retrait de l'ancienne sonde (seul fichier supprimé)
-$A shell rm $R/scripts/zm/zzz_sq_diag.gsc
+R=/sdcard/Emu/pluto_t6_full_game   # $A : la définition du §3, rien d'autre
+# 1. retrait de l'ancienne sonde (fait au run 5 ; -f : sans effet si absente)
+$A shell rm -f $R/scripts/zm/zzz_sq_diag.gsc
 $A shell ls $R/scripts/zm/                  # attendu : six sq_*.gsc + les tiers déjà là (listing 11-10 : reviveIconFIX.gsc), aucun zzz_sq_*
 # 2. repush de la release actuelle
 for f in build/mod/scripts/zm/sq_*.gsc; do $A push "$f" $R/scripts/zm/; done
 # 3. relecture sur place, à comparer à `sha256sum build/mod/scripts/zm/sq_*.gsc`
 $A shell "cd $R/scripts/zm && ls -l sq_*.gsc && sha256sum sq_*.gsc"
-# attendu : sq_maps.gsc 109943 2c7d38bf…, sq_runtime.gsc 36910 199009b0…
+# attendu (fusion de main, §5) : sq_maps.gsc 154351 1ac00b74…, sq_runtime.gsc 37574 08bd2d0c…
 $A shell grep -l sq_tomb_ $R/scripts/zm/*.gsc   # attendu : sq_maps.gsc seul
 # 4. budget sur le listing vivant (lecture seule)
 $A shell "cd $R && find scripts raw mods usermaps -iname '*.gsc' -exec sha256sum {} +" > listing-live.txt
@@ -308,14 +372,22 @@ ro.product.model` = `SM-F971B`). Pour le protocole §3, remplacer
 
 **Après F1 (2026-11-11 17:45) : le téléphone est en retard.** Le `sq_maps.gsc`
 déployé au run 5 (109 943 o `2c7d38bf…b5ff`) date d'avant le correctif F1 —
-l'`e2_trace` y logge encore la dernière note seule. La carte de déploiement
-doit repousser la release actuelle (`sq_maps` 109 939 o `b04b085a…9efb1`) avec
-les commandes du run 3, puis relire les empreintes ; aucun autre fichier n'a
-changé (`sq_runtime` et les quatre autres gardent leur sha256 du run 5).
+l'`e2_trace` y logge encore la dernière note seule.
+
+**Après la fusion de main (t_a034ead9) : le retard est aussi de schéma.** Le
+téléphone porte toujours le build du run 5, schéma v8 ; les fixtures sont
+désormais v9 et ce build les refuse toutes (§2). La release à pousser avant
+tout lancement L1-L9 est celle du §5 « Après fusion de main » : **cinq
+fichiers sur six changent** par rapport au run 5 (`sq_b2w` seul inchangé,
+`be2b0553…`), dont `sq_maps` 154 351 o `1ac00b74…`. Commandes : le bloc du
+run 3 ci-dessus, puis l'étape 0 du §2. Aucun déploiement n'est fait par cette
+carte.
 
 ## Unverified
 
-* Que `sq_maps` à 109 943 o charge sur T6Requiem 2.3 (préalable 0).
+* Que `sq_maps` à 154 351 o (fusion de main ; 109 943 o au run 5) charge sur
+  T6Requiem 2.3 (préalable 0) : le plus gros objet prouvé au chargement fait
+  38 Ko (`research/RECON.md`, Unverified).
 * Que lire `codegetworldclientfield` sur les clientfields listés ne lève rien
   sur le guest (ce sont ceux que l'adaptateur lit déjà).
 * La tolérance z du Panzer (L7) et la détection du biplan par `vehicletype`.
