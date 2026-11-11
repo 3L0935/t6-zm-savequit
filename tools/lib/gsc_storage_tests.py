@@ -741,8 +741,11 @@ class GSCStorageTests(GSCRunner):
         self.assertNotIn('setdvar(', entry)
         self.assertNotIn('cmdexec(', entry)
         # Five watchers (prompt and diagnostic are exclusive) plus the one-shot
-        # gate re-chain after the init frame (research/script-cap-fusion.md §2.4).
-        self.assertEqual(entry.count('level thread '), 6)
+        # gate re-chain after the init frame (research/script-cap-fusion.md §2.4),
+        # plus the Origins device probe, which returns before its first wait off
+        # zm_tomb (research/tomb-device-probe.md; pinned by tomb_probe_tests).
+        self.assertEqual(entry.count('level thread '), 7)
+        self.assertEqual(entry.count('level thread scripts\\zm\\_savequit_tomb_probe::tp_start();'), 1)
         self.assertIn('if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")\n        level thread sq_watch_diag_round();', entry)
 
     def test_gsc_integration_seams_are_inert_without_installer(self):

@@ -23,6 +23,9 @@ init()
         level thread sq_watch_diag_round();
     level thread sq_watch_end_game();
     level thread sq_watch_entry();
+    // Origins device probe (research/tomb-device-probe.md): returns at once
+    // off zm_tomb; read-only logprint journal otherwise.
+    level thread scripts\zm\_savequit_tomb_probe::tp_start();
 }
 
 // Every custom init() of the frame runs after ours (DLC5's zzz_protoround
