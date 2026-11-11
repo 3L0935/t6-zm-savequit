@@ -107,7 +107,7 @@ function translate(name) {
     if (t === 'wait' && name === 'dlc5' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'prison_machines'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -663,6 +663,7 @@ function makeWorld(input) {
   if (w.b2w) b2wWorld(out, w.b2w, log);
   if (w.dlc5) dlc5World(out, w.map, w.dlc5, log);
   if (w.tomb) tombWorld(out, w.tomb, log);
+  if (w.prison) prisonWorld(out, w.prison, log);
   return out;
 }
 
@@ -1681,6 +1682,151 @@ function tombWorld(out, cfg, log) {
     total_capture_zones: level.total_capture_zones ?? null,
   });
 }
+// Mob of the Dead (zm_prison) afterlife and perk power, reduced to what the
+// prison modules read and the stock paths they drive
+// (research/prison-afterlife.md; P/ = artifacts/map-compatibility/source/
+// zm_prison_patch/maps/mp/, E/ = zm_prison.d3dbsp.ents sha256 30a2a7f6...):
+// - the sixteen shockboxes of E/ with their targetname, script_noteworthy,
+//   script_string and model; a box hit by `attacker == level` notifies its
+//   script_string, turns `_on` and, script_int 1, ignores every later hit
+//   (afterlife_interact_object_think, P/zombies/_zm_afterlife.gsc:1760-1831);
+// - the vending triggers of the five perks, whose power_on the perk thread
+//   sets in the notify frame (C/zombies/_zm_perks.gsc:984-1002 and peers);
+// - the `player_lives` toplayer clientfield behind
+//   codeset/codegetplayerstateclientfield, 3 on a fresh load (the :150 refill);
+// - player.lives as a logged field, so a test sees the last write;
+// - level notify: `unlock_all_perk_machines` runs power_on_perk_machines
+//   (P/zm_alcatraz_classic.gsc:275-285), logged `level_notify`, so a replayed
+//   reward is visible.
+//   cfg: solo (1), iteration (1), boxes {id: 'on'|'off'|model}, power
+//        {target: 0|1|null} (default: the box model), others_lit [ids],
+//        box_set ('missing'|'duplicate'|'unknown'), stuck_box id, hud (3),
+//        hud_stuck, hud_absent, flags {}, characters_in_nml n,
+//        final_flight 0|1, brutus_locked [targets], player {afterlife,
+//        corpse: {..}, afterliferound, afterlifedeaths, afterlife_revived,
+//        on_a_plane, lives, manacur, infinite_mana, keep_perks,
+//        beingrevived}, unset [player fields], unset_level [level
+//        fields]. Weapons (lightning_hands_zm) are the base world player's.
+const PRISON_PERKS = [['sleight_on', 'vending_sleight'], ['electric_cherry_on', 'vending_electriccherry'],
+  ['deadshot_on', 'vending_deadshot'], ['doubletap_on', 'vending_doubletap'], ['juggernog_on', 'vending_jugg']];
+const PRISON_BOXES = [
+  ['afterlife_interact', undefined, 'gondola_powered_on_roof', 1],
+  ['afterlife_interact', undefined, 'gondola_powered_on_docks', 1],
+  ['pf3663_auto2550', 'afterlife_door_shock_box', 'wires_admin_door', undefined],
+  ['pf3687_auto2563', 'afterlife_door_shock_box', undefined, undefined],
+  ['afterlife_interact', undefined, 'laundry_power_switch_afterlife', 1],
+  ['docks_panel', undefined, 'cable_puzzle_gate_afterlife', 0],
+  ['afterlife_interact', 'tower_trap_upgrade_trigger', 'tower_trap_upgraded', 0],
+  ...PRISON_PERKS.map(([id]) => ['afterlife_interact', 'perk_afterlife_trigger', id, 1]),
+  ['afterlife_interact', undefined, 'intro_powerup_activate', 1],
+  ['afterlife_interact', undefined, 'cell_1_powerup_activate', 1],
+  ['afterlife_interact', undefined, 'cell_2_powerup_activate', 1],
+  ['pf3765_auto2557', 'afterlife_door_shock_box', 'wires_shower_door', undefined]];
+const SHOCK_OFF = 'p6_zm_al_shock_box_off', SHOCK_ON = 'p6_zm_al_shock_box_on';
+function prisonWorld(out, cfg, log) {
+  const level = out.level;
+  const player = out.player;
+  level.zombiemode_using_afterlife = 1;
+  level.is_forever_solo_game = cfg.solo ?? 1;
+  level.n_quest_iteration_count = cfg.iteration ?? 1;
+  level.final_flight_activated = cfg.final_flight ?? 0;
+  level.characters_in_nml = Array.from({length: cfg.characters_in_nml || 0}, () => ({}));
+  level.flag = Object.assign({}, level.flag || {}, {plane_trip_to_nml_successful: 0}, cfg.flags || {});
+  for (const f of cfg.unset_level || []) delete level[f];
+  // Player afterlife fields (init_player :186-199), alive by default.
+  const p = Object.assign({afterlife: 0, afterliferound: 1, afterlifedeaths: 0,
+                           lives: (cfg.solo ?? 1) ? 3 : 1}, cfg.player || {});
+  let lives = p.lives;
+  Object.defineProperty(player, 'lives', {
+    get: () => lives,
+    set: value => { lives = value; log.push(['lives', value]); },
+    configurable: true, enumerable: true,
+  });
+  for (const f of ['afterlife', 'afterliferound', 'afterlifedeaths', 'afterlife_revived', 'on_a_plane',
+                   'manacur', 'infinite_mana', 'keep_perks', 'beingrevived'])
+    if (p[f] !== undefined) player[f] = p[f];
+  if (p.corpse) player.e_afterlife_corpse = Object.assign({}, p.corpse);
+  for (const f of cfg.unset || []) delete player[f];
+  // Vending triggers: power_on mirrors the box unless the fixture says.
+  const triggers = {};
+  const boxes = [];
+  const hits = {};
+  const vend = id => PRISON_PERKS.find(([b]) => b === id);
+  for (const [targetname, noteworthy, id, scriptInt] of PRISON_BOXES) {
+    const spec = id !== undefined && cfg.boxes ? cfg.boxes[id] : undefined;
+    const model = spec === 'on' ? SHOCK_ON : spec === undefined || spec === 'off' ? SHOCK_OFF : spec;
+    const box = {targetname, script_noteworthy: noteworthy, script_string: id, script_int: scriptInt, model};
+    if (noteworthy !== 'perk_afterlife_trigger' && (cfg.others_lit || []).includes(id)) box.model = SHOCK_ON;
+    box.notify = (event, amount, attacker) => {
+      log.push(['shockbox_damage', id ?? null, attacker === level ? 'level' : 'other', out.prisonClock()]);
+      if (event !== 'damage' || attacker !== level || cfg.stuck_box === id) return;
+      if (box.done) return; // script_int 1: the loop broke after the first hit
+      log.push(['level_notify', id]);
+      if (box.model === SHOCK_OFF) box.model = SHOCK_ON;
+      if (box.script_int === 1) box.done = 1;
+      const v = vend(id);
+      if (v) for (const t of triggers[v[1]]) t.power_on = 1;
+    };
+    // A box already lit by the player has ended its loop (design §5.2).
+    if (box.model === SHOCK_ON && scriptInt === 1) box.done = 1;
+    boxes.push(box);
+  }
+  for (const [id, target] of PRISON_PERKS) {
+    const box = boxes.find(b => b.script_string === id && b.script_noteworthy === 'perk_afterlife_trigger');
+    const given = cfg.power && target in cfg.power ? cfg.power[target] : (box.model === SHOCK_ON ? 1 : 0);
+    const t = {target, is_locked: (cfg.brutus_locked || []).includes(target) ? 1 : 0};
+    if (given !== null) t.power_on = given;
+    triggers[target] = [t];
+  }
+  if (cfg.box_set === 'missing') boxes.splice(boxes.findIndex(b => b.script_string === 'deadshot_on'), 1);
+  if (cfg.box_set === 'duplicate') boxes.push({...boxes.find(b => b.script_string === 'sleight_on')});
+  if (cfg.box_set === 'unknown') boxes.find(b => b.script_string === 'doubletap_on').script_string = 'speedcola_on';
+  const perkBoxes = () => boxes.filter(b => b.script_noteworthy === 'perk_afterlife_trigger');
+  // The replay's spacing is real game time: `wait` advances this clock.
+  let elapsed = 0;
+  const priorAdvance = out.advance;
+  out.advance = seconds => { if (priorAdvance) priorAdvance(seconds); elapsed += seconds; };
+  out.prisonClock = () => elapsed;
+  const prior = out.entarray;
+  out.entarray = (name, field) => {
+    if (field === 'script_noteworthy' && name === 'perk_afterlife_trigger') return perkBoxes();
+    if (field === 'targetname' && (name === 'afterlife_interact' || name === 'docks_panel'))
+      return boxes.filter(b => b.targetname === name);
+    if (field === 'target' && triggers[name]) return triggers[name].slice();
+    return prior ? prior(name, field) : undefined;
+  };
+  // The stock reward (bestow_quest_rewards at n == 2, sq:1349-1352): if the
+  // mod ever notified it, power_on_perk_machines would damage every box.
+  level.notify = event => {
+    log.push(['level_notify', event]);
+    if (event === 'unlock_all_perk_machines') for (const b of perkBoxes()) b.notify('damage', 1, level);
+  };
+  // `player_lives`, toplayer, 2 bits (:41).
+  const fields = {player_lives: cfg.hud ?? 3};
+  out.prisonSetField = (who, name, value) => {
+    if (who !== player) throw new Error('player clientfield on another entity');
+    if (!(name in fields)) throw new Error('clientfield not registered: ' + name);
+    log.push(['player_clientfield', name, value]);
+    if (!cfg.hud_stuck) fields[name] = value;
+  };
+  out.prisonGetField = (who, name) => {
+    if (who !== player) throw new Error('player clientfield on another entity');
+    if (!(name in fields)) throw new Error('clientfield not registered: ' + name);
+    return cfg.hud_absent ? undefined : fields[name];
+  };
+  out.prisonSummary = () => ({
+    iteration: level.n_quest_iteration_count,
+    boxes: Object.fromEntries(perkBoxes().map(b => [b.script_string, b.model === SHOCK_ON ? 1 : 0])),
+    power: Object.fromEntries(PRISON_PERKS.map(([, t]) => [t, triggers[t][0].power_on ?? null])),
+    others: boxes.filter(b => b.script_noteworthy !== 'perk_afterlife_trigger' && b.model === SHOCK_ON)
+      .map(b => b.script_string ?? null),
+    hud: fields.player_lives,
+    lives,
+    afterlife: player.afterlife ?? null,
+    afterliferound: player.afterliferound ?? null,
+    afterlifedeaths: player.afterlifedeaths ?? null,
+  });
+}
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
 function cells(m) {
   const out = [];
@@ -1815,6 +1961,9 @@ function execute(input) {
   ctx.codegetworldclientfield = world?.tombField || noTombWorld('codegetworldclientfield');
   ctx.codesetworldclientfield = world?.tombSetField || noTombWorld('codesetworldclientfield');
   ctx.getaispeciesarray = world?.tombAi || noTombWorld('getaispeciesarray');
+  const noPrisonWorld = name => () => { throw new Error(name + ' called without a prison world'); };
+  ctx.codesetplayerstateclientfield = world?.prisonSetField || noPrisonWorld('codesetplayerstateclientfield');
+  ctx.codegetplayerstateclientfield = world?.prisonGetField || noPrisonWorld('codegetplayerstateclientfield');
   // An AI fixture may be dead; every other entity (the player) stays alive.
   if (world && world.tombAi) ctx.isalive = e => (e && e.alive === 0 ? 0 : 1);
   ctx.level.flag_exists = name => ctx.level.flag?.[name] !== undefined;
@@ -2043,6 +2192,14 @@ function execute(input) {
       if (event.alive !== undefined) flags.alive = event.alive;
       if (event.downed !== undefined) player.laststand = event.downed ? 1 : undefined;
       if (event.panel !== undefined) player.sq_panel_open = event.panel;
+      // Mob of the Dead ghost phase (research/prison-afterlife.md §3.3): the
+      // level discriminant and the player's afterlife flag.
+      if (event.afterlife !== undefined) {
+        ctx.level.zombiemode_using_afterlife = 1;
+        player.afterlife = event.afterlife;
+        player.hasweapon = () => 0;
+      }
+      if (event.round !== undefined) ctx.level.round_number = event.round;
       let arm = null, tick = null, saved = null, auto = null;
       if (event.auto) auto = call('main','sq_boundary_auto');
       if (event.disarm) call('main','sq_boundary_prompt_disarm');
@@ -3323,6 +3480,7 @@ function execute(input) {
             b2w: world.b2wSummary ? world.b2wSummary() : null,
             dlc5: world.dlc5Summary ? world.dlc5Summary() : null,
             tomb: world.tombSummary ? world.tombSummary() : null,
+            prison: world.prisonSummary ? world.prisonSummary() : null,
             delivered, logs};
   }
   if (input.op === 'tomb_format') {
@@ -3350,6 +3508,38 @@ function execute(input) {
               power_bytes: power === undefined ? null : call('json', 'encode', power).length,
               state_bytes: state === undefined ? null : call('json', 'encode', state).length,
               tomb: world.tombSummary()};
+  }
+  if (input.op === 'prison_capture') {
+    // The selected adapter's own capture, after the real arming path. With
+    // `core: true` the core capture runs alone (capture_state, the path a
+    // generic adapter takes), with or without a registry row.
+    if (!world || !world.prisonSummary) throw new Error('prison_capture requires a prison world');
+    const registryEntries = ctx.registry__entries;
+    if (input.registry_absent) ctx.registry__entries = () => [];
+    try {
+      call('main', 'arm');
+      // `boundary: true` runs the real round seam. That seam is inert until
+      // the map-start gate has resolved whether a save exists for this launch
+      // (_savequit_integration::active: intent "none", no write yet and
+      // save_known undefined). The gate's own resolution is refresh_launch,
+      // so it runs here as it does on a fresh map, unless the request models
+      // the unresolved gate (`gate_unresolved`).
+      if (input.boundary && !input.gate_unresolved) call('integration', 'refresh_launch');
+      ctx.level.sq_error = '';
+      let saved = null;
+      if (input.boundary) saved = call('integration', 'round_boundary');
+      const state = input.boundary ? undefined : input.core ? call('capture', 'capture_state', world.player)
+        : call('adapters', 'capture', input.phase || 'round_boundary');
+      const power = state === undefined ? undefined : call('json', 'at', state, 'power');
+      result = {state: plain(state), error: ctx.level.sq_error,
+                extension_id: ctx.level.sq_runtime.extension_id ?? null,
+                power_bytes: power === undefined ? null : call('json', 'encode', power).length,
+                state_bytes: state === undefined ? null : call('json', 'encode', state).length,
+                calls: calls.slice(), prison: world.prisonSummary(),
+                saved, notice: ctx.level.sq_confirmation ? ctx.level.sq_confirmation.text : null,
+                slot_writes: writes.filter(row => String(row[0]).startsWith('sq_slot')).length,
+                trace: (ctx.level.sq_runtime.trace || []).slice()};
+    } finally { ctx.registry__entries = registryEntries; }
   }
   if (input.op === 'tomb_power_plan') {
     // The core power planner and slot with the selected adapter, on a saved
