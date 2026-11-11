@@ -1178,10 +1178,12 @@ reach the restore report through a capture note in the save, and that channel
 table lock joins it at the merge t_d7866788. Until then a locked table restores
 unlocked and unnamed (SPEC §5.5).
 
-Offline proof: `tools/lib/craft_tests.py` (30 tests in `tools/test_roundtrip`)
+Offline proof: `tools/lib/craft_tests.py` (31 tests in `tools/test_roundtrip`)
 on `tools/lib/craftables_stock_fixture.js`, which executes the extracted stock
-`_zm_craftables.gsc` and `zm_alcatraz_craftables.gsc` bodies. 13 mutants, one
-per guard, each shown red (research/evidence/craft-layer/mutants.txt). Not
+`_zm_craftables.gsc` and `zm_alcatraz_craftables.gsc` bodies. 36 mutants, one
+per guard (the trip reward, the step 9 readback common and Mob, every
+unknown-state refusal, the named omissions, the envelope version), each shown
+red (research/evidence/craft-layer/mutants.txt). Not
 device acceptance: research/craftables-shared.md §9 lists the experiments.
 
 ## Inter-round save window

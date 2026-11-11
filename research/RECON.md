@@ -2268,9 +2268,17 @@ Design: research/craftables-shared.md, research/prison-craftables.md. Branch
   braces reads as a method call after `)` and fell back to the suspending
   `__wait`. The runner now throws on an unbraced wait in a real-timer module
   (`tools/lib/gsc_offline.js`, `REAL_WAIT`); the key-door loop is braced.
-- [offline] `tools/lib/craft_tests.py`: 30 tests, 13 mutants all red
-  (research/evidence/craft-layer/mutants.txt). `tools/test_roundtrip` 961 OK,
+- [offline] `tools/lib/craft_tests.py`: 31 tests, 36 mutants all red
+  (research/evidence/craft-layer/mutants.txt). `tools/test_roundtrip` 962 OK,
   0 skip (base `a47dbbf`: 931). `tools/test_mod_builtins.py` 35 OK.
+- [offline] Review t_a488d7fc closure (task t_3d8283b3): the 22 survivors of
+  the reviewer's 66 mutants (trip reward flag and iteration, step 9 readback
+  pieces/ledger/grant and Mob counters/key_found/key lock/machine, registry
+  need_all/persistent/instances, callbacks oncrafted/onfullycrafted/
+  onbuyweapon/prompt, four omissions, envelope version) plus two more guards
+  (post-take check, a row expecting no callback) are all SURVIVED on d0b459d
+  and KILLED after, same runner:
+  research/evidence/craft-layer/review-mutants-before-after.txt.
 - [offline] Build: 75 modules, 6 files, 0 warning, 0 error. Compiled
   `sq_maps.gsc` 126 311 bytes (base `a47dbbf`: 96 588). `script_budget.py`
   over 18 cases identical to the base build (worst margin 35 on `zm_moon` +
