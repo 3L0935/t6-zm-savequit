@@ -60,7 +60,7 @@ function translate(name) {
   let {source, names} = modules[name];
   // Dynamic GSC methods retain their receiver. Threads run synchronously in
   // this oracle; event logs distinguish dispatch from actual VM scheduling.
-  source = source.replace(/(self|player|stub|piece|level|who)\s+(thread\s+)?\[\[\s*([^\]]+?)\s*\]\]\(([^\n;]*)\)/g,
+  source = source.replace(/(self|player|stub|piece|level|who|zone)\s+(thread\s+)?\[\[\s*([^\]]+?)\s*\]\]\(([^\n;]*)\)/g,
     (_, receiver, threaded, fn, args) => `${threaded ? '__invoke_thread' : '__invoke'}(${receiver}, ${fn}${args.trim() ? ', ' + args : ''})`);
   const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)]
     .map(x => x[1].replace(/^_savequit_/, ''));
@@ -107,7 +107,7 @@ function translate(name) {
     if (t === 'wait' && name === 'dlc5' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -662,6 +662,7 @@ function makeWorld(input) {
   // After ccube: zm_ccube_u_waw is both, and b2w chains its entity lookup.
   if (w.b2w) b2wWorld(out, w.b2w, log);
   if (w.dlc5) dlc5World(out, w.map, w.dlc5, log);
+  if (w.tomb) tombWorld(out, w.tomb, log);
   return out;
 }
 
@@ -1494,6 +1495,183 @@ function dlc5World(out, map, cfg, log) {
         .map(([k, v]) => [k, v.is_connected ?? null]))}])) : null,
   });
 }
+// Origins (zm_tomb) generators, reduced to what the tomb adapter reads and the
+// one stock transition it calls (research/tomb-generators-staffs.md; O/ =
+// artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/):
+// - registry level.zone_capture.zones keyed by script_noteworthy (:532), the
+//   five entity flags (:527-531), n_current_progress / n_last_progress, the
+//   per-zone machines, random machines and boxes with their is_locked (:348-
+//   400, :410-485);
+// - world clientfields read by codegetworldclientfield; a read of a field the
+//   map never registered throws (the engine has no value for it);
+// - set_player_controlled_area (:1362-1367 with set_player_controlled_zone
+//   :1403-1420, update_captured_zone_count :1369-1377, play_pap_anim :1444-
+//   1447), resolved only through getfunction; each call is logged
+//   `tomb_set_player_controlled_area`;
+// - pack_a_punch_think (:298-318): one frame after all_zones_captured, the
+//   enable raises power_on and notifies all_zones_captured_none_lost when no
+//   generator was lost (logged `level_notify`).
+// The stock power primitive keeps the shared mock (`generic_power_on`): the
+// tomb path must never call it.
+//   cfg: held [names] (stable held state at load), zones {name: {field: v,
+//        ent_flag: {...}}} overrides, flags {name: v}, fields {name: v},
+//        registry ('missing' | 'five' | 'extra' | 'no_flags'), ai [{is_mechz,
+//        alive}], mechz_left_to_spawn, n_ee_step, craftables_crafted,
+//        num_staffpieces_picked_up, init_delay (seconds before the zones set
+//        zone_initialized), no_transition (getfunction finds nothing),
+//        stuck_locked (a zone whose machines the transition leaves locked),
+//        pap_dead (pack_a_punch_think never wakes), recapture_target.
+const TOMB_NAMES = ['generator_start_bunker', 'generator_tank_trench', 'generator_mid_trench',
+  'generator_nml_right', 'generator_nml_left', 'generator_church'];
+// register_elements_powered_by_zone_capture_generators (:330-345).
+const TOMB_PERKS = {generator_start_bunker: ['revive'], generator_tank_trench: [],
+  generator_mid_trench: ['sleight'], generator_nml_right: ['juggernog'],
+  generator_nml_left: ['marathon'], generator_church: []};
+const TOMB_FLAGS = ['zone_capture_in_progress', 'recapture_event_in_progress', 'capture_zones_init_done',
+  'recapture_zombies_cleared', 'generator_under_attack', 'all_zones_captured',
+  'generator_lost_to_recapture_zombies', 'pack_machine_in_use', 'power_on', 'gramophone_placed',
+  'chamber_entrance_opened', 'ee_all_staffs_crafted',
+  'fire_puzzle_1_complete', 'fire_puzzle_2_complete', 'air_puzzle_1_complete', 'air_puzzle_2_complete',
+  'electric_puzzle_1_complete', 'electric_puzzle_2_complete', 'ice_puzzle_1_complete', 'ice_puzzle_2_complete',
+  'staff_fire_zm_upgrade_unlocked', 'staff_air_zm_upgrade_unlocked',
+  'staff_lightning_zm_upgrade_unlocked', 'staff_water_zm_upgrade_unlocked'];
+function tombWorld(out, cfg, log) {
+  const level = out.level;
+  level.zombie_team = 'axis';
+  level.flag = Object.assign({}, level.flag || {});
+  for (const f of TOMB_FLAGS) if (level.flag[f] === undefined) level.flag[f] = 0;
+  level.flag.capture_zones_init_done = 1;
+  const held0 = new Set(cfg.held || []);
+  // A saved run that held all six had its PaP enabled, hence power_on.
+  if (held0.size === 6) { level.flag.all_zones_captured = 1; level.flag.power_on = 1; }
+  Object.assign(level.flag, cfg.flags || {});
+  const fields = {packapunch_anim: held0.size, zone_capture_hud_all_generators_captured: held0.size === 6 ? 1 : 0};
+  for (const e of ['air', 'fire', 'lightning', 'water']) {
+    for (const part of ['gem', 'ustaff', 'mstaff', 'lstaff']) fields['piece_staff_zm_' + part + '_' + e] = 0;
+    fields['piece_record_zm_vinyl_' + e] = 0;
+  }
+  fields.piece_record_zm_player = 0;
+  fields.piece_record_zm_vinyl_master = 0;
+  for (let n = 1; n <= 4; n++) { fields['quest_state' + n] = 0; fields['staff_player' + n] = 0; }
+  let elapsed = 0, timers = [];
+  const at = (delay, fn) => timers.push({due: elapsed + delay, fn});
+  const zones = {};
+  TOMB_NAMES.forEach((name, i) => {
+    const held = held0.has(name);
+    const lock = held ? 0 : 1;
+    const perks = {};
+    for (const perk of TOMB_PERKS[name]) perks[perk] = {targetname: 'vending_' + perk, is_locked: lock};
+    const spec = (cfg.zones || {})[name] || {};
+    const z = {script_noteworthy: name, script_int: i + 1,
+      n_current_progress: held ? 100 : 0, n_last_progress: held ? 100 : 0,
+      ent_flag: {attacked_by_recapture_zombies: 0, current_recapture_target_zone: 0,
+                 player_controlled: held ? 1 : 0, zone_contested: 0, zone_initialized: cfg.init_delay ? 0 : 1},
+      perk_machines: perks, perk_machines_random: [{is_locked: lock}], mystery_boxes: [{is_locked: lock}]};
+    for (const [k, v] of Object.entries(spec)) {
+      if (k === 'ent_flag') Object.assign(z.ent_flag, v);
+      else z[k] = v;
+    }
+    fields['state_' + name] = held ? 2 : 0;
+    fields[name] = held ? 1 : 0;
+    fields['zone_capture_hud_generator_' + (i + 1)] = held ? 1 : 0;
+    fields['zone_capture_monolith_crystal_' + (i + 1)] = held ? 0 : 1;
+    fields['zone_capture_perk_machine_smoke_fx_' + (i + 1)] = held ? 1 : 0;
+    zones[name] = z;
+  });
+  Object.assign(fields, cfg.fields || {});
+  level.zone_capture = {zones};
+  if (cfg.recapture_target) level.zone_capture.recapture_target = zones[cfg.recapture_target];
+  if (cfg.registry === 'missing') delete level.zone_capture;
+  if (cfg.registry === 'five') delete zones.generator_church;
+  if (cfg.registry === 'extra') zones.generator_unknown = {script_noteworthy: 'generator_unknown', ent_flag: {}};
+  if (cfg.registry === 'no_flags') delete zones.generator_church.ent_flag;
+  if (cfg.init_delay)
+    at(cfg.init_delay, () => { for (const z of Object.values(zones)) z.ent_flag.zone_initialized = 1; });
+  level.mechz_left_to_spawn = cfg.mechz_left_to_spawn ?? 0;
+  level.n_ee_step = cfg.n_ee_step ?? 0;
+  level.craftables_crafted = cfg.craftables_crafted || {};
+  level.num_staffpieces_picked_up = cfg.num_staffpieces_picked_up || {};
+  const ai = (cfg.ai || []).map(a => ({...a}));
+  const setField = (name, value) => {
+    if (!(name in fields)) throw new Error('clientfield not registered: ' + name);
+    fields[name] = value;
+    log.push(['clientfield', name, value]);
+  };
+  // A tomb flag the map never initialised is a fixture error; door script
+  // flags (zombie_door script_flag) are the shared fixture's own.
+  const flagSet = name => {
+    if (level.flag[name] === undefined && TOMB_FLAGS.includes(name)) throw new Error('flag_set before flag_init: ' + name);
+    const was = level.flag[name];
+    level.flag[name] = 1;
+    // pack_a_punch_think: flag_wait wakes on the next frame.
+    if (name === 'all_zones_captured' && !was && !cfg.pap_dead) at(0.05, papEnable);
+  };
+  const flagClear = name => { level.flag[name] = 0; };
+  const papEnable = () => {
+    log.push(['tomb_pap_enable']);
+    flagSet('power_on');
+    setField('zone_capture_hud_all_generators_captured', 1);
+    if (!level.flag.generator_lost_to_recapture_zombies) log.push(['level_notify', 'all_zones_captured_none_lost']);
+  };
+  const count = () => Object.values(zones).filter(z => z.ent_flag && z.ent_flag.player_controlled).length;
+  const transition = function () {
+    const z = ctx.self;
+    log.push(['tomb_set_player_controlled_area', z.script_noteworthy]);
+    level.zone_capture.last_zone_captured = z;
+    z.ent_flag.player_controlled = 1;
+    z.ent_flag.attacked_by_recapture_zombies = 0;
+    setField('zone_capture_hud_generator_' + z.script_int, 1);
+    setField('zone_capture_monolith_crystal_' + z.script_int, 0);
+    setField('zone_capture_perk_machine_smoke_fx_' + z.script_int, 1);
+    level.total_capture_zones = count();
+    if (level.total_capture_zones === 6) flagSet('all_zones_captured'); else flagClear('all_zones_captured');
+    const stuck = cfg.stuck_locked === z.script_noteworthy;
+    for (const perk of Object.keys(z.perk_machines)) log.push(['level_notify', perk + '_on']);
+    for (const m of Object.values(z.perk_machines)) if (!stuck) m.is_locked = 0;
+    for (const m of z.perk_machines_random) if (!stuck) m.is_locked = 0;
+    for (const m of z.mystery_boxes) if (!stuck) m.is_locked = 0;
+    log.push(['level_notify', 'zone_captured_by_player']);
+    setField('packapunch_anim', count());
+  };
+  out.tombGetfunction = (file, fn) => {
+    log.push(['getfunction', file, fn]);
+    if (cfg.no_transition) return undefined;
+    if (file === 'maps/mp/zm_tomb_capture_zones' && fn === 'set_player_controlled_area') return transition;
+    return undefined;
+  };
+  out.tombField = name => {
+    if (!(name in fields)) throw new Error('clientfield not registered: ' + name);
+    return fields[name];
+  };
+  out.tombSetField = setField;
+  out.tombFlagSet = flagSet;
+  out.tombAi = () => ai;
+  const priorAdvance = out.advance;
+  out.advance = seconds => {
+    if (priorAdvance) priorAdvance(seconds);
+    const target = elapsed + seconds;
+    for (;;) {
+      const due = timers.filter(t => t.due <= target + 1e-9).sort((a, b) => a.due - b.due)[0];
+      if (!due) break;
+      timers = timers.filter(t => t !== due);
+      elapsed = Math.max(elapsed, due.due);
+      due.fn();
+    }
+    elapsed = target;
+  };
+  out.tombSummary = () => ({
+    held: TOMB_NAMES.filter(n => zones[n] && zones[n].ent_flag && zones[n].ent_flag.player_controlled),
+    zones: Object.fromEntries(TOMB_NAMES.filter(n => zones[n]).map(n => [n, {
+      progress: zones[n].n_current_progress, last: zones[n].n_last_progress,
+      state: fields['state_' + n], bar: fields[n],
+      locked: [...Object.values(zones[n].perk_machines || {}), ...(zones[n].perk_machines_random || []),
+               ...(zones[n].mystery_boxes || [])].map(m => m.is_locked)}])),
+    flags: Object.fromEntries(['all_zones_captured', 'power_on', 'generator_lost_to_recapture_zombies']
+      .map(f => [f, level.flag[f]])),
+    packapunch_anim: fields.packapunch_anim,
+    total_capture_zones: level.total_capture_zones ?? null,
+  });
+}
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
 function cells(m) {
   const out = [];
@@ -1621,6 +1799,15 @@ function execute(input) {
   // installs its own inside its branch.
   if (world && world.b2wGetfunction) ctx.getfunction = Object.assign(world.b2wGetfunction, {b2w: true});
   else if (ctx.getfunction && ctx.getfunction.b2w) delete ctx.getfunction;
+  // The tomb world owns its resolver, clientfields and AI list for this
+  // request only (the `b2w` tag is the request-scoped marker above).
+  if (world && world.tombGetfunction) ctx.getfunction = Object.assign(world.tombGetfunction, {b2w: true});
+  const noTombWorld = name => () => { throw new Error(name + ' called without a tomb world'); };
+  ctx.codegetworldclientfield = world?.tombField || noTombWorld('codegetworldclientfield');
+  ctx.codesetworldclientfield = world?.tombSetField || noTombWorld('codesetworldclientfield');
+  ctx.getaispeciesarray = world?.tombAi || noTombWorld('getaispeciesarray');
+  // An AI fixture may be dead; every other entity (the player) stays alive.
+  if (world && world.tombAi) ctx.isalive = e => (e && e.alive === 0 ? 0 : 1);
   ctx.level.flag_exists = name => ctx.level.flag?.[name] !== undefined;
   ctx.flag = name => {
     if (!ctx.level.flag_exists(name)) throw new Error('read of undeclared flag: ' + name);
@@ -1663,6 +1850,13 @@ function execute(input) {
     ctx.common_scripts_utility__flag_set = name => {
       calls.push(['flag_set', name]);
       world.dlc5SetFlag(name);
+    };
+  }
+  if (world && world.tombFlagSet) {
+    // Stock flag_set on the tomb fixture: pack_a_punch_think reacts.
+    ctx.common_scripts_utility__flag_set = name => {
+      calls.push(['flag_set', name]);
+      world.tombFlagSet(name);
     };
   }
   if (world && world.ccubeBridge) {
@@ -2779,7 +2973,7 @@ function execute(input) {
   }
   // The Nuketown fixture owns a stateful flag_set (the delivery lock); every
   // other world only records the call.
-  if (!(world && (world.nuketownEntries || world.ccubeBridge || world.dlc5Primitive))) ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
+  if (!(world && (world.nuketownEntries || world.ccubeBridge || world.dlc5Primitive || world.tombFlagSet))) ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
     // Deployed replay waits for the stock watcher to resume; advance the same
@@ -3119,7 +3313,47 @@ function execute(input) {
             ccube: world.ccubeSummary ? world.ccubeSummary() : null,
             b2w: world.b2wSummary ? world.b2wSummary() : null,
             dlc5: world.dlc5Summary ? world.dlc5Summary() : null,
+            tomb: world.tombSummary ? world.tombSummary() : null,
             delivered, logs};
+  }
+  if (input.op === 'tomb_format') {
+    // tomb.world v1 through its one declaration (_savequit_tomb_format).
+    const parsed = input.node === undefined ? undefined : call('tomb_format', 'parse', tree(input.node));
+    let built = null, size = null;
+    if (input.build) {
+      const node = call('tomb_format', 'build', input.build.generators, input.build.lost ? 1 : 0);
+      built = plain(node);
+      size = call('json', 'encode', node).length;
+    }
+    result = {parsed: parsed === undefined ? null : {generators: [...parsed.generators], lost: !!parsed.lost},
+              built, size, error: ctx.level.sq_error};
+  }
+  if (input.op === 'tomb_capture') {
+    // The selected adapter's own capture, after the real arming path.
+    if (!world || !world.tombSummary) throw new Error('tomb_capture requires a tomb world');
+    if (input.advance) world.advance(input.advance);
+    call('main', 'arm');
+    ctx.level.sq_error = '';
+    const state = call('adapters', 'capture', input.phase || 'round_boundary');
+    const power = state === undefined ? undefined : call('json', 'at', state, 'power');
+    result = {state: plain(state), error: ctx.level.sq_error,
+              extension_id: ctx.level.sq_runtime.extension_id ?? null,
+              power_bytes: power === undefined ? null : call('json', 'encode', power).length,
+              state_bytes: state === undefined ? null : call('json', 'encode', state).length,
+              tomb: world.tombSummary()};
+  }
+  if (input.op === 'tomb_power_plan') {
+    // The core power planner and slot with the selected adapter, on a saved
+    // power envelope handed in directly (design T14).
+    call('main', 'arm');
+    const adapter = call('adapters', 'adapter');
+    const plan = {report: call('restore', 'new_report')};
+    call('power', 'plan', plan, tree({map: world.map, power: input.power}), adapter);
+    const planned = plan.generic_power;
+    call('power', 'apply', plan);
+    result = {generic_power: planned, extension_id: ctx.level.sq_runtime.extension_id ?? null,
+              restore_power: adapter && adapter.restore_power !== undefined ? 1 : 0,
+              unsupported: plan.report.unsupported.slice()};
   }
   if (input.op === 'dlc5_rows') {
     // The DLC5 table as the adapter reads it (_savequit_dlc5_rows::rows),

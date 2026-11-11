@@ -41,6 +41,12 @@ entries()
           scripts\zm\_savequit_nuketown::register);
     entry(rows, "highrise", "zm_highrise", "zclassic", "rooftop",
           scripts\zm\_savequit_highrise::register);
+    // Origins generators (research/tomb-generators-staffs.md). The mode is
+    // exact; the location is open (`*`) until the device census E1 of that
+    // design measures it: Origins has one start location and the extension
+    // reads none.
+    entry(rows, "tomb", "zm_tomb", "zclassic", "*",
+          scripts\zm\_savequit_tomb::register);
     // Custom map (WaW conversion), tuple measured on the device save of
     // 2026-11-10: research/power-replay-generic.md.
     entry(rows, "ccube", "zm_ccube_u_waw", "zclassic", "default",

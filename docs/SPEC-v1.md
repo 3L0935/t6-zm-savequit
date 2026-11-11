@@ -685,6 +685,34 @@ DLC5 perma perks (`pers_upgrades_awarded`) have no save field: the map rebuilds
 them from engine stats at connect; the save and the resume only note the
 awarded keys in the diagnostic ring (`perma-perks save|resume: ...`).
 
+### 5.4 Origins generators: `tomb.world` v1 in the power envelope (no schema bump)
+
+Origins (`zm_tomb`, solo classic) saves its six generators as a map-owned
+payload in the existing `power` row; the schema version is unchanged.
+
+- `model` `"tomb.world"`, `version` `1`, `data` with exactly three keys:
+  - `generators`: array of strings, a subset of the six registered names
+    (`generator_start_bunker`, `generator_tank_trench`, `generator_mid_trench`,
+    `generator_nml_right`, `generator_nml_left`, `generator_church`,
+    `zm_tomb_capture_zones.gsc:330-345`), registration order, no duplicate;
+    `[]` = observed, none held; never `null`.
+  - `lost`: bool, copy of flag `generator_lost_to_recapture_zombies`.
+  - `staffs`: the literal `"pristine"` (phase S1); any other value is a parse
+    error, reserved for the staff lane as `tomb.world` v2.
+- Single declaration: `mod/_savequit_tomb_format.gsc` (build/parse). Measured
+  size: 225 bytes with six names and `lost=true` (`tools/lib/tomb_tests.py`
+  T1); the store cap is 2048.
+- No schema bump: the payload rides the existing `power` `map_state` row, so
+  no row, codec type or fingerprint changes (highrise.world precedent).
+
+Capture refuses, by name, every boundary that is not a stable checkpoint
+(R1-R10: capture or recapture in progress, generator mid-state, unreadable
+registry, Pack-a-Punch in use, Panzer alive or pending, any staff, gramophone
+or Easter-egg progress). Restore refuses an Origins save without this payload
+(R11 `tomb-save-predates-generators`) and a save holding a staff (R8).
+Design: research/tomb-generators-staffs.md; evidence: research/RECON.md
+"Origins generators implemented".
+
 ## 6. Non-goals for v1
 
 - Co-op, Grief, turned.

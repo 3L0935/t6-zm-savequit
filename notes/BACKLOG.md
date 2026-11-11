@@ -280,3 +280,22 @@ as facts, no plan attached.
 - **Map extensions adopting the probe:** TranZit, Nuketown and Die Rise keep
   their player-phase relocation; moving parents (bus, elevators) stay
   extension-owned.
+
+## Origins generators (2026-11-11, task t_6c62d048)
+
+- **`refuse:tomb-generators`** — treated: the six generators are captured and
+  replayed as `tomb.world` v1 (research/tomb-generators-staffs.md, RECON
+  "Origins generators implemented"); transients are named refusals R1-R5.
+- **`refuse:tomb-machine-state`** — treated: perk machines, random perk
+  machines, boxes and Pack-a-Punch follow the replayed generators through the
+  stock transition and are read back (terminal `tomb-replay-readback:*`).
+- **Generic-path defect 1** (`generic.switch` "on" calling the stock power
+  primitive on Origins) — closed: `restore_power` declared, v6-v8 Origins saves
+  refused by R11 `tomb-save-predates-generators`.
+- **Generic-path defect 2** (staffs given back as raw weapons) — closed by
+  refusal: R8 `tomb-staff-progress:<element>` at capture and at restore, until
+  the staff lane (S2) replays them.
+- Still open: Panzer state (R6/R7), staffs (R8, own lane), gramophone/chamber
+  (R9), Easter egg (R10), recapture and Panzer schedules (named residuals
+  `tomb-recapture-schedule-reset`, `tomb-mechz-schedule-reset`), device runs
+  E1/E2.

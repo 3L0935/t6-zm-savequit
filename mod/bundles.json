@@ -1,5 +1,5 @@
 {
-  "comment": "Release layout: each key is one file of the shipped scripts/zm/ folder, each value the mod/ sources fused into it by tools/build_mod.sh (tools/lib/gsc_bundle.py). Every mod/*.gsc must appear exactly once. Files are grouped by map family: sq_maps holds the stock BO2 map extensions (TranZit and its buildables, Nuketown, Die Rise), sq_b2w the converted third-party map packages (the waw2bo2 conversion layer and the DLC5 Zombies Declassified adapter, research/dlc5-adapter.md); the generic core and the registry stay in sq_runtime. Rationale and budget: research/family-bundles.md, research/script-cap-fusion.md.",
+  "comment": "Release layout: each key is one file of the shipped scripts/zm/ folder, each value the mod/ sources fused into it by tools/build_mod.sh (tools/lib/gsc_bundle.py). Every mod/*.gsc must appear exactly once. Files are grouped by map family: sq_maps holds the stock BO2 map extensions (TranZit and its buildables, Nuketown, Die Rise, Origins generators), sq_b2w the converted third-party map packages (the waw2bo2 conversion layer and the DLC5 Zombies Declassified adapter, research/dlc5-adapter.md); the generic core and the registry stay in sq_runtime. Rationale and budget: research/family-bundles.md, research/script-cap-fusion.md.",
   "bundles": {
     "sq_runtime.gsc": [
       "main.gsc",
@@ -68,7 +68,10 @@
       "_savequit_highrise_format.gsc",
       "_savequit_highrise_machines.gsc",
       "_savequit_highrise_power.gsc",
-      "_savequit_anchor_layout.gsc"
+      "_savequit_anchor_layout.gsc",
+      "_savequit_tomb.gsc",
+      "_savequit_tomb_format.gsc",
+      "_savequit_tomb_power.gsc"
     ],
     "sq_b2w.gsc": [
       "_savequit_ccube.gsc",
