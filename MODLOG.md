@@ -1,3 +1,91 @@
+## 2026-11-11 — DLC5 adapter: one adapter, nine table rows (merge d8df297)
+
+Second of two merges into `main` (`9b48dd1`), no push, no deployment, no game
+launch. Branch `wt/t_fafc736b`, commit `7c64455` rebased to `5a94a41`, review
+card t_c510975e (second pass, F1 fixed), base before rebase `81667a4` on
+`cb184a4`. 17 files, +1371/−25.
+
+New `mod/_savequit_dlc5.gsc` (326 lines) and `mod/_savequit_dlc5_rows.gsc`
+(159): one adapter for the DLC5 Zombies Declassified pack, nine table rows
+(power mode, post-switch tail, machines, private state), no doubled primitive,
+and the `refused:dlc5` fallback. A `flags` row's readback requires
+`level.power_local_doors_globally`, written only by the stock primitive
+(`_zm_game_module.gsc:122`), because Five sets `power_on` itself (review F1).
+Harness `tools/lib/dlc5_tests.py` (492 lines), design
+`research/dlc5-adapter.md` (87).
+
+Rebase resolution: five additive conflicts with the v8 lane, all resolved by
+union, never one lane against the other. `mod/bundles.json` keeps the two DLC5
+modules and `_savequit_emulated_perks.gsc` (order `ccube`, `ccube_format`,
+`ccube_power`, `dlc5`, `dlc5_rows`, `emulated_perks`), `tools/test_roundtrip`
+both suites, `tools/test_release_fusion.py` both in `sq_b2w`,
+`tools/lib/gsc_offline.js` `b2w` then `dlc5` at both sites, `research/RECON.md`
+both dated sections. The DLC5 RECON section landed with a blank line at EOF,
+trimmed so the LOW closed by `9b48dd1` stays closed. Rebased worktree:
+`tools/test_roundtrip` 855 tests OK, `tools/build_mod.sh --compile-gsc` 0
+warnings 0 errors.
+
+Verification measured at the merged tree `d8df297`: `tools/test_roundtrip` 855
+tests OK, 0 skip (`9b48dd1`: 829; the rebase adds the 26 `dlc5_tests`, the
+branch was 770 on `cb184a4` = 744 + 26);
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors,
+`fused 65 modules, 817 functions into 6 files (118 renamed)`;
+`tools/test_release_fusion.py` 13 OK, `tools/test_mod_builtins.py` 35 OK,
+`tools/test_script_budget.py` 10 OK.
+
+Final state of `main`: `tools/script_budget.py --release build/mod/scripts` on
+the 2026-11-10 listing over 18 cases is 0 refused and no map above 64. Worst
+margin 35 (`zm_moon` + DLC5, demanded 29: ours 6, third party 23), then 36
+(asylum, cosmodrome, demanded 28), 37 (factory, pentagon, prototype, sumpf,
+temple, theater, demanded 27), 39 (transit + DLC5, demanded 25), 51 (octagonal
+with `--zone scripts/zm/=6`, demanded 13), 54 (`zm_moon` without fs_game),
+57 (the other two no-fs-game cases, the three B2W conversions and octagonal,
+demanded 7). The `-19` a coder-lite read is a measurement missing
+`--release build/mod/scripts`: the 2026-11-10 listing still holds the 60
+pre-bundle sources, so `--map zm_moon --fs-game mods/DLC5` alone reports
+`demanded 83 (ours 60, third party 23), loaded 64, refused 19, margin -19`;
+with the substitution the same case is 29 demanded, 0 refused, margin 35. The
+bundle is still six files, so the lane adds no slot. Reproducible byte for
+byte: `mod.ff` 192 bytes
+`c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`,
+`mod.iwd` 117034 bytes
+`9a2e320d2aa097d3638d20bc224e6d374aa35c1ff02435ad380e245b0358ca46`,
+`mod.json` 201 bytes
+`0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da`; scripts
+`sq_b2w` 22917 `be2b0553…38fb`, `sq_interface` 34874 `02e50b3b…904`,
+`sq_maps` 84549 `f7dbf50d…440`, `sq_restore` 50740 `c4b1e154…151`,
+`sq_runtime` 36734 `a1193bab…f521`, `sq_storage` 41746 `0bc77ced…e527`
+(full digests in the card handoff). `MANIFEST.sha256`
+`bcec87c55890ca9323f2b61f49403e1ffd73c3f0ec5becc69b41433d8f6aa8fd` (769
+bytes, `sha256sum -c` passes on its nine lines),
+`mod.iwd.entries.sha256`
+`e2898bf5ba7edeef718f059564b25439a2b208c51ee7140d5ec142f33c666393` (679
+bytes), sorted `<sha256>  <name>` digest
+`0681217d75db20c13de9c49d19668fed2fa3fe7f7d7ec5c42bf7065a223ea083`,
+drop-in ZIP 117570 bytes
+`5ceea6d6e6600da6d5d296b87998e269b9f4ea65d430f7eb141fb697bb19093e`.
+`docs/INSTALL-BUNDLE.md` now carries these values instead of the `b6467d2`
+ones.
+
+## 2026-11-11 — v8 review LOWs closed, transit op injection reset (merge 9b48dd1)
+
+First of two merges into `main`, no push, no deployment, no game launch. Branch
+`wt/t_46ba4fe9`, commit `4a40033`, review card t_b3c553af (approved), base
+`270f7c9`. 6 files, +86/−7, docs and coverage only: no `mod/*.gsc` touched.
+
+`mod/README.md` gains the v8 section and `docs/SPEC-v1.md` follows,
+`research/RECON.md` loses the stray blank line at EOF (LOW n.2 of review
+t_36238226), `tools/lib/emulated_perks_tests.py` adds the replay member-check
+and the `perk_think` thread mutants, and `tools/lib/gsc_offline.js` resets the
+transit op injection to the thread-tracking `invoke_thread` (RunnerReuseTests
+red on `d370d00`, green on `4a40033`).
+
+Verification measured at the merged tree `9b48dd1`: `tools/test_roundtrip` 829
+tests OK, 0 skip (`270f7c9`: 825; the branch adds 4);
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors, the nine output
+sha256 identical to `270f7c9`; `tools/test_mod_builtins.py` 35 OK. The rebase
+of `wt/t_fafc736b` in the next merge started from this tree.
+
 ## 2026-11-11 — Octagonal: the script-spawned debris refusal is named (merge bbbad02)
 
 Third of three merges into `main`, no push, no deployment, no game launch.
