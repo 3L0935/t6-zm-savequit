@@ -291,6 +291,15 @@ class EmulatedPerksReplayTests(B2WCase):
         self.assertTrue(out['exits'], out)
         self.assertIn('readback failed: emulated perk count', out['failure_error'] or out['error'], out)
 
+    def test_a_substituted_member_that_keeps_the_count_fails_the_restore(self):
+        # SHADES stands in for the dropped DEW: the live table keeps the saved
+        # count while a saved member is missing, so only the member check can
+        # catch it (_savequit_emulated_perks.gsc:239).
+        out = self.transaction(saved([DAGGER, DEW]), b2w_world(table=[SHADES], drop=[DEW]))
+        self.assertTrue(out['exits'], out)
+        self.assertIn('readback failed: emulated perk', out['failure_error'] or out['error'], out)
+        self.assertNotIn('emulated perk count', out['failure_error'] or out['error'], out)
+
     def test_off_b2w_a_null_row_is_silent(self):
         world = b2w_world()
         world.pop('b2w')
@@ -410,6 +419,24 @@ class HiddenPerksTests(B2WCase):
 
 # --- mutations ---------------------------------------------------------------
 
+class RunnerReuseTests(B2WCase):
+    """Review t_b3c553af: the transit ops reset leaked injections, but their
+    reset must reinstall the mock's thread-tracking default, not a stub that
+    never marks a thread. A transit op followed by a B2W replay in the same
+    offline runner (one node process per test class) must not turn the replay
+    red with 'perk_think must run as a thread' although the mod threads it."""
+
+    def test_transit_op_then_the_b2w_replay_threads_perk_think(self):
+        for op in ('transit_gate', 'transit_stock', 'transit_runtime'):
+            with self.subTest(op=op):
+                self.run_gsc(op=op)
+                out = self.transaction(saved([DAGGER, DEW]), b2w_world())
+                self.assertEqual(out['failure_error'], '', out)
+                self.assertEqual(calls_named(out, 'perk_think'),
+                                 [['perk_think', 'zombie_vending_black_ops', DAGGER],
+                                  ['perk_think', 'zombie_vending_black_ops', DEW]], out)
+
+
 class EmulatedPerksMutationTests(B2WCase):
     """Each guard removed alone: its own case must change (a crash of the
     runner counts, it is the engine's script error on an undefined pointer)."""
@@ -428,6 +455,9 @@ class EmulatedPerksMutationTests(B2WCase):
         'never-double': (EMULATED, '        if (scripts\\zm\\_savequit_ids::string_in(live, id)) continue;\n', ''),
         'readback': ('_savequit_generic.gsc', '    emulated = scripts\\zm\\_savequit_emulated_perks::verify(plan, who);\n',
                      '    emulated = "";\n'),
+        'verify-members': (EMULATED, '        if (!scripts\\zm\\_savequit_ids::string_in(live, plan.emulated_saved[i])) return "emulated perk";',
+                           '        if (0) return "emulated perk";'),
+        'think-not-threaded': (EMULATED, '        player thread [[think]](id);\n', '        player [[think]](id);\n'),
         'unknown': (EMULATED, '        if (b2w_live()) scripts\\zm\\_savequit_generic::add_unsupported(plan, "emulated-perks-unknown");\n', ''),
         'optional-ids': ('_savequit_codec.gsc', 'if (kind == "optional_ids") return n.kind == "null" || valid("ids", n);',
                          'if (kind == "optional_ids") return 1;'),
@@ -564,3 +594,19 @@ class EmulatedPerksMutationTests(B2WCase):
         world = HiddenPerksTests.moon_world(self, _retain_perks=1)
         out = self.mutated('retention-capture', lambda: self.capture(world, MOON))
         self.assertEqual(out['result']['wonder_quest'], {}, out)
+
+    def test_without_the_member_check_a_substituted_member_reads_back_ok(self):
+        # The count matches (SHADES stands in for the dropped DEW), so without
+        # the member loop the restore succeeds on a table that lost a saved id.
+        out = self.mutated('verify-members', lambda: self.transaction(
+            saved([DAGGER, DEW]), b2w_world(table=[SHADES], drop=[DEW])))
+        self.assertFalse(out['exits'], out)
+        self.assertEqual(out['failure_error'], '', out)
+
+    def test_without_the_thread_perk_think_is_refused(self):
+        # On the device perk_think is a spawned thread that waits for a down; a
+        # synchronous call would park the restore on it. The oracle mock
+        # refuses any call that did not go through `thread`.
+        out = self.mutated('think-not-threaded', lambda: self.transaction(
+            saved([DAGGER, DEW]), b2w_world()))
+        self.assertIn('perk_think must run as a thread', out['crashed'])

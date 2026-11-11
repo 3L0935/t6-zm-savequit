@@ -443,7 +443,7 @@ from ccube_power_tests import (CcubePowerTests, GenericPowerReadbackTests,
 from emulated_perks_tests import (EmulatedPerksCodecTests, EmulatedPerksV7CompatibilityTests,
                                   EmulatedPerksCaptureTests, EmulatedPerksReplayTests,
                                   EmulatedPerksRefusalTests, HiddenPerksTests,
-                                  EmulatedPerksMutationTests)
+                                  RunnerReuseTests, EmulatedPerksMutationTests)
 
 
 if __name__ == '__main__':

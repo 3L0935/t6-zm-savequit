@@ -248,7 +248,19 @@ ctx.__invoke = (receiver, fn, ...args) => {
   ctx.self = receiver;
   try { return fn(...args); } finally { ctx.self = previous; }
 };
-ctx.__invoke_thread = (receiver, fn, ...args) => ctx.__invoke(receiver, fn, ...args);
+// __invoke_thread marks a GSC thread spawn: mocks may refuse a synchronous
+// call where the stock export is a spawned thread (the b2w perk_think waits
+// for a down; a restore that calls it inline would park on that wait).
+ctx.__thread_depth = 0;
+ctx.__invoke_thread = (receiver, fn, ...args) => {
+  ctx.__thread_depth++;
+  try { return ctx.__invoke(receiver, fn, ...args); } finally { ctx.__thread_depth--; }
+};
+// Captured before any op can shadow it: the transit oracles undo a leaked
+// injection by reinstalling this, so the reset must keep the depth-tracking
+// version (a "neutral" stub that never marks a thread would turn the next
+// operation's threaded calls red, review t_b3c553af).
+const defaultInvokeThread = ctx.__invoke_thread;
 // GSC trigonometry takes degrees; issubstr is a plain substring test.
 ctx.cos = deg => Math.cos(deg * Math.PI / 180);
 ctx.sin = deg => Math.sin(deg * Math.PI / 180);
@@ -683,6 +695,10 @@ function b2wWorld(out, cfg, log) {
     };
     fns[module + ':perk_think'] = perk => {
       receiver('perk_think');
+      // Stock perk_think is a spawned thread that waits for a down (a grant the
+      // replay made synchronous would hang the restore on that wait). The
+      // replay threads it (_savequit_emulated_perks.gsc:224); refuse otherwise.
+      if (!(ctx.__thread_depth > 0)) throw new Error('perk_think must run as a thread');
       log.push(['perk_think', targetname, perk]);
     };
   }
@@ -2129,8 +2145,10 @@ function execute(input) {
   if (input.op === 'transit_gate' || input.op === 'transit_stock' || input.op === 'transit_runtime') {
     // Polling/yield primitives are neutral in this oracle unless an op replaces
     // them: a leaked injection must not change the next operation's outcome.
+    // Reset to the default invoke_thread (not to a stub): the default keeps
+    // marking threads, which the next op's mocks may check.
     ctx.__wait = () => {};
-    ctx.__invoke_thread = (receiver, fn, ...args) => ctx.__invoke(receiver, fn, ...args);
+    ctx.__invoke_thread = defaultInvokeThread;
     const noop = () => {};
     const place = 'maps_mp_zombies__zm_buildables__onuseplantobjectuts';
     ctx[place] = noop;
@@ -2270,7 +2288,9 @@ function execute(input) {
         if (input.stale) pieces[0].model = {};
         if (input.inject === 'completion_timeout') ctx.__invoke_thread = (receiver,fn,...args) => {
           if (fn === ctx.buildables_replay__completion) return;
-          return invoke(receiver,fn,...args);
+          // Delegate, do not call invoke: other calls must still be marked as
+          // threads (depth-tracked), or the next op mis-reads its mocks.
+          return defaultInvokeThread(receiver,fn,...args);
         };
         const applied = prepared && call('buildables_plan','apply',plan,who);
         result = {prepared:!!prepared,applied:!!applied,report:plan.report,trace,
