@@ -461,6 +461,11 @@ from dlc5_tests import (Dlc5TableTests, Dlc5RowTests, Dlc5RefusalTests, Dlc5NoDo
 from bank_layout_tests import BankLayoutTests, BankLayoutMutationTests
 from tomb_tests import (TombFormatTests, TombGeneratorTests, TombRefusalTests, TombReplayTests,
                         TombDefectTests, TombMutationTests)
+from prison_afterlife_tests import (PrisonGhostTests, PrisonPromptTests, PrisonLivesTests,
+                                    PrisonMachineTests, PrisonRefusalTests, PrisonSchemaTests,
+                                    PrisonWorldTests, PrisonMutationTests)
+from craft_tests import (CraftFormatTests, CraftRowsTests, CraftCaptureTests, CraftRestoreTests,
+                         CraftReplayTests, MobCraftTests, CraftMutationTests)
 
 
 if __name__ == '__main__':

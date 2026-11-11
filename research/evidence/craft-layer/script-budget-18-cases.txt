@@ -1,0 +1,115 @@
+== listing with our files replaced by R: map zm_moon, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/             usermaps       0      1
+scripts/zm/zm_moon/     game           0      2
+scripts/zm/zm_moon/     mods           0      1
+demanded 29 (ours 6, third party 23), cap 64, loaded 29, refused 0, margin 35
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_asylum, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/             usermaps       0      1
+scripts/zm/zm_asylum/   game           0      2
+demanded 28 (ours 6, third party 22), cap 64, loaded 28, refused 0, margin 36
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_cosmodrome, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/zm_cosmodrome/game           0      2
+scripts/zm/zm_cosmodrome/mods           0      1
+demanded 28 (ours 6, third party 22), cap 64, loaded 28, refused 0, margin 36
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_factory, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/zm_factory/  game           0      2
+demanded 27 (ours 6, third party 21), cap 64, loaded 27, refused 0, margin 37
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_pentagon, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/zm_pentagon/ game           0      2
+demanded 27 (ours 6, third party 21), cap 64, loaded 27, refused 0, margin 37
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_prototype, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/zm_prototype/game           0      2
+demanded 27 (ours 6, third party 21), cap 64, loaded 27, refused 0, margin 37
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_sumpf, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/zm_sumpf/    game           0      2
+demanded 27 (ours 6, third party 21), cap 64, loaded 27, refused 0, margin 37
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_temple, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/zm_temple/   game           0      2
+demanded 27 (ours 6, third party 21), cap 64, loaded 27, refused 0, margin 37
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_theater, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+scripts/zm/zm_theater/  game           0      2
+demanded 27 (ours 6, third party 21), cap 64, loaded 27, refused 0, margin 37
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_transit, fs_game mods/DLC5
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             mods           0     18
+demanded 25 (ours 6, third party 19), cap 64, loaded 25, refused 0, margin 39
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_prison, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+demanded 7 (ours 6, third party 1), cap 64, loaded 7, refused 0, margin 57
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_tomb, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+demanded 7 (ours 6, third party 1), cap 64, loaded 7, refused 0, margin 57
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_transit, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+demanded 7 (ours 6, third party 1), cap 64, loaded 7, refused 0, margin 57
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_moon, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             usermaps       0      1
+scripts/zm/zm_moon/     game           0      2
+demanded 10 (ours 6, third party 4), cap 64, loaded 10, refused 0, margin 54
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_highrise, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+demanded 7 (ours 6, third party 1), cap 64, loaded 7, refused 0, margin 57
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_buried, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+demanded 7 (ours 6, third party 1), cap 64, loaded 7, refused 0, margin 57
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_nuked, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+demanded 7 (ours 6, third party 1), cap 64, loaded 7, refused 0, margin 57
+zone scripts: none counted (invisible in a listing; see --zone)
+== listing with our files replaced by R: map zm_transit, fs_game (none)
+pass                    root        ours  third
+scripts/zm/             game           6      1
+scripts/zm/             zone           0      6
+demanded 13 (ours 6, third party 7), cap 64, loaded 13, refused 0, margin 51

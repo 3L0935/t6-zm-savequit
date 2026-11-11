@@ -86,14 +86,26 @@ restore(state)
     if (!isdefined(scripts\zm\_savequit_restore::apply_core_world(plan, who))) return 0;
     // Only new skips indicate a failed attempted mutation. Planning skips name
     // unsupported identities and are reported without blocking resume.
+    // An extension power replay that names its own readback failure (Mob
+    // T-M, research/prison-afterlife.md §6) keeps that name on the panel.
     if (plan.report.skipped.size != planning_skips)
+    {
+        if (isdefined(plan.extension_failure))
+            return scripts\zm\_savequit_diag::fail(plan.extension_failure);
         return scripts\zm\_savequit_diag::fail("generic: world readback failed");
+    }
     // Every resolved door must read back open and marked as opened; a plan that
     // skipped a door during planning is already named and is not retried here.
     for (i = 0; i < plan.doors.size; i++)
         if (!isdefined(plan.doors[i]._door_open) || !plan.doors[i]._door_open
             || !isdefined(plan.doors[i].has_been_opened) || !plan.doors[i].has_been_opened)
             return scripts\zm\_savequit_diag::fail("generic: door readback failed");
+    // A map extension's player-side tail, after the world readback and after
+    // apply_core_world's final restore_solo_counters, the last writer of the
+    // solo counters in the restore (Mob: prison_lives_resync and its
+    // readback, research/prison-afterlife.md §4.2 steps 5-6). 0 is terminal.
+    if (isdefined(plan.extension_resync))
+        if (![[plan.extension_resync]](plan, who)) return 0;
     // B2W emulated perks: the map's own purchase tail, irreversible (its WaW
     // perk_think has no stop), so only after the reversible readback; then
     // their own readback (_savequit_emulated_perks).

@@ -341,7 +341,9 @@ bounded(text, width, maxlines)
 // Boundary notice is separate from panel selection and never takes controls.
 // `delay` is how long the success notice waits before showing: the save phase
 // banner owns the screen until the write/flush stalls are over.
-confirmation(ok, round, now, delay)
+// `reason` (optional) is the named capture refusal's sentence, appended to the
+// failure line on the same line (research/prison-afterlife.md §6, Q2).
+confirmation(ok, round, now, delay, reason)
 {
     if (!isdefined(delay)) delay = 1000;
     m = spawnstruct();
@@ -349,9 +351,16 @@ confirmation(ok, round, now, delay)
     m.starts = now;
     if (ok) m.starts = now + delay;
     m.expires = m.starts + 2500;
-    m.text = "ROUND " + round + " NOT SAVED";
+    m.text = not_saved_text(round, reason);
     if (ok) m.text = "ROUND " + round + " SAVED";
     return m;
+}
+
+not_saved_text(round, reason)
+{
+    text = "ROUND " + round + " NOT SAVED";
+    if (isdefined(reason) && reason.size) text = text + ": " + reason;
+    return text;
 }
 
 confirmation_live(m, now)

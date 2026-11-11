@@ -299,3 +299,8 @@ as facts, no plan attached.
   (R9), Easter egg (R10), recapture and Panzer schedules (named residuals
   `tomb-recapture-schedule-reset`, `tomb-mechz-schedule-reset`), device runs
   E1/E2.
+
+- Mob: emit `prison:brutus-lock:<table>` through the afterlife capture notes
+  (`_savequit_prison_afterlife::capture_notes`), now that both lanes are one
+  adapter (SPEC §5.5 Deferred). And wire the perk iteration into the craft
+  plan's V1 implications (`_savequit_prison_craft::ext_shape`, PC §5.1).
