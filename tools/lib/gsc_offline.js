@@ -18,7 +18,8 @@ const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
   'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'playsound', 'showpart', 'hidepart', 'show', 'delete', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
 // Modules whose VM loops (threads, button polling) cannot run here. They are
 // compiled by gsc-tool; their source text is still loaded for that check.
-const ENGINE_ONLY = new Set(['_savequit_resume.gsc', '_savequit_boundary.gsc']);
+// The Origins device probe (_savequit_tomb_probe) is threads and logprint only.
+const ENGINE_ONLY = new Set(['_savequit_resume.gsc', '_savequit_boundary.gsc', '_savequit_tomb_probe.gsc']);
 const tokenPattern = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|#[^\n]*|\[\[|\]\]|[A-Za-z_][A-Za-z_0-9]*(?:\\[A-Za-z_][A-Za-z_0-9]*)*::[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|\s+|./gs;
 // Mutation testing: SQ_OFFLINE_MUTATION = {"file", "old", "new"} replaces one
 // exact fragment of one mod file before it is translated, so a test can prove
