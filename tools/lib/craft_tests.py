@@ -1,0 +1,703 @@
+"""The shared `_zm_craftables` layer on Mob of the Dead: capture, plan, replay.
+
+Designs (read in place, not restated): research/craftables-shared.md §8 (the
+common test names) and research/prison-craftables.md §10 (PC T8, T9, T13, T14,
+T19, T23, the Mob-only tests). The tests execute the real registry, the Mob
+adapter (mod/_savequit_prison.gsc), the layer (_savequit_craft*.gsc), the Mob
+hooks (_savequit_prison_craft.gsc) and the core restore through the offline
+runner, on tools/lib/craftables_stock_fixture.js, a Mob world that runs the
+EXTRACTED stock bodies of _zm_craftables.gsc and zm_alcatraz_craftables.gsc
+(player_take_piece, player_craft, the open prompt, onpickup_*, oncrafted_plane,
+onfullycrafted_*). They are not device acceptance: research/craftables-shared.md
+§9 lists the device experiments that remain.
+
+Every test runs on the Mob header row only: the Origins rows (drone, shield,
+gramophone) and the tests marked "Origins only" in craftables-shared.md §8
+(`craft_precraft_validate_sets_pickup_trig`, `tomb_drone_*`,
+`tomb_gramophone_crafted_records_replayed`) arrive with the tomb table of the
+S2 card (research/tomb-staffs-s2.md §10), outside this card's scope (R8). The
+Origins half of `craft_capture_refuses_not_shared` (a gem in
+`current_craftable_piece` must not refuse) is exercised here with a non-row
+piece held: the rule only reads row pieces.
+
+Mutants (SQ_OFFLINE_MUTATION, CraftMutationTests) remove or invert one guard
+each and run the case it protects; each must turn red.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+from gsc_testkit import GSCRunner, restore_state, restore_world
+
+ROOT = Path(__file__).resolve().parents[2]
+MOD = ROOT / 'mod'
+STOCK = ROOT / 'artifacts/map-compatibility/source/zm_prison_patch/maps/mp/zm_alcatraz_craftables.gsc'
+LAYER = '_savequit_craft.gsc'
+REPLAY = '_savequit_craft_replay.gsc'
+FORMAT = '_savequit_craft_format.gsc'
+MOB = '_savequit_prison_craft.gsc'
+ADAPTER = '_savequit_prison.gsc'
+WORLD = '_savequit_prison_world.gsc'
+LAUNCH = {'asset': 'zm_prison', 'mode': 'zclassic', 'location': 'prison'}
+KEYS = {'sq_ready': '1', 'mapname': 'zm_prison'}
+DVARS = {'ui_gametype': 'zclassic', 'ui_zm_mapstartlocation': 'prison'}
+# Table order: shield(3) packasplat(3) quest_key1(1) plane(5) refuelable_plane(5).
+FRESH = 'FFFFFFFFFFFFNNNNN'
+
+SHIELD = [['take', 'alcatraz_shield_zm', p] for p in ('dolly', 'door', 'clamp')]
+ACID = [['take', 'packasplat', p] for p in ('case', 'fuse', 'blood')]
+KEY_DOOR5 = [['take', 'quest_key1', 'p6_zm_al_key'], ['door', 5]]
+# The solo carry: shield crafted on open table 1, two acid pieces, the key,
+# key door 5, the steering and the engine, all held at once.
+CARRY = SHIELD + [['craft', 'alcatraz_shield_zm', 1]] + ACID[:2] + KEY_DOOR5 + \
+    [['take', 'plane', 'steering'], ['take', 'plane', 'engine']]
+# The acid kit crafted (persistent 0: its open table leaves the registry), the
+# plane partly crafted on its fixed table, the cloth held.
+ACID_PLANE = ACID + [['craft', 'packasplat', 0]] + KEY_DOOR5 + \
+    [['take', 'plane', 'engine'], ['take', 'plane', 'steering'], ['craft', 'plane'],
+     ['take', 'plane', 'cloth']]
+
+
+def prison_world(**cfg):
+    value = restore_world()
+    value['map'] = 'zm_prison'
+    value['primary_ids'] = ['ak74u_zm', 'm1911_zm']
+    value['player']['held'] = ['knife_zm']
+    player = cfg.pop('player', None)
+    if player:
+        value['player'].update(player)
+    value['craftables'] = cfg
+    return value
+
+
+def world_node(pieces=FRESH, tables='--', keydoors=0, extra=None):
+    data = {'craft': {'pieces': pieces, 'tables': tables, 'keydoors': keydoors}}
+    if extra:
+        data.update(extra)
+    return {'model': 'prison.world', 'version': 1, 'data': data}
+
+
+def saved_state(power=None, **changes):
+    saved = restore_state(map='zm_prison', launch=dict(LAUNCH),
+                          power=power if power is not None else world_node(),
+                          craftables={}, wonder_quest={},
+                          buildables={'tables': [], 'carried': []}, deployed={'items': []})
+    saved['weapons'][0]['upgrade'] = 0
+    saved['equipment'] = []  # the shield is a grant row; others are not Mob's
+    saved.update(changes)
+    return saved
+
+
+def named(out, name):
+    return [c for c in out['calls'] if c[0] == name]
+
+
+def events(out, kind):
+    return [e[1] for e in out['craft']['events'] if e[0] == kind]
+
+
+def code(name):
+    return '\n'.join(line.split('//', 1)[0] for line in (MOD / name).read_text().splitlines())
+
+
+class CraftCase(GSCRunner):
+    def capture(self, **cfg):
+        return self.run_gsc(op='craft_capture', world=prison_world(**cfg),
+                            keys=dict(KEYS), launch_dvars=dict(DVARS))['result']
+
+    def transaction(self, saved, ticks=None, **cfg):
+        request = dict(op='transaction', world=prison_world(**cfg), state=saved,
+                       keys=dict(KEYS, sq_intent='resume'), launch_dvars=dict(DVARS))
+        if ticks:
+            request['ticks'] = ticks
+        return self.run_gsc(**request)
+
+    def fmt(self, **request):
+        return self.run_gsc(op='craft_format', **request)['result']
+
+    # The state a played world captures, through the real capture path.
+    def played(self, play, **cfg):
+        out = self.capture(play=play, **cfg)
+        self.assertEqual(out['error'], '', out)
+        self.assertEqual(out['extension_id'], 'prison')
+        return out
+
+    # Capture a played world, restore it on a fresh one, check it replayed.
+    def restore(self, play, **cfg):
+        captured = self.played(play)
+        out = self.transaction(captured['state'], **cfg)
+        self.check_replayed(out, captured)
+        return captured, out
+
+    def check_refused(self, out, label):
+        self.assertIsNone(out['state'], out)
+        self.assertEqual(out['error'], 'prison: ' + label)
+
+    # A restore that replayed, read back, and ended in the saved craftables.
+    def check_replayed(self, out, captured):
+        self.assertFalse(out.get('suspended'), out)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out.get('failure_error') or out['error'])
+        self.assertIn('craftables', out['report']['restored'])
+        craft = out['craft']
+        for key in ('letters', 'ledger', 'open', 'doors', 'found', 'machine'):
+            self.assertEqual(craft[key], captured['craft'][key], key)
+        self.assertFalse([k for k in out['report']['skipped'] if 'craft' in k], out['report'])
+
+    # Refused before the first mutation: no write of any kind; only the
+    # read-only lookups may appear.
+    def check_untouched(self, out, label, letters=FRESH):
+        self.assertFalse(out.get('suspended'), out)
+        self.assertEqual(out['steps'][:1], [['map_start', 0]], out)
+        self.assertIn('prison: ' + label, out['failure_error'])
+        self.assertEqual(out['initial'], out['after'])
+        self.assertEqual([c for c in out['calls'] if c[0] != 'getfunction'], [])
+        self.assertEqual(out['craft']['letters'], letters)
+        self.assertEqual(out['craft']['events'], [])
+        self.assertFalse(out['exits'])
+
+    # Run one request against the mod source carrying one mutation; a runner
+    # that died mid-request is the device's script error and is kept as the
+    # evidence (tomb_tests.TombCase.mutated).
+    def mutated(self, file, old, new, request):
+        self.assertEqual((MOD / file).read_text().count(old), 1, 'mutation fragment drifted: ' + old)
+        env = dict(os.environ, SQ_OFFLINE_MUTATION=json.dumps({'file': file, 'old': old, 'new': new}))
+        stderr = tempfile.TemporaryFile(mode='w+')
+        previous = self.node
+        self.node = subprocess.Popen(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, text=True,
+                                     env=env)
+        try:
+            try:
+                return request()
+            except (AssertionError, BrokenPipeError, json.JSONDecodeError):
+                # A live runner means a genuine assertion; only a dead one is
+                # the script error. Never wait on a live runner (it would sit
+                # on its stdin until the timeout).
+                try:
+                    code = self.node.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    code = None
+                if code is None or code == 0:
+                    raise
+                stderr.seek(0)
+                return {'crashed': '\n'.join(line for line in stderr.read().splitlines() if 'Error' in line)}
+        finally:
+            stderr.close()
+            if self.node.stdin and not self.node.stdin.closed:
+                try:
+                    self.node.stdin.close()
+                except BrokenPipeError:
+                    pass
+            self.node.wait(timeout=10)
+            self.node.stdout.close()
+            self.node = previous
+
+
+def stock_registration():
+    """{craftable: (pieces in add_craftable_piece order, need_all, persistent)}
+    read from the extracted zm_alcatraz_craftables.gsc (-1 = not set)."""
+    text = STOCK.read_text()
+    out, var_piece, struct_name, name = {}, {}, {}, None
+    for line in text.splitlines():
+        m = re.match(r'\s*craftable_name = "(\w+)";', line)
+        if m:
+            name = m.group(1)
+        m = re.match(r'\s*(\w+) = generate_zombie_craftable_piece\( craftable_name, "(\w+)"', line)
+        if m:
+            var_piece[m.group(1)] = m.group(2)
+        m = re.match(r'\s*(\w+)\.name = craftable_name;', line)
+        if m and name:
+            struct_name[m.group(1)] = name
+        m = re.match(r'\s*(\w+) add_craftable_piece\( (\w+) \);', line)
+        if m and m.group(1) in struct_name:
+            out.setdefault(struct_name[m.group(1)], [[], 0, -1])[0].append(var_piece[m.group(2)])
+    # include_key_craftable(name, model): its one piece is named by its model
+    # (generate_zombie_craftable_piece with an undefined piece name).
+    for key, model in re.findall(r'include_key_craftable\( "(\w+)", "(\w+)" \)', text):
+        out[key] = [[model], -1, -1]
+    for craftable, args in re.findall(r'add_zombie_craftable\( "(\w+)"([^;]*)\);', text):
+        parts = [a.strip() for a in args.split(',')]
+        if craftable in out and out[craftable][1] != -1:
+            out[craftable][1] = 1 if len(parts) > 5 and parts[5] == '1' else 0
+    for craftable, persistent in re.findall(
+            r'craftable_trigger_think\( "\w+", "(\w+)", "\w+", [^,]+, 1, (\d) \)', text):
+        if craftable in out:
+            out[craftable][2] = int(persistent)
+    return {k: (tuple(v[0]), v[1], v[2]) for k, v in out.items()}
+
+
+def mod_rows():
+    text = (MOD / '_savequit_craft_rows.gsc').read_text()
+    return {name: (tuple(pieces.split(';')), int(need_all), int(persistent))
+            for name, pieces, need_all, persistent in re.findall(
+                r'row\(t, "zm_prison", "(\w+)", "([\w;]+)", "\w+", (-?\d), (-?\d)\)', text)}
+
+
+class CraftFormatTests(CraftCase):
+    """craft_format_roundtrip, craft_format_rejects (#5),
+    craft_world_models_keep_power_row (§7.1; PC T1, T2, T21)."""
+
+    VALID = [(FRESH, '--', 0), ('CCCHHFHFHFHFNNNNN', '1-', 16), ('FFFCCCHHCFCFNNNNN', '-0', 16),
+             ('CCCCCCHCCCCCNNNNN', '20', 31), ('CCCCCCHCCCCCFFFFF', '01', 31),
+             ('HHHFFFFFFFFFNNNNN', '--', 0), ('CCCFFFHFFHFFNNNNN', '2-', 1)]
+
+    def test_craft_format_roundtrip(self):
+        for pieces, tables, ext in self.VALID:
+            with self.subTest(pieces=pieces, tables=tables):
+                out = self.fmt(build={'pieces': pieces, 'tables': tables, 'ext': ext})
+                node = {'pieces': pieces, 'tables': tables, 'keydoors': ext}
+                self.assertEqual(out['built'], node)
+                self.assertEqual(out['size'], len(json.dumps(node, separators=(',', ':'))))
+                back = self.fmt(node=out['built'])
+                self.assertEqual(back['error'], '')
+                self.assertEqual(back['parsed'], {'pieces': pieces, 'tables': tables, 'ext': ext})
+                self.assertEqual(self.fmt(world_node=world_node(pieces, tables, ext))['world'], node)
+        # A played world, through the real capture, reads back the same way.
+        for play in (CARRY, ACID_PLANE):
+            craft = self.played(play)['state']['power']['data']['craft']
+            self.assertEqual(self.fmt(node=craft)['parsed'],
+                             {'pieces': craft['pieces'], 'tables': craft['tables'], 'ext': craft['keydoors']})
+
+    BAD = {
+        'short': {'pieces': FRESH[:-1], 'tables': '--', 'keydoors': 0},
+        'alphabet': {'pieces': 'X' + FRESH[1:], 'tables': '--', 'keydoors': 0},
+        'N on a non-late row': {'pieces': 'N' + FRESH[1:], 'tables': '--', 'keydoors': 0},
+        'mixed N on the late row': {'pieces': FRESH[:12] + 'FNNNN', 'tables': '--', 'keydoors': 0},
+        'CHC on a need_all row': {'pieces': 'CHC' + FRESH[3:], 'tables': '--', 'keydoors': 0},
+        'C on a table-less row': {'pieces': FRESH[:6] + 'C' + FRESH[7:], 'tables': '--', 'keydoors': 0},
+        'table without CCC': {'pieces': FRESH, 'tables': '1-', 'keydoors': 0},
+        'CCC without table': {'pieces': 'CCC' + FRESH[3:], 'tables': '--', 'keydoors': 0},
+        'two equal tables': {'pieces': 'CCCCCC' + FRESH[6:], 'tables': '11', 'keydoors': 0},
+        'table out of range': {'pieces': 'CCC' + FRESH[3:], 'tables': '3-', 'keydoors': 0},
+        'ext out of range': {'pieces': FRESH, 'tables': '--', 'keydoors': 32},
+        'ext negative': {'pieces': FRESH, 'tables': '--', 'keydoors': -1},
+        'foreign ext key': {'pieces': FRESH, 'tables': '--', 'gen': 0},
+        'null': {'pieces': None, 'tables': '--', 'keydoors': 0},
+        'extra key': {'pieces': FRESH, 'tables': '--', 'keydoors': 0, 'x': 1},
+        'not an object': [],
+    }
+
+    def test_craft_format_rejects(self):
+        for name, node in sorted(self.BAD.items()):
+            with self.subTest(name):
+                out = self.fmt(node=node)
+                self.assertIsNone(out['parsed'], out)
+                self.assertTrue(out['error'].startswith('prison: refuse:craft-bad-shape:'), out['error'])
+
+    def test_craft_format_rejects_saved_implications(self):
+        # PC V1 implications (plan side, ext_shape) and the shield id held
+        # without its craft: refused at plan time, nothing mutated.
+        cases = {'keydoors without the key': world_node(FRESH, '--', 1),
+                 'steering without door 5': world_node('FFFFFFHFFFHFNNNNN', '--', 0),
+                 'fuel before the plane': world_node('FFFFFFHFFFFFFFFFF', '--', 0)}
+        for name, power in cases.items():
+            with self.subTest(name):
+                out = self.transaction(saved_state(power=power))
+                self.check_untouched(out, 'refuse:craft-bad-shape:')
+        out = self.transaction(saved_state(equipment=['alcatraz_shield_zm']))
+        self.check_untouched(out, 'refuse:craft-bad-shape:equipment alcatraz_shield_zm')
+
+    def test_craft_world_models_keep_power_row(self):
+        craft = {'pieces': FRESH, 'tables': '--', 'keydoors': 0}
+        self.assertEqual(self.fmt(world_node=world_node())['world'], craft)
+        third = world_node(extra={'x': 1})
+        out = self.fmt(world_node=third)
+        self.assertIsNone(out['world'])
+        self.assertEqual(out['error'], 'prison: refuse:craft-bad-shape:prison.world data keys')
+        self.check_untouched(self.transaction(saved_state(power=third)), 'refuse:craft-bad-shape:prison.world')
+        # The `power` row text is the v8 one: no schema version, row or codec.
+        base = subprocess.run(['git', 'show', 'a47dbbf:mod/_savequit_schema.gsc'], cwd=ROOT,
+                              capture_output=True, text=True)
+        if base.returncode == 0:
+            self.assertEqual((MOD / '_savequit_schema.gsc').read_text(), base.stdout)
+        self.assertIn('"power"', (MOD / '_savequit_schema.gsc').read_text())
+
+
+class CraftRowsTests(CraftCase):
+    """craft_rows_match_stock_registration, craft_no_static_craftables_ref,
+    craft_rows_guest_safe (§3.1-§3.2; PC T22)."""
+
+    def test_craft_rows_match_stock_registration(self):
+        stock, rows = stock_registration(), mod_rows()
+        self.assertEqual(sorted(rows), sorted(stock))
+        for name, (pieces, need_all, persistent) in rows.items():
+            with self.subTest(name):
+                self.assertEqual(pieces, stock[name][0])
+                if need_all >= 0:
+                    self.assertEqual(need_all, stock[name][1])
+                if persistent >= 0:
+                    self.assertEqual(persistent, stock[name][2])
+
+    def test_craft_no_static_craftables_ref(self):
+        for path in sorted(MOD.glob('*.gsc')):
+            text = code(path.name)
+            with self.subTest(path.name):
+                self.assertNotIn('_zm_craftables::', text)
+                self.assertNotIn('zm_alcatraz', text.replace('"maps/mp/zm_alcatraz', ''))
+        # Lookups only after the map key matched a header: the layer's entry
+        # points are reached from the Mob adapter only, which the registry
+        # selects on zm_prison only.
+        callers = [p.name for p in MOD.glob('*.gsc')
+                   if re.search(r'_savequit_craft::(capture|plan|wait_ready)\(', code(p.name))]
+        self.assertEqual(callers, ['_savequit_prison.gsc'])
+        self.assertRegex(code('_savequit_registry.gsc'), r'"prison", "zm_prison"')
+
+    def test_craft_rows_guest_safe(self):
+        for name in (LAYER, REPLAY, FORMAT, MOB, '_savequit_craft_rows.gsc'):
+            text = code(name)
+            with self.subTest(name):
+                # No struct subscript by string (OP_EvalArray on a struct).
+                self.assertIsNone(re.search(r'\w\["', text))
+                # No plain array built and handed to another function to fill.
+                self.assertIsNone(re.search(r'\w+\(\s*\[\]', text))
+
+
+class CraftCaptureTests(CraftCase):
+    """Capture rules 1-4 (#1-#4), G-origin and the Mob refusals C6-C8
+    (PC T3-T9)."""
+
+    def test_craft_capture_reads_the_solo_carry(self):
+        # §4: every piece held at once is one shared inventory; the stock
+        # already allows it (is_shared 1), the mod writes the letters.
+        out = self.played(CARRY)
+        self.assertEqual(out['state']['power'], world_node('CCCHHFHFHFHFNNNNN', '1-', 16))
+        out = self.played(ACID_PLANE)
+        self.assertEqual(out['state']['power'], world_node('FFFCCCHHCFCFNNNNN', '-0', 16))
+        self.assertEqual(self.played([])['state']['power'], world_node())
+
+    def test_craft_capture_table_uses_realorigin(self):
+        play = SHIELD + [['craft', 'alcatraz_shield_zm', 1]]
+        for index in (0, 1, 2):
+            with self.subTest(trigger_off=index):
+                out = self.played(play, changes=[{'op': 'trigger_off', 'index': index}])
+                self.assertEqual(out['state']['power']['data']['craft']['tables'], '1-')
+
+    def test_craft_capture_refuses_unobservable(self):
+        for change in ({'op': 'drop_craftable', 'name': 'plane'},
+                       {'op': 'extra_piece', 'name': 'alcatraz_shield_zm'},
+                       {'op': 'drop_open_table', 'index': 2},
+                       {'op': 'piecestub', 'name': 'plane', 'piece': 'engine', 'field': 'piecename', 'value': 'x'}):
+            with self.subTest(change['op']):
+                self.check_refused(self.capture(changes=[change]), 'refuse:craft-unobservable:zm_prison')
+        self.check_refused(self.capture(no_key_door=3), 'refuse:craft-unobservable:zm_prison')
+        self.check_refused(self.capture(iteration=None), 'refuse:craft-unobservable:zm_prison')
+
+    def test_craft_capture_refuses_not_shared(self):
+        self.check_refused(self.capture(forever_solo=0), 'refuse:craft-not-shared:plane.cloth')
+        self.check_refused(self.capture(changes=[{'op': 'carry', 'name': 'alcatraz_shield_zm', 'piece': 'door'}]),
+                           'refuse:craft-not-shared:alcatraz_shield_zm.door')
+        # A held piece of another lane (an Origins gem) is not a row piece.
+        out = self.capture(player={'current_craftable_piece': {'craftablename': 'elemental_staff_fire',
+                                                               'piecename': 'gem'}})
+        self.assertEqual(out['error'], '')
+
+    def test_craft_capture_refuses_crafting(self):
+        for name, part in (('alcatraz_shield_zm', 'clamp'), ('plane', 'rigging'), ('quest_key1', 'p6_zm_al_key')):
+            with self.subTest(name):
+                out = self.capture(changes=[{'op': 'piece', 'name': name, 'piece': part, 'field': 'crafting', 'value': 1}])
+                self.check_refused(out, 'refuse:craft-crafting:' + name)
+
+    def test_craft_capture_refuses_incoherent(self):
+        cases = {
+            'alcatraz_shield_zm': [{'op': 'piece', 'name': 'alcatraz_shield_zm', 'piece': 'dolly', 'field': 'crafted', 'value': 1}],
+            'plane': [{'op': 'ledger', 'name': 'plane', 'value': 1}],
+            'packasplat': [{'op': 'piece', 'name': 'packasplat', 'piece': 'fuse', 'field': 'unitrigger', 'value': None}],
+            'quest_key1': [{'op': 'door', 'n': 2}],
+        }
+        for name, changes in cases.items():
+            with self.subTest(name):
+                self.check_refused(self.capture(changes=changes), 'refuse:craft-incoherent:' + name)
+        # Mob implications (PC C5): the steering held while key door 5 is shut.
+        self.check_refused(self.capture(play=[['take', 'plane', 'steering']]), 'refuse:craft-incoherent:plane')
+
+    def test_t8_capture_refuses_plane_away(self):
+        self.check_refused(self.capture(changes=[{'op': 'flag', 'name': 'plane_is_away', 'value': 1}]),
+                           'refuse:prison-plane-away')
+
+    def test_t9_capture_refuses_fuel_before_reset_and_final_quest(self):
+        self.check_refused(self.capture(iteration=2), 'refuse:prison-fuel-before-reset')
+        self.check_refused(self.capture(play=[['spawn_fuel']]), 'refuse:prison-fuel-before-reset')
+        for flag in ('final_quest_plane_built', 'final_quest_evil_wins'):
+            with self.subTest(flag):
+                self.check_refused(self.capture(changes=[{'op': 'flag', 'name': flag, 'value': 1}]),
+                                   'refuse:prison-final-quest')
+
+
+class CraftRestoreTests(CraftCase):
+    """Restore refusals #5-#11 before the first mutation (PC T10, T20)."""
+
+    def setUp(self):
+        self.saved = self.played(CARRY)['state']
+
+    def test_craft_restore_refusals_before_mutation(self):
+        cases = [
+            ('craft-world-not-ready', dict(not_spawned=True), 'NNNNNNNNNNNNNNNNN'),
+            ('craft-live-mismatch:alcatraz_shield_zm.count',
+             dict(changes=[{'op': 'extra_piece', 'name': 'alcatraz_shield_zm'}]), FRESH + ''),
+            ('craft-live-mismatch:plane.cloth', dict(forever_solo=0), FRESH),
+            ('craft-live-not-fresh:plane.engine', dict(changes=[{'op': 'piece', 'name': 'plane', 'piece': 'engine',
+                                                                 'field': 'in_shared_inventory', 'value': 1}]),
+             'FFFFFFFFHFFFNNNNN'),
+            ('craft-live-not-fresh:key door 3', dict(changes=[{'op': 'door', 'n': 3}]), FRESH),
+            ('craft-live-not-fresh:plane.ledger', dict(changes=[{'op': 'ledger', 'name': 'plane', 'value': 1}]), FRESH),
+            ('craft-entry-unresolved:player_craft', dict(unresolved=['player_craft']), FRESH),
+            ('craft-entry-unresolved:open_custom_door_master_key',
+             dict(unresolved=['open_custom_door_master_key']), FRESH),
+            ('craft-callback-unknown:alcatraz_shield_zm.dolly',
+             dict(changes=[{'op': 'callback', 'name': 'alcatraz_shield_zm', 'field': 'onpickup'}]), FRESH),
+        ]
+        for label, cfg, letters in cases:
+            with self.subTest(label):
+                out = self.transaction(self.saved, **cfg)
+                if label == 'craft-live-mismatch:alcatraz_shield_zm.count':
+                    letters = 'F' * 13 + 'NNNNN'
+                self.check_untouched(out, 'refuse:' + label, letters)
+        bad = world_node('CHC' + FRESH[3:], '--', 0)
+        self.check_untouched(self.transaction(saved_state(power=bad)), 'refuse:craft-bad-shape:partial alcatraz_shield_zm')
+
+    def test_craft_legacy_save_refused(self):
+        for power in ({}, {'model': 'generic.switch', 'version': 1, 'data': {'state': 'off'}},
+                      {'model': 'generic.switch', 'version': 1, 'data': {'state': 'on'}},
+                      {'model': 'prison.world', 'version': 1, 'data': {'perk': 0}}):
+            with self.subTest(power=power):
+                self.check_untouched(self.transaction(saved_state(power=power)),
+                                     'refuse:craft-save-predates-craftables')
+
+
+# Piece ids in table order (the identity the letters stand for).
+PIECE_IDS = ['alcatraz_shield_zm.' + p for p in ('dolly', 'door', 'clamp')] + \
+    ['packasplat.' + p for p in ('case', 'fuse', 'blood')] + ['quest_key1.p6_zm_al_key'] + \
+    ['plane.' + p for p in ('cloth', 'engine', 'fueltanks', 'steering', 'rigging')] + \
+    ['refuelable_plane.fuel%d' % n for n in range(1, 6)]
+PLANE_FULL = KEY_DOOR5 + [['take', 'plane', p] for p in ('cloth', 'engine', 'fueltanks', 'steering', 'rigging')] + \
+    [['craft', 'plane']]
+EQUIP = CARRY + [['equip', 'alcatraz_shield_zm']]
+
+
+class CraftReplayTests(CraftCase):
+    """R0, the completion tail, the take guard, the gates, the grant, the
+    readback (§3.3 replay; PC T11, T12, T15-T18)."""
+
+    def test_craft_replay_restores_played_worlds(self):
+        for name, play in (('carry', CARRY), ('acid_plane', ACID_PLANE), ('equip', EQUIP), ('plane', PLANE_FULL)):
+            with self.subTest(name):
+                captured, out = self.restore(play)
+                self.assertEqual(sorted(out['craft']['stubs']), sorted(captured['craft']['stubs']))
+
+    def test_craft_replay_crafts_before_holds(self):
+        _, out = self.restore(CARRY)
+        ev = out['craft']['events']
+        craft = ev.index(['craft', 'open_table'])
+        takes = [(i, e[1]) for i, e in enumerate(ev) if e[0] == 'take']
+        self.assertTrue(all(i < craft for i, p in takes if p.startswith('alcatraz_shield_zm.')))
+        self.assertTrue(all(i > craft for i, p in takes if p.split('.')[0] in ('packasplat', 'plane')), ev)
+        # The open prompt saw one available craftable: no chooser.
+        self.assertEqual(events(out, 'chooser'), [])
+        _, out = self.restore(ACID_PLANE)
+        ev = out['craft']['events']
+        plane = ev.index(['craft', 'plane'])
+        self.assertLess(ev.index(['take', 'plane.engine']), plane)
+        self.assertGreater(ev.index(['take', 'plane.cloth']), plane)
+
+    def test_craft_replay_onfullycrafted_once_same_slice(self):
+        _, out = self.restore(ACID_PLANE, ticks=[{'advance': 1}])
+        self.assertEqual(out['craft']['events'].count(['callback', 'onfullycrafted_packasplat']), 1)
+        self.assertEqual(events(out, 'remove'), ['packasplat'])
+        self.assertIn(['blundergat_station_ready'], out['craft']['events'])
+        self.assertEqual(events(out, 'script_error'), [])
+        self.assertEqual(out['craft']['machine'], 1)
+
+    def test_craft_each_piece_taken_once(self):
+        for play in (CARRY, ACID_PLANE, PLANE_FULL):
+            captured, out = self.restore(play)
+            letters = captured['state']['power']['data']['craft']['pieces']
+            want = sorted(PIECE_IDS[i] for i, c in enumerate(letters) if c in 'HC')
+            self.assertEqual(sorted(events(out, 'take')), want)
+
+    def test_craft_no_double_craft_or_reward(self):
+        _, out = self.restore(EQUIP)
+        self.assertEqual(events(out, 'craft'), ['open_table'])
+        self.assertEqual(len([c for c in out['calls'] if c == ['giveweapon', 'alcatraz_shield_zm']]), 1)
+        self.assertEqual(events(out, 'equipment_buy'), ['alcatraz_shield_zm'])
+        self.assertEqual(out['craft']['events'].count(['callback', 'onbuyweapon_riotshield']), 1)
+        _, out = self.restore(PLANE_FULL)
+        self.assertEqual(events(out, 'craft'), ['plane'])
+        self.assertEqual(out['craft']['events'].count(['callback', 'onfullycrafted_plane']), 1)
+
+    def test_craft_guards_gated_and_restored(self):
+        for stats, speak in ((None, None), (0, 0), (1, 1)):
+            with self.subTest(stats=stats, speak=speak):
+                cfg = {}
+                if stats is not None:
+                    cfg = dict(stats_disabled=stats, dontspeak=speak)
+                _, out = self.restore(ACID_PLANE, **cfg)
+                self.assertEqual(events(out, 'stat'), [])
+                self.assertEqual(events(out, 'vox'), [])
+                self.assertEqual((out['craft']['stats'], out['craft']['dontspeak']), (stats, speak))
+
+    def test_craft_grant_mirrors_serve_loop(self):
+        captured, out = self.restore(EQUIP)
+        self.assertEqual(captured['state']['equipment'], ['alcatraz_shield_zm'])
+        self.assertIn('alcatraz_shield_zm', out['craft']['held'])
+        self.assertEqual(named(out, 'sethintstring'), [])
+        # The core equipment path never saw the shield id: one grant, the
+        # serve loop's (equipment_buy, giveweapon, onbuyweapon).
+        self.assertEqual(len([c for c in out['calls'] if c == ['giveweapon', 'alcatraz_shield_zm']]), 1)
+        self.assertIn('craft:shield-damage-reset', out['report']['unsupported'])
+
+    def test_craft_readback_terminal(self):
+        saved = self.played(CARRY)['state']
+        out = self.transaction(saved, stuck_field='quest_state3')
+        self.assertIn('unrecoverable', out['failure_error'])
+        self.assertEqual(out['exits'], ['exitlevel'])
+        self.assertIn('craft-readback:quest_state3', json.dumps(out))
+
+
+class MobCraftTests(CraftCase):
+    """Mob only: PC T13, T14, T19, T23 (T8, T9 are in CraftCaptureTests)."""
+
+    def test_t13_replay_never_grants_trip_reward(self):
+        captured = self.played(PLANE_FULL)
+        out = self.transaction(captured['state'])
+        self.check_replayed(out, captured)
+        self.assertEqual([c for c in out['calls'] if c[:3] == ['notify', 'level', 'unlock_all_perk_machines']], [])
+        self.assertNotIn('plane_trip_to_nml_successful', events(out, 'flag_set'))
+        self.assertIn('craft:story-vo-may-play', out['report']['unsupported'])
+
+    def test_t14_replay_door5_before_steering(self):
+        _, out = self.restore(CARRY)
+        ev = out['craft']['events']
+        self.assertLess(ev.index(['key_door', 5]), ev.index(['steering_raised']))
+        self.assertLess(ev.index(['steering_raised']), ev.index(['take', 'plane.steering']))
+        self.assertLess(ev.index(['take', 'quest_key1.p6_zm_al_key']), ev.index(['key_door', 5]))
+
+    def test_t19_p2_projection_names_fuel_and_keeps_count(self):
+        power = world_node('FFFFFFHCCCCCHHFFF', '--', 31)
+        out = self.transaction(saved_state(power=power))
+        self.assertEqual(out['steps'][0], ['map_start', 1], out.get('failure_error'))
+        self.assertIn('prison-craft:fuel-cycle-projected', out['report']['unsupported'])
+        self.assertEqual([p for p in events(out, 'take') if p.startswith('refuelable_plane.')], [])
+        self.assertEqual(out['craft']['letters'][12:], 'NNNNN')
+        self.assertEqual(out['craft']['doors'], [1, 1, 1, 1, 1])
+
+    def test_t23_late_mob_payload_size_reported(self):
+        from savequit_contract import serialize, ROWS, BANK_CAPACITY, CAPACITY_ERROR
+        worst = self.fmt(build={'pieces': 'CCCCCCHCCCCCHHHHF', 'tables': '21', 'ext': 31})
+        self.assertEqual(worst['size'], 58)  # craftables-shared.md §7.2: +0 vs PC
+        state = {k: json.loads(d) for k, s, t, d in ROWS}
+        state.update(launch=dict(LAUNCH), map='zm_prison', round=38, timestamp=4294967, character='3',
+                     points=154320, kills=4123, downs=3, headshots=1890, equipment=['alcatraz_shield_zm'],
+                     perks=['specialty_armorvest', 'specialty_rof', 'specialty_fastreload',
+                            'specialty_deadshot', 'specialty_grenadepulldeath'],
+                     doors=['zombie_door_%02d@-123456_1234567_123456' % n for n in range(19)],
+                     debris=['zombie_debris_%02d@-123456_1234567_123456' % n for n in range(8)],
+                     power={'model': 'prison.world', 'version': 1, 'data': {'craft': worst['built']}})
+        size = len(serialize(state))
+        self.assertLessEqual(size, BANK_CAPACITY)  # layout 2: written, size known
+        state['doors'] = ['zombie_door_%03d@-123456_1234567_123456' % n for n in range(200)]
+        with self.assertRaisesRegex(ValueError, re.escape(CAPACITY_ERROR)):
+            serialize(state)
+
+
+def _ok_stats(self):
+    _, out = self.restore(ACID_PLANE, stats_disabled=0, dontspeak=0)
+    self.assertEqual(events(out, 'stat'), [])
+    self.assertEqual((out['craft']['stats'], out['craft']['dontspeak']), (0, 0))
+
+
+def _ok_same_slice(self):
+    _, out = self.restore(ACID_PLANE, ticks=[{'advance': 1}])
+    self.assertEqual(events(out, 'script_error'), [])
+    self.assertIn(['blundergat_station_ready'], out['craft']['events'])
+
+
+def _ok_terminal(self):
+    out = self.transaction(self.played(CARRY)['state'], stuck_field='quest_state3')
+    self.assertEqual(out['exits'], ['exitlevel'])
+
+
+def _ok_grant(self):
+    _, out = self.restore(EQUIP)
+    self.assertEqual(events(out, 'equipment_buy'), ['alcatraz_shield_zm'])
+
+
+def _ok_legacy(self):
+    out = self.transaction(saved_state(power={'model': 'generic.switch', 'version': 1, 'data': {'state': 'off'}}))
+    self.check_untouched(out, 'refuse:craft-save-predates-craftables')
+
+
+def _ok_fresh(self):
+    out = self.transaction(self.played(CARRY)['state'], changes=[{'op': 'ledger', 'name': 'plane', 'value': 1}])
+    self.check_untouched(out, 'refuse:craft-live-not-fresh:plane.ledger')
+
+
+def _ok_partial(self):
+    self.assertIsNone(self.fmt(node={'pieces': 'CHC' + FRESH[3:], 'tables': '--', 'keydoors': 0})['parsed'])
+
+
+DOORS = """    // Step 3: the map's doors and reveals.
+    if (ok && isdefined(hooks.before_crafts)) ok = [[hooks.before_crafts]](plan, player);
+"""
+HOLDS = """    // Step 5: every remaining hold.
+    for (i = 0; ok && i < rows.size; i++)
+        if (!rows[i].early && rows[i].replay != "none") ok = take_letters(craft, rows, i, "H", player);
+"""
+_REPLAY_TEXT = (MOD / REPLAY).read_text()
+# Steps 3 to 5 as written, and the same text with the doors moved after the
+# holds (door 5 opened once the steering was already picked up).
+STEPS_3_TO_5 = _REPLAY_TEXT[_REPLAY_TEXT.index(DOORS):_REPLAY_TEXT.index(HOLDS) + len(HOLDS)]
+DOORS_AFTER_HOLDS = STEPS_3_TO_5[len(DOORS):] + DOORS
+
+
+class CraftMutationTests(CraftCase):
+    """One mutant per guard: green on the real source, red once the guard is
+    removed or inverted (an assertion, or the runner's script error)."""
+
+    # guard -> (file, exact fragment, replacement, check)
+    MUTANTS = {
+        'early_hold_once': (REPLAY, 'if (!rows[i].early && rows[i].replay != "none") ok = take_letters',
+                            'if (rows[i].replay != "none") ok = take_letters', lambda s: s.restore(CARRY)),
+        'onfullycrafted_same_slice': (REPLAY, '        result = stub [[stub.craftablestub.onfullycrafted]]();',
+                                      '        wait 0.05;\n        result = stub [[stub.craftablestub.onfullycrafted]]();',
+                                      _ok_same_slice),
+        'stats_gate': (REPLAY, '    level.zm_disable_recording_stats = 1;\n', '', _ok_stats),
+        'stats_restore': (REPLAY, '    level.zm_disable_recording_stats = saved.stats;\n', '', _ok_stats),
+        'door5_before_steering': (REPLAY, STEPS_3_TO_5, DOORS_AFTER_HOLDS,
+                                  lambda s: s.restore(CARRY)),
+        'grant_serve_loop': (REPLAY, '    player maps\\mp\\zombies\\_zm_equipment::equipment_buy(table.weaponname);\n', '',
+                             _ok_grant),
+        'not_shared': (LAYER, 'if (!isdefined(live[j].is_shared) || live[j].is_shared != 1)', 'if (0)',
+                       lambda s: s.check_refused(s.capture(forever_solo=0), 'refuse:craft-not-shared:plane.cloth')),
+        'crafting': (LAYER, 'if (isdefined(live[j].piecespawn) && on(live[j].piecespawn.crafting)) return keys[i];',
+                     'if (0) return keys[i];',
+                     lambda s: s.check_refused(s.capture(changes=[{'op': 'piece', 'name': 'plane', 'piece': 'cloth',
+                                                                   'field': 'crafting', 'value': 1}]),
+                                               'refuse:craft-crafting:plane')),
+        'fresh_ledger': (LAYER, '        if (ledger(rows[i].name)) return rows[i].name + ".ledger";\n', '', _ok_fresh),
+        'plane_away': (MOB, '    if (flag_on("plane_is_away")) return "refuse:prison-plane-away";\n', '',
+                       lambda s: s.check_refused(s.capture(changes=[{'op': 'flag', 'name': 'plane_is_away', 'value': 1}]),
+                                                 'refuse:prison-plane-away')),
+        'mob_readback': (MOB, 'if (codegetworldclientfield("quest_state" + fields[i]) != want) return',
+                         'if (0) return', _ok_terminal),
+        'legacy_save': (ADAPTER, 'if (!scripts\\zm\\_savequit_prison_world::has_craft(power))', 'if (0)', _ok_legacy),
+        'need_all_partial': (FORMAT, 'if (r.need_all == 1 && crafted && crafted != mine.size) return bad',
+                             'if (0) return bad', _ok_partial),
+    }
+
+    def test_each_guard_bites(self):
+        log = os.environ.get('SQ_CRAFT_MUTANT_LOG')
+        for guard, (file, old, new, check) in sorted(self.MUTANTS.items()):
+            with self.subTest(guard=guard):
+                check(self)  # green on the real source
+                try:
+                    result = self.mutated(file, old, new, lambda: check(self))
+                    red = result.get('crashed') if isinstance(result, dict) else None
+                except AssertionError as error:
+                    red = 'AssertionError: ' + str(error).splitlines()[0]
+                self.assertTrue(red, guard + ': the mutant survived')
+                if log:
+                    with open(log, 'a') as handle:
+                        handle.write('%s\t%s\tgreen -> red: %s\n' % (guard, file, red[:300]))

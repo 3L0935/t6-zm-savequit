@@ -214,8 +214,13 @@ function world(out, cfg, log, env) {
   p.delete = function () { const e = ctx.self; e.deleted = true; log.push(['delete', e.targetname || e.modelname || null]); };
   p.getentitynumber = () => 0;
   p.isinarray = (a, v) => (a || []).includes(v);
+  // cfg.stuck_field: a clientfield that ignores every write once the played
+  // history is over (a replay whose stock call did not land), so a readback
+  // test can see the restore end terminal.
+  let history = true;
   p.setclientfield = function (name, value) {
     if (!(name in fields)) throw Error('clientfield not registered: ' + name);
+    if (!history && cfg.stuck_field === name) return;
     fields[name] = value;
     log.push(['clientfield', name, value]);
   };
@@ -285,9 +290,29 @@ function world(out, cfg, log, env) {
 
   // Registration (P/zm_alcatraz_craftables.gsc:14-136 and _zm_craftables.gsc
   // add_zombie_craftable :141-181, generate_zombie_craftable_piece :200-265).
-  const fn = n => (n ? stock(n) : undefined);
+  // Every stock entry the layer or a stock body can reach is one memoized
+  // tracing wrapper, so a pointer the registration holds equals what
+  // getfunction returns (the #9 comparison), and each call is an event the
+  // tests count: a take per piece, a craft per craftable, a callback once.
+  const traced = {};
+  const tracer = {
+    player_take_piece: piece => ['take', piece.craftablename + '.' + piece.piecename],
+    player_craft: spawn => ['craft', spawn.craftable_name],
+    craftablestub_remove: () => ['remove', ctx.self.equipname],
+  };
+  const entry = name => {
+    if (traced[name]) return traced[name];
+    const f = stock(name);
+    if (!f) return undefined;
+    traced[name] = function (...args) {
+      trace(...(tracer[name] ? tracer[name](...args) : ['callback', name]));
+      return f(...args);
+    };
+    return traced[name];
+  };
+  const fn = n => (n ? entry(n) : undefined);
   const openTable = {name: 'open_table', a_piecestubs: [],
-    custom_craftablestub_update_prompt: stock('prison_open_craftablestub_update_prompt')};
+    custom_craftablestub_update_prompt: entry('prison_open_craftablestub_update_prompt')};
   L.zombie_include_craftables.open_table = openTable;
   for (const d of DEFS) {
     const c = {name: d.name, a_piecestubs: [], need_all_pieces: d.need_all, onfullycrafted: fn(d.full),
@@ -392,7 +417,7 @@ function world(out, cfg, log, env) {
     log.push(['getfunction', file, name]);
     if ((cfg.unresolved || []).includes(name)) return undefined;
     if (file === 'maps/mp/zm_alcatraz_sq' && name === 'open_custom_door_master_key') return openDoor;
-    if ((lookupTable[file] || []).includes(name)) return stock(name);
+    if ((lookupTable[file] || []).includes(name)) return entry(name);
     return undefined;
   };
   out.craftField = name => {
@@ -468,10 +493,13 @@ function world(out, cfg, log, env) {
     if (!cfg.spawn_after) out.advance(1);
     events.length = 0;
     for (const change of cfg.changes || []) applyChange(change);
+    history = false;
   };
   // Named anomalies a test applies after the play (values, not code).
   const applyChange = c => {
-    if (c.op === 'piece') piece(c.name, c.piece)[c.field] = c.value;
+    // A null value removes the field (GSC undefined), as JSON cannot carry it.
+    if (c.op === 'piece' && c.value === null) delete piece(c.name, c.piece)[c.field];
+    else if (c.op === 'piece') piece(c.name, c.piece)[c.field] = c.value;
     if (c.op === 'piecestub') L.zombie_include_craftables[c.name].a_piecestubs.find(s => s.piecename === c.piece)[c.field] = c.value;
     if (c.op === 'carry') player.current_craftable_piece = piece(c.name, c.piece);
     if (c.op === 'flag') L.flag[c.name] = c.value;
@@ -486,7 +514,7 @@ function world(out, cfg, log, env) {
     if (c.op === 'trigger_off') play.trigger_off(c.index);
   };
   out.craftSummary = () => {
-    const letters = DEFS.map(d => L.zombie_include_craftables[d.name].a_piecestubs.map(s => {
+    const letters = DEFS.map(d => (L.zombie_include_craftables[d.name]?.a_piecestubs || []).map(s => {
       const x = s.piecespawn;
       if (!x) return 'N';
       if (x.crafted) return 'C';
