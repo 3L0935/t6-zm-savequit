@@ -1584,6 +1584,15 @@ function tombWorld(out, cfg, log) {
   if (cfg.registry === 'missing') delete level.zone_capture;
   if (cfg.registry === 'five') delete zones.generator_church;
   if (cfg.registry === 'extra') zones.generator_unknown = {script_noteworthy: 'generator_unknown', ent_flag: {}};
+  // R4 'renamed': still six keys (the size count passes), one outside the six
+  // known names, so only the name check can refuse it. Remove that check and
+  // the capture falls through to the flag reads and dies on the missing key:
+  // the script error a device shows instead of the named refusal.
+  if (cfg.registry === 'renamed') {
+    const renamed = {script_noteworthy: 'generator_chapel', ...zones.generator_church};
+    delete zones.generator_church;
+    zones.generator_chapel = renamed;
+  }
   if (cfg.registry === 'no_flags') delete zones.generator_church.ent_flag;
   if (cfg.init_delay)
     at(cfg.init_delay, () => { for (const z of Object.values(zones)) z.ent_flag.zone_initialized = 1; });

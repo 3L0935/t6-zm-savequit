@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 from gsc_testkit import GSCRunner, restore_state, restore_world
 
@@ -145,16 +146,33 @@ class TombCase(GSCRunner):
         self.assertEqual([c for c in out['calls'] if c[0] != 'getfunction'], [])
         self.assertFalse(out['exits'])
 
+    # Run one request against the mod source carrying one mutation. A runner
+    # that died mid-request is not an excuse: its error line is kept as the
+    # evidence (EmulatedPerksMutationTests.mutated), because on a device that
+    # death is the script error a guard removal makes visible.
     def mutated(self, file, old, new, request):
         self.assertEqual((ROOT / 'mod' / file).read_text().count(old), 1, 'mutation fragment drifted: ' + old)
         env = dict(os.environ, SQ_OFFLINE_MUTATION=json.dumps({'file': file, 'old': old, 'new': new}))
+        stderr = tempfile.TemporaryFile(mode='w+')
         previous = self.node
         self.node = subprocess.Popen(['node', str(ROOT / 'tools/lib/gsc_offline.js')],
-                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, text=True,
+                                     env=env)
         try:
-            return request()
+            try:
+                return request()
+            except (AssertionError, BrokenPipeError, json.JSONDecodeError):
+                if self.node.wait(timeout=10) == 0:
+                    raise  # a genuine assertion failure, not a dead runner
+                stderr.seek(0)
+                return {'crashed': '\n'.join(line for line in stderr.read().splitlines() if 'Error' in line)}
         finally:
-            self.node.stdin.close()
+            stderr.close()
+            if self.node.stdin and not self.node.stdin.closed:
+                try:
+                    self.node.stdin.close()
+                except BrokenPipeError:
+                    pass
             self.node.wait(timeout=10)
             self.node.stdout.close()
             self.node = previous
@@ -299,7 +317,7 @@ class TombRefusalTests(TombCase):
                 self.check_refused(self.capture(**cfg), 'tomb-generator-midstate:' + name)
 
     def test_r4_zones_unreadable(self):
-        for registry in ('missing', 'five', 'extra', 'no_flags'):
+        for registry in ('missing', 'five', 'extra', 'renamed', 'no_flags'):
             with self.subTest(registry):
                 self.check_refused(self.capture(registry=registry), 'tomb-zones-unreadable')
 
@@ -533,7 +551,9 @@ def _r(label):
 
 class TombMutationTests(TombCase):
     """One mutant per guard. Each removes or inverts exactly one guard line
-    and runs the case that guard exists for; the check must then fail."""
+    and runs the case that guard exists for; the case must then fail: either
+    the refusal no longer matches, or the capture dies in the threads that
+    read what the guard no longer protects (the device's script error)."""
 
     R_CASES = {
         'r1_flag': dict(flags={'zone_capture_in_progress': 1}),
@@ -545,6 +565,7 @@ class TombMutationTests(TombCase):
         'r3_held': dict(held=['generator_church'], zones={'generator_church': {'n_current_progress': 50}}),
         'r3_off': dict(fields={'state_generator_church': 3}),
         'r4': dict(registry='extra'),
+        'r4_name': dict(registry='renamed'),
         'r5': dict(flags={'pack_machine_in_use': 1}),
         'r6': dict(ai=[{'is_mechz': 1}]),
         'r7': dict(mechz_left_to_spawn=1),
@@ -566,7 +587,7 @@ class TombMutationTests(TombCase):
         'r2_flags': 'tomb-recapture-in-progress', 'r2_target': 'tomb-recapture-in-progress',
         'r2_zone': 'tomb-recapture-in-progress',
         'r3_held': 'tomb-generator-midstate:generator_church', 'r3_off': 'tomb-generator-midstate:generator_church',
-        'r4': 'tomb-zones-unreadable', 'r5': 'tomb-pap-in-use', 'r6': 'tomb-mechz-alive',
+        'r4': 'tomb-zones-unreadable', 'r4_name': 'tomb-zones-unreadable', 'r5': 'tomb-pap-in-use', 'r6': 'tomb-mechz-alive',
         'r7': 'tomb-mechz-pending',
         'r8_crafted': 'tomb-staff-progress:fire', 'r8_piece': 'tomb-staff-progress:air',
         'r8_picked': 'tomb-staff-progress:water', 'r8_quest': 'tomb-staff-progress:lightning',
@@ -589,6 +610,8 @@ class TombMutationTests(TombCase):
         'r3_off': (ADAPTER, '        else if (!isdefined(progress) || progress != 0 || (state != 0 && state != 4))',
                    '        else if (0)'),
         'r4': (ADAPTER, '    if (zones_error().size) return "tomb-zones-unreadable";\n', ''),
+        'r4_name': (ADAPTER, '        if (scripts\\zm\\_savequit_tomb_format::index_of(keys[i]) < 0) return "name";\n',
+                    '        if (0) return "name";\n'),
         'r5': (ADAPTER, '    if (flag_on("pack_machine_in_use")) return "tomb-pap-in-use";\n', ''),
         'r6': (ADAPTER, 'if (isdefined(ai[i].is_mechz) && ai[i].is_mechz && isalive(ai[i])) return "tomb-mechz-alive";',
                'if (0) return "tomb-mechz-alive";'),
@@ -615,8 +638,14 @@ class TombMutationTests(TombCase):
             with self.subTest(guard=guard):
                 # Green on the real source...
                 _r(guard)(self)
-                # ...red once the guard line is broken.
+                # ...red once the guard line is broken. A red is either a
+                # mismatching refusal or the runner dying: no mutant is
+                # allowed to survive. The dead runner names its own reason,
+                # so a crash the guard did not cause cannot pass silently.
                 out = self.mutated(file, old, new, lambda: self.capture(**self.R_CASES[guard]))
+                if out.get('crashed'):
+                    self.assertIn("reading 'ent_flag'", out['crashed'])
+                    continue
                 with self.assertRaises(AssertionError):
                     self.check_refused(out, self.R_LABELS[guard])
                 # That guard alone stood between the case and a written
