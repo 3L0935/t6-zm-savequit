@@ -40,6 +40,8 @@ warning(report)
         else if (key == "nuketown-doors") message += " nuketown-doors: open doors not restored";
         else if (key == "nuketown-debris") message += " nuketown-debris: cleared debris not restored";
         else if (getsubstr(key, 0, 9) == "die-rise-") message += " " + key + ": " + die_rise_label(key);
+        else if (getsubstr(key, 0, 25) == "doors-outside-stock-scan:")
+            message += " " + key + ": " + doors_outside_label(key);
         else if (key == "offhand") message += " offhand: offhand not recorded in this save (grenades, tactical and mine left to the map)";
         else if (getsubstr(key, 0, 8) == "offhand:") message += " " + key + ": offhand item not restorable on this map";
         else if (key == "emulated-perks-unknown") message += " emulated-perks-unknown: this save predates the emulated perk record (perks this map keeps outside the engine table left to the map)";
@@ -54,6 +56,17 @@ warning(report)
     if (isdefined(report.retained))
         for (i = 0; i < report.retained.size; i++) message += " retained:" + report.retained[i];
     level.sq_restore_warning = message;
+}
+
+// One user-facing sentence per doors-outside-stock-scan omission (AF §6). The
+// count is measured on the shipped map, not estimated: 15 `add_debris_trigger`
+// calls, debris_triggers.gsc:20-34 (artifacts/b2w-sample/zm_octagonal/
+// gsc/source/mod/scripts/zm/).
+doors_outside_label(key)
+{
+    if (key == "doors-outside-stock-scan:script-spawned-debris")
+        return "15 script-spawned debris not replayed; they are outside every stock scan";
+    return "map state not restored";
 }
 
 // One user-facing sentence per Die Rise omission (design section 4). The keys

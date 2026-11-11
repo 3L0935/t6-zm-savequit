@@ -506,6 +506,27 @@ class GenericPlanTests(GSCRunner):
         self.assertIn('refused:native-bo2-usermap:zm_octagonal', out['warning'])
         self.assertEqual(out['after']['points'], self.saved()['points'])
 
+    def test_octagonal_refusal_additionally_names_script_spawned_debris(self):
+        # research/adapter-families-b2w-sample.md §6: octagonal builds its 15
+        # debris obstacles by script (15 add_debris_trigger calls,
+        # debris_triggers.gsc:20-34) outside every stock scan, so no scan covers
+        # them; the label sits next to the family refusal, it does not replace it.
+        out = self.on_map(self.OCTAGONAL)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertIn('doors-outside-stock-scan:script-spawned-debris',
+                      out['report']['unsupported'])
+        # Still a label only: the refusal itself keeps the report, no replay.
+        self.assertEqual(self.refusals(out), ['refused:native-bo2-usermap:zm_octagonal'], out)
+        # Same channel as the other refusals: the warning text carries the
+        # measured count (15, debris_triggers.gsc:20-34).
+        self.assertIn('doors-outside-stock-scan:script-spawned-debris: '
+                      '15 script-spawned debris not replayed', out['warning'])
+        # Only the measured map carries it: another map of the same family
+        # (`_usermap` marker) is refused generically, with no debris label.
+        plain = self.on_map(CUSTOM, _usermap=1)
+        self.assertNotIn('doors-outside-stock-scan:script-spawned-debris',
+                         plain['report']['unsupported'])
+
     def test_usermap_marker_refuses_an_unlisted_map_of_that_type(self):
         # `level._usermap = 1` is what `_zm_usermap::setup_zombie_defaults`
         # sets on every map built on that template (octagonal decompile,

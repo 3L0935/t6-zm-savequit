@@ -190,6 +190,22 @@ family_refusal(asset)
     return undefined;
 }
 
+// Additional refuse-only label of an asset, or undefined: what the map spawns
+// outside every stock scan, named next to the family refusal — it describes
+// what is not replayed, it never replaces the refusal. Octagonal builds its
+// debris obstacles by script (`script_model p_rus_door_roller` +
+// `trigger_radius`, no `targetname`, no `zombie_debris` registration), so no
+// stock scan can ever see them. Measured: 15 `add_debris_trigger` calls
+// (debris_triggers.gsc:20-34 in artifacts/b2w-sample/zm_octagonal/gsc/source/
+// mod/scripts/zm/, research/adapter-families-b2w-sample.md §6). A label only:
+// no replay logic, no save field, no script slot.
+family_refusal_additional(asset)
+{
+    if (isdefined(asset) && asset == "zm_octagonal")
+        return "doors-outside-stock-scan:script-spawned-debris";
+    return undefined;
+}
+
 // Exact registry row; undefined when the tuple is unknown.
 row_for(launch)
 {
