@@ -1,5 +1,11 @@
 # 64-script cap: fusing our scripts into one drop-in `scripts/` folder
 
+> **Superseded in part (2026-11-11):** the release layout of §2.2 (with
+> `sq_transit.gsc`, and `ccube*` in `sq_maps`) is replaced by the family
+> layout of `research/family-bundles.md` (`sq_maps` stock, `sq_b2w`
+> waw2bo2). The fusion rules (§2.1), the gate re-chain (§2.4) and the
+> budget model are unchanged.
+
 Owner: card `t_0d52f8fe` (coder), 2026-11-10. This file owns the name
 `research/script-cap-fusion.md`. It builds on
 `research/t6requiem-2.3-opportunities.md` (card `t_71c0b5c7`, branch
