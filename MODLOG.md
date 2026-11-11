@@ -1,3 +1,84 @@
+## 2026-11-11 — Origins generators: tomb.world v1 in the power envelope (merge f2454b2)
+
+One merge into `main` (`41d8840`), no push, no deployment, no game launch.
+Branch `wt/t_6c62d048`, commits `c794d7d` + `7d61794` (review card t_daf36c03,
+second pass, approved) rebased on `41d8840` to `5893327` + `7a52490`, base
+`2ad6c7c`. 14 files, +1809/−8.
+
+The six Origins generators are captured and replayed through the existing
+`power` `map_state` row as `tomb.world` v1 — no row, codec type, fingerprint or
+schema version change (highrise precedent). Three new modules,
+`mod/_savequit_tomb.gsc` (adapter, capture refusals R1-R10, plan with R11,
+restore-side R8), `mod/_savequit_tomb_power.gsc` (replay) and
+`mod/_savequit_tomb_format.gsc` (payload), all fused into `sq_maps`; the release
+stays six files. `staffs` is the literal `"pristine"` in phase S1 and any other
+value is a parse error reserved for `tomb.world` v2; a staff in the saved
+loadout is refused under R8 instead of `giveweapon`. Registry row
+`tomb / zm_tomb / zclassic / *`: a mode other than `zclassic`, or the generic
+core on Origins, is the documented residual risk named in
+`research/tomb-generators-staffs.md` §Unverified and in `research/RECON.md`.
+
+Conflicts with the newer `main` resolved as union, branch content otherwise
+byte-identical to the reviewed `7d61794` (`git rev-parse` per file, `mod/`,
+`tools/lib/`, `docs/`, `notes/` blobs identical): `tools/test_roundtrip` keeps
+both import blocks (bank layout + tomb), `research/RECON.md` keeps the
+bank-layout-2, design and implementation sections in that order,
+`mod/bundles.json` auto-merged with the three tomb modules in `sq_maps`.
+
+Verification at the merged tree `f2454b2`: `tools/test_roundtrip` 931 tests OK,
+0 skip (`98107c6`: 879, `7d61794` on `2ad6c7c`: 907; the branch adds 52), and
+the rebased worktree `7a52490` measured the same 931 before the merge;
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors,
+`fused 68 modules, 864 functions into 6 files (132 renamed)` (`035d60d`: 65 and
+827); `tools/test_release_fusion.py` 13 OK, `tools/test_mod_builtins.py` 35 OK,
+`tools/test_script_budget.py` 10 OK.
+
+Budget over the ten DLC5 maps (`--release build/mod/scripts --fs-game
+mods/DLC5`): 0 refused, margins unchanged from `035d60d` — 35 (`zm_moon`,
+demanded 29), 36 (asylum, cosmodrome, 28), 37 (factory, pentagon, prototype,
+sumpf, temple, theater, 27), 39 (`zm_transit`, `zm_origins` and the other two,
+25). Origins has its own listing rows, so its margin is that 39; the three new
+modules are fused, so no map gains a slot.
+
+Fingerprints regenerated after this merge, from the build measured on
+`f2454b2`: `mod.iwd` 122182 bytes
+`dc600eb233dbcc82bad2e3702686a07dd9e9ba34744c736ed5ad3b497b57ecb7`,
+`sq_maps` 96588 `9ceecfc9c247cc29b3a5bb80ee295d0b3fb7d730d0000292239c605a0692f480`,
+`sq_runtime` 36878 `47c0d2bd59ff2f73d37317119b67f04d2d46037d8f5e7619077022cbb7c91ad8`
+(`mod.ff` 192 `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`,
+`mod.json` 201 `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da`
+and `sq_storage` 43190, `sq_interface` 34874, `sq_restore` 50740, `sq_b2w`
+22917 unchanged). `MANIFEST.sha256`
+`1d9f7abf228a081b621f190cff17a374e6f5bf5d105cda2e156f83ee75955843` (769 bytes,
+`sha256sum -c` passes on its nine lines), `mod.iwd.entries.sha256`
+`1346aa97cb0cac101453b82dad0137d799f7f35c532f35b4b76f788be220fab1` (679 bytes),
+drop-in ZIP 123038 bytes
+`9498aa00fe99d46a4ca8e0d61a05f18e240255c0d307e1bd2f2e5b4cc1af0592`.
+`docs/INSTALL-BUNDLE.md` carries these values (measured on `f2454b2`); the
+control run against `build/mod` is 87 checks, 0 failure: the nine table lines
+exist with the cited size and sha256, both manifest digests are cited, both
+manifests resolve line by line against disk and the IWD, and every ZIP entry is
+byte-identical to disk. The same control run against a copy of `build/mod` with
+one byte appended to `sq_maps.gsc` reports 5 failures.
+
+## 2026-11-11 — Origins generators design landed in `research/` (docs only, 41d8840)
+
+`research/tomb-generators-staffs.md` existed only on `wt/t_f1614089` (commit
+`8f8df21`) although `docs/SPEC-v1.md` §5.4, `notes/BACKLOG.md` and the
+`mod/_savequit_tomb*.gsc` headers cite that path. Landed the document verbatim
+(the blob is identical to `8f8df21`) plus its pointer section at the end of
+`research/RECON.md`, after the bank-layout-2 section — append-only union, no
+section rewritten. 2 files, +482, docs only: no `mod/`, no `tools/`, and the
+branch `wt/t_f1614089` was not merged, only its `research/` tree read.
+
+The document owns the Origins generator/staff capture and replay design: the
+six generators readable in pure GSC, the recapture round readable only as a
+thread local (`zm_tomb_capture_zones.gsc:2141,2156`), `zm_tomb.ff` and
+`zm_tomb_patch.ff` byte-identical between phone and PC, `staff_revive_zm` an
+`item` weapon so the generic weapons row never saves it, and the decision to
+ride `tomb.world` v1 inside the existing `power` envelope without a schema
+bump with staffs refused beyond pristine in phase S1.
+
 ## 2026-11-11 — Save bank layout 2: 6016-byte saves, named refusal (merge 035d60d)
 
 Second of two merges into `main` (`0595d2d`), no push, no deployment, no game
