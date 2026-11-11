@@ -787,6 +787,72 @@ Offline proof: `tools/lib/prison_afterlife_tests.py` (in `tools/test_roundtrip`)
 and the kill check `tools/prison_afterlife_mutants.py`. Not device acceptance:
 measurements 1-4 of design §11 remain.
 
+### 5.5 Mob of the Dead craftables: `prison.world` v1 in the power envelope (no schema bump)
+
+Mob of the Dead (`zm_prison`, solo classic) saves its `_zm_craftables` state
+(pieces, the shared inventory, the crafted tables, the key doors) as a map-owned
+payload in the existing `power` row. **No schema row, no codec type, no schema
+version change**: the `power` row text is unchanged
+(`mod/_savequit_schema.gsc`, test `craft_world_models_keep_power_row`). The one
+new line is a **registry** row, `prison / zm_prison / zclassic / prison`
+(`mod/_savequit_registry.gsc`), which selects the Mob adapter; before it Mob ran
+on the generic core and saved no craftable progress at all.
+
+- `model` `"prison.world"`, `version` `1`, `data` with exactly one key on this
+  branch, `craft` (the afterlife lane adds `perk`, giving `{perk, craft}`).
+- `craft` is the common object of research/craftables-shared.md §7.1:
+  `{"pieces": <17 letters>, "tables": <2 chars>, "keydoors": <0..31>}`.
+  `pieces` holds one letter per row piece in table order (`F` floor, `H` held in
+  the shared inventory, `C` crafted, `N` not spawned, only on the late fuel row
+  and all-or-none). The identity of a piece is its row and its position in the
+  stock registration order, never a runtime index. `tables` holds one char per
+  open row (shield, acid kit): the index of its open table in origin order, or
+  `-`. `keydoors` has bit n-1 set when key door n is open.
+- Single declaration: `mod/_savequit_craft_format.gsc` (build/parse), the table
+  `mod/_savequit_craft_rows.gsc`. Worst size 58 bytes
+  (`test_t23_late_mob_payload_size_reported`); a late Mob save fits the 6016-byte
+  bank (§4.5).
+
+Solo carry: the stock already shares every Mob row piece in solo
+(`is_shared = 1`, the plane through `is_forever_solo_game`), so several pieces
+are held at once in one shared inventory; the mod writes only the letters and
+replays them through the stock pickup.
+
+Replay uses stock channels only, resolved by `getfunction` once the map key
+matched: `player_take_piece` per saved piece, the open-table prompt through
+the stub pointer, `player_craft`, the completion tail of
+`craftable_place_think` once in the same execution slice, the serve loop for a
+held shield, `open_custom_door_master_key` for each saved key door (door 5
+before the steering pickup). Every craft is replayed before any hold (rule R0),
+so no held piece is consumed. Stats and voice are gated off and restored.
+
+Refusals (each before the first mutation, label `prison: refuse:<label>`):
+capture `craft-unobservable:zm_prison`, `craft-not-shared:<craftable>.<piece>`,
+`craft-crafting:<craftable>`, `craft-incoherent:<craftable>`,
+`prison-plane-away`, `prison-fuel-before-reset`, `prison-final-quest`; restore
+`craft-bad-shape:<rule>`, `craft-live-not-fresh:<detail>`,
+`craft-live-mismatch:<detail>`, `craft-entry-unresolved:<fn>`,
+`craft-callback-unknown:<craftable>.<piece>`, `craft-world-not-ready`,
+`craft-save-predates-craftables` (any save without `prison.world.craft`: a full
+run and an empty one are indistinguishable). A replay or readback miss after
+the first mutation is terminal (`prison: craft-readback:<detail>`). Named
+omissions: `craft:floor-spawn-rerolled:<craftable>`,
+`craft:reveal-not-replayed:<craftable>.<piece>`, `craft:shield-damage-reset`,
+`craft:story-vo-may-play`, `prison-craft:fuel-cycle-projected`,
+`prison-craft:dryer-rerun-hazard`, `prison-craft:key-pulley-not-replayed`.
+Deferred, not on this branch: `prison:brutus-lock:<table>` (PC §5.2,
+craftables-shared §5.1: a craftable table Brutus locked at capture,
+`stub.is_locked`, `_zm_ai_brutus.gsc:1801`; named, not refused). The restore
+cannot observe the lock (the fresh world has none), so the name has to ride in
+the save, and the only capture-note channel is `capture_notes` of the
+afterlife lane (`_savequit_prison_afterlife.gsc`, the `wonder_quest` flags
+row, which already names `prison:brutus-lock:<vending target>`), not merged
+here. Until the lanes merge (t_d7866788) a locked table comes back unlocked,
+lock and unlock cost dropped, without the name.
+Origins rows arrive with the staff lane (S2); Origins keeps R8.
+Design: research/craftables-shared.md, research/prison-craftables.md; evidence:
+research/RECON.md "Mob craftables implemented".
+
 ## 6. Non-goals for v1
 
 - Co-op, Grief, turned.

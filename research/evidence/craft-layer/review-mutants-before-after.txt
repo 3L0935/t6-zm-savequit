@@ -1,0 +1,54 @@
+# Review t_a488d7fc survivors, rerun by task t_3d8283b3 (runner: mutate-review.py, after the reviewer's mutate.py).
+# Each mutant runs the six behavioural classes of tools/lib/craft_tests.py (not CraftMutationTests).
+# before = d0b459d (git archive), after = 54aff66 (git archive; later commits touch docs only).
+# take_held and cb_expect_none are two extra guards found on the way (post-take check, a row expecting no callback).
+
+## before (d0b459d)
+reward_flag          SURVIVED Ran 29 tests in 4.317s |
+reward_iteration     SURVIVED Ran 29 tests in 4.346s |
+rb_pieces            SURVIVED Ran 29 tests in 4.299s |
+rb_ledger            SURVIVED Ran 29 tests in 4.306s |
+rb_grant             SURVIVED Ran 29 tests in 4.342s |
+mob_counters         SURVIVED Ran 29 tests in 4.351s |
+mob_keyfound         SURVIVED Ran 29 tests in 4.327s |
+mob_lock_readback    SURVIVED Ran 29 tests in 4.327s |
+mob_machine          SURVIVED Ran 29 tests in 4.578s |
+take_held            SURVIVED Ran 29 tests in 4.555s |
+reg_need_all         SURVIVED Ran 29 tests in 4.590s |
+reg_persistent       SURVIVED Ran 29 tests in 4.534s |
+reg_instances        SURVIVED Ran 29 tests in 4.525s |
+cb_oncrafted         SURVIVED Ran 29 tests in 4.566s |
+cb_full              SURVIVED Ran 29 tests in 4.511s |
+cb_buy               SURVIVED Ran 29 tests in 4.549s |
+cb_prompt            SURVIVED Ran 29 tests in 3.067s |
+cb_expect_none       SURVIVED Ran 29 tests in 3.581s |
+om_reveal            SURVIVED Ran 29 tests in 3.596s |
+om_reroll            SURVIVED Ran 29 tests in 3.535s |
+om_dryer             SURVIVED Ran 29 tests in 3.625s |
+om_pulley            SURVIVED Ran 29 tests in 3.521s |
+world_version        SURVIVED Ran 29 tests in 3.518s |
+
+## after (54aff66)
+reward_flag          KILLED Ran 30 tests in 5.142s | FAIL: test_t13_replay_never_grants_trip_reward (test_t13_replay_never_grants_trip_reward)
+reward_iteration     KILLED Ran 30 tests in 4.412s | FAIL: test_craft_each_piece_taken_once (test_craft_each_piece_taken_once); FAIL: test_craft_grant_mirrors_serve_loop (test_craft_grant_mirrors_serve_loop); FAIL: test_craft_guards_gated_and_restored (test_craft_guards_gated_and_restored); FAIL: test_craft_guards_gated_and_restored (test_craft_guards_gated_and_restored); FAIL: test_craft_guards_gated_and_restored (test_craft_guards_gated_and_restor
+rb_pieces            KILLED Ran 30 tests in 5.112s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [pieces]
+rb_ledger            KILLED Ran 30 tests in 5.065s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [ledger]
+rb_grant             KILLED Ran 30 tests in 5.093s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [grant]
+mob_counters         KILLED Ran 30 tests in 5.140s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [mob_counters]
+mob_keyfound         KILLED Ran 30 tests in 5.085s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [mob_keyfound]
+mob_lock_readback    KILLED Ran 30 tests in 5.035s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [mob_lock]
+mob_machine          KILLED Ran 30 tests in 5.227s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [mob_machine]
+take_held            KILLED Ran 30 tests in 5.015s | FAIL: test_craft_readback_terminal (test_craft_readback_terminal) [take_inert]
+reg_need_all         KILLED Ran 30 tests in 5.152s | FAIL: test_craft_capture_refuses_unobservable (test_craft_capture_refuses_unobservable) [need_all]; FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [need_all]
+reg_persistent       KILLED Ran 30 tests in 5.058s | FAIL: test_craft_capture_refuses_unobservable (test_craft_capture_refuses_unobservable) [persistent]; FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [persistent]
+reg_instances        KILLED Ran 30 tests in 5.049s | FAIL: test_craft_capture_refuses_unobservable (test_craft_capture_refuses_unobservable) [instances]; FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [instances]
+cb_oncrafted         KILLED Ran 30 tests in 5.040s | FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [oncrafted]
+cb_full              KILLED Ran 30 tests in 5.040s | FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [onfullycrafted]
+cb_buy               KILLED Ran 30 tests in 5.076s | FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [onbuyweapon]; FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [onbuyweapon_none]
+cb_prompt            KILLED Ran 30 tests in 4.095s | FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [prompt]
+cb_expect_none       KILLED Ran 30 tests in 4.394s | FAIL: test_craft_restore_refuses_unknown_state (test_craft_restore_refuses_unknown_state) [onbuyweapon_none]
+om_reveal            KILLED Ran 30 tests in 4.335s | FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [acid_plane]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [carry]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [equip]
+om_reroll            KILLED Ran 30 tests in 4.429s | FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [acid_plane]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [carry]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [equip]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [plane]
+om_dryer             KILLED Ran 30 tests in 4.423s | FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [acid_plane]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [plane]
+om_pulley            KILLED Ran 30 tests in 4.409s | FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [acid_plane]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [carry]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [equip]; FAIL: test_craft_replay_restores_played_worlds (test_craft_replay_restores_played_worlds) [plane]
+world_version        KILLED Ran 30 tests in 4.399s | FAIL: test_craft_world_models_keep_power_row (test_craft_world_models_keep_power_row); FAIL: test_craft_world_models_keep_power_row (test_craft_world_models_keep_power_row)

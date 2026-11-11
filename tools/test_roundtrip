@@ -464,6 +464,8 @@ from tomb_tests import (TombFormatTests, TombGeneratorTests, TombRefusalTests, T
 from prison_afterlife_tests import (PrisonGhostTests, PrisonPromptTests, PrisonLivesTests,
                                     PrisonMachineTests, PrisonRefusalTests, PrisonSchemaTests,
                                     PrisonMutationTests)
+from craft_tests import (CraftFormatTests, CraftRowsTests, CraftCaptureTests, CraftRestoreTests,
+                         CraftReplayTests, MobCraftTests, CraftMutationTests)
 
 
 if __name__ == '__main__':

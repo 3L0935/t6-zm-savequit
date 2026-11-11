@@ -60,7 +60,8 @@ class ReleaseFusionTests(unittest.TestCase):
 
     def test_bundles_follow_the_map_families(self):
         # research/family-bundles.md §1: stock BO2 extensions (TranZit and its
-        # buildables, Nuketown, Die Rise, Origins, Mob of the Dead) in sq_maps, the waw2bo2 conversion
+        # buildables, Nuketown, Die Rise, Origins, Mob of the Dead and the shared
+        # _zm_craftables layer, research/craftables-shared.md) in sq_maps, the waw2bo2 conversion
         # layer and the DLC5 adapter (research/dlc5-adapter.md, AF closed
         # question 2: third-party versioned map packages) in sq_b2w, generic
         # core and registry in sq_runtime.
@@ -72,7 +73,7 @@ class ReleaseFusionTests(unittest.TestCase):
                                                    '_savequit_emulated_perks.gsc'])
         stock = ('_savequit_transit', '_savequit_buildables_', '_savequit_nuketown',
                  '_savequit_highrise', '_savequit_anchor_layout', '_savequit_tomb',
-                 '_savequit_prison')
+                 '_savequit_prison', '_savequit_craft')
         self.assertEqual([m for m in self.plan['sq_maps.gsc'] if not m.startswith(stock)], [])
         everywhere_else = [m for name, files in self.plan.items() if name != 'sq_maps.gsc' for m in files]
         self.assertEqual([m for m in everywhere_else if m.startswith(stock)], [])
