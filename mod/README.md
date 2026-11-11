@@ -1212,7 +1212,7 @@ channel (`capture_notes`, `wonder_quest` flags row) is now in the same
 adapter; the table note is notes/BACKLOG.md work. Until then a locked table
 restores unlocked and unnamed (SPEC §5.5).
 
-Offline proof: `tools/lib/craft_tests.py` (31 tests in `tools/test_roundtrip`)
+Offline proof: `tools/lib/craft_tests.py` (32 tests in `tools/test_roundtrip`)
 on `tools/lib/craftables_stock_fixture.js`, which executes the extracted stock
 `_zm_craftables.gsc` and `zm_alcatraz_craftables.gsc` bodies. 36 mutants, one
 per guard (the trip reward, the step 9 readback common and Mob, every
