@@ -454,7 +454,9 @@ class PrisonLivesTests(PrisonCase):
 
 class PrisonMachineTests(PrisonCase):
     def test_non_perk_lit_box_named_never_notified(self):
-        lit = ['gondola_powered_on_roof', 'tower_trap_upgraded']
+        # cable_puzzle_gate_afterlife is the dock panel: the only box read
+        # through the docks_panel targetname, not afterlife_interact.
+        lit = ['cable_puzzle_gate_afterlife', 'gondola_powered_on_roof', 'tower_trap_upgraded']
         state = self.check_captured(self.capture({'boxes': {'sleight_on': 'on'}, 'others_lit': lit}))
         self.assertEqual(state['power'], power(1, ['sleight_on'], lit))
         out = self.transaction(state)
@@ -867,6 +869,15 @@ class PrisonMutationTests(PrisonCase):
     def test_others_dropped_bites(self):
         old = '        if (lit(e) == 1) on[pos] = 1;\n'
         out = self.mutated(MACHINES, old, '', lambda: self.capture({'others_lit': ['gondola_powered_on_roof']}))
+        self.assertEqual(out['state']['power']['data']['others'], [])
+
+    # The dock panel is the only `others` box under the docks_panel targetname.
+    DOCKS_PANEL = (MACHINES, '    panels = getentarray("docks_panel", "targetname");\n'
+                   '    for (i = 0; i < panels.size; i++) ents[ents.size] = panels[i];\n', '')
+
+    def test_docks_panel_dropped_bites(self):
+        file, old, new = self.DOCKS_PANEL
+        out = self.mutated(file, old, new, lambda: self.capture({'others_lit': ['cable_puzzle_gate_afterlife']}))
         self.assertEqual(out['state']['power']['data']['others'], [])
 
     def test_perk_selector_by_targetname_bites(self):

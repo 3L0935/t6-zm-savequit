@@ -53,6 +53,7 @@ MUTANTS = {
                      '    else if (hud != plan.solo_lives) return lives_fail("hud " + hud + " lives " + plan.solo_lives);\n',
                      ''),
     'others_dropped': (m.MACHINES, '        if (lit(e) == 1) on[pos] = 1;\n', ''),
+    'docks_panel': m.PrisonMutationTests.DOCKS_PANEL,
     'perk_by_targetname': (m.MACHINES,
                            '    boxes = getentarray("perk_afterlife_trigger", "script_noteworthy");\n    if (!isdefined(boxes) || boxes.size != ids.size)\n',
                            '    boxes = getentarray("afterlife_interact", "targetname");\n    if (!isdefined(boxes) || boxes.size != ids.size)\n'),
