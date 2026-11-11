@@ -2133,3 +2133,251 @@ Facts and decisions:
 - `getfunction` on a map script on PC (Android measured, research/
   getfunction-engine-semantics.md) and `set_player_controlled_area` called
   from a mod thread (design E2).
+
+## Mob of the Dead afterlife: capture and replay design (2026-11-11, t_2f692f41)
+
+Full study: `research/prison-afterlife.md`. Facts (PC x86 decompile of
+`zm_prison_patch.ff`, byte-identical on the SM-F971B: `9406051d…a109`):
+- The generic capture already runs on Mob (no registry row). In the ghost
+  phase it reads score 0 (`_zm_afterlife.gsc:1417`), no perks (`:1529-1537`)
+  and `lightning_hands_zm` (`:1415`), whose weapon file
+  (`so_zclassic_zm_prison.ff`, `f7a93a01…`) says `inventoryType primary`,
+  `clipSize 0`. A ghost-phase save is therefore corrupt today.
+- `solo_lives` (`player.lives`) already holds the afterlife count on Mob; Mob
+  has no Quick Revive machine (`zm_prison.gsc:103-117`). The HUD clientfield
+  `player_lives` is not resynced by the restore.
+- Perk power on Mob is 5 one-shot shockboxes (`perk_afterlife_trigger`,
+  `zm_prison.d3dbsp.ents` 16539-16611); the trip reward lights them at
+  `level.n_quest_iteration_count == 2` via `notify("damage", 1, level)`
+  (`zm_alcatraz_classic.gsc:275-285`, `zm_alcatraz_sq.gsc:1345-1356`).
+- Revision t_7837a3b6 (elo's decisions): a ghost is never saved. One capture
+  refusal `refuse:prison-afterlife-ghost` = `afterlife == 1` or corpse defined
+  or `lightning_hands_zm` held (`_zm_afterlife.gsc:479-480,766,1253,1415`);
+  the ghost replay (re-entry, `getfunction`) is withdrawn.
+- The bridge return goes through the electric chair ghost
+  (`zm_alcatraz_sq.gsc:1940-1943`); the trip reward (`:1345-1356`) lands
+  ≤ 1 s later (`:1322-1328`), while the chair ghost lasts ≥ 2 s
+  (`_zm_afterlife.gsc:530,532,542`). A post-return save reads iteration 2 and
+  5 lit perk boxes.
+- `zm_prison.d3dbsp.ents` holds 16 shockbox models: 5 perk, 8 non-perk
+  (gondola x2, laundry, tower, intro/cell x3, docks panel) and 3 door boxes.
+  After a resume the HUD `player_lives` shows the stale stock value 3
+  (`_zm_afterlife.gsc:150,234`) until the restore writes the clientfield.
+
+## 2026-11-11 — Origins staffs phase S2 design (task t_1426f1e7)
+
+[tomb-staffs-s2.md](tomb-staffs-s2.md) owns the Origins staff design after S1
+and supersedes [tomb-generators-staffs.md](tomb-generators-staffs.md) §5 and its
+R8/R9/R10. Facts: per-weapon `ammoName`/`clipName` from the OAT dump of
+`zm_tomb.ff` — only `staff_{fire,air,water}_upgraded_zm` and `staff_revive_zm`
+share `staff_gun`; lightning uses `staff_lightning`, base air/water their own
+(corrects S1). Staff parts and gramophone records are shared craftable pieces,
+gems are not (`zm_tomb_craftables.gsc:224-278,713`). `zm_tomb.d3dbsp.ents`
+(OAT `mapents`, sha256 `3085e6c9…69de9`): one spawn struct per staff piece,
+crypt gem `script_flag` = `<p>_puzzle_1_complete <p>_puzzle_2_complete`. Tomb
+unitrigger stubs receive `trigger` notifies from `tomb_unitrigger_think`
+(`zm_tomb_utility.gsc:863-864`). Every one-shot piece thread is neutralised in
+pure GSC; no `replacefunc` needed. A named-key staff object (1129 B) would
+break the 2048-byte payload cap; positional v2 measures 218-359 B. Device
+experiments E3-E7 in that document. Unverified: ammo pool sharing, script
+`trigger` notifies on the guest, primaries list contents.
+
+## Craftables shared by Mob and Origins: one layer, one table (2026-11-11, t_56da5a70)
+
+Full study: `research/craftables-shared.md`. Facts ([pc-bc], device FF parity
+re-measured by `adb shell sha256sum`):
+- The compiled `maps/mp/zombies/_zm_craftables.gsc` asset is byte-identical in
+  `zm_prison_patch.ff` and `zm_tomb_patch.ff` (48 246 B, SHA-256 `1de03f0c…33a1`,
+  `artifacts/map-compatibility/raw/`). Both patch FFs on the SM-F971B equal the
+  PC files (`9406051d…a109`, `770d8a2c…c2ca`); no craftables or per-map script
+  override on the phone.
+- Same bootstrap order on both maps (`_zm_craftables::init`, map
+  `include_craftables`, map `init_craftables`, `think_craftables`); identical map
+  wrappers `include_craftable`, `is_craftable`, `check_solo_status`; identical
+  `onbuyweapon_riotshield`.
+- Origins' drone is not in `level.zombie_equipment_list` (registered only by
+  `_zm_equipment::register_equipment`), so the core `equipment` row never stores a
+  held drone; holding or flying it calls `trigger_off` on its open-table stub,
+  which moves `stub.origin` by -10000 (`stub.realorigin` keeps the real point).
+- A late Origins save with every door and debris open exceeds the 2048-byte bank
+  with S2's `tomb.world` alone (2083 B offline), like a late Mob save in v8
+  (2240 B): capacity (BACKLOG P8) gates both maps.
+
+## Mob of the Dead craftables: capture and replay design (2026-11-11, t_9ffdb08e)
+
+Full study: `research/prison-craftables.md`. Facts (PC x86 decompile of
+`zm_prison_patch.ff`; device copy re-measured identical, `9406051d…a109`,
+no `zm_prison` script override on the SM-F971B):
+- 5 craftables, 17 pieces. Shield, acid kit and key pieces are shared in every
+  mode; plane and fuel pieces become shared only in forever-solo
+  (`zm_alcatraz_craftables.gsc:76-88,112-124`). In solo no piece ever uses
+  `player.current_craftable_piece`: the whole state is level-side.
+- The mod's `craftables` row reads `level.buildables_built`; Mob's ledger is
+  `level.craftables_crafted` (`_zm_craftables.gsc:25,1582`), never read, and
+  `level.buildable_stubs` is undefined on Mob: today every Mob piece and table is
+  lost on resume, named only by the generic `map-private-state-unobserved`.
+- `_zm_craftables` is not in the common zone: Mob functions must be reached by
+  `getfunction` after the map check.
+- Offline size: a late Mob save with all 19 doors open serializes to 2240 bytes
+  in v8, over the 2048-byte bank, before any Mob-specific row (door ids up to
+  49 characters). Decision proposed: `prison.world` v1 in the `power` envelope
+  (perk part of prison-afterlife.md §5 + a 58-byte `craft` part), no schema bump.
+
+## 2026-11-11 — Save bank: the real limit and layout 2 (card t_8a60606f)
+
+Design and evidence: [save-bank-extension.md](save-bank-extension.md).
+
+- The 2048-byte bank is our constant (`chunks()` 8 x 256,
+  `mod/_savequit_store.gsc:4,327,349`), not an engine bound.
+- Engine `setdvar` keeps at most **1023** characters and truncates silently:
+  guest 2.3 `CleanDvarValue 0x64280c` (`cmp w0, #0x3fe` at `0x6428a4`), PC
+  `t6zm.exe` setdvar handler `0x83ce80` (`cmp edi, 0x3ff` at `0x83cf3a`). The
+  phone config holds `t6sq_cap1024` as 1023 characters on a 1043-byte line that
+  survived the 2.3 boot and rewrite. Our cap of 1024 (`_savequit_store.gsc:182`)
+  is off by one; no current value reaches it.
+- A GSC string is capped at **8191** characters: guest 2.3 `Scr_EvalPlus
+  0x920d48`, `len+len+1 > 0x2000` -> "max string length exceeded". This, not a
+  dvar write, explains the 8192 probe crash recorded in commit `b190986`.
+- Phone (Beta 2.3, 2026-11-11): 304 `sq_slot` keys, longest save value 691,
+  six live saves (v5-v7) digest-valid. Evidence:
+  `research/evidence/save-bank-extension/`.
+- Proposed layout 2: marker `"layout":2`, chunk = base64(`"<gen>:"` + 752-byte
+  slice), 6016-byte ceiling, zero new keys, named refusal `payload exceeds bank
+  capacity (6016 bytes)` from a bounded serializer.
+
+## Mob afterlife implemented (offline, task t_5e60cba3, 2026-11-11)
+
+- [offline] Design research/prison-afterlife.md (a4682f7) implemented on
+  wt/t_5e60cba3: G and C9 run in the core capture before any row, so the
+  generic path can no longer write the ghost save of design §2.3 (mutant
+  `g_core_hook` reproduces it: points 0, `lightning_hands_zm`, no perk).
+  Schema v9 (`afterlife`, `optional_afterlife`); v8 fingerprint frozen at
+  `135cc56b...`, v7 at `cba16147...` (`tools/lib/prison_afterlife_tests.py`,
+  PrisonSchemaTests).
+- [offline] The `prison_capture` op returned `saved = 0` with no notice on the
+  round seam because the map-start gate had not resolved `save_known`
+  (`_savequit_integration::active`, intent `none`): inert by design, not a
+  refusal. The op now runs `refresh_launch` first; `gate_unresolved` keeps the
+  inert case under test.
+- [offline] Compiled `sq_maps.gsc`: 96 588 bytes on main a47dbbf, 112 949
+  bytes with the four prison modules (`bash tools/build_mod.sh --compile-gsc`,
+  6 files, 0 warnings). Script slots unchanged: `tools/script_budget.py
+  --release build/mod/scripts` on zm_prison reads demanded 7, cap 64, margin
+  57, byte-identical to main (also zm_moon/DLC5, zm_transit). The device load
+  of a 113 KB loose script is **Unverified** (largest seen loading: 38 KB,
+  family-bundles.md).
+- [offline] Kill check `python3 tools/prison_afterlife_mutants.py`: 39 mutants,
+  0 surviving, unmutated 0 red
+  (research/evidence/prison-afterlife-impl/mutants.out.txt). Three of them
+  close review t_1688ed32: `replayable-v8` (revision 8 dropped from
+  `_savequit_schema::replayable`) turns red the `read_restore` of real v8 keys
+  (the late Mob fixture in layout 2, 2240 B, and a short Mob save in layout 1),
+  which the decoded-state transaction tests never reached; `docks_panel`
+  (dock panel lookup dropped from `_savequit_prison_machines::lit_others`)
+  turns red the lit `cable_puzzle_gate_afterlife`; `c10_fraction`
+  (`n != int(n)` dropped) turns red `iteration: 1.5`, which must be C10, not
+  a save at 1.
+
+## 2026-11-11 — Mob craftables implemented: shared `_zm_craftables` layer, Mob table (card t_add09149)
+
+Design: research/craftables-shared.md, research/prison-craftables.md. Branch
+`wt/t_add09149` (base `a47dbbf`). Offline only.
+
+- [offline] `prison.world` v1 rides the `power` row; `mod/_savequit_schema.gsc`
+  is byte-identical to `a47dbbf` (test `craft_world_models_keep_power_row`).
+  New registry row `prison / zm_prison / zclassic / prison`
+  (`mod/_savequit_registry.gsc:54`). On this branch `data` = `{craft}`; the
+  afterlife lane composes `{perk, craft}`.
+- [offline] `craft` worst size 58 bytes (`fmt build`, test T23); a synthetic
+  late Mob save with 19 doors, 8 debris, 5 perks and that `craft` serializes
+  under the 6016-byte bank; 200 doors raise the capacity error.
+- [pc-bc] Stock lines the replay follows: key door open
+  `P/zm_alcatraz_sq.gsc:516-531` (flag, `run_visibility_function_for_all_triggers`
+  :517, `open_custom_door_master_key` thread, `unregister_unitrigger` :531);
+  completion tail `P/zombies/_zm_craftables.gsc:2048-2049`; serve loop
+  `equipment_buy` :2190. P/ = artifacts/map-compatibility/source/zm_prison_patch/maps/mp.
+- [offline] Root cause of the WIP "suspended transaction (steps [])": a runner
+  translation defect, not a mod or engine fault. `for (...) wait 0.05;` without
+  braces reads as a method call after `)` and fell back to the suspending
+  `__wait`. The runner now throws on an unbraced wait in a real-timer module
+  (`tools/lib/gsc_offline.js`, `REAL_WAIT`); the key-door loop is braced.
+- [offline] `tools/lib/craft_tests.py`: 31 tests, 36 mutants all red
+  (research/evidence/craft-layer/mutants.txt). `tools/test_roundtrip` 962 OK,
+  0 skip (base `a47dbbf`: 931). `tools/test_mod_builtins.py` 35 OK.
+- [offline] Review t_a488d7fc closure (task t_3d8283b3): the 22 survivors of
+  the reviewer's 66 mutants (trip reward flag and iteration, step 9 readback
+  pieces/ledger/grant and Mob counters/key_found/key lock/machine, registry
+  need_all/persistent/instances, callbacks oncrafted/onfullycrafted/
+  onbuyweapon/prompt, four omissions, envelope version) plus two more guards
+  (post-take check, a row expecting no callback) are all SURVIVED on d0b459d
+  and KILLED after, same runner:
+  research/evidence/craft-layer/review-mutants-before-after.txt.
+- [offline] Build: 75 modules, 6 files, 0 warning, 0 error. Compiled
+  `sq_maps.gsc` 126 311 bytes (base `a47dbbf`: 96 588). `script_budget.py`
+  over 18 cases identical to the base build (worst margin 35 on `zm_moon` +
+  DLC5; `zm_prison` 57): research/evidence/craft-layer/script-budget-18-cases.txt.
+- [pc-bc] Deferred named omission `prison:brutus-lock:<table>` (PC §5.2):
+  Brutus sets `is_locked` on the craftable table trigger
+  (`P/zombies/_zm_ai_brutus.gsc:1801`); a fresh world has no lock, so only a
+  capture note in the save can name it. The capture-note channel
+  (`capture_notes`, `wonder_quest` flags row) is the afterlife lane's
+  (`wt/t_5e60cba3:mod/_savequit_prison_afterlife.gsc`, which already emits
+  `prison:brutus-lock:<vending target>`); the table lock joins it at merge
+  t_d7866788. Until then a locked table restores unlocked and unnamed.
+
+### Unverified
+
+- `sq_maps.gsc` at 126 311 bytes loading on T6Requiem 2.3: the largest loose
+  object proven on the device is 38 KB (research/family-bundles.md
+  Unverified); 83 749 and 96 588 were never checked either. The check is the
+  `[mods] loaded …\sq_maps.gsc` line after one launch.
+- The waiter of `packasplat_crafted` (`P/zm_alcatraz_utility.gsc:168-173`)
+  resuming after the current execution slice, not inside `notify`: the fixture
+  models it that way (stock `craftable_place_think` relies on the same order).
+- Every runtime claim of the replay (prompt, serve loop, key doors) holds on
+  the extracted PC bodies; nothing ran on the aarch64 port.
+
+## 2026-11-11 — Mob prison.world {perk, craft}: one adapter, boxes before craft (card t_06c8947f)
+
+Decisions (elo, merge block t_d7866788): `prison.world` v1 data = exactly
+`{perk, craft}` (research/prison-craftables.md §9.1), the afterlife lane is
+the one renamed; one `plan.extension_power`, boxes then craft; one registry
+row, location `"prison"` (`zm_prison.gsc:78-79`). Branch `wt/t_5e60cba3`,
+merge of `wt/t_add09149` (db690dd, unmodified) then the port. Offline only.
+
+- [offline] `mod/` holds one Mob power model: `grep -rn perk_shockbox mod/`
+  is empty; `_savequit_prison_world.gsc` declares the envelope, keys
+  `perk`, `craft`. A pre-port save (the afterlife lane's flat
+  `prison.perk_shockbox`, any v6-v8 Mob save, a `{perk}`-only world) is
+  refused before mutation as `prison: refuse:craft-save-predates-craftables`
+  (tests `test_save_without_a_craft_part_refused_by_name`,
+  `test_v6_v7_v8_mob_saves_decode_then_refused_without_craft`). This changes
+  the afterlife lane's v6-v8 behaviour (was: resume with
+  `prison:machines-unobserved`); a v8 pre-merge `{craft}` world still resumes,
+  boxes named.
+- [offline] Slot order executed, not commented: `test_slot_replays_boxes_before_craft`
+  (last `shockbox_damage` before the first craft `take`), and a T-M failure
+  stops the slot before any take. Mutants `craft_before_boxes`,
+  `model_name_reverted`, `flat_perk_envelope`, `perk_not_written`: 2, 26, 25
+  and 8 red; kill check 43 mutants, 0 surviving
+  (research/evidence/prison-afterlife-impl/mutants.out.txt).
+- [offline] Runner: the combined Mob world applies the craftables fixture
+  before the afterlife one (`gsc_offline.js` makeWorld), which owns
+  `n_quest_iteration_count` and `is_forever_solo_game`. Consequence: an
+  undefined iteration is C10 at capture, before `craft-unobservable`; a solo
+  save on a live co-op game is V1 before `craft-live-mismatch`.
+- [offline] `tools/test_roundtrip` 1031 OK, 0 skip (main a47dbbf 931, afterlife
+  branch before the port 993, craftables branch 962). Build 78 modules, 6
+  files, 0 warning, 0 error; `sq_maps.gsc` 141 211 bytes. `script_budget.py`
+  over the 18 cases identical to a main a47dbbf build (`cmp` after path
+  normalisation; zm_prison 57, zm_prison + DLC5 39):
+  research/evidence/prison-world-port/. Worst envelope 459 bytes; late Mob
+  save 2444 bytes (bank 6016).
+
+### Unverified
+
+- `sq_maps.gsc` at 141 211 bytes loading on T6Requiem 2.3 (largest proven 38 KB).
+- The craft part's V1 cross-checks that read the perk iteration at restore
+  (PC §5.1 "fuel NNNNN iff the perk part's iteration is 1; iteration >= 2
+  implies plane CCCCC") are not wired: `ext_shape` still passes no iteration.
+  The capture enforces both against the live iteration.

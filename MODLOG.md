@@ -1,3 +1,122 @@
+## 2026-11-11 — Mob craftables and afterlife: one `prison.world` v1 `{perk, craft}` (merge b9690f7)
+
+One `--no-ff` merge into `main` (`a47dbbf` → `b9690f7`), no push, no deployment,
+no game launch, no branch or worktree removed. `origin/main` stays `fd75baa`
+(56 commits ahead). Two cards ride this single merge commit: t_add09149 (common
+craftables layer with the Mob table, review t_a488d7fc, tip `db690dd`) and
+t_5e60cba3 (Mob afterlife, reviews t_1688ed32 at `82800bc` and t_1db813a9 at
+`15f8729`). The port card t_06c8947f merged `wt/t_add09149` into the afterlife
+branch (`0ae2f2f`, then `5631c12` … `efdbb0e`), so `db690dd` is an ancestor of
+`15f8729` and a second merge would have landed it twice; the message keeps both
+card ids for traceability. 45 files, +6679/−48, 21 added and 24 modified.
+
+The design conflict that blocked the first attempt (two incompatible `power`
+envelopes for `zm_prison`, add/add on the adapter, duplicate registry rows) is
+resolved upstream, not in the merge: one `prison.world` v1 whose `data` is
+exactly `{perk, craft}` (`_savequit_prison_world.gsc`, `_savequit_prison_format.gsc`
+builds/parses the `perk` node), one adapter `mod/_savequit_prison.gsc` with a
+single `extension_power` that replays the shockboxes before the craft, one
+`extension_resync`, and one registry row `prison / zm_prison / zclassic /
+"prison"` (`_savequit_registry.gsc:57`). The schema version is taken once:
+`_savequit_schema.gsc` goes v8 → v9 and adds the `afterlife` row only; no
+second bump and no competing model survives in the tree. No conflict occurred:
+`git merge-tree --write-tree` was clean before the merge and `git merge --no-ff`
+reported no conflicted path, so nothing had to be resolved by hand.
+
+Verification at the merged tree `b9690f7`: `tools/build_mod.sh --compile-gsc`
+finished with 0 warnings, 0 errors, `fused 78 modules, 1028 functions into 6
+files (193 renamed); verified`, six scripts parsed (`sq_b2w`, `sq_interface`,
+`sq_maps`, `sq_restore`, `sq_runtime`, `sq_storage`); `sh
+tools/test_build_mod.sh --compile-gsc` PASS; `tools/test_roundtrip` 1031 tests
+OK, 0 skip, 0 failure (`main` `a47dbbf`: 931, +100, no case lost). Budget over
+the same 18 cases on the two builds (`--release build/mod/scripts`, 9 DLC5 maps
+plus `zm_prison`, `zm_tomb`, `zm_transit`, `zm_moon`, `zm_highrise`, `zm_buried`,
+`zm_nuked`, `zm_transit`): `cmp` identical, 0 refused; margins 35 (`zm_moon`
+DLC5, demanded 29), 36 (asylum, cosmodrome, 28), 37 (factory, pentagon,
+prototype, sumpf, temple, theater, 27), 39 (`zm_transit` DLC5, 25), 54
+(`zm_moon` no fs_game, 10), 57 (the rest, demanded 7, Mob included).
+
+Fingerprints regenerated after the rebuild, from the build measured on
+`b9690f7`: `sq_maps` 141211
+`255d3bbbdd94b8d054548934fa1c448e6bfa4cdf0f1953390e3d8584410269ef`,
+`sq_runtime` 37542
+`7a069397ccdeb7bfe4d1c2a94a2affa45750dbd3092ce6bea096b7dd3dd46cb2`,
+`sq_restore` 51168
+`81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3`,
+`sq_storage` 43478
+`fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646`,
+`sq_interface` 35014
+`165d077ffb13059feaedaac1ec537851f322835621625dd27da0080dd6dd9639`,
+`mod.iwd` 139762
+`677cfad7d55ede3a5247559165494059b68fc283508a992f7d3c6d67997aa17c`
+(`sq_b2w` 22917, `mod.ff` 192 and `mod.json` 201 unchanged). `MANIFEST.sha256`
+`4f665bb514387f5372ff2fd6f777d7a39e6cb63aa3f275c2ef65b8efb7fd8fb4` (769 bytes,
+`sha256sum -c` passes on its nine lines), `mod.iwd.entries.sha256`
+`3674fd9ddb2421aa44bf7123bba902e90fd2e9e340105d9a2dacf02404dc11ee` (680 bytes),
+drop-in ZIP 140300 bytes
+`df80f7c63040a3ec14f05664d1c8ce235c33a2e88ce708d8a24c9f1304ee6630`.
+`docs/INSTALL-BUNDLE.md` carries these values (measured on `b9690f7`); the
+control run against `build/mod` is 57 checks, 0 failure: the nine table lines
+match size and sha256 on disk, both manifest digests are cited and resolve line
+by line against disk and the IWD, and every ZIP entry is byte-identical to disk.
+
+## 2026-11-11 — Five research designs landed: afterlife Mob, staffs S2, craftables, save bank limits (merge f99fa76)
+
+Five `--no-ff` merges into `main` (`3eaac91` → `f99fa76`), no push, no
+deployment, no game launch. `origin/main` stays `fd75baa`. Every branch tip is
+unchanged (`a4682f7`, `95a6621`, `4de4a0a`, `0877950`, `4298eac`); no rebase, no
+squash, no branch or worktree removed. 12 research files, +3635/−0
+(`3eaac91`..`f99fa76`), plus this entry (whole range 13 files, +3692/−0);
+`research/` goes from 337 to 348 tracked files, `research/RECON.md`
+from 2135 to 2246 lines (111 insertions, 0 deletion).
+
+Documents landed, one line each, with the original commit of each branch and the
+merge commit that carries it into `main`:
+
+- `research/prison-afterlife.md` (737 lines, Mob of the Dead afterlife
+  capture/replay design, revision of card t_7837a3b6) — `0bae35b` + `a4682f7`,
+  merge `8703846`.
+- `research/tomb-staffs-s2.md` (746 lines, Origins staffs phase S2, supersedes
+  §5 and R8-R10 of `tomb-generators-staffs.md`) — `95a6621`, merge `42f86ee`.
+- `research/craftables-shared.md` (595 lines) with
+  `research/evidence/craftables-shared/measure.py` (134) and
+  `measure.out.txt` (22) — `4de4a0a`, merge `fd1ccdc`.
+- `research/prison-craftables.md` (561 lines) with
+  `research/evidence/prison-craftables/measure.py` (77) — `0877950`, merge
+  `08574da`.
+- `research/save-bank-extension.md` (385 lines) with
+  `research/evidence/save-bank-extension/inspect_config.py` (93),
+  `engine-bounds.txt` (144) and `config-audit-2026-11-11.txt` (30) — `4298eac`,
+  merge `f99fa76`. `main` already cited this path in RECON; the file now exists.
+
+Conflicts were confined to `research/RECON.md` (one per merge, both sides
+appending an index section at EOF) and resolved as union: the `main` side is the
+previous file byte for byte and the branch's added block is appended verbatim,
+so each block appears exactly once and no `main` line is dropped (0 deletion on
+the whole range). Resulting order is chronological, all five sections dated
+2026-11-11, placed after the `t_6c62d048` implementation section. Five docs plus
+six evidence files are byte-identical to their branch blobs (`git rev-parse` per
+file). No branch touches `mod/`, `tools/`, `docs/` or `notes/`: `git diff
+--name-only 3eaac91..f99fa76` filtered on non-`research/` paths is empty.
+
+Evidence scripts executed from the merged tree, not merely inspected:
+`python3 research/evidence/craftables-shared/measure.py` (late Mob 2240 →
+2408 B, 6016-byte ceiling) and `python3
+research/evidence/prison-craftables/measure.py` (`prison.world` compact, 19
+doors 2240 → 2719 B) both run clean; the two are mode 644 because their own
+documents invoke them through `python3`, `inspect_config.py` ships mode 755 and
+is invoked directly. `inspect_config.py` was run against a synthetic single-slot
+config (not a device dump) to exercise the legacy decode and the digest check:
+digest OK, layout-2 projection 1 chunk / 70 stored chars, worst-case token 1018
+chars.
+
+Verification at the merged tree `f99fa76`: `sh tools/test_build_mod.sh
+--compile-gsc` PASS (build still fails closed for missing tools, collisions,
+unparsed IWD scripts and bad bundle plans), `tools/test_roundtrip` 931 tests OK,
+0 skip — identical to `3eaac91`, no `.gsc`, `mod/` or `tools/` file moved, so no
+fingerprint or release artifact in `docs/INSTALL-BUNDLE.md` changes. Working
+tree clean, 0 conflict marker, no push.
+
 ## 2026-11-11 — Origins generators: tomb.world v1 in the power envelope (merge f2454b2)
 
 One merge into `main` (`41d8840`), no push, no deployment, no game launch.

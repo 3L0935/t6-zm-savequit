@@ -1,0 +1,30 @@
+file: /home/elo/.hermes/profiles/researcher/cache/scratch/sbx/config_zm.cfg  bytes=74191  sha256=450bd6abb0ddbe3fbeef51901d84e3c49ce16ca9a5a9ad80138aa6064816f58c
+seta lines: 801; longest line: 1043 chars
+sq_slot keys: 304 (16 slots, chunk index c0..c15), chunk keys: 256, non-empty chunk values: 50
+longest sq_slot value: 691 chars
+
+top 5 values in the whole file:
+  t6sq_cap1024: 1023 chars
+  sq_slot00_c0: 691 chars
+  sq_slot00_c1: 691 chars
+  sq_slot00_c10: 691 chars
+  sq_slot00_c11: 691 chars
+
+t6sq_cap* probe residue (probe wrote sq_rep(n) = exactly n chars):
+  t6sq_cap512: 512 chars, alphabet ['X']
+  t6sq_cap1024: 1023 chars, alphabet ['X']
+  t6sq_cap2048: 0 chars, alphabet []
+  t6sq_cap4096: 0 chars, alphabet []
+  t6sq_cap8192: 0 chars, alphabet []
+
+live slots, legacy layout, digest check, and layout-2 projection:
+  slot ver bank count payload digest | L1 chunks L1 stored | L2 chunks L2 stored L2 max token
+  00  v5  1    7      1661  OK   |    7        4488    |    3        2224       1006
+  01  v6  0    7      1696  OK   |    7        4581    |    3        2271       1006
+  02  v6  0    5      1109  OK   |    5        2999    |    2        1485       1006
+  03  v7  1    5      1238  OK   |    5        3343    |    2        1657       1006
+  04  v6  0    4       805  OK   |    4        2180    |    2        1080       1006
+  05  v7  0    4       950  OK   |    4        2567    |    2        1273       1006
+
+layout-2 worst-case token (generation 2147483647, full 752-byte slice): 1018 chars (engine keeps 1023)
+legacy worst-case token (generation 2147483647, full 256-byte slice): 703 chars

@@ -1,0 +1,22 @@
+schema version 8 bank 2048 bytes
+craft object, Mob (worst, prison-craftables §5.1 shape): 58
+craft object, Origins (late): 49 | fresh: 49
+Origins per-map named alternative: 103
+cost of the "craft" key + separator inside a world model: 9
+
+zm_prison ents sha256 30a2a7f6d1fa055c916cecf4232e80c91df803c52fa615ddae8019672b72929b
+Mob doors 19 debris 0
+  Mob doors  0: v8 today 1358 | prison.world (perk+craft) 1526
+  Mob doors 10: v8 today 1844 | prison.world (perk+craft) 2012
+  Mob doors 14: v8 today 2024 | prison.world (perk+craft) 2192
+  Mob doors 19: v8 today 2240 | prison.world (perk+craft) 2408
+
+zm_tomb ents sha256 3085e6c9c263fac28335f5fee070da6b017f681ccf126ce57b3bc662a4069de9
+Origins doors 7 debris 6 longest door id 44
+tomb.world S2 worst 406 | + common craft 464 (+58) | + per-map named craft 518 (+112)
+tomb.world S2 typical 240 | + common craft 298
+  Origins doors 0 debris 0: v8 today 1336 | S2 typical 1511 | + craft 1569 | S2 worst 1677 | + craft 1735
+  Origins doors 3 debris 3: v8 today 1598 | S2 typical 1773 | + craft 1831 | S2 worst 1939 | + craft 1997
+  Origins doors 7 debris 6: v8 today 1908 | S2 typical 2083 | + craft 2141 | S2 worst 2249 | + craft 2307
+
+bank capacity 2048
