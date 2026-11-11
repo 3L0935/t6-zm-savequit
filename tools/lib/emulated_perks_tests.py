@@ -419,6 +419,24 @@ class HiddenPerksTests(B2WCase):
 
 # --- mutations ---------------------------------------------------------------
 
+class RunnerReuseTests(B2WCase):
+    """Review t_b3c553af: the transit ops reset leaked injections, but their
+    reset must reinstall the mock's thread-tracking default, not a stub that
+    never marks a thread. A transit op followed by a B2W replay in the same
+    offline runner (one node process per test class) must not turn the replay
+    red with 'perk_think must run as a thread' although the mod threads it."""
+
+    def test_transit_op_then_the_b2w_replay_threads_perk_think(self):
+        for op in ('transit_gate', 'transit_stock', 'transit_runtime'):
+            with self.subTest(op=op):
+                self.run_gsc(op=op)
+                out = self.transaction(saved([DAGGER, DEW]), b2w_world())
+                self.assertEqual(out['failure_error'], '', out)
+                self.assertEqual(calls_named(out, 'perk_think'),
+                                 [['perk_think', 'zombie_vending_black_ops', DAGGER],
+                                  ['perk_think', 'zombie_vending_black_ops', DEW]], out)
+
+
 class EmulatedPerksMutationTests(B2WCase):
     """Each guard removed alone: its own case must change (a crash of the
     runner counts, it is the engine's script error on an undefined pointer)."""
