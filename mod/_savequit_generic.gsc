@@ -120,6 +120,10 @@ plan_world(plan, state, player, adapter)
     plan.map = asset;
     add_unsupported(plan, "map-extension-absent:" + asset);
     add_unsupported(plan, "map-private-state-unobserved:" + asset);
+    // A refused map family (registry `families()`) is named, never branched
+    // on here: the registry owns the asset match.
+    refused = scripts\zm\_savequit_registry::family_refusal(asset);
+    if (isdefined(refused)) add_unsupported(plan, refused);
     return plan_payloads(plan, state);
 }
 

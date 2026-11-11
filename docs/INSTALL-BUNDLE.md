@@ -18,30 +18,35 @@ game root.
 
 | file | bytes | sha256 |
 |---|---|---|
-| `scripts/zm/sq_runtime.gsc` | 32050 | `ebd3e79b8631ceb0ecafc6f4cf73576820e4d49cdc833258d4faedef1f6cfc31` |
-| `scripts/zm/sq_storage.gsc` | 41486 | `558985060f578bddbbc8221cbd85fbe616e0c6c576bed9d3693f9362ec06b2df` |
+| `scripts/zm/sq_runtime.gsc` | 32954 | `c87801572e8f9f97b8c5e0a968652924d411f7194802a45cc6e48f39e5d611f7` |
+| `scripts/zm/sq_storage.gsc` | 41486 | `e347f4004c9c73026163e57483e16199bbfc976eba2f4d625484f18fe77e7c1b` |
 | `scripts/zm/sq_interface.gsc` | 34862 | `670329c2372062027b110cdb24fbcbc2e7ee245f338d21e4334bdfe00fac713a` |
-| `scripts/zm/sq_restore.gsc` | 49437 | `e63bf2861a2754655e35c776e3793399978ba3c4fee146471ecda416e42c1265` |
-| `scripts/zm/sq_transit.gsc` | 38405 | `869c9ccdb6f900918b8f59b60a4b35c76ab7346395057950c3ea3fa3ef75abeb` |
-| `scripts/zm/sq_maps.gsc` | 57129 | `c10c6dae536ddc3066290c98a0ab8663f5fcf020dc5dce74e347c35ddba8e54d` |
+| `scripts/zm/sq_restore.gsc` | 49433 | `6bd0d3b1871058cd4e701a5ee720c62b684452bad866fbe69ed02701fb88c451` |
+| `scripts/zm/sq_maps.gsc` | 83749 | `8505ce93157fbbb842cc9c2eeef127b7ce0c8b9595b4e43edf44e270ad85d233` |
+| `scripts/zm/sq_b2w.gsc` | 10667 | `d2177fe64698c6c0fb4341cb40cdf9a2014e0c683e875680abb243162aa26531` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 110315 | `378f6bec43bfa8c482882b3642e50e2f1db840981a7522e3e68b7e48665ab846` |
+| `mod.iwd` | 109439 | `47b4ab2209e919d5f4874b0dac65741272c8392cd4c95a14431c31d2de8d42a5` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
+
+The six files follow the map families (research/family-bundles.md): `sq_maps`
+holds the stock BO2 extensions (TranZit and its buildables, Nuketown, Die
+Rise), `sq_b2w` the waw2bo2 conversion layer. The previous layout shipped
+`sq_transit.gsc` instead of `sq_b2w.gsc`; see §3 step 2.
 
 Two manifests ship next to them, so the install is verifiable byte for byte
 without a rebuild:
 
 - `build/mod/MANIFEST.sha256` — plain `sha256sum` format (hash + relative
   path), covering the three containers and the six scripts; digest of the
-  manifest file: `0ac8fead7769a87e0265c6c08b8cb2e6a7ff7e679ddb4fe1c23d43f589f62b41`.
+  manifest file: `c1cb4eba13136f3a097223501a02345c5bc45068b2f5f60a9953585d33d5bbd8`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry (sha256, name,
   size, CRC) for reading, not for `sha256sum -c`; digest:
-  `958879dc132d62d649caf373349b0e0116da47ca8aee4f289123671b7edb56b8`.
+  `4910b290dea1dfb3676603d0b060097bd07cce20f0f9d1064c9316ba15f7dd93`.
 
 Convenience wrapper for the transfer, same bytes as `scripts/` plus the
 manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 110854 bytes,
-`1e2e1fdb3de00bbe744b0bb2ecc093bef49f5ea9e7ee04f1d942bc34242ff520`. The
+`build/mod/t6-savequit-drop-in.zip`, 110242 bytes,
+`804c57092fd3649f4192b5337ef9003dad5a89b148c16020d5f693328e680da9`. The
 manifest, not the ZIP hash, is the authority: the ZIP stores file times.
 
 ## 2. Upgrade from an installer-managed install (do this first)
@@ -74,7 +79,9 @@ declarations it would write are unchanged by this package.
 
 1. Close the game.
 2. Delete our old loose files in `<BO2>/scripts/zm/`: `main.gsc`,
-   `_savequit_*.gsc`, `zzz_sq_*.gsc`. Touch nothing else —
+   `_savequit_*.gsc`, `zzz_sq_*.gsc`, and every `sq_*.gsc` of a previous
+   bundle (a left-over `sq_transit.gsc` is still collected and takes a slot).
+   Touch nothing else —
    `scripts/zm/reviveIconFIX.gsc`, `scripts/zm/zm_*/`, `mods/` and `usermaps/`
    are third party.
 3. Copy the six files of `build/mod/scripts/zm/` into `<BO2>/scripts/zm/`.

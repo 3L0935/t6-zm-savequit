@@ -58,6 +58,22 @@ class ReleaseFusionTests(unittest.TestCase):
         self.assertEqual(len(self.files), 6)
         self.assertFalse(any(name.startswith('zzz_') for name in self.files))
 
+    def test_bundles_follow_the_map_families(self):
+        # research/family-bundles.md §1: stock BO2 extensions (TranZit and its
+        # buildables, Nuketown, Die Rise) in sq_maps, the waw2bo2 conversion
+        # layer in sq_b2w, generic core and registry in sq_runtime.
+        self.assertEqual(sorted(self.plan), ['sq_b2w.gsc', 'sq_interface.gsc', 'sq_maps.gsc',
+                                             'sq_restore.gsc', 'sq_runtime.gsc', 'sq_storage.gsc'])
+        self.assertEqual(self.plan['sq_b2w.gsc'], ['_savequit_ccube.gsc', '_savequit_ccube_format.gsc',
+                                                   '_savequit_ccube_power.gsc'])
+        stock = ('_savequit_transit', '_savequit_buildables_', '_savequit_nuketown',
+                 '_savequit_highrise', '_savequit_anchor_layout')
+        self.assertEqual([m for m in self.plan['sq_maps.gsc'] if not m.startswith(stock)], [])
+        everywhere_else = [m for name, files in self.plan.items() if name != 'sq_maps.gsc' for m in files]
+        self.assertEqual([m for m in everywhere_else if m.startswith(stock)], [])
+        for core in ('_savequit_registry.gsc', '_savequit_generic.gsc', '_savequit_adapters.gsc'):
+            self.assertIn(core, self.plan['sq_runtime.gsc'])
+
     def test_no_function_lost_or_added(self):
         before = source_symbols(MOD, self.plan)
         # Independent extraction: the builtin guard's own definition parser.
@@ -138,6 +154,21 @@ class ReleaseBudgetTests(unittest.TestCase):
                 b = self.budget(self.after, mapname)
                 ours = b.count(lambda e: bool(OURS.match(e.path)))
                 self.assertEqual((b.demanded, ours, b.demanded - ours), (demanded, 6, third))
+                self.assertEqual(b.refused, [])
+                self.assertEqual(b.margin, CAP - demanded)
+
+    def test_conversions_and_native_usermap_fit_with_their_margin(self):
+        # Their scripts are in their FFs: the listing holds no loose file under
+        # mods/<map>/, so only reviveIconFIX.gsc is third party. Octagonal's six
+        # in-FF scripts/zm/ files are counted as zone scripts in the second
+        # case (counted or not is unverified on the device).
+        for mapname, zones, demanded in (('zm_ccube_u_waw', {}, 7), ('zm_ccube_waw', {}, 7),
+                                         ('zm_rancid_waw', {}, 7), ('zm_octagonal', {}, 7),
+                                         ('zm_octagonal', {'scripts/zm/': 6}, 13)):
+            with self.subTest(map=mapname, zones=zones):
+                b = collect(self.after, mapname, 'mods/' + mapname, zones)
+                ours = b.count(lambda e: bool(OURS.match(e.path)))
+                self.assertEqual((b.demanded, ours), (demanded, 6))
                 self.assertEqual(b.refused, [])
                 self.assertEqual(b.margin, CAP - demanded)
 

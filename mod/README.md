@@ -181,6 +181,14 @@ rows share an extension id. `extension_disagreement` and the
 `registry: disagreement <first tuple> vs <later tuple>` trace name both tuples;
 repeated reads do not replace the selection or repeat the diagnostic.
 
+A second, asset-keyed table, `families()`, names the family of the known custom
+maps; it selects nothing. `b2w` rows (`zm_ccube_u_waw`, `zm_ccube_waw`,
+`zm_rancid_waw`) are inert: they record the waw2bo2 layer that ships in
+`sq_b2w`. The `native-bo2-usermap` row (`zm_octagonal`), and any level the
+`_zm_usermap` template marked (`level._usermap == 1`), is refused by name: the
+generic core adds `refused:native-bo2-usermap:<asset>` to the restore report
+and still restores only what it owns (research/family-bundles.md §3).
+
 `_savequit_generic.gsc` is the mandatory fallback adapter, always registered.
 `map_start` only checks that the saved tuple equals the live one; it no longer
 asks whether the map is "supported". An unknown map therefore resumes with the

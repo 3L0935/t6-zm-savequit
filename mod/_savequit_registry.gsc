@@ -17,6 +17,11 @@
 // matches the registered extension by asset name, and this table is the only
 // place that registers one. A future second row for the same asset must make
 // that selection tuple-aware before it can be added.
+//
+// A second table, `families()`, names the map family of the known custom maps
+// (research/family-bundles.md). It never registers an extension: a `b2w` row
+// only records that the map is a waw2bo2 conversion (bundle sq_b2w), and a
+// refusing row makes the generic core name the refusal in the restore report.
 
 entries()
 {
@@ -120,6 +125,69 @@ latched(rt)
 {
     if (!isdefined(rt.extension_selected)) return 0;
     return rt.extension_selected;
+}
+
+// Map family of the known custom maps, one row per asset. Keyed by asset only:
+// these rows select nothing, so they need no measured launch tuple.
+//
+// - b2w: waw2bo2 conversions, one uniform converter layer
+//   (research/adapter-families-b2w-sample.md §5). zm_ccube_u_waw also owns the
+//   `ccube` extension row of `entries()`; the other two run the generic core.
+// - native-bo2-usermap: BO2 custom maps built on the community `_zm_usermap`
+//   template (§6): stock `_zm` stack, world objects spawned by script outside
+//   every stock scan. Refused: no extension, the refusal is named.
+families()
+{
+    rows = spawnstruct();
+    rows.rows = [];
+    family(rows, "b2w", "zm_ccube_u_waw", 0);
+    family(rows, "b2w", "zm_ccube_waw", 0);
+    family(rows, "b2w", "zm_rancid_waw", 0);
+    family(rows, native_usermap_family(), "zm_octagonal", 1);
+    return rows.rows;
+}
+
+family(rows, id, asset, refused)
+{
+    row = spawnstruct();
+    row.id = id;
+    row.asset = asset;
+    row.refused = refused;
+    rows.rows[rows.rows.size] = row;
+}
+
+native_usermap_family()
+{
+    return "native-bo2-usermap";
+}
+
+// Family row of an asset; undefined for a stock or unknown map.
+family_for(asset)
+{
+    if (!isdefined(asset)) return undefined;
+    rows = families();
+    for (i = 0; i < rows.size; i++)
+        if (rows[i].asset == asset) return rows[i];
+    return undefined;
+}
+
+// Restore-report label of a refused family, or undefined. A map absent from
+// `families()` is still refused as a native usermap when the `_zm_usermap`
+// template marked the level (`level._usermap = 1`, set by
+// `_zm_usermap::setup_zombie_defaults`, research/family-bundles.md §3): that
+// covers every map of this type, not only the listed ones.
+family_refusal(asset)
+{
+    if (!isdefined(asset)) return undefined;
+    row = family_for(asset);
+    if (isdefined(row))
+    {
+        if (!row.refused) return undefined;
+        return "refused:" + row.id + ":" + asset;
+    }
+    if (isdefined(level._usermap) && level._usermap == 1)
+        return "refused:" + native_usermap_family() + ":" + asset;
+    return undefined;
 }
 
 // Exact registry row; undefined when the tuple is unknown.

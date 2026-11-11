@@ -478,3 +478,71 @@ class GenericPlanTests(GSCRunner):
         value['level']['flag'] = {'power_on': 0}
         out = self.run_gsc(op='power_capability', world=value, power=power('on'))
         self.assertEqual(out['calls'].count(['generic_power_on']), 1, out)
+
+    # Map families (registry `families()`, research/family-bundles.md §3).
+    # The launch tuples below are fixtures: family rows are keyed by asset and
+    # select nothing, so no measured tuple is needed for them.
+    OCTAGONAL = {'asset': 'zm_octagonal', 'mode': 'zstandard', 'location': 'zm_octagonal'}
+
+    def on_map(self, launch, **level):
+        saved = self.saved(map=launch['asset'], launch=launch)
+        world = self.live(map=launch['asset'])
+        world['level'].update(level)
+        return self.transaction(saved=saved, world=world)
+
+    @staticmethod
+    def refusals(out):
+        return [key for key in out['report']['unsupported'] if key.startswith('refused:')]
+
+    def test_native_usermap_row_refuses_octagonal_by_name(self):
+        out = self.on_map(self.OCTAGONAL)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(self.refusals(out), ['refused:native-bo2-usermap:zm_octagonal'], out)
+        # Refuse-only: still the generic core, no extension, no world replay.
+        self.assertTrue(out['core_only'])
+        self.assertIsNone(out['extension_selected'])
+        self.assertIn('map-extension-absent:zm_octagonal', out['report']['unsupported'])
+        self.assertEqual(out['plan']['world'], [])
+        self.assertIn('refused:native-bo2-usermap:zm_octagonal', out['warning'])
+        self.assertEqual(out['after']['points'], self.saved()['points'])
+
+    def test_usermap_marker_refuses_an_unlisted_map_of_that_type(self):
+        # `level._usermap = 1` is what `_zm_usermap::setup_zombie_defaults`
+        # sets on every map built on that template (octagonal decompile,
+        # `_zm_usermap.gsc:43`); the asset itself is in no row.
+        out = self.on_map(CUSTOM, _usermap=1)
+        self.assertEqual(out['steps'][0], ['map_start', 1], out)
+        self.assertEqual(self.refusals(out), ['refused:native-bo2-usermap:zm_custom_test'], out)
+        for marker in (None, 0):
+            with self.subTest(marker=marker):
+                level = {} if marker is None else {'_usermap': marker}
+                plain = self.on_map(CUSTOM, **level)
+                self.assertEqual(plain['steps'][0], ['map_start', 1], plain)
+                self.assertEqual(self.refusals(plain), [], plain)
+
+    def test_b2w_family_rows_change_nothing_on_the_generic_path(self):
+        # One row per conversion; ccube_u also owns the `ccube` extension row.
+        # The two generic-only conversions must plan exactly like an unlisted
+        # custom map, even when a stray usermap marker is present.
+        baseline = self.on_map(CUSTOM)
+        expected = sorted(baseline['report']['unsupported'])
+        for asset in ('zm_ccube_waw', 'zm_rancid_waw'):
+            with self.subTest(asset=asset):
+                out = self.on_map({'asset': asset, 'mode': 'zclassic', 'location': 'default'},
+                                  _usermap=1)
+                self.assertEqual(out['steps'][0], ['map_start', 1], out)
+                self.assertEqual(self.refusals(out), [], out)
+                self.assertEqual(sorted(out['report']['unsupported']),
+                                 sorted(k.replace('zm_custom_test', asset) for k in expected))
+
+    def test_family_table_has_one_row_per_known_custom_map(self):
+        import re
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[2] / 'mod' / '_savequit_registry.gsc').read_text()
+        body = source.split('\nfamilies()\n', 1)[1].split('\n}\n', 1)[0]
+        rows = re.findall(r'family\(rows, ("[^"]+"|native_usermap_family\(\)), "([^"]+)", ([01])\);', body)
+        self.assertEqual(rows, [('"b2w"', 'zm_ccube_u_waw', '0'), ('"b2w"', 'zm_ccube_waw', '0'),
+                                ('"b2w"', 'zm_rancid_waw', '0'),
+                                ('native_usermap_family()', 'zm_octagonal', '1')])
+        # The B2W extension stays a single tuple row, now shipped by sq_b2w.
+        self.assertEqual(re.findall(r'entry\(rows, "ccube", "([^"]+)"', source), ['zm_ccube_u_waw'])
