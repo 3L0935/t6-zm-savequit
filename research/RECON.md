@@ -2064,3 +2064,18 @@ Detail: `research/dlc5-adapter.md`. Code: `mod/_savequit_dlc5{,_rows}.gsc` in `s
   byte. No v8 device save exists in the repo: the phone saves are v5-v7.
 - Unverified: device acceptance (layout-2 save above 2048 bytes surviving a cold
   restart on Beta 2.3); a 1018-character token flushed and reloaded on the phone.
+
+## Origins generators and staffs design (2026-11-11)
+
+[tomb-generators-staffs.md](tomb-generators-staffs.md) owns the Origins
+generator/staff capture and replay design (task t_f1614089). Facts: the six
+generators are readable in pure GSC (`level.zone_capture.zones`, entity flags,
+`n_current_progress`, world clientfields via `codegetworldclientfield`, present
+on guest and PC); the next recapture round is a thread local
+(`zm_tomb_capture_zones.gsc:2141,2156`), unreadable. Device `zm_tomb.ff` and
+`zm_tomb_patch.ff` are byte-identical to the PC files (adb `sha256sum`,
+2026-11-11) and the phone has no tomb script override. `staff_revive_zm` is an
+`item` weapon (OAT dump), so the generic weapons row never saves it and
+`watch_staff_usage` (`zm_tomb_utility.gsc:632-640`) removes a replayed upgraded
+staff. Decision: `tomb.world` v1 in the existing `power` envelope, no schema
+bump; staffs refused beyond pristine in phase S1.
