@@ -120,7 +120,7 @@ def main():
             path.write_text(original)
         rows.append((key, ran, red, failed))
     for key, ran, red, failed in rows:
-        print(f'{key:20} ran={ran:3} red={red:2}  ' + ', '.join(failed))
+        print((f'{key:20} ran={ran:3} red={red:2}  ' + ', '.join(failed)).rstrip())
     surviving = [k for k, _, n, _ in rows[1:] if n == 0]
     print('surviving mutants:', surviving)
     return 1 if surviving or rows[0][2] else 0
