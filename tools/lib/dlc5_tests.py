@@ -35,6 +35,8 @@ ADAPTER_GSC = '_savequit_dlc5.gsc'
 ASSETS = ('zm_prototype', 'zm_asylum', 'zm_sumpf', 'zm_factory', 'zm_theater',
           'zm_pentagon', 'zm_cosmodrome', 'zm_temple', 'zm_moon')
 AUTO = ('zm_prototype', 'zm_sumpf')
+# Rows with a nonempty `cosmetic` list (lever, sparks, sound, voice...).
+COSMETIC = ('zm_asylum', 'zm_factory', 'zm_cosmodrome', 'zm_temple', 'zm_moon')
 # How many times the MOD calls the stock primitive on a saved ON: once on a
 # "primitive" row, never on a "flags" row (the map's listener does it) or on an
 # "auto" row (the map does it at start_zombie_round_logic).
@@ -110,6 +112,8 @@ class Dlc5Case(GSCRunner):
         self.assertEqual(mod + game, 1, out['calls'])
         world = out['dlc5']
         self.assertEqual(world['power_on'], 1)
+        # Switch dressing the row does not replay is named once power ran.
+        self.assertEqual('dlc5-cosmetic-not-replayed:' + asset in unsupported, asset in COSMETIC, unsupported)
         if asset in AUTO:
             self.assertIn('dlc5-power-automatic:' + asset, unsupported)
             self.assertNotIn('power', out['report']['restored'])
@@ -147,6 +151,14 @@ class Dlc5Case(GSCRunner):
     def tail_zm_pentagon(self, out):
         self.assertEqual(out['calls'].count(['flag_set', 'power_on']), 1)
         self.assertEqual(named(out, 'dlc5_map_primitive'), [['dlc5_map_primitive', 'listener']])
+
+    # Five with its power_on listener dead: no primitive ran, so the readback
+    # names the field only the primitive writes and power is not claimed.
+    def check_dead_five(self, out):
+        self.assertEqual(primitives(out), (0, 0), out['calls'])
+        self.assertIn('dlc5-tail-readback-failed:zm_pentagon:power_local_doors_globally',
+                      out['report']['unsupported'])
+        self.assertNotIn('power', out['report']['restored'])
 
     def mutated(self, file, old, new, request):
         self.assertEqual((ROOT / 'mod' / file).read_text().count(old), 1, 'mutation fragment drifted: ' + old)
@@ -339,6 +351,13 @@ class Dlc5RefusalTests(Dlc5Case):
         self.assertIn('dlc5-tail-readback-failed:zm_temple:power_on', out['report']['unsupported'])
         self.assertNotIn('power', out['report']['restored'])
 
+    def test_a_five_listener_that_never_runs_the_primitive_is_a_named_readback_failure(self):
+        # Five's row sets power_on itself, so power_on proves nothing: the
+        # readback needs the field only the stock primitive writes.
+        self.check_dead_five(self.transaction('zm_pentagon', chain_dead=True))
+        # The listener alive, the same readback is green.
+        self.check('zm_pentagon', self.transaction('zm_pentagon'))
+
 
 class Dlc5NoDoubleTests(Dlc5Case):
     def test_restore_plus_every_live_switch_pressed_runs_the_primitive_once(self):
@@ -424,12 +443,26 @@ class Dlc5RowBiteTests(Dlc5Case):
                            lambda: self.transaction('zm_factory', saved=saved_state('zm_factory', mode='zgrief')))
         self.assertNotIn('refused:dlc5:zm_factory', out['report']['unsupported'])
 
+    def test_without_the_flags_readback_a_dead_five_listener_is_claimed_restored(self):
+        # The readback of a "flags" row is what catches Five's dead listener.
+        out = self.mutated(ADAPTER_GSC, '    if (row.power == "flags")\n', '    if (0)\n',
+                           lambda: self.transaction('zm_pentagon', chain_dead=True))
+        self.assertIn('power', out['report']['restored'])
+        with self.assertRaises(AssertionError):
+            self.check_dead_five(out)
+
+    def test_without_the_cosmetic_label_the_map_check_fails(self):
+        out = self.mutated(ADAPTER_GSC, '    if (row.cosmetic.size) unsupported', '    if (0) unsupported',
+                           lambda: self.transaction('zm_moon'))
+        with self.assertRaises(AssertionError):
+            self.check('zm_moon', out)
+
 
 class Dlc5NoDoubleMutationTests(Dlc5Case):
     """A row that doubled the base would show a second primitive call."""
 
     MUTANTS = {
-        # Five's listener calls the primitive itself (zm_pentagon.gsc:304).
+        # Five's listener calls the primitive itself (zm_pentagon.gsc:306).
         'zm_pentagon': ('"zm_pentagon", "Five", "flags", "power_on");',
                         '"zm_pentagon", "Five", "primitive", "power_on");'),
         # Shangri-La's chain calls it once both levers are done (:79-85).

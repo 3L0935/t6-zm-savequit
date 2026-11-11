@@ -27,10 +27,17 @@ already does.
 
 Line citations per row are in the comments of `mod/_savequit_dlc5_rows.gsc`.
 Two findings beyond AF §2.2: **Five** and **Shangri-La** call the primitive
-from their own listener (`zm_pentagon.gsc:304`, `zm_temple_power.gsc:79-85`),
+from their own listener (`zm_pentagon.gsc:306`, `zm_temple_power.gsc:79-85`),
 so the generic switch doubled it there; their rows set the switch flags
 instead. Deleting a switch trigger closes the other doubling path: a live Kino
 switch pressed after a resume runs the primitive a second time.
+
+A `flags` row sets the flags it then reads back (Five's is `power_on` itself),
+so its readback also requires `level.power_local_doors_globally`: the stock
+primitive is its only writer (`_zm_game_module.gsc:122`; no other writer in
+`patch_zm` or the DLC5 sources, its one reader is `_zm_power.gsc:90`). A dead
+listener is then `dlc5-tail-readback-failed:<asset>:power_local_doors_globally`,
+not a restored `power`.
 
 ## 2. Labels
 
@@ -46,13 +53,15 @@ the measured factory row) gets the generic core and `refused:dlc5:<asset>`.
 
 ## 3. Measurements [offline]
 
-- `tools/test_roundtrip`: 767 OK, 0 skip (main `cb184a4`: 744). New
-  `tools/lib/dlc5_tests.py`, 23 tests: 9 whole-row mutants and 17 single-op
+- `tools/test_roundtrip`: 770 OK, 0 skip (main `cb184a4`: 744). New
+  `tools/lib/dlc5_tests.py`, 26 tests: 9 whole-row mutants and 17 single-op
   mutants turn their map's own check red; 4 doubling mutants (Five and
   Shangri-La forced to `primitive`, Nacht forced to `primitive`, Kino tail
-  removed) and a direct stock call in the adapter count two primitives.
+  removed) and a direct stock call in the adapter count two primitives; with
+  the `flags` readback disabled (`if (0)`) a dead Five listener is claimed
+  restored, and without the cosmetic label the Moon check turns red.
 - `bash tools/build_mod.sh --compile-gsc`: 6 parsed, 0 errors; `sq_b2w`
-  19 069 bytes (was 10 667), `sq_runtime` 34 058 (was 32 954).
+  19 137 bytes (was 10 667), `sq_runtime` 34 058 (was 32 954).
 - `tools/script_budget.py --listing research/evidence/script-cap/device-gsc-sha256-2026-11-10.txt --fs-game mods/DLC5 --release build/mod/scripts`:
   margin 37 on prototype, sumpf, factory, theater, pentagon, temple; 36 on
   asylum, cosmodrome; **35 on moon** (worst); 39 on transit + DLC5; 57 on

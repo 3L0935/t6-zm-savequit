@@ -23,9 +23,9 @@ game root.
 | `scripts/zm/sq_interface.gsc` | 34862 | `670329c2372062027b110cdb24fbcbc2e7ee245f338d21e4334bdfe00fac713a` |
 | `scripts/zm/sq_restore.gsc` | 49433 | `6bd0d3b1871058cd4e701a5ee720c62b684452bad866fbe69ed02701fb88c451` |
 | `scripts/zm/sq_maps.gsc` | 83749 | `8505ce93157fbbb842cc9c2eeef127b7ce0c8b9595b4e43edf44e270ad85d233` |
-| `scripts/zm/sq_b2w.gsc` | 19069 | `379d5b8004aaf05112fb4f8150972d68ad0075cab2ba8902e10105cb7a76795e` |
+| `scripts/zm/sq_b2w.gsc` | 19137 | `bcae1fecf1af40e96438b0f9096533d6a7032d4738c23f01fc9616ce9f3a2b6e` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 113300 | `7bc9b3caecb0b85397d6827743702ed04b04c7729b108cd466fc42c4038dab9c` |
+| `mod.iwd` | 113335 | `7307a4e2762ebcb71888274e8d0f8d05cca8acf81e14ab38aa78a2c52b22fbfc` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md): `sq_maps`

@@ -1305,14 +1305,16 @@ function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x
 // power_on listener chain, the automatic call of the two switchless maps, and
 // the tail targets. Each behaviour is the map body cited by the row in
 // mod/_savequit_dlc5_rows.gsc; entity counts and labels are fixture values.
-// The stock primitive (_zm_game_module.gsc:119-138) is reduced to its flag.
+// The stock primitive (_zm_game_module.gsc:119-138) is reduced to its flag and
+// the one field it alone writes (power_local_doors_globally, :122).
 // Every map-side primitive call is logged `dlc5_map_primitive`, the mod's own
 // `generic_power_on`, so a test counts both.
 //   cfg: early_gate (an auto map's start_zombie_round_logic thread runs after
 //        the restore instead of before it), power_on (live flag at restore),
 //        missing [targetnames gone before the run], no_flags [flags never
-//        initialised], no_zones, chain_dead (Shangri-La's listener never
-//        runs), press (after the restore, press every switch still alive).
+//        initialised], no_zones, chain_dead (Shangri-La's chain or Five's
+//        power_on listener never runs), press (after the restore, press every
+//        switch still alive).
 const DLC5_MAPS = {
   zm_prototype: {power: 'auto', switches: []},
   zm_sumpf: {power: 'auto', switches: []},
@@ -1350,13 +1352,14 @@ function dlc5World(out, map, cfg, log) {
     level.flag[name] = 1;
     onFlag(name);
   };
-  const primitive = () => setFlag('power_on');
+  // The field only the stock primitive writes (:122), read back on a "flags" row.
+  const primitive = () => { level.power_local_doors_globally = 1; setFlag('power_on'); };
   const mapPrimitive = who => { log.push(['dlc5_map_primitive', who]); primitive(); };
   const notifyAll = (who, events) => { for (const e of events) log.push(['dlc5_listener', who, e]); };
   // flag_wait("power_on") listeners and Shangri-La's two-switch chain.
   function onFlag(name) {
     if (name === 'power_on' && first('power_on')) {
-      if (map === 'zm_pentagon') {  // D/pentagon/zm_pentagon.gsc:301-324
+      if (map === 'zm_pentagon' && !cfg.chain_dead) {  // D/pentagon/zm_pentagon.gsc:301-324
         mapPrimitive('listener');
         notifyAll('listener', ['revive_on', 'juggernog_on', 'sleight_on', 'doubletap_on', 'Pack_A_Punch_on']);
       }

@@ -2031,7 +2031,11 @@ Detail: `research/family-bundles.md`.
 Detail: `research/dlc5-adapter.md`. Code: `mod/_savequit_dlc5{,_rows}.gsc` in `sq_b2w`.
 
 - [pc-bc] Five and Shangri-La call the stock primitive from their own power
-  listener (`zm_pentagon.gsc:304`, `zm_temple_power.gsc:79-85`): a generic
+  listener (`zm_pentagon.gsc:306`, `zm_temple_power.gsc:79-85`): a generic
   primitive replay ran it twice there; their rows set the switch flags instead.
-- [offline] 767 OK (main 744); 9 row mutants + 17 single-op mutants red; margins
+- [offline] 770 OK (main 744); 9 row mutants + 17 single-op mutants red; margins
   unchanged (worst zm_moon + DLC5: 35).
+- [pc-bc] A `flags` row's readback requires `level.power_local_doors_globally`,
+  written only by the stock primitive (`_zm_game_module.gsc:122`): Five sets
+  `power_on` itself, so that flag cannot prove its listener ran (review
+  t_c510975e F1).

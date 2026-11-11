@@ -248,6 +248,11 @@ missing(row)
         flags = scripts\zm\_savequit_dlc5_rows::list(row.flags);
         for (i = 0; i < flags.size; i++)
             if (!flag_on(flags[i])) return "flag " + flags[i];
+        // The row set those flags itself (Five's is power_on): only the stock
+        // primitive writes this field (_zm_game_module.gsc:122), so it proves
+        // the map's own listener ran it.
+        if (!isdefined(level.power_local_doors_globally) || !level.power_local_doors_globally)
+            return "power_local_doors_globally";
     }
     ops = scripts\zm\_savequit_dlc5_rows::list(row.tail);
     for (i = 0; i < ops.size; i++)
