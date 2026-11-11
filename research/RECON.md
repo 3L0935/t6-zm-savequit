@@ -2244,3 +2244,28 @@ Design and evidence: [save-bank-extension.md](save-bank-extension.md).
 - Proposed layout 2: marker `"layout":2`, chunk = base64(`"<gen>:"` + 752-byte
   slice), 6016-byte ceiling, zero new keys, named refusal `payload exceeds bank
   capacity (6016 bytes)` from a bounded serializer.
+
+## Mob afterlife implemented (offline, task t_5e60cba3, 2026-11-11)
+
+- [offline] Design research/prison-afterlife.md (a4682f7) implemented on
+  wt/t_5e60cba3: G and C9 run in the core capture before any row, so the
+  generic path can no longer write the ghost save of design §2.3 (mutant
+  `g_core_hook` reproduces it: points 0, `lightning_hands_zm`, no perk).
+  Schema v9 (`afterlife`, `optional_afterlife`); v8 fingerprint frozen at
+  `135cc56b...`, v7 at `cba16147...` (`tools/lib/prison_afterlife_tests.py`,
+  PrisonSchemaTests).
+- [offline] The `prison_capture` op returned `saved = 0` with no notice on the
+  round seam because the map-start gate had not resolved `save_known`
+  (`_savequit_integration::active`, intent `none`): inert by design, not a
+  refusal. The op now runs `refresh_launch` first; `gate_unresolved` keeps the
+  inert case under test.
+- [offline] Compiled `sq_maps.gsc`: 96 588 bytes on main a47dbbf, 112 949
+  bytes with the four prison modules (`bash tools/build_mod.sh --compile-gsc`,
+  6 files, 0 warnings). Script slots unchanged: `tools/script_budget.py
+  --release build/mod/scripts` on zm_prison reads demanded 7, cap 64, margin
+  57, byte-identical to main (also zm_moon/DLC5, zm_transit). The device load
+  of a 113 KB loose script is **Unverified** (largest seen loading: 38 KB,
+  family-bundles.md).
+- [offline] Kill check `python3 tools/prison_afterlife_mutants.py`: 37 mutants,
+  0 surviving, unmutated 0 red
+  (research/evidence/prison-afterlife-impl/mutants.out.txt).

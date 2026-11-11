@@ -659,9 +659,9 @@ waw2bo2 (B2W) conversion keeps outside the engine perk table, which
 `getperks()` cannot return (research/emulated-perks.md §1). `null` = not
 observed (no B1 marker `level.waw2bo2_compat_ready` at capture, every non-B2W
 map, every v1-v7 save); `[]` = observed none; else the keys of
-`player.waw2bo2_perks`. They are never mixed into `perks`. v6, v7 and v8 are
-replayable; a v6/v7 save decodes the row as `null` (no migration, the stored
-keys are not rewritten).
+`player.waw2bo2_perks`. They are never mixed into `perks`. v6, v7, v8 and v9
+(§5.5) are replayable; a v6/v7 save decodes the row as `null` (no migration,
+the stored keys are not rewritten).
 
 Replay runs the map's own purchase tail, resolved with `getfunction`:
 `waw_setperk` (`maps/mp/waw/_waw2bo2_compat`) -> `perk_hud_create` ->
@@ -712,6 +712,80 @@ or Easter-egg progress). Restore refuses an Origins save without this payload
 (R11 `tomb-save-predates-generators`) and a save holding a staff (R8).
 Design: research/tomb-generators-staffs.md; evidence: research/RECON.md
 "Origins generators implemented".
+
+### 5.5 Mob of the Dead: afterlife and perk power (schema v9)
+
+Design: research/prison-afterlife.md (revision a4682f7). Registry row
+`prison / zm_prison / zclassic / *`, modules `mod/_savequit_prison*.gsc`.
+
+**No save in afterlife.** A ghost is never saved, whatever the transient
+(entering, idle, being revived, leaving, expiring, final-flight ghost,
+electric-chair ghost, corpse on the gondola): one capture refusal,
+`refuse:prison-afterlife-ghost`, predicate G = `player.afterlife == 1`, or
+`player.e_afterlife_corpse` defined, or `hasweapon("lightning_hands_zm")`. G
+and C9 run in the **core** capture (`_savequit_capture::capture_state`) before
+any row is read, keyed on `level.zombiemode_using_afterlife`, so the generic
+adapter alone cannot write the pre-design ghost save (`points=0`,
+`lightning_hands_zm`, no perk; design §2.3). The inter-round prompt is not
+armed while G holds and a window armed alive is dropped when G starts; both
+show `ROUND N NOT SAVED: IN AFTERLIFE`, the notice line a refused boundary
+publishes.
+
+**Schema v9.** One new top-level row, `afterlife`, type `optional_afterlife`:
+`null` off an afterlife map and on every v1-v8 save, else exactly
+`{"forever_solo":0|1,"round_offset":n,"deaths":n}` (`round_offset =
+round_number - player.afterliferound`). No ghost field exists. Afterlives left
+are the existing `solo_lives` row (`player.lives` is the afterlife count on Mob).
+v6, v7, v8 and v9 are replayable; v1-v8 fingerprints are frozen (the codec
+accepts revision 8 with the v8 fingerprint), a v9 payload under the v8
+fingerprint is refused.
+
+**Perk power.** The `power` row carries `prison.perk_shockbox` v1 (no change
+to the `power` schema text):
+`{"iteration":n>=1,"boxes":{"sleight_on","electric_cherry_on","deadshot_on","doubletap_on","juggernog_on": 0|1},"others":[sorted ids]}`.
+`others` lists the lit non-perk, non-door boxes (gondola, laundry, tower,
+intro and cells, docks panel); they are named on resume, never replayed. At
+`iteration >= 2` (after the bridge return) the five boxes are saved at 1. The
+replay writes `level.n_quest_iteration_count`, then damages each box saved 1
+and still off with `notify("damage", 1, level)` 1 s apart, never notifies the
+reward (`unlock_all_perk_machines`, `intro_powerup_restored`), and reads back
+each box model and vending `power_on`.
+
+**Afterlives HUD.** After the core's last `restore_solo_counters`, the
+`extension_resync` hook calls `codesetplayerstateclientfield(player,
+"player_lives", solo_lives)`, writes the v9 drain counters, and reads them back.
+
+| Name | Side | When |
+|---|---|---|
+| `refuse:prison-afterlife-unobservable` (C9) | capture | `lives`, `afterlife`, `afterliferound`, `afterlifedeaths` or `level.is_forever_solo_game` undefined |
+| `refuse:prison-afterlife-ghost` (G) | capture, prompt | the ghost phase |
+| `refuse:prison-final-flight` (C5) | capture | `level.final_flight_activated == 1` |
+| `refuse:prison-trip-in-progress` (C7) | capture | `level.characters_in_nml.size > 0` or `player.on_a_plane == 1` |
+| `refuse:prison-trip-reward-pending` (C8) | capture | flag `plane_trip_to_nml_successful` |
+| `refuse:prison-power-unobservable` (C10) | capture | iteration undefined, not an int or < 1; perk box set not exactly the five ids; a model other than on/off; at iteration 1 a box model that disagrees with its vending `power_on` |
+| `refuse:prison-afterlife-cap-mismatch` (V1) | restore | saved `forever_solo` differs from the live game |
+| `refuse:prison-afterlife-legacy-ghost` (V2) | restore | a saved `lightning_hands_zm`, or three null weapon slots on a v6-v8 save |
+| `refuse:prison-afterlife-bad-shape` (V3) | restore | `afterlife` `{}`, a missing or extra key, `solo_lives` above the cap, `round_offset >= round`, negative `deaths` |
+| `refuse:prison-afterlife-live-not-settled` (V5) | restore | G on the live player |
+| `refuse:prison-machines-inconsistent` (V6) | restore | malformed `prison.perk_shockbox`, a box at 0 with iteration >= 2, an unknown or unsorted `others` id, a foreign power model |
+| `restore: prison lives readback` (T-L) | terminal | HUD, lives or drain counters do not read back |
+| `restore: prison perk power readback` (T-M) | terminal | iteration, a box or a machine does not read back |
+
+Named omissions (load continues): `afterlife:grace-not-replayed` (save taken
+in the 2 s REVIVED grace), `afterlife:round-deaths-unknown` (v6-v8 save),
+`prison:intro-powerup-restore-not-replayed` (iteration >= 2),
+`refuse:prison-quest:quest_completed_thrice` (iteration >= 4),
+`prison:brutus-lock:<vending target>` (a Brutus-locked machine at capture),
+`prison:shockbox-unreplayed:<id>` (each `others` id),
+`prison:machines-unobserved` (v6-v8 Mob save: `{}` or `generic.switch`), plus
+`prison:lives-hud-unverified` when the clientfield getter returns nothing on
+the guest (design §11 measurement 2). Everything else Mob keeps (craftables,
+quest, special gates, flight, transport) stays
+`map-private-state-unobserved:zm_prison`.
+
+Offline proof: `tools/lib/prison_afterlife_tests.py` (in `tools/test_roundtrip`)
+and the kill check `tools/prison_afterlife_mutants.py`. Not device acceptance:
+measurements 1-4 of design §11 remain.
 
 ## 6. Non-goals for v1
 

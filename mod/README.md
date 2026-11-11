@@ -303,7 +303,7 @@ before mutation with `buildable-table:deployed-unsupported`.
 
 Schema v6 freezes earlier fingerprints and requires a launch identity. Older saves still decode for inspection
 (`deployed` is unknown, never an inferred empty list), but the load gate
-`read_restore` refuses any revision other than 6, 7 and 8
+`read_restore` refuses any revision other than 6, 7, 8 and 9
 (`_savequit_schema::replayable`)
 before the pre-restore snapshot and every mutation, and a null `deployed` row is
 refused the same way.
@@ -1130,6 +1130,37 @@ offline runner (`tools/test_roundtrip`): twelve generator round-trips, every
 refusal reachable and naming itself, one mutant per guard each shown to bite.
 It does not establish device acceptance: experiments E1 and E2 of the design
 remain to be run. Build with `timeout 600 tools/build_mod.sh --compile-gsc`.
+
+## zm_prison afterlife and perk power: schema v9 (offline only)
+
+Mob of the Dead, solo classic mode (`zm_prison`), registry row `prison /
+zm_prison / zclassic / *`. The contract (the `afterlife` row, the
+`prison.perk_shockbox` v1 power payload, every refusal and named omission) is
+[SPEC §5.5](../docs/SPEC-v1.md); the design and stock evidence are
+[prison-afterlife.md](../research/prison-afterlife.md).
+
+- A ghost is never saved. `_savequit_prison_afterlife::capture_refusal` (C9,
+  then G) runs from the core capture before any row is read, on any level with
+  `level.zombiemode_using_afterlife`, so the generic path cannot write the old
+  ghost save either; the same predicate keeps the inter-round prompt disarmed
+  (`_savequit_main::sq_player_in_afterlife`) and the refused boundary shows
+  `ROUND N NOT SAVED: IN AFTERLIFE`. Every capture refusal of the design
+  extends that notice with its own sentence (`_savequit_prison_format::sentence`).
+- `_savequit_prison.gsc` is the adapter: `capture_refusal` (C5, then C7, C8,
+  C10 from `_savequit_prison_machines.gsc`), `capture_power`, `plan_world`
+  (V1, V2, V3, V5, V6 and every omission before the first mutation) and the
+  two core hooks it installs: `plan.extension_power` (box replay in the core
+  power slot, readback T-M, named through `plan.extension_failure`) and
+  `plan.extension_resync` (after the core's last `restore_solo_counters`:
+  `player_lives` clientfield, drain counters, readback T-L).
+- `_savequit_prison_format.gsc` is the one declaration of the payloads, labels
+  and HUD sentences.
+
+Offline proof: `tools/lib/prison_afterlife_tests.py` (59 tests in
+`tools/test_roundtrip`) and `python3 tools/prison_afterlife_mutants.py`, which
+applies each guard mutant to `mod/` and prints the red tests (0 survivors).
+Device measurements 1-4 of the design §11 are still open, as is the load of
+`sq_maps.gsc` (112 949 bytes compiled) on the phone.
 
 ## Inter-round save window
 
