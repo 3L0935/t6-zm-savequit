@@ -185,7 +185,9 @@ repeated reads do not replace the selection or repeat the diagnostic.
 A second, asset-keyed table, `families()`, names the family of the known custom
 maps; it selects nothing. `b2w` rows (`zm_ccube_u_waw`, `zm_ccube_waw`,
 `zm_rancid_waw`) are inert: they record the waw2bo2 layer that ships in
-`sq_b2w`. The `native-bo2-usermap` row (`zm_octagonal`), and any level the
+`sq_b2w`. The nine `dlc5` rows (Zombies Declassified) are refused only when the
+generic core runs on one of them (`refused:dlc5:<asset>`); their extension is
+the `dlc5` rows of `entries()` (research/dlc5-adapter.md). The `native-bo2-usermap` row (`zm_octagonal`), and any level the
 `_zm_usermap` template marked (`level._usermap == 1`), is refused by name: the
 generic core adds `refused:native-bo2-usermap:<asset>` to the restore report
 and still restores only what it owns (research/family-bundles.md §3). The

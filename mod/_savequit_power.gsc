@@ -99,10 +99,19 @@ switch_on(plan)
         return;
     }
     if (level.flag["power_on"]) return;
-    maps\mp\zombies\_zm_game_module::turn_power_on_and_open_doors();
+    primitive();
     if (level.flag["power_on"])
         scripts\zm\_savequit_generic::add_unsupported(plan, "power-generic-flag:" + plan.power_asset);
     else
         scripts\zm\_savequit_generic::add_unsupported(plan, "power-flag-readback-failed:" + plan.power_asset);
     scripts\zm\_savequit_generic::add_unsupported(plan, "power-visual-not-replayed:" + plan.power_asset);
+}
+
+// The only call site of the stock power primitive in the mod. A map extension
+// that completes a switch the generic replay only half-runs (the DLC5 rows,
+// _savequit_dlc5) calls this, never the stock function itself, so "the base
+// ran once" stays checkable in one place.
+primitive()
+{
+    maps\mp\zombies\_zm_game_module::turn_power_on_and_open_doors();
 }

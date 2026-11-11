@@ -444,6 +444,8 @@ from emulated_perks_tests import (EmulatedPerksCodecTests, EmulatedPerksV7Compat
                                   EmulatedPerksCaptureTests, EmulatedPerksReplayTests,
                                   EmulatedPerksRefusalTests, HiddenPerksTests,
                                   RunnerReuseTests, EmulatedPerksMutationTests)
+from dlc5_tests import (Dlc5TableTests, Dlc5RowTests, Dlc5RefusalTests, Dlc5NoDoubleTests,
+                        Dlc5RowBiteTests, Dlc5NoDoubleMutationTests)
 
 
 if __name__ == '__main__':

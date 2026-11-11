@@ -810,34 +810,38 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(read['result'][0]['value'], state())
 
     def test_initialized_gate_refreshes_stale_launch_and_finds_choice(self):
-        launch = {'asset': 'zm_factory', 'mode': 'zclassic', 'location': 'factory'}
-        saved = state('zm_factory', launch=launch)
+        # zm_factory now owns the dlc5 extension (research/dlc5-adapter.md);
+        # this case needs a usermap identity outside every registry row.
+        launch = {'asset': 'zm_custom_test', 'mode': 'zclassic', 'location': 'default'}
+        saved = state('zm_custom_test', launch=launch)
         seeded = self.sequence([{'op': 'write', 'state': saved}])
-        keys = dict(seeded['keys'], sq_ready='1', mapname='zm_factory', sq_intent='resume')
+        keys = dict(seeded['keys'], sq_ready='1', mapname='zm_custom_test', sq_intent='resume')
         for stale in (dict(launch, location='rooftop'),
                       dict(launch, asset='zm_highrise', location='rooftop'), launch):
             result = self.run_gsc(op='seams', keys=keys, raw_launch=True, state=saved,
-                                 launch_dvars={'ui_zm_mapstartlocation': 'factory'},
+                                 launch_dvars={'ui_zm_mapstartlocation': 'default'},
                                  adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}],
                                  actions=[{'op': 'launch_cache', 'value': stale},
                                           'refresh_launch', 'slot_key', 'save_row', 'map_start'])
             self.assertEqual(result['result'][1], launch)
-            self.assertEqual(result['result'][2], '10_zm_factory_8_zclassic_7_factory')
+            self.assertEqual(result['result'][2], '14_zm_custom_test_8_zclassic_7_default')
             self.assertIsNotNone(result['result'][3], 'the choice must find the saved row')
             self.assertEqual(result['result'][4], 1)
             self.assertEqual(result['restored'], [saved])
 
     def test_map_start_itself_replaces_early_same_asset_tuple(self):
-        launch = {'asset': 'zm_factory', 'mode': 'zclassic', 'location': 'factory'}
-        saved = state('zm_factory', launch=launch)
+        # zm_factory now owns the dlc5 extension (research/dlc5-adapter.md);
+        # this case needs a usermap identity outside every registry row.
+        launch = {'asset': 'zm_custom_test', 'mode': 'zclassic', 'location': 'default'}
+        saved = state('zm_custom_test', launch=launch)
         seeded = self.sequence([{'op': 'write', 'state': saved}])
         result = self.run_gsc(op='seams', raw_launch=True, state=saved,
-                             keys=dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_factory'),
-                             launch_dvars={'ui_zm_mapstartlocation': 'factory'},
+                             keys=dict(seeded['keys'], sq_ready='1', sq_intent='resume', mapname='zm_custom_test'),
+                             launch_dvars={'ui_zm_mapstartlocation': 'default'},
                              adapters=[{'capture': 'ok', 'validate': 'ok', 'restore': 'ok'}],
                              actions=[{'op': 'launch_cache', 'value': dict(launch, location='rooftop')},
                                       'map_start', 'slot_key'])
-        self.assertEqual(result['result'][1:], [1, '10_zm_factory_8_zclassic_7_factory'])
+        self.assertEqual(result['result'][1:], [1, '14_zm_custom_test_8_zclassic_7_default'])
         self.assertEqual(result['restored'], [saved])
 
     def test_foreign_asset_cache_is_rejected_by_slot_key(self):
