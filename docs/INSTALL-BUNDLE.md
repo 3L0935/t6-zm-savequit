@@ -18,21 +18,21 @@ game root.
 
 | file | bytes | sha256 |
 |---|---|---|
-| `scripts/zm/sq_runtime.gsc` | 37542 | `7a069397ccdeb7bfe4d1c2a94a2affa45750dbd3092ce6bea096b7dd3dd46cb2` |
+| `scripts/zm/sq_runtime.gsc` | 37574 | `08bd2d0c85b7fce3ae57c63ada7df5748ec3a0baa4a3e9fd7cdb3c7da2b59c28` |
 | `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
 | `scripts/zm/sq_interface.gsc` | 35014 | `165d077ffb13059feaedaac1ec537851f322835621625dd27da0080dd6dd9639` |
 | `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
-| `scripts/zm/sq_maps.gsc` | 141211 | `255d3bbbdd94b8d054548934fa1c448e6bfa4cdf0f1953390e3d8584410269ef` |
+| `scripts/zm/sq_maps.gsc` | 154351 | `1ac00b745ace9fb175416645e556d8140cbee008c26fe570f1d9e5ac24a7ed41` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 139762 | `677cfad7d55ede3a5247559165494059b68fc283508a992f7d3c6d67997aa17c` |
+| `mod.iwd` | 145247 | `e7741373f5426cebb0c106c9f79864ed269307d36100bfd4a0c2252c4484809b` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md): `sq_maps`
 holds the stock BO2 extensions (TranZit and its buildables, Nuketown, Die
 Rise), `sq_b2w` the converted third-party packages (waw2bo2 layer and the
 DLC5 adapter, research/dlc5-adapter.md). These values were measured on main
-`b9690f7` (2026-11-11). The previous layout shipped
+`0d2c7df` (2026-11-11). The previous layout shipped
 `sq_transit.gsc` instead of `sq_b2w.gsc`; see §3 step 2.
 
 Two manifests ship next to them, so the install is verifiable byte for byte
@@ -40,15 +40,15 @@ without a rebuild:
 
 - `build/mod/MANIFEST.sha256` — plain `sha256sum` format (hash + relative
   path), covering the three containers and the six scripts; digest of the
-  manifest file: `4f665bb514387f5372ff2fd6f777d7a39e6cb63aa3f275c2ef65b8efb7fd8fb4`.
+  manifest file: `0ae0845f135645a7da71c609012bcf135f671bea9d440d2b5107fbf600e78a16`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry (sha256, name,
   size, CRC) for reading, not for `sha256sum -c`; digest:
-  `3674fd9ddb2421aa44bf7123bba902e90fd2e9e340105d9a2dacf02404dc11ee`.
+  `a5c3d160f6f7bd4c0ac187cadb48efba9bb60cbb118889048d31c3e08e23dea8`.
 
 Convenience wrapper for the transfer, same bytes as `scripts/` plus the
 manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 140300 bytes,
-`df80f7c63040a3ec14f05664d1c8ce235c33a2e88ce708d8a24c9f1304ee6630`. The
+`build/mod/t6-savequit-drop-in.zip`, 145782 bytes,
+`f42524d03d643825e8742259440ca28e69900633613abdac7ac45bdf2667398d`. The
 manifest, not the ZIP hash, is the authority: the ZIP stores file times.
 
 ## 2. Upgrade from an installer-managed install (do this first)

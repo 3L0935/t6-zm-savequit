@@ -1,3 +1,71 @@
+## 2026-11-11 — Origins E1-E7 device probe, four v9 tomb fixtures and the phone protocol (merge 0d2c7df)
+
+One `--no-ff` merge into `main` (`e733e41` → `0d2c7df`), no push, no deployment,
+no game launch, no branch or worktree removed. `origin/main` stays `fd75baa`
+(97 commits ahead). Card t_f25f8235 (Origins E1-E7 device probe), reviews
+t_54a17a60 at `35108ee` and t_1329635b at `919f2eb` (the tip merged), 14 files,
++2129/−3, 9 added and 5 modified. The lane had already merged `main` `e733e41`
+into itself (`83a4691`), so `git merge --no-ff` reported no conflicted path and
+nothing was resolved by hand.
+
+Content: `mod/_savequit_tomb_probe.gsc` (540 lines, E1-E7 capture and replay of
+the Origins generators through the existing `tomb.world` v1 power envelope, no
+schema change), registered in `mod/bundles.json` and threaded from
+`mod/main.gsc`; four tomb fixtures regenerated in schema v9 (`e2-six`,
+`e2-six-lost`, `e4-v2-fire-upgraded`, `e5-v2-pieces-taken`, payloads
+1169/1168/1202/1169 bytes) with their generator `tools/tomb_fixtures.py` (303)
+and six round-trip cases in `tools/lib/tomb_probe_tests.py` (140); the
+2026-11-11 device GSC listing; `research/tomb-device-probe.md` (406 lines, the
+phone protocol: v9 fixture sizes, build-version gate before install, merged
+release).
+
+The first merge attempt was blocked and reverted without a commit: the lane was
+then based on `3eaac91`, so merging it into a `main` that already carried the
+schema v9 (`b9690f7`) left the v8 fixtures unreadable and five
+`tomb_probe_tests` cases red. The regeneration belongs to the probe document's
+owner, so it landed upstream on the lane (`dab3d21` fixtures, `919f2eb`
+protocol) after `main` was merged in, and this merge is the plain fast-forward
+of that work.
+
+Verification at the merged tree `0d2c7df`: `tools/build_mod.sh --compile-gsc`
+finished with 0 warnings, 0 errors, `fused 79 modules, 1068 functions into 6
+files (193 renamed); verified`, six scripts parsed (`sq_b2w`, `sq_interface`,
+`sq_maps`, `sq_restore`, `sq_runtime`, `sq_storage`); `sh
+tools/test_build_mod.sh --compile-gsc` PASS; `tools/test_roundtrip` 1037 tests
+OK, 0 skip, 0 failure (`main` `e733e41`: 1031, +6 probe cases, no case lost);
+`tools/test_mod_builtins.py` 35, `tools/test_release_fusion.py` 13,
+`tools/test_script_budget.py` 10, `tools/test_install_savequit.py` 22, all OK.
+
+The probe is in the delivered bundle, not only in the sources: `tp_start`,
+`tp_tick_seconds` and `tp_watch_event` each occur once in
+`build/mod/scripts/zm/sq_maps.gsc`, and the six release files are `sq_b2w`
+22917, `sq_interface` 35014, `sq_maps` 154351, `sq_restore` 51168, `sq_runtime`
+37574, `sq_storage` 43478. Budget identical to `e733e41` on both device
+listings (2026-11-10 and 2026-11-11), 22 cases each (11 maps × with and without
+`mods/DLC5`): `cmp` clean, 0 refused; `zm_tomb` demanded 7 (margin 57) without
+fs_game and 25 (margin 39) with DLC5, `zm_transit` DLC5 25 (39), `zm_moon` DLC5
+29 (35).
+
+Fingerprints regenerated from the build measured on `0d2c7df`: `sq_maps` 154351
+`1ac00b745ace9fb175416645e556d8140cbee008c26fe570f1d9e5ac24a7ed41`,
+`sq_runtime` 37574
+`08bd2d0c85b7fce3ae57c63ada7df5748ec3a0baa4a3e9fd7cdb3c7da2b59c28`,
+`mod.iwd` 145247
+`e7741373f5426cebb0c106c9f79864ed269307d36100bfd4a0c2252c4484809b`
+(`sq_restore`, `sq_storage`, `sq_interface`, `sq_b2w`, `mod.ff` and `mod.json`
+unchanged). `MANIFEST.sha256`
+`0ae0845f135645a7da71c609012bcf135f671bea9d440d2b5107fbf600e78a16` (769 bytes,
+`sha256sum -c` passes on its nine lines), `mod.iwd.entries.sha256`
+`a5c3d160f6f7bd4c0ac187cadb48efba9bb60cbb118889048d31c3e08e23dea8` (680 bytes),
+drop-in ZIP 145782 bytes
+`f42524d03d643825e8742259440ca28e69900633613abdac7ac45bdf2667398d`.
+`docs/INSTALL-BUNDLE.md` carries these values (measured on `0d2c7df`); the
+control run against `build/mod` is 31 checks, 0 failure (nine table lines match
+size and sha256 on disk, both manifest digests resolve, every ZIP entry is
+byte-identical to disk). Load point unchanged and still unproven on hardware:
+`sq_maps` grows 141211 → 154351 bytes while no size of it has ever been seen
+loading on the phone.
+
 ## 2026-11-11 — Mob craftables and afterlife: one `prison.world` v1 `{perk, craft}` (merge b9690f7)
 
 One `--no-ff` merge into `main` (`a47dbbf` → `b9690f7`), no push, no deployment,
