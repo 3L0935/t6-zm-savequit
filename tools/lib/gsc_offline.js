@@ -248,7 +248,14 @@ ctx.__invoke = (receiver, fn, ...args) => {
   ctx.self = receiver;
   try { return fn(...args); } finally { ctx.self = previous; }
 };
-ctx.__invoke_thread = (receiver, fn, ...args) => ctx.__invoke(receiver, fn, ...args);
+// __invoke_thread marks a GSC thread spawn: mocks may refuse a synchronous
+// call where the stock export is a spawned thread (the b2w perk_think waits
+// for a down; a restore that calls it inline would park on that wait).
+ctx.__thread_depth = 0;
+ctx.__invoke_thread = (receiver, fn, ...args) => {
+  ctx.__thread_depth++;
+  try { return ctx.__invoke(receiver, fn, ...args); } finally { ctx.__thread_depth--; }
+};
 // GSC trigonometry takes degrees; issubstr is a plain substring test.
 ctx.cos = deg => Math.cos(deg * Math.PI / 180);
 ctx.sin = deg => Math.sin(deg * Math.PI / 180);
@@ -683,6 +690,10 @@ function b2wWorld(out, cfg, log) {
     };
     fns[module + ':perk_think'] = perk => {
       receiver('perk_think');
+      // Stock perk_think is a spawned thread that waits for a down (a grant the
+      // replay made synchronous would hang the restore on that wait). The
+      // replay threads it (_savequit_emulated_perks.gsc:224); refuse otherwise.
+      if (!(ctx.__thread_depth > 0)) throw new Error('perk_think must run as a thread');
       log.push(['perk_think', targetname, perk]);
     };
   }

@@ -301,7 +301,8 @@ before mutation with `buildable-table:deployed-unsupported`.
 
 Schema v6 freezes earlier fingerprints and requires a launch identity. Older saves still decode for inspection
 (`deployed` is unknown, never an inferred empty list), but the load gate
-`read_restore` refuses any revision other than 6 and 7 (`_savequit_schema::replayable`)
+`read_restore` refuses any revision other than 6, 7 and 8
+(`_savequit_schema::replayable`)
 before the pre-restore snapshot and every mutation, and a null `deployed` row is
 refused the same way.
 Operational turbine health, decay phase, local power and EMP duration are not
@@ -361,6 +362,19 @@ the three stock classes:
 Planted claymores (world objects in `self.claymores`) are not saved. Design,
 binary and source evidence: [research/offhand-capture.md](../research/offhand-capture.md).
 Offline-tested only; the in-game checks M1-M3 of that document are pending.
+
+## Emulated perks (schema v8)
+
+Since schema v8 the save also carries `emulated_perks`: the perks a waw2bo2
+(B2W) conversion keeps outside the engine perk table, which `getperks()` cannot
+return. Capture reads `player.waw2bo2_perks` (null when the B1 marker
+`level.waw2bo2_compat_ready` is absent, `[]` when observed empty); the replay
+runs the map's own purchase tail (`waw_setperk` -> `perk_hud_create` ->
+`thread perk_think`, with `perk_think` always spawned as a thread), skips ids
+the live table already holds, and the table must read back equal to the saved
+list. Every refusal is named; the full contract, the guard table (R1-R4) and
+the device experiments are in [docs/SPEC-v1.md §5.3](../docs/SPEC-v1.md) and
+[research/emulated-perks.md](../research/emulated-perks.md).
 
 ## Build and offline checks
 

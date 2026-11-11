@@ -641,7 +641,7 @@ equal to the saved list, with no emulated id in `getperks()`. Named outcomes
 | `emulated-perk-vending-unresolved:<fn>:<id>` (R3) | no live trigger sells the id, or `getfunction` returns undefined for `waw_perk_emulated`, `waw_setperk`, `perk_hud_create` or `perk_think` |
 | `emulated-perk-not-carried:<id>` (R4) | capture refusal: the live table is non-empty and the row cannot carry it (marker absent, or an id the codec cannot hold); no save is written |
 | `emulated-perks-unknown` | a v6/v7 save resumed on a B2W map (omission, not a refusal) |
-| `perk-retention-not-replayed:<asset>` | DLC5 Moon / Shangri-La `_retain_perks`, captured as the `wonder_quest` flag `retain_perks`, never replayed, not a refusal |
+| `perk-retention-not-replayed:<asset>` | the resumed map's reward sets `player._retain_perks` (Moon, Shangri-La and Buried Easter-egg rewards, e.g. `zm_buried_sq.gsc:464`), captured as the `wonder_quest` flag `retain_perks`, never replayed, not a refusal |
 
 DLC5 perma perks (`pers_upgrades_awarded`) have no save field: the map rebuilds
 them from engine stats at connect; the save and the resume only note the

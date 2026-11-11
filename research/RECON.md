@@ -2025,4 +2025,3 @@ Detail: `research/family-bundles.md`.
 - `getfunction` returning `undefined` for a missing export (R3) and the whole
   replay on the device: offline oracle only (research §5 experiment 1).
 - WaW `perk_think` threaded from a restore (not a purchase) on the guest VM.
-
