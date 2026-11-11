@@ -4,6 +4,7 @@
     "sq_runtime.gsc": [
       "main.gsc",
       "_savequit_main.gsc",
+      "_savequit_stock_yield.gsc",
       "_savequit_integration.gsc",
       "_savequit_session.gsc",
       "_savequit_latency.gsc",

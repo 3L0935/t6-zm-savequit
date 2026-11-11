@@ -180,25 +180,37 @@ as facts, no plan attached.
   as minor debt.
 - Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
   If it does, it counts as a game over.
-- **Blind disable at the end of a mod protection window.** The gate and boundary
-  windows end with an unconditional `disableinvulnerability`
-  (`mod/_savequit_main.gsc`, `sq_gate_release_tick`). A window that ends inside
-  a stock invulnerable sequence (Who's Who revive `_zm_chugabud.gsc:384-433`, a
-  map fake death `_zm.gsc:4770`) removes the stock protection too. Found by the
-  HUD accuracy design (`research/hud-status-accuracy.md` §5.2); not changed by
-  the indicator, which only reports the mod's window.
+- **Blind disable at the end of a mod protection window: resolved (2026-11-11,
+  task t_fad6777c).** The gate and boundary windows used to end with an
+  unconditional `disableinvulnerability` (`mod/_savequit_main.gsc`,
+  `sq_gate_release_tick`), which also removed a stock protection running at
+  that moment. Decided and measured in `research/gate-release-stock-yield.md`
+  (§3.3, §4; elo's answers: slide yes, cap 15 s, Die Rise now, Mob residual
+  accepted). `mod/_savequit_stock_yield.gsc` (fused into `sq_runtime.gsc`, no
+  extra script slot) now slides a window's end by one step while a tight
+  per-map predicate holds, re-checked every tick, never past the original bound
+  + 15 s: Buried time bomb overlay (2.1 s tail), Mob afterlife revive and plane
+  ride, Origins robot eject, Die Rise Who's Who, Shangri-La minecart (1.5 s
+  tail) and flush, Ascension lander. Moon has no guard on purpose (its stock
+  protection lasts zero frames). Tests: `tools/lib/stock_yield_tests.py`
+  (17 guard tests T1-T17, the no-predicate case, 17 mutations M1-M17).
+  **Accepted residual, still overridden at the bound** (no field brackets
+  them, so no guard is guessed): the Mob afterlife fake-death sub-phase
+  (`_zm_afterlife.gsc:1387` to `:548`, about 1-3.5 s) and the Mob electric
+  chair (`zm_alcatraz_sq.gsc:1834` to `:1941`, about 8 s); likewise any span
+  longer than the cap and every sequence of an unknown or custom map. The
+  game-over fake death (`_zm.gsc:4770`) overlaps a release for at most one tick
+  after the game is lost (report §2.8). Open, device only: report §6/§7 (U1,
+  span durations against the cap).
 - **Per-map latches for the INVINCIBLE mention.** Superseded for the mention by
   elo's decision of 2026-11-11: the enforcer re-asserts the protection over the
   whole bounded window, player moving or not, so the MENTION FAUSSE maps
   (Buried, Mob, Origins, Moon, Shangri-La, Ascension) claim the whole window.
-  Still open: whether the enforcer should yield to the stock sequences the
-  audit (`research/invulnerability-paths.md` §3, task t_f917cc28) brackets per
-  map (`time_bomb_restore_active`, `afterlife`/`on_a_plane`,
-  `giant_robot_transition`, `flushed`/`minecart_splash_time`, `lander`) instead
-  of overriding them for at most the window (20 s after a resume, 14.5 s after
-  a save). Each would need its own test with a `stock_disable` without down and
-  a mutation. Moon has no such field. Die Rise stays silent until U1 (damage
-  callback under invulnerability) is measured.
+  The yield question (should the window give way to the stock sequences
+  instead of overriding them) is answered by the sliding bound above; the
+  claim follows the slide since both read `windows_open`. Die Rise is guarded
+  by the slide but its mention stays silent until U1 (damage callback under
+  invulnerability) is measured.
 
 ## Deferred by the capture task (2026-10-29)
 

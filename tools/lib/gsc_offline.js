@@ -1874,6 +1874,16 @@ function execute(input) {
         if (at < providerTime) throw new Error(`tick goes back in time: ${at} < ${providerTime}`);
         providerTime = at;
         if (action.move) player.origin = [player.origin[0] + 64, player.origin[1], player.origin[2]];
+        // Stock sequence state (research/gate-release-stock-yield.md §5):
+        // `fields` are player fields (null removes one), `flags` level.flag
+        // entries, `laststand` downs or raises the player (_zm_laststand.gsc:172),
+        // all applied before this tick's stock disable and release.
+        for (const [k, v] of Object.entries(action.fields || {})) player[k] = v === null ? undefined : v;
+        if (action.flags) {
+          ctx.level.flag ||= {};
+          for (const [k, v] of Object.entries(action.flags)) ctx.level.flag[k] = v;
+        }
+        if (action.laststand !== undefined) player.laststand = action.laststand ? 1 : undefined;
         if (action.stock_disable) player.disableinvulnerability();
         call('main', 'sq_gate_release_tick');
         call('hud', 'status_tick', player, providerTime);
