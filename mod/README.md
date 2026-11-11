@@ -1131,12 +1131,13 @@ refusal reachable and naming itself, one mutant per guard each shown to bite.
 It does not establish device acceptance: experiments E1 and E2 of the design
 remain to be run. Build with `timeout 600 tools/build_mod.sh --compile-gsc`.
 
-## zm_prison afterlife and perk power: schema v9 (offline only)
+## zm_prison: afterlife, perk power and craftables (schema v9, prison.world v1, offline only)
 
 Mob of the Dead, solo classic mode (`zm_prison`), registry row `prison /
-zm_prison / zclassic / *`. The contract (the `afterlife` row, the
-`prison.perk_shockbox` v1 power payload, every refusal and named omission) is
-[SPEC §5.5](../docs/SPEC-v1.md); the design and stock evidence are
+zm_prison / zclassic / prison` (one row, location measured at
+`zm_prison.gsc:78-79`). The contract (the `afterlife` row, the `prison.world`
+v1 `{perk, craft}` power payload, every refusal and named omission) is
+[SPEC §5.5](../docs/SPEC-v1.md); the afterlife design and stock evidence are
 [prison-afterlife.md](../research/prison-afterlife.md).
 
 - A ghost is never saved. `_savequit_prison_afterlife::capture_refusal` (C9,
@@ -1146,29 +1147,33 @@ zm_prison / zclassic / *`. The contract (the `afterlife` row, the
   (`_savequit_main::sq_player_in_afterlife`) and the refused boundary shows
   `ROUND N NOT SAVED: IN AFTERLIFE`. Every capture refusal of the design
   extends that notice with its own sentence (`_savequit_prison_format::sentence`).
-- `_savequit_prison.gsc` is the adapter: `capture_refusal` (C5, then C7, C8,
-  C10 from `_savequit_prison_machines.gsc`), `capture_power`, `plan_world`
-  (V1, V2, V3, V5, V6 and every omission before the first mutation) and the
-  two core hooks it installs: `plan.extension_power` (box replay in the core
-  power slot, readback T-M, named through `plan.extension_failure`) and
+- `_savequit_prison.gsc` is the one Mob adapter: `capture_refusal` (C5, then
+  C7, C8, C10 from `_savequit_prison_machines.gsc`), `capture_power` (`perk`,
+  then the craft capture, into `prison.world`), `validate` (awaits the
+  craftables), `plan_world` (V2, V3, V1, V5, #11, the envelope, V6, the craft
+  refusals, every omission before the first mutation) and the two core hooks
+  it installs: `plan.extension_power` (the one power slot: the box replay,
+  readback T-M named through `plan.extension_failure`, then the craft replay;
+  the first failure stops the slot) and
   `plan.extension_resync` (after the core's last `restore_solo_counters`:
   `player_lives` clientfield, drain counters, readback T-L).
-- `_savequit_prison_format.gsc` is the one declaration of the payloads, labels
-  and HUD sentences.
+- `_savequit_prison_format.gsc` is the one declaration of the `afterlife` row,
+  the `perk` part, the labels and HUD sentences;
+  `_savequit_prison_world.gsc` the one declaration of the envelope.
 
-Offline proof: `tools/lib/prison_afterlife_tests.py` (62 tests in
-`tools/test_roundtrip`) and `python3 tools/prison_afterlife_mutants.py`, which
-applies each guard mutant to `mod/` and prints the red tests (0 survivors).
+Offline proof: `tools/lib/prison_afterlife_tests.py` (68 tests in
+`tools/test_roundtrip`, every Mob world combined with the craftables fixture)
+and `python3 tools/prison_afterlife_mutants.py`, which applies each guard
+mutant to `mod/` and prints the red tests (43 mutants including the pre-port
+model and slot order, 0 survivors).
 Device measurements 1-4 of the design §11 are still open, as is the load of
-`sq_maps.gsc` (112 949 bytes compiled) on the phone.
+`sq_maps.gsc` (141 211 bytes compiled) on the phone.
 
-## zm_prison craftables: prison.world v1 (offline only)
+### Craftables layer files
 
-Mob of the Dead, solo classic mode (`zm_prison`), registry row `prison /
-zm_prison / zclassic / prison` (new). The payload and refusal contract is
-[SPEC §5.5](../docs/SPEC-v1.md); the designs are
-[craftables-shared.md](../research/craftables-shared.md) (one layer, one table)
-and [prison-craftables.md](../research/prison-craftables.md) (the Mob hooks).
+Designs: [craftables-shared.md](../research/craftables-shared.md) (one layer,
+one table) and [prison-craftables.md](../research/prison-craftables.md) (the
+Mob hooks).
 
 | File | Concern |
 |---|---|
@@ -1176,9 +1181,8 @@ and [prison-craftables.md](../research/prison-craftables.md) (the Mob hooks).
 | `_savequit_craft_format.gsc` | the one declaration of the `craft` object (build, strict parse) |
 | `_savequit_craft.gsc` | live readers, capture rules 1-4, readiness, the plan (refusals #5-#10 before mutation, named omissions) |
 | `_savequit_craft_replay.gsc` | gates, guarded take, R0 crafts then holds, completion tail, serve-loop grant, terminal readback |
-| `_savequit_prison.gsc` | Mob adapter: `capture_power`, `validate` (awaits readiness), `plan_world` (#11), `apply` in the power slot |
 | `_savequit_prison_craft.gsc` | Mob hooks: key doors, plane away, fuel before reset, final quest, implications, Mob readback |
-| `_savequit_prison_world.gsc` | the `prison.world` v1 envelope (`data` = `{craft}` on this branch) |
+| `_savequit_prison_world.gsc` | the `prison.world` v1 envelope, `data` = `{perk, craft}` (also reads the pre-merge `{craft}`) |
 
 All seven files ship in `sq_maps` (no script slot added). No `_zm_craftables::`
 or `zm_alcatraz_*` qualified reference exists in `mod/`: every stock entry is a
@@ -1203,11 +1207,10 @@ without `craft`). After the first mutation a miss is terminal:
 `prison: craft-readback:<detail>` (gate held, level exited).
 
 Named omission deferred: `prison:brutus-lock:<table>` (a Brutus-locked
-craftable table at capture, PC §5.2) is not emitted on this branch. It can only
-reach the restore report through a capture note in the save, and that channel
-(`capture_notes`, `wonder_quest` flags row) belongs to the afterlife lane; the
-table lock joins it at the merge t_d7866788. Until then a locked table restores
-unlocked and unnamed (SPEC §5.5).
+craftable table at capture, PC §5.2) is not emitted yet. The capture-note
+channel (`capture_notes`, `wonder_quest` flags row) is now in the same
+adapter; the table note is notes/BACKLOG.md work. Until then a locked table
+restores unlocked and unnamed (SPEC §5.5).
 
 Offline proof: `tools/lib/craft_tests.py` (31 tests in `tools/test_roundtrip`)
 on `tools/lib/craftables_stock_fixture.js`, which executes the extracted stock

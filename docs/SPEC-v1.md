@@ -713,10 +713,17 @@ or Easter-egg progress). Restore refuses an Origins save without this payload
 Design: research/tomb-generators-staffs.md; evidence: research/RECON.md
 "Origins generators implemented".
 
-### 5.5 Mob of the Dead: afterlife and perk power (schema v9)
+### 5.5 Mob of the Dead: afterlife, perk power and craftables (schema v9, `prison.world` v1)
 
-Design: research/prison-afterlife.md (revision a4682f7). Registry row
-`prison / zm_prison / zclassic / *`, modules `mod/_savequit_prison*.gsc`.
+Designs: research/prison-afterlife.md (revision a4682f7, the afterlife and
+the perk shockboxes), research/craftables-shared.md (the shared
+`_zm_craftables` layer) and research/prison-craftables.md (the Mob craft rows;
+§9.1 the one Mob power model). One registry row,
+`prison / zm_prison / zclassic / prison` (mode and location measured on the
+stock registration, `zm_alcatraz_gamemodes.gsc:17`, `zm_prison.gsc:78-79`),
+selects one adapter, `mod/_savequit_prison.gsc`; before it Mob ran on the
+generic core and saved neither afterlife nor craftable state. Modules
+`mod/_savequit_prison*.gsc` and `mod/_savequit_craft*.gsc`.
 
 **No save in afterlife.** A ghost is never saved, whatever the transient
 (entering, idle, being revived, leaving, expiring, final-flight ghost,
@@ -736,24 +743,78 @@ publishes.
 `{"forever_solo":0|1,"round_offset":n,"deaths":n}` (`round_offset =
 round_number - player.afterliferound`). No ghost field exists. Afterlives left
 are the existing `solo_lives` row (`player.lives` is the afterlife count on Mob).
-v6, v7, v8 and v9 are replayable; v1-v8 fingerprints are frozen (the codec
+v6, v7, v8 and v9 pass the load gate; v1-v8 fingerprints are frozen (the codec
 accepts revision 8 with the v8 fingerprint), a v9 payload under the v8
 fingerprint is refused.
 
-**Perk power.** The `power` row carries `prison.perk_shockbox` v1 (no change
-to the `power` schema text):
-`{"iteration":n>=1,"boxes":{"sleight_on","electric_cherry_on","deadshot_on","doubletap_on","juggernog_on": 0|1},"others":[sorted ids]}`.
-`others` lists the lit non-perk, non-door boxes (gondola, laundry, tower,
-intro and cells, docks panel); they are named on resume, never replayed. At
-`iteration >= 2` (after the bridge return) the five boxes are saved at 1. The
-replay writes `level.n_quest_iteration_count`, then damages each box saved 1
-and still off with `notify("damage", 1, level)` 1 s apart, never notifies the
-reward (`unlock_all_perk_machines`, `intro_powerup_restored`), and reads back
-each box model and vending `power_on`.
+**One power model: `prison.world` v1.** The `power` row (no change to its
+schema text) carries one envelope, declared once in
+`mod/_savequit_prison_world.gsc`:
+
+    {"model": "prison.world", "version": 1,
+     "data": {"perk": <perk part>, "craft": <craft part>}}
+
+`data` has exactly these two keys, both written by every capture. The craft
+parser also reads the one older shape of this model, `{craft}` alone (the
+craftables lane's writer before the two lanes became one adapter): its craft
+part replays and its boxes are named `prison:machines-unobserved`. No key,
+`perk` alone, or a third key never replays: a save without
+`prison.world.craft` is refused by name, `craft-save-predates-craftables`
+(below), and a third key is `craft-bad-shape:prison.world data keys`.
+
+- `perk` (`mod/_savequit_prison_format.gsc`, AL §5 data, unchanged):
+  `{"iteration":n>=1,"boxes":{"sleight_on","electric_cherry_on","deadshot_on","doubletap_on","juggernog_on": 0|1},"others":[sorted ids]}`.
+  `others` lists the lit non-perk, non-door boxes (gondola, laundry, tower,
+  intro and cells, docks panel); they are named on resume, never replayed. At
+  `iteration >= 2` (after the bridge return) the five boxes are saved at 1.
+- `craft` (`mod/_savequit_craft_format.gsc`, craftables-shared.md §7.1):
+  `{"pieces": <17 letters>, "tables": <2 chars>, "keydoors": <0..31>}`.
+  `pieces` holds one letter per row piece in table order (`F` floor, `H` held
+  in the shared inventory, `C` crafted, `N` not spawned, only on the late fuel
+  row and all-or-none). The identity of a piece is its row and its position in
+  the stock registration order, never a runtime index. `tables` holds one char
+  per open row (shield, acid kit): the index of its open table in origin order,
+  or `-`. `keydoors` has bit n-1 set when key door n is open. The table is
+  `mod/_savequit_craft_rows.gsc`.
+
+Size: the craft part is 58 bytes at worst, the whole envelope 459 bytes with
+the worst perk part (iteration 4, five boxes, eight `others`); a late Mob save
+with it, 19 doors, 8 debris and the `afterlife` row serializes to 2444 bytes,
+under the 6016-byte bank (§4.5; `test_t23_late_mob_payload_size_reported`).
+
+**One replay slot, boxes then craft.** `plan_world` decides every refusal and
+omission before the first mutation and installs one `plan.extension_power`
+hook (`_savequit_prison::apply`), run once in the core power slot before doors
+and debris. Power comes before the world and the key doors:
+
+1. the perk boxes (AL §4.2 step 3): write `level.n_quest_iteration_count`,
+   damage each box saved 1 and still off with `notify("damage", 1, level)` 1 s
+   apart, never notify the reward (`unlock_all_perk_machines`,
+   `intro_powerup_restored`), read back each box model and vending `power_on`;
+   a miss is T-M, terminal, and the slot stops there;
+2. the craftables (craft §6.3), through stock channels only, resolved by
+   `getfunction` once the map key matched: `player_take_piece` per saved
+   piece, the open-table prompt through the stub pointer, `player_craft`, the
+   completion tail of `craftable_place_think` once in the same execution
+   slice, the serve loop for a held shield, `open_custom_door_master_key` for
+   each saved key door (door 5 before the steering pickup). Every craft is
+   replayed before any hold (rule R0), so no held piece is consumed. Stats and
+   voice are gated off and restored. A miss after the first mutation is
+   terminal (`prison: craft-readback:<detail>`).
+
+The solo carry needs nothing more: the stock already shares every Mob row piece
+in solo (`is_shared = 1`, the plane through `is_forever_solo_game`), so several
+pieces are held at once in one shared inventory; the mod writes only the
+letters and replays them through the stock pickup.
 
 **Afterlives HUD.** After the core's last `restore_solo_counters`, the
 `extension_resync` hook calls `codesetplayerstateclientfield(player,
 "player_lives", solo_lives)`, writes the v9 drain counters, and reads them back.
+
+**Refusals**, each before the first mutation. Capture order: C9, G (core), C5,
+C7, C8, C10 (adapter `capture_refusal`), then the rows, the craft capture
+refusals inside the power slot. Restore order: V2, V3, V1, V5, #11, the
+envelope, V6, then the craft refusals #5-#10.
 
 | Name | Side | When |
 |---|---|---|
@@ -763,95 +824,55 @@ each box model and vending `power_on`.
 | `refuse:prison-trip-in-progress` (C7) | capture | `level.characters_in_nml.size > 0` or `player.on_a_plane == 1` |
 | `refuse:prison-trip-reward-pending` (C8) | capture | flag `plane_trip_to_nml_successful` |
 | `refuse:prison-power-unobservable` (C10) | capture | iteration undefined, not an int or < 1; perk box set not exactly the five ids; a model other than on/off; at iteration 1 a box model that disagrees with its vending `power_on` |
-| `refuse:prison-afterlife-cap-mismatch` (V1) | restore | saved `forever_solo` differs from the live game |
+| `prison: refuse:craft-unobservable:zm_prison` | capture | the craftable registry is not the table, a key door struct is missing |
+| `prison: refuse:craft-not-shared:<craftable>.<piece>` | capture | a row piece the stock does not share, or carried as a personal piece |
+| `prison: refuse:craft-crafting:<craftable>` | capture | a 3 s hold in progress |
+| `prison: refuse:craft-incoherent:<craftable>` | capture | letters, ledger, tables or the Mob implications disagree |
+| `prison: refuse:prison-plane-away`, `prison-fuel-before-reset`, `prison-final-quest` | capture | plane boarded or away; fuel stub not matching iteration >= 2; a final-quest flag |
 | `refuse:prison-afterlife-legacy-ghost` (V2) | restore | a saved `lightning_hands_zm`, or three null weapon slots on a v6-v8 save |
 | `refuse:prison-afterlife-bad-shape` (V3) | restore | `afterlife` `{}`, a missing or extra key, `solo_lives` above the cap, `round_offset >= round`, negative `deaths` |
+| `refuse:prison-afterlife-cap-mismatch` (V1) | restore | saved `forever_solo` differs from the live game |
 | `refuse:prison-afterlife-live-not-settled` (V5) | restore | G on the live player |
-| `refuse:prison-machines-inconsistent` (V6) | restore | malformed `prison.perk_shockbox`, a box at 0 with iteration >= 2, an unknown or unsorted `others` id, a foreign power model |
-| `restore: prison lives readback` (T-L) | terminal | HUD, lives or drain counters do not read back |
+| `prison: refuse:craft-save-predates-craftables` (#11) | restore | no `prison.world.craft`: every v6-v8 Mob save (`generic.switch` or `{}`), a `prison.world` with no key or `perk` alone, any other power model, including the afterlife lane's own pre-port `prison.perk_shockbox` saves. A full run and an empty one are indistinguishable |
+| `prison: refuse:craft-bad-shape:prison.world <rule>` | restore | the envelope: version not the number 1, data not `{perk, craft}` or `{craft}` |
+| `refuse:prison-machines-inconsistent` (V6) | restore | malformed `perk` part, a box at 0 with iteration >= 2, an unknown or unsorted `others` id |
+| `prison: refuse:craft-bad-shape:<rule>`, `craft-live-not-fresh:<detail>`, `craft-live-mismatch:<detail>`, `craft-entry-unresolved:<fn>`, `craft-callback-unknown:<craftable>.<piece>`, `craft-world-not-ready` (#5-#10) | restore | the craft part or the live craftables world |
 | `restore: prison perk power readback` (T-M) | terminal | iteration, a box or a machine does not read back |
+| `prison: craft-readback:<detail>` | terminal | a craft replay step or the craft readback misses |
+| `restore: prison lives readback` (T-L) | terminal | HUD, lives or drain counters do not read back |
 
-Named omissions (load continues): `afterlife:grace-not-replayed` (save taken
-in the 2 s REVIVED grace), `afterlife:round-deaths-unknown` (v6-v8 save),
+**Named omissions** (load continues): `afterlife:grace-not-replayed` (save
+taken in the 2 s REVIVED grace), `afterlife:round-deaths-unknown` (a v8
+pre-merge `{craft}` save; every other v6-v8 Mob save is #11),
 `prison:intro-powerup-restore-not-replayed` (iteration >= 2),
 `refuse:prison-quest:quest_completed_thrice` (iteration >= 4),
 `prison:brutus-lock:<vending target>` (a Brutus-locked machine at capture),
 `prison:shockbox-unreplayed:<id>` (each `others` id),
-`prison:machines-unobserved` (v6-v8 Mob save: `{}` or `generic.switch`), plus
+`prison:machines-unobserved` (a pre-merge `{craft}` world: no perk part),
 `prison:lives-hud-unverified` when the clientfield getter returns nothing on
-the guest (design §11 measurement 2). Everything else Mob keeps (craftables,
-quest, special gates, flight, transport) stays
-`map-private-state-unobserved:zm_prison`.
-
-Offline proof: `tools/lib/prison_afterlife_tests.py` (in `tools/test_roundtrip`)
-and the kill check `tools/prison_afterlife_mutants.py`. Not device acceptance:
-measurements 1-4 of design §11 remain.
-
-### 5.5 Mob of the Dead craftables: `prison.world` v1 in the power envelope (no schema bump)
-
-Mob of the Dead (`zm_prison`, solo classic) saves its `_zm_craftables` state
-(pieces, the shared inventory, the crafted tables, the key doors) as a map-owned
-payload in the existing `power` row. **No schema row, no codec type, no schema
-version change**: the `power` row text is unchanged
-(`mod/_savequit_schema.gsc`, test `craft_world_models_keep_power_row`). The one
-new line is a **registry** row, `prison / zm_prison / zclassic / prison`
-(`mod/_savequit_registry.gsc`), which selects the Mob adapter; before it Mob ran
-on the generic core and saved no craftable progress at all.
-
-- `model` `"prison.world"`, `version` `1`, `data` with exactly one key on this
-  branch, `craft` (the afterlife lane adds `perk`, giving `{perk, craft}`).
-- `craft` is the common object of research/craftables-shared.md §7.1:
-  `{"pieces": <17 letters>, "tables": <2 chars>, "keydoors": <0..31>}`.
-  `pieces` holds one letter per row piece in table order (`F` floor, `H` held in
-  the shared inventory, `C` crafted, `N` not spawned, only on the late fuel row
-  and all-or-none). The identity of a piece is its row and its position in the
-  stock registration order, never a runtime index. `tables` holds one char per
-  open row (shield, acid kit): the index of its open table in origin order, or
-  `-`. `keydoors` has bit n-1 set when key door n is open.
-- Single declaration: `mod/_savequit_craft_format.gsc` (build/parse), the table
-  `mod/_savequit_craft_rows.gsc`. Worst size 58 bytes
-  (`test_t23_late_mob_payload_size_reported`); a late Mob save fits the 6016-byte
-  bank (§4.5).
-
-Solo carry: the stock already shares every Mob row piece in solo
-(`is_shared = 1`, the plane through `is_forever_solo_game`), so several pieces
-are held at once in one shared inventory; the mod writes only the letters and
-replays them through the stock pickup.
-
-Replay uses stock channels only, resolved by `getfunction` once the map key
-matched: `player_take_piece` per saved piece, the open-table prompt through
-the stub pointer, `player_craft`, the completion tail of
-`craftable_place_think` once in the same execution slice, the serve loop for a
-held shield, `open_custom_door_master_key` for each saved key door (door 5
-before the steering pickup). Every craft is replayed before any hold (rule R0),
-so no held piece is consumed. Stats and voice are gated off and restored.
-
-Refusals (each before the first mutation, label `prison: refuse:<label>`):
-capture `craft-unobservable:zm_prison`, `craft-not-shared:<craftable>.<piece>`,
-`craft-crafting:<craftable>`, `craft-incoherent:<craftable>`,
-`prison-plane-away`, `prison-fuel-before-reset`, `prison-final-quest`; restore
-`craft-bad-shape:<rule>`, `craft-live-not-fresh:<detail>`,
-`craft-live-mismatch:<detail>`, `craft-entry-unresolved:<fn>`,
-`craft-callback-unknown:<craftable>.<piece>`, `craft-world-not-ready`,
-`craft-save-predates-craftables` (any save without `prison.world.craft`: a full
-run and an empty one are indistinguishable). A replay or readback miss after
-the first mutation is terminal (`prison: craft-readback:<detail>`). Named
-omissions: `craft:floor-spawn-rerolled:<craftable>`,
+the guest (design §11 measurement 2), `craft:floor-spawn-rerolled:<craftable>`,
 `craft:reveal-not-replayed:<craftable>.<piece>`, `craft:shield-damage-reset`,
 `craft:story-vo-may-play`, `prison-craft:fuel-cycle-projected`,
 `prison-craft:dryer-rerun-hazard`, `prison-craft:key-pulley-not-replayed`.
-Deferred, not on this branch: `prison:brutus-lock:<table>` (PC §5.2,
-craftables-shared §5.1: a craftable table Brutus locked at capture,
-`stub.is_locked`, `_zm_ai_brutus.gsc:1801`; named, not refused). The restore
-cannot observe the lock (the fresh world has none), so the name has to ride in
-the save, and the only capture-note channel is `capture_notes` of the
-afterlife lane (`_savequit_prison_afterlife.gsc`, the `wonder_quest` flags
-row, which already names `prison:brutus-lock:<vending target>`), not merged
-here. Until the lanes merge (t_d7866788) a locked table comes back unlocked,
-lock and unlock cost dropped, without the name.
-Origins rows arrive with the staff lane (S2); Origins keeps R8.
-Design: research/craftables-shared.md, research/prison-craftables.md; evidence:
-research/RECON.md "Mob craftables implemented".
+Everything else Mob keeps (quest, special gates, flight, transport) stays
+`map-private-state-unobserved:zm_prison`.
+
+Deferred: `prison:brutus-lock:<table>` (PC §5.2, craftables-shared §5.1: a
+craftable table Brutus locked at capture, `stub.is_locked`,
+`_zm_ai_brutus.gsc:1801`; named, not refused). The restore cannot observe the
+lock (a fresh world has none), so the name has to ride in the save; the
+capture-note channel (`capture_notes`, `wonder_quest` flags row) is now in the
+same adapter, but the table note is not written yet (notes/BACKLOG.md). Until
+it is, a locked table comes back unlocked, lock and unlock cost dropped,
+without the name. Origins rows arrive with the staff lane (S2); Origins keeps
+R8.
+
+Offline proof: `tools/lib/prison_afterlife_tests.py` and
+`tools/lib/craft_tests.py` (in `tools/test_roundtrip`), the kill check
+`tools/prison_afterlife_mutants.py` and `CraftMutationTests`. Not device
+acceptance: measurements 1-4 of prison-afterlife.md §11 and the experiments of
+craftables-shared.md §9 remain. Evidence: research/RECON.md "Mob afterlife
+implemented", "Mob craftables implemented", "Mob prison.world {perk, craft}".
 
 ## 6. Non-goals for v1
 

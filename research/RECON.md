@@ -2336,3 +2336,48 @@ Design: research/craftables-shared.md, research/prison-craftables.md. Branch
   models it that way (stock `craftable_place_think` relies on the same order).
 - Every runtime claim of the replay (prompt, serve loop, key doors) holds on
   the extracted PC bodies; nothing ran on the aarch64 port.
+
+## 2026-11-11 — Mob prison.world {perk, craft}: one adapter, boxes before craft (card t_06c8947f)
+
+Decisions (elo, merge block t_d7866788): `prison.world` v1 data = exactly
+`{perk, craft}` (research/prison-craftables.md §9.1), the afterlife lane is
+the one renamed; one `plan.extension_power`, boxes then craft; one registry
+row, location `"prison"` (`zm_prison.gsc:78-79`). Branch `wt/t_5e60cba3`,
+merge of `wt/t_add09149` (db690dd, unmodified) then the port. Offline only.
+
+- [offline] `mod/` holds one Mob power model: `grep -rn perk_shockbox mod/`
+  is empty; `_savequit_prison_world.gsc` declares the envelope, keys
+  `perk`, `craft`. A pre-port save (the afterlife lane's flat
+  `prison.perk_shockbox`, any v6-v8 Mob save, a `{perk}`-only world) is
+  refused before mutation as `prison: refuse:craft-save-predates-craftables`
+  (tests `test_save_without_a_craft_part_refused_by_name`,
+  `test_v6_v7_v8_mob_saves_decode_then_refused_without_craft`). This changes
+  the afterlife lane's v6-v8 behaviour (was: resume with
+  `prison:machines-unobserved`); a v8 pre-merge `{craft}` world still resumes,
+  boxes named.
+- [offline] Slot order executed, not commented: `test_slot_replays_boxes_before_craft`
+  (last `shockbox_damage` before the first craft `take`), and a T-M failure
+  stops the slot before any take. Mutants `craft_before_boxes`,
+  `model_name_reverted`, `flat_perk_envelope`, `perk_not_written`: 2, 26, 25
+  and 8 red; kill check 43 mutants, 0 surviving
+  (research/evidence/prison-afterlife-impl/mutants.out.txt).
+- [offline] Runner: the combined Mob world applies the craftables fixture
+  before the afterlife one (`gsc_offline.js` makeWorld), which owns
+  `n_quest_iteration_count` and `is_forever_solo_game`. Consequence: an
+  undefined iteration is C10 at capture, before `craft-unobservable`; a solo
+  save on a live co-op game is V1 before `craft-live-mismatch`.
+- [offline] `tools/test_roundtrip` 1031 OK, 0 skip (main a47dbbf 931, afterlife
+  branch before the port 993, craftables branch 962). Build 78 modules, 6
+  files, 0 warning, 0 error; `sq_maps.gsc` 141 211 bytes. `script_budget.py`
+  over the 18 cases identical to a main a47dbbf build (`cmp` after path
+  normalisation; zm_prison 57, zm_prison + DLC5 39):
+  research/evidence/prison-world-port/. Worst envelope 459 bytes; late Mob
+  save 2444 bytes (bank 6016).
+
+### Unverified
+
+- `sq_maps.gsc` at 141 211 bytes loading on T6Requiem 2.3 (largest proven 38 KB).
+- The craft part's V1 cross-checks that read the perk iteration at restore
+  (PC §5.1 "fuel NNNNN iff the perk part's iteration is 1; iteration >= 2
+  implies plane CCCCC") are not wired: `ext_shape` still passes no iteration.
+  The capture enforces both against the live iteration.

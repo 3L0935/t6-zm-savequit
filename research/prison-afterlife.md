@@ -1,5 +1,11 @@
 # Mob of the Dead: afterlife state, refusal in the ghost phase, perk power
 
+> **Superseded in part (task t_06c8947f):** the power model of §5 is now
+> `prison.world` v1, data `{perk, craft}`, with this document's §5.2 data
+> unchanged under `perk` (research/prison-craftables.md §9.1). v6-v8 Mob
+> saves are refused (`craft-save-predates-craftables`) instead of resuming
+> with `prison:machines-unobserved`. Contract: docs/SPEC-v1.md §5.5.
+
 Owner: researcher. First version t_2f692f41 (commit 0bae35b); **this revision
 t_7837a3b6 (2026-11-11) applies elo's decisions and supersedes the ghost
 capture and ghost replay of the first version**: the `state:"ghost"` capture,
