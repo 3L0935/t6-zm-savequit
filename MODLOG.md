@@ -1,3 +1,83 @@
+## 2026-11-11 — Save bank layout 2: 6016-byte saves, named refusal (merge 035d60d)
+
+Second of two merges into `main` (`0595d2d`), no push, no deployment, no game
+launch. Branch `wt/t_d6c91d69`, commit `10cdc0a` rebased to `727d3f9` on
+`0595d2d` (the docs merge landed first), review card t_672781b4 (approved),
+base `2ad6c7c`. 18 files, +1269/−76.
+
+Layout 2 (`research/save-bank-extension.md`, `wt/t_8a60606f`): a chunk is
+base64url of `"<generation>:"` plus a 752-byte slice, the marker reads
+`"layout":2`, and eight slices give 6016 bytes per bank with the same 304 keys
+and 11 rows per save. The value cap drops from 1024 to 1020 because the engine
+keeps 1023 (`CleanDvarValue`). The serializer is now bounded:
+`json::encode(n, budget)` checks every concatenation and is used by
+`codec::serialize` and `core::independent_snapshot`, so an oversized state is
+refused by name — `payload exceeds bank capacity (6016 bytes)` — before any
+string nears the 8191 GSC bound and before the first `setdvar`. A marker
+without `layout` still reads as layout 1; any other layout is refused; the
+schema version is unchanged. Harness: the `setdvar` shim applies the engine
+clean (1023, quote to apostrophe), an opt-in `string_guard` raises on any
+returned string over 8191, and the new `tools/lib/bank_layout_tests.py` ships
+the six phone saves (layout 1) and the 2240-byte late Mob state as fixtures.
+
+Verification measured at the merged tree `035d60d`: `tools/test_roundtrip` 879
+tests OK, 0 skip (`2ad6c7c`: 855; the branch adds 24);
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors,
+`fused 65 modules, 827 functions into 6 files (118 renamed)` (`2ad6c7c`: 817);
+`tools/test_release_fusion.py` 13 OK, `tools/test_mod_builtins.py` 35 OK,
+`tools/test_script_budget.py` 10 OK. The rebased worktree `727d3f9` gave the
+same 879 tests and the same 827 functions, and its `mod/`, `tools/`, `docs/`,
+`research/` and `notes/` trees are identical to `035d60d`.
+
+Budget over the ten DLC5 maps (`tools/script_budget.py --listing
+research/evidence/script-cap/device-gsc-sha256-2026-11-10.txt --release
+build/mod/scripts --fs-game mods/DLC5`): 0 refused, worst margin 35 (`zm_moon`,
+demanded 29), 36 (asylum, cosmodrome, 28), 37 (factory, pentagon, prototype,
+sumpf, temple, theater, 27), 39 (transit, 25). Still six files, so no slot
+added; identical to `0595d2d`.
+
+Fingerprints regenerated after this merge, from the build measured on
+`035d60d`: `mod.iwd` 117760 bytes
+`de11ab125296e1922ac9b8a1d4523477238c721f34e80c07dcb5169f5d49a36f`,
+`sq_runtime` 36790 `a01095c885cc6c65e1fd336164ac809361831c4af93eebf555eba50f5a9479fc`,
+`sq_storage` 43190 `87213d8c64f447247fad9c0791005c292995b2356007dcd539934fceedf5f60f`
+(`mod.ff` 192 `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`
+and `mod.json` 201
+`0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da`
+unchanged; the other three scripts unchanged too). `MANIFEST.sha256`
+`d95e7d2fc9ff3f965f8b34c0728f5b3e5be59dfe980b5968ff1aa4de61b92407` (769
+bytes, `sha256sum -c` passes on its nine lines), `mod.iwd.entries.sha256`
+`fbc7fb8d0296fe2cdd8b20cc3aa8dc05b9bc3eb76dbc28cc44705253755d7302` (679
+bytes), drop-in ZIP 118300 bytes
+`baf30ce68b6435544cd956750405873e25612e6c6a7a3d719fdd4bf20a0fedc4`.
+`docs/INSTALL-BUNDLE.md` carries these values (measured on `035d60d`); the
+control run against `build/mod` is 52 checks, 0 failure: every cited file
+exists in `build/mod/scripts/zm`, every cited sha256 and size matches disk,
+both manifests resolve line by line, and the ZIP entries are byte-identical to
+disk.
+
+## 2026-11-11 — INSTALL-BUNDLE §5: one (main yes, init yes) line, not six (merge 0595d2d)
+
+First of two merges into `main` (`2ad6c7c`), no push, no deployment, no game
+launch. Branch `wt/t_c4c959c5`, commit `5eb5c63`, review card t_c4c959c5,
+base `2ad6c7c`. 1 file, +5/−3, `docs/INSTALL-BUNDLE.md` only.
+
+§5 now expects six `loaded … sq_<name>.gsc` lines of which exactly one says
+`(main yes, init yes)` — the `sq_runtime` line, the proof the fused entry file
+was read — while the five other `sq_*` lines say `(main no, init no)` by
+construction, since only `main.gsc`, fused at the head of `sq_runtime`, defines
+`main()` and `init()`; the evidence is the loader log excerpt
+`research/evidence/script-cap/loader-log-1255-excerpt.txt` lines 17-22. The
+branch also regenerated the fingerprints on `2ad6c7c` and reproduced the
+`d8df297` values byte for byte; those values were superseded immediately by
+the bank merge, and the current set is the `035d60d` one in the entry above.
+
+Verification: the diff between `2ad6c7c` and `0595d2d` outside `docs/` is
+empty, so the 855 `tools/test_roundtrip` tests and the `fused 65 modules, 817
+functions` build measured on `2ad6c7c` still describe this tree; the branch's
+own doc control ran 14 checks, 0 failure. The final control against the merged
+build is the 52-check run in the entry above.
+
 ## 2026-11-11 — DLC5 adapter: one adapter, nine table rows (merge d8df297)
 
 Second of two merges into `main` (`9b48dd1`), no push, no deployment, no game
