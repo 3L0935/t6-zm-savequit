@@ -87,6 +87,8 @@ sq_map_start_hold()
     if (refused.size) return sq_map_start_refused( refused );
     scripts\zm\_savequit_latency::gate_enter();
     sq_claim_rule_init();
+    // The map whose stock sequences the windows yield to (_savequit_stock_yield).
+    level.sq_yield_map = scripts\zm\_savequit_stock_yield::map_key(getdvar( "mapname" ));
     player = scripts\zm\_savequit_players::sq_first_player();
     if (isdefined(player))
     {
@@ -233,6 +235,11 @@ sq_gate_release_tick()
     {
         who = scripts\zm\_savequit_players::sq_first_player();
         if (!isdefined(who) || !isalive(who) || sq_player_downed(who)) level.sq_guard_void = 1;
+        // A window at its bound while a stock sequence of this map holds the
+        // player slides instead of closing, capped (_savequit_stock_yield,
+        // research/gate-release-stock-yield.md §3.3): before the enforcer reads
+        // windows_open and before any disable below.
+        scripts\zm\_savequit_stock_yield::tick(level.sq_yield_map, who, now);
     }
     // The enforcer (research/invulnerability-paths.md §2): stock paths drop the
     // protection with the player standing (Buried time bomb, Mob afterlife and
@@ -258,6 +265,7 @@ sq_gate_release_tick()
         if (isdefined(guard) && !scripts\zm\_savequit_status::windows_open(now)) guard disableinvulnerability();
         level.sq_gate_protected = undefined;
         level.sq_gate_protected_until = undefined;
+        level.sq_gate_yield_from = undefined;
         released = 1;
     }
     // The boundary window outlives the write: the game freezes for a while after
@@ -270,6 +278,7 @@ sq_gate_release_tick()
         if (isdefined(who) && !scripts\zm\_savequit_status::windows_open(now)) who disableinvulnerability();
         level.sq_boundary_protected = undefined;
         level.sq_boundary_protected_until = undefined;
+        level.sq_boundary_yield_from = undefined;
         released = 1;
     }
     // Every tick also keeps the gate on top of the round wait chain until it
@@ -401,6 +410,8 @@ sq_on_round_boundary_begin()
         // Open-ended while the write runs; the write's return bounds it.
         level.sq_boundary_protected_until = undefined;
         level.sq_guard_void = undefined;
+        // A new S3 slides from its own bound, never from a previous one.
+        level.sq_boundary_yield_from = undefined;
         protected_now = 1;
     }
     // A far deadline while the write runs: the banner must not vanish behind the

@@ -427,6 +427,7 @@ from session_guard_tests import SessionGuardTests, SessionGuardMutationTests
 from gate_rechain_tests import GateRechainTests, GateRechainMutationTests, GateRechainWiringTests
 from hud_lint import HudLintTests
 from hud_status_tests import HudStatusTests, HudStatusMutationTests
+from stock_yield_tests import StockYieldTests, StockYieldMutationTests
 from nuketown_queue_tests import NuketownQueueTests
 from generic_identity_tests import GenericIdentityTests
 from generic_plan_tests import GenericPlanTests

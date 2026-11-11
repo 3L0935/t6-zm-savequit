@@ -18,6 +18,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
 | `_savequit_status.gsc` | phase line and invulnerability indicator: pure decisions (LOADING until the gate returns, LOADED on `sq_map_start_complete`, the protection window and its bounds, `(invincible)` only while that window holds on a map the audit settled) |
+| `_savequit_stock_yield.gsc` | per-map stock invulnerable sequences a window yields to at its bound: the sliding end, capped at +15 s (research/gate-release-stock-yield.md) |
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state + perk machines, named world warnings |
@@ -1153,7 +1154,7 @@ task t_f917cc28). The rule is read once at the gate
   frozen or moving (elo's decision, 2026-11-11), and the mention is true by
   construction (at most one tick late after a stock disable). It stops only at
   the window's bounded end, where the protection is removed unless the other
-  window is still open.
+  window is still open, or unless a stock sequence holds the player (below).
 - **MENTION VRAIE** (`zm_transit`, `zm_nuked`, `zm_pentagon`, `zm_prototype`,
   `zm_asylum`, `zm_sumpf`, `zm_factory`, `zm_theater`) and **MENTION FAUSSE**
   (`zm_buried`, `zm_prison`, `zm_tomb`, `zm_moon`, `zm_temple`,
@@ -1182,6 +1183,27 @@ margin of `window_margin_ms()` (2 s):
 Each bound is tested on both sides (held one 50 ms tick before, gone at it)
 through the real seams (`tools/lib/hud_status_tests.py`). Without an open
 window nothing is enforced or claimed.
+
+**The bound yields to a stock sequence** (`_savequit_stock_yield.gsc`,
+[gate-release-stock-yield.md](../research/gate-release-stock-yield.md) §3.3,
+elo's decisions of 2026-11-11). A window that reaches its bound while a tight
+per-map predicate is true does not disable: its end moves one step (100 ms)
+ahead, re-checked every tick, never past the original bound + 15 s. The
+enforcer and the claim read the same `windows_open`, so both follow the slide.
+
+| Map | Predicate (player `p`) | Tail after it drops |
+|---|---|---|
+| `zm_buried` | `level.flag["time_bomb_restore_active"] && !level.flag["time_bomb_restore_done"]` | 2.1 s |
+| `zm_prison` | `isdefined(p.afterlife_revived)`, or `p.on_a_plane == 1 && p.afterlife != 1` | none |
+| `zm_tomb` | `p.giant_robot_transition == 1` | none |
+| `zm_highrise` | `isdefined(p.ignore_insta_kill)` | none |
+| `zm_temple` | `p.is_on_minecart == 1` (1.5 s tail), or `p.flushed == 1` | 1.5 s / none |
+| `zm_cosmodrome` | `p.lander == 1` | none |
+
+Moon has no guard (its stock protection lasts zero frames), nor has any other
+map. Still overridden at the bound, by decision: the Mob afterlife fake-death
+sub-phase and the electric chair (no field brackets them), spans longer than
+the cap, custom maps (`notes/BACKLOG.md`). Tests: `tools/lib/stock_yield_tests.py`.
 
 A death or a last stand inside a window withdraws the mention until the next
 window opens. The open panel hides it (it comes back once the panel closes);
