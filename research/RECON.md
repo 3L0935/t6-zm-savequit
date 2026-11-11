@@ -2026,3 +2026,24 @@ Detail: `research/family-bundles.md`.
   replay on the device: offline oracle only (research §5 experiment 1).
 - WaW `perk_think` threaded from a restore (not a purchase) on the guest VM.
 
+
+## Craftables shared by Mob and Origins: one layer, one table (2026-11-11, t_56da5a70)
+
+Full study: `research/craftables-shared.md`. Facts ([pc-bc], device FF parity
+re-measured by `adb shell sha256sum`):
+- The compiled `maps/mp/zombies/_zm_craftables.gsc` asset is byte-identical in
+  `zm_prison_patch.ff` and `zm_tomb_patch.ff` (48 246 B, SHA-256 `1de03f0c…33a1`,
+  `artifacts/map-compatibility/raw/`). Both patch FFs on the SM-F971B equal the
+  PC files (`9406051d…a109`, `770d8a2c…c2ca`); no craftables or per-map script
+  override on the phone.
+- Same bootstrap order on both maps (`_zm_craftables::init`, map
+  `include_craftables`, map `init_craftables`, `think_craftables`); identical map
+  wrappers `include_craftable`, `is_craftable`, `check_solo_status`; identical
+  `onbuyweapon_riotshield`.
+- Origins' drone is not in `level.zombie_equipment_list` (registered only by
+  `_zm_equipment::register_equipment`), so the core `equipment` row never stores a
+  held drone; holding or flying it calls `trigger_off` on its open-table stub,
+  which moves `stub.origin` by -10000 (`stub.realorigin` keeps the real point).
+- A late Origins save with every door and debris open exceeds the 2048-byte bank
+  with S2's `tomb.world` alone (2083 B offline), like a late Mob save in v8
+  (2240 B): capacity (BACKLOG P8) gates both maps.
