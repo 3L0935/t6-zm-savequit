@@ -1,0 +1,144 @@
+# Engine bounds on a setdvar value and on a GSC string (read-only disassembly)
+# guest: /home/elo/.hermes/evidence/t6requiem-2.3-apk/extracted/assets/guest/t6zm_guest.elf
+# guest sha256: ea0004e48e55d75da037fd951726faf648a9a595f61ae3a8b05a84447ed0eeba (T6Requiem Beta 2.3, versionCode 27, the build installed on the phone)
+# pc: t6zm.exe sha256: 2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3
+
+## guest GScr_SetDvar 0x79dc98: value copied by CleanDvarValue into a stack buffer at sp+0x18
+$ llvm-objdump -d --no-show-raw-insn --start-address=0x79de50 --stop-address=0x79de60 <guest>
+  79de50:      	add	x0, sp, #0x18
+  79de54:      	mov	w1, w0
+  79de58:      	ldr	w0, [sp, #0x83c]
+  79de5c:      	bl	0x64280c <_Z14CleanDvarValuePcS_>
+
+## guest CleanDvarValue 0x64280c (whole body): copies while count <= 0x3fe, i.e. 1023 chars, then NUL; '"' and 0x92 become '\''
+$ llvm-objdump -d --no-show-raw-insn --start-address=0x64280c --stop-address=0x6428c8 <guest>
+  64280c:      	sub	sp, sp, #0x20
+  642810:      	str	w0, [sp, #0xc]
+  642814:      	str	w1, [sp, #0x8]
+  642818:      	str	wzr, [sp, #0x18]
+  64281c:      	ldr	w1, [sp, #0xc]
+  642820:      	ldr	w0, [sp, #0x8]
+  642824:      	sub	w0, w1, w0
+  642828:      	str	w0, [sp, #0x14]
+  64282c:      	ldr	w0, [sp, #0x14]
+  642830:      	ldr	w1, [sp, #0x8]
+  642834:      	add	w0, w1, w0
+  642838:      	mov	w0, w0
+  64283c:      	ldrb	w0, [x0]
+  642840:      	strb	w0, [sp, #0x1f]
+  642844:      	ldrsb	w0, [sp, #0x1f]
+  642848:      	cmp	w0, #0x0
+  64284c:      	b.eq	0x6428b0 <_Z14CleanDvarValuePcS_+0xa4>
+  642850:      	ldrsb	w0, [sp, #0x1f]
+  642854:      	cmn	w0, #0x6e
+  642858:      	b.ne	0x642864 <_Z14CleanDvarValuePcS_+0x58>
+  64285c:      	mov	w0, #0x27               // =39
+  642860:      	strb	w0, [sp, #0x1f]
+  642864:      	ldr	w0, [sp, #0x8]
+  642868:      	ldrb	w1, [sp, #0x1f]
+  64286c:      	strb	w1, [x0]
+  642870:      	ldrsb	w0, [sp, #0x1f]
+  642874:      	cmp	w0, #0x22
+  642878:      	b.ne	0x642888 <_Z14CleanDvarValuePcS_+0x7c>
+  64287c:      	ldr	w0, [sp, #0x8]
+  642880:      	mov	w1, #0x27               // =39
+  642884:      	strb	w1, [x0]
+  642888:      	ldr	w0, [sp, #0x18]
+  64288c:      	add	w0, w0, #0x1
+  642890:      	str	w0, [sp, #0x18]
+  642894:      	ldr	w0, [sp, #0x8]
+  642898:      	add	w0, w0, #0x1
+  64289c:      	str	w0, [sp, #0x8]
+  6428a0:      	ldr	w0, [sp, #0x18]
+  6428a4:      	cmp	w0, #0x3fe
+  6428a8:      	b.le	0x64282c <_Z14CleanDvarValuePcS_+0x20>
+  6428ac:      	b	0x6428b4 <_Z14CleanDvarValuePcS_+0xa8>
+  6428b0:      	nop
+  6428b4:      	ldr	w0, [sp, #0x8]
+  6428b8:      	strb	wzr, [x0]
+  6428bc:      	nop
+  6428c0:      	add	sp, sp, #0x20
+  6428c4:      	ret
+
+## guest Scr_EvalPlus 0x920d48: len(a)+len(b)+1 > 0x2000 -> Scr_Error("cannot concat \"%s\" and \"%s\" - max string length exceeded") (string at 0x12179c8)
+$ llvm-objdump -d --no-show-raw-insn --start-address=0x920e8c --stop-address=0x920ec4 <guest>
+  920e8c:      	ldr	w0, [sp, #0x2064]
+  920e90:      	bl	0x918958 <_Z15SL_GetStringLenj>
+  920e94:      	str	w0, [sp, #0x2068]
+  920e98:      	ldr	w0, [sp, #0x2060]
+  920e9c:      	bl	0x918958 <_Z15SL_GetStringLenj>
+  920ea0:      	str	w0, [sp, #0x2044]
+  920ea4:      	ldr	w1, [sp, #0x2044]
+  920ea8:      	ldr	w0, [sp, #0x2068]
+  920eac:      	add	w0, w1, w0
+  920eb0:      	add	w0, w0, #0x1
+  920eb4:      	str	w0, [sp, #0x2064]
+  920eb8:      	ldr	w0, [sp, #0x2064]
+  920ebc:      	cmp	w0, #0x2, lsl #12       // =0x2000
+  920ec0:      	b.le	0x9210f8 <_Z12Scr_EvalPlusiP13VariableValueS0_+0x3b0>
+$ llvm-objdump -d --no-show-raw-insn --start-address=0x9210c4 --stop-address=0x9210f8 <guest>
+  9210c4:      	ldr	w2, [sp, #0x2054]
+  9210c8:      	ldr	w1, [sp, #0x2050]
+  9210cc:      	adrp	x0, 0x1217000 <_ZL18scrcustom_gscMagic+0x8b0>
+  9210d0:      	add	w0, w0, #0x9c8
+  9210d4:      	bl	0xeed090 <_Z2vaPcz>
+  9210d8:      	str	w0, [sp, #0x2058]
+  9210dc:      	add	x0, sp, #0x2, lsl #12   // =0x2000
+  9210e0:      	add	x0, x0, #0x33
+  9210e4:      	ldrb	w2, [x0]
+  9210e8:      	ldr	w1, [sp, #0x2058]
+  9210ec:      	ldr	w0, [sp, #0x1c]
+  9210f0:      	bl	0x926de0 <_Z9Scr_ErroriPcb>
+  9210f4:      	b	0x9217c0 <_Z12Scr_EvalPlusiP13VariableValueS0_+0xa78>
+
+## guest va 0xeed090: _vsnprintf bounded to 0x400, result > 0x3ff -> Com_Error
+  eed1f0:      	mov	w1, #0x400              // =1024
+  eed1f4:      	ldr	w0, [sp, #0x444]
+  eed1f8:      	bl	0xc1d114 <_Z10_vsnprintfPcjS_S_>
+  eed1fc:      	str	w0, [sp, #0x448]
+  eed200:      	ldr	w0, [sp, #0x444]
+  eed204:      	add	w0, w0, #0x3ff
+  eed208:      	mov	w0, w0
+  eed20c:      	strb	wzr, [x0]
+  eed210:      	ldr	w0, [sp, #0x448]
+  eed214:      	cmp	w0, #0x0
+  eed218:      	b.lt	0xeed228 <_Z2vaPcz+0x198>
+  eed21c:      	ldr	w0, [sp, #0x448]
+  eed220:      	cmp	w0, #0x3ff
+  eed224:      	b.le	0xeed24c <_Z2vaPcz+0x1bc>
+  eed228:      	ldr	w0, [sp, #0x444]
+  eed22c:      	add	w0, w0, #0x3ff
+  eed230:      	mov	w0, w0
+  eed234:      	strb	wzr, [x0]
+  eed238:      	ldr	w2, [sp, #0x444]
+  eed23c:      	adrp	x0, 0x125c000 <_ZL3NAN+0x20>
+  eed240:      	add	w1, w0, #0x800
+  eed244:      	mov	w0, #0x1                // =1
+  eed248:      	bl	0x8fa408 <_Z9Com_ErroriPcz>
+
+## PC t6zm.exe setdvar handler 0x83ce80: same inline clean copy, stops at 0x3ff chars
+$ objdump -d --start-address=0x83cf0b --stop-address=0x83cf4b <t6zm.exe>
+0083cf0b <.text+0x43bf0b>:
+  83cf0b:	8d b4 24 14 04 00 00 	lea    0x414(%esp),%esi
+  83cf12:	8b dd                	mov    %ebp,%ebx
+  83cf14:	8b ce                	mov    %esi,%ecx
+  83cf16:	33 ff                	xor    %edi,%edi
+  83cf18:	2b d9                	sub    %ecx,%ebx
+  83cf1a:	8d 9b 00 00 00 00    	lea    0x0(%ebx),%ebx
+  83cf20:	0f b6 04 33          	movzbl (%ebx,%esi,1),%eax
+  83cf24:	84 c0                	test   %al,%al
+  83cf26:	74 1a                	je     0x83cf42
+  83cf28:	50                   	push   %eax
+  83cf29:	e8 b2 b9 e7 ff       	call   0x6b88e0
+  83cf2e:	83 c4 04             	add    $0x4,%esp
+  83cf31:	3c 22                	cmp    $0x22,%al
+  83cf33:	75 03                	jne    0x83cf38
+  83cf35:	c6 06 27             	movb   $0x27,(%esi)
+  83cf38:	47                   	inc    %edi
+  83cf39:	46                   	inc    %esi
+  83cf3a:	81 ff ff 03 00 00    	cmp    $0x3ff,%edi
+  83cf40:	7c de                	jl     0x83cf20
+  83cf42:	c6 06 00             	movb   $0x0,(%esi)
+  83cf45:	8b 74 24 10          	mov    0x10(%esp),%esi
+  83cf49:	55                   	push   %ebp
+  83cf4a:	56                   	push   %esi
