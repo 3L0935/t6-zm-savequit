@@ -1994,3 +1994,20 @@ Detail: `research/family-bundles.md`.
   (`zm_octagonal.gsc:39,42`). Sources: `artifacts/b2w-sample/zm_octagonal/gsc/source/`.
 - The registry's `families()` refuses that family by name
   (`refused:native-bo2-usermap:<asset>` in the restore report).
+
+## Mob of the Dead afterlife: capture and replay design (2026-11-11, t_2f692f41)
+
+Full study: `research/prison-afterlife.md`. Facts (PC x86 decompile of
+`zm_prison_patch.ff`, byte-identical on the SM-F971B: `9406051d…a109`):
+- The generic capture already runs on Mob (no registry row). In the ghost
+  phase it reads score 0 (`_zm_afterlife.gsc:1417`), no perks (`:1529-1537`)
+  and `lightning_hands_zm` (`:1415`), whose weapon file
+  (`so_zclassic_zm_prison.ff`, `f7a93a01…`) says `inventoryType primary`,
+  `clipSize 0`. A ghost-phase save is therefore corrupt today.
+- `solo_lives` (`player.lives`) already holds the afterlife count on Mob; Mob
+  has no Quick Revive machine (`zm_prison.gsc:103-117`). The HUD clientfield
+  `player_lives` is not resynced by the restore.
+- Perk power on Mob is 5 one-shot shockboxes (`perk_afterlife_trigger`,
+  `zm_prison.d3dbsp.ents` 16539-16611); the trip reward lights them at
+  `level.n_quest_iteration_count == 2` via `notify("damage", 1, level)`
+  (`zm_alcatraz_classic.gsc:275-285`, `zm_alcatraz_sq.gsc:1345-1356`).
