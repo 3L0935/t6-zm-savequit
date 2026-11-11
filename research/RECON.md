@@ -2163,3 +2163,21 @@ Full study: `research/prison-afterlife.md`. Facts (PC x86 decompile of
   (gondola x2, laundry, tower, intro/cell x3, docks panel) and 3 door boxes.
   After a resume the HUD `player_lives` shows the stale stock value 3
   (`_zm_afterlife.gsc:150,234`) until the restore writes the clientfield.
+
+## 2026-11-11 — Origins staffs phase S2 design (task t_1426f1e7)
+
+[tomb-staffs-s2.md](tomb-staffs-s2.md) owns the Origins staff design after S1
+and supersedes [tomb-generators-staffs.md](tomb-generators-staffs.md) §5 and its
+R8/R9/R10. Facts: per-weapon `ammoName`/`clipName` from the OAT dump of
+`zm_tomb.ff` — only `staff_{fire,air,water}_upgraded_zm` and `staff_revive_zm`
+share `staff_gun`; lightning uses `staff_lightning`, base air/water their own
+(corrects S1). Staff parts and gramophone records are shared craftable pieces,
+gems are not (`zm_tomb_craftables.gsc:224-278,713`). `zm_tomb.d3dbsp.ents`
+(OAT `mapents`, sha256 `3085e6c9…69de9`): one spawn struct per staff piece,
+crypt gem `script_flag` = `<p>_puzzle_1_complete <p>_puzzle_2_complete`. Tomb
+unitrigger stubs receive `trigger` notifies from `tomb_unitrigger_think`
+(`zm_tomb_utility.gsc:863-864`). Every one-shot piece thread is neutralised in
+pure GSC; no `replacefunc` needed. A named-key staff object (1129 B) would
+break the 2048-byte payload cap; positional v2 measures 218-359 B. Device
+experiments E3-E7 in that document. Unverified: ammo pool sharing, script
+`trigger` notifies on the guest, primaries list contents.
