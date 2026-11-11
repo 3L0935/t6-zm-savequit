@@ -91,6 +91,7 @@ for key, (file, old, new, *_rest) in m.PrisonMutationTests.CAPTURE_GUARDS.items(
     MUTANTS[key] = (file, old, new)
 for key, (file, old, new, *_rest) in m.PrisonMutationTests.RESTORE_GUARDS.items():
     MUTANTS[key] = (file, old, new)
+MUTANTS.update(m.PrisonMutationTests.SCHEMA_GATE)
 
 
 def run_suite():

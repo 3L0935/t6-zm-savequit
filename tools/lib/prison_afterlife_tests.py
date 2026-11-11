@@ -28,6 +28,7 @@ tools/prison_afterlife_mutants.py prints the red count of each mutant):
 - schema v9 keeps v1-v8 readable and v6-v8 Mob saves replayable with their
   omissions named (PrisonSchemaTests).
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -35,11 +36,14 @@ import re
 import subprocess
 import tempfile
 
-from gsc_testkit import GSCRunner, restore_state, restore_world, world as transit_world
-from savequit_contract import (REPLAYABLE, ROWS, SCHEMA, V6_ROWS, V6_SCHEMA, V7_ROWS, V7_SCHEMA,
-                               V8_ROWS, V8_SCHEMA, VERSION, deserialize, dump)
+from gsc_testkit import GSCRunner, restore_state, restore_world, tokens, world as transit_world
+from savequit_contract import (CHUNK_SIZE, LEGACY_CHUNK_SIZE, MAX_CHUNKS, REPLAYABLE, ROWS, SCHEMA,
+                               V6_ROWS, V6_SCHEMA, V7_ROWS, V7_SCHEMA, V8_ROWS, V8_SCHEMA, VERSION,
+                               deserialize, dump, launch_key, layout1_chunk, layout2_chunk)
 
 ROOT = Path(__file__).resolve().parents[2]
+# A late Mob save as the schema-v8 writer of main a47dbbf stores it (2240 B).
+MOB_V8 = ROOT / 'tools/lib/fixtures/save-v8-mob-late-19-doors.json'
 ADAPTER = '_savequit_prison.gsc'
 AFTERLIFE = '_savequit_prison_afterlife.gsc'
 MACHINES = '_savequit_prison_machines.gsc'
@@ -150,6 +154,44 @@ def capture_world(cfg, inventory=None):
         value['player'].update(inventory)
     value['prison'] = cfg
     return value
+
+
+def v8_keys(value, layout):
+    """Committed store keys holding a real revision-8 payload.
+
+    Built from the frozen v8 registry (V8_ROWS, V8_SCHEMA) and chunked like the
+    writer that produced it: layout 2 is the schema-v8 build of main a47dbbf,
+    layout 1 every pre-layout-2 build (256-byte hex slices, no "layout" key).
+    The load gate (_savequit_schema::replayable) then sees a real v8 envelope,
+    not an already decoded state. Returns (keys, map key, payload).
+    """
+    payload = dump({'version': 8, 'schema': V8_SCHEMA,
+                    'fields': [[r[0], value[r[0]]] for r in V8_ROWS]}).encode('ascii')
+    size = CHUNK_SIZE if layout == 2 else LEGACY_CHUNK_SIZE
+    chunks = [payload[i:i + size] for i in range(0, len(payload), size)]
+    assert len(chunks) <= MAX_CHUNKS, 'payload does not fit layout %d' % layout
+    key = launch_key(value['launch'])
+    marker = {'state': 'committed', 'version': 8, 'schema': V8_SCHEMA, 'generation': 1,
+              'bank': 0, 'count': len(chunks), 'digest': hashlib.sha256(payload).hexdigest()}
+    if layout == 2:
+        marker.update(order=1, layout=2)
+    chunk = layout2_chunk if layout == 2 else layout1_chunk
+    keys = {'sq_slot00_id': key,
+            'sq_slot00_meta': dump({'0': {'map': value['map'], 'key': key, 'round': value['round'],
+                                          'timestamp': value['timestamp'],
+                                          'character': value['character'], 'generation': 1}}),
+            'sq_slot00_gen': dump(marker)}
+    for i in range(MAX_CHUNKS):
+        keys[f'sq_slot00_c{i}'] = chunk(1, chunks[i]) if i < len(chunks) else ''
+    return keys, key, payload
+
+
+def v8_saves():
+    """(layout, decoded v8 state) for both v8 writers: the late Mob fixture in
+    layout 2 (it overflows layout 1) and a short Mob save in layout 1."""
+    late = dict(json.loads(MOB_V8.read_text())['state'])
+    short = saved_state(afterlife=None, power=generic_switch('on'), solo_lives=1)
+    return ((2, late), (1, short))
 
 
 def restore_world_prison(cfg):
@@ -676,6 +718,19 @@ class PrisonSchemaTests(PrisonCase):
                 self.assertEqual(out['prison']['lives'], 1)
                 self.assertEqual(out['prison']['afterliferound'], 1)  # stock value kept
 
+    def test_v8_mob_save_keys_pass_the_load_gate(self):
+        # read_restore on keys written in v8: the gate itself is exercised,
+        # unlike the transaction test above that starts from a decoded state.
+        for layout, value in v8_saves():
+            with self.subTest(layout=layout):
+                keys, key, payload = v8_keys(value, layout)
+                if layout == 2:
+                    fixture = json.loads(MOB_V8.read_text())
+                    self.assertEqual((len(payload), key), (fixture['payload_bytes'], fixture['key']))
+                out = self.sequence([{'op': 'read_restore', 'map': key}], tokens(keys))
+                self.assertEqual(out['result'][0]['error'], '', out['result'][0])
+                self.assertEqual(out['result'][0]['value'], dict(value, afterlife=None))
+
     def test_empty_power_envelope_is_legacy_too(self):
         out = self.transaction(saved_state(afterlife=None, power={}))
         self.check_resumed(out)
@@ -767,6 +822,21 @@ class PrisonMutationTests(PrisonCase):
         out = self.mutated('_savequit_main.gsc', old, '',
                            lambda: self.prompt([{'arm': 1, 'now': 0, 'round': 7, 'afterlife': 1}]))
         self.assertEqual(out['steps'][0]['arm'], 1)
+
+    # The load gate of the previous revision: a v8 save must stay replayable
+    # under schema v9 (design §8).
+    SCHEMA_GATE = {
+        'replayable-v8': ('_savequit_schema.gsc', 'revision == 7 || revision == 8 ||', 'revision == 7 ||'),
+    }
+
+    def test_without_v8_replayable_the_v8_mob_save_is_refused(self):
+        file, old, new = self.SCHEMA_GATE['replayable-v8']
+        for layout, value in v8_saves():
+            with self.subTest(layout=layout):
+                keys, key, _ = v8_keys(value, layout)
+                out = self.mutated(file, old, new, lambda: self.sequence(
+                    [{'op': 'read_restore', 'map': key}], tokens(keys)))
+                self.assertIn('save revision 8 is not replayable by schema v9', out['result'][0]['error'], out)
 
     def test_resync_removed_bites(self):
         old = '    codesetplayerstateclientfield(player, "player_lives", plan.solo_lives);\n'
