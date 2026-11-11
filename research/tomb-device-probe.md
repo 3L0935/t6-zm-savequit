@@ -216,6 +216,32 @@ python3 tools/script_budget.py --listing listing-live.txt --map zm_tomb --fs-gam
 # attendu : demanded 25 (ours 6, ...), margin 39
 ```
 
+**Run 5 (2026-11-11 ~17:25) : fait.** Le débogage sans fil a changé de port ;
+`192.168.1.134:40805` refuse, l'appareil est joint par son nom mDNS
+`adb -s adb-R3GL800KSKV-kwQgf5._adb-tls-connect._tcp` (`getprop
+ro.product.model` = `SM-F971B`). Pour le protocole §3, remplacer
+`-s 192.168.1.134:40805` par le numéro de série affiché par `adb devices -l`.
+
+* Avant : `zzz_sq_diag.gsc` présent, sha256 `efc08e9f…7e186` (la sonde v7).
+  `rm -f` rc 0 ; `ls .../scripts/zm/zzz_sq_diag.gsc` → `No such file or
+  directory`. `scripts/zm/` = `reviveIconFIX.gsc` + six `sq_*.gsc` + les neuf
+  dossiers `zm_*` (seul fichier supprimé).
+* Repush des six fichiers de `build/mod/scripts/zm/` (commit `88c3b78`), relus
+  sur place : tailles et sha256 identiques au local, fichier par fichier
+  (`sq_b2w` 22 917 `be2b0553…`, `sq_interface` 34 874 `02e50b3b…`, `sq_maps`
+  109 943 `2c7d38bf…`, `sq_restore` 50 740 `c4b1e154…`, `sq_runtime` 36 910
+  `199009b0…`, `sq_storage` 43 190 `87213d8c…`).
+* `grep -l sq_tomb_ scripts/zm/*.gsc` → `sq_maps.gsc` seul.
+* Résidus : aucun `zzz_sq_*` nulle part sous `scripts`, `mods`, `raw`,
+  `usermaps`. Les `zzz_*` restants sont des tiers (dossiers
+  `scripts/zm/zm_*/zzz_protoround|zzz_zm_roundfix`, `mods/DLC5/scripts/zm/zzz_dlc5_*`
+  etc., `usermaps/zm_moon/.../zzz_zm_moonroundhud.gsc`) ; les seuls `*sq_*` hors
+  nos six sont `mods/DLC5/maps/mp/zm_temple_sq_{oafc,std}.gsc` (quête Shangri-La).
+* Budget sur le listing vivant (66 fichiers,
+  `research/evidence/script-cap/device-gsc-sha256-2026-11-11.txt`) :
+  `--map zm_tomb --fs-game mods/DLC5` → `demanded 25 (ours 6, third party 19),
+  cap 64, loaded 25, refused 0, margin 39`.
+
 ## Unverified
 
 * Que `sq_maps` à 109 943 o charge sur T6Requiem 2.3 (préalable 0).
@@ -233,4 +259,5 @@ python3 tools/script_budget.py --listing listing-live.txt --map zm_tomb --fs-gam
   fixtures sont relues par le contrat Python **et** par le store GSC réel ;
   elles ne sont pas rejouées offline (v2 sans implémentation, rejeu v1 couvert
   par `tools/lib/tomb_tests.py`).
-* Le contenu actuel du téléphone (§6) : non relu depuis le run 1.
+* Le jeu n'a pas été lancé après le repush du run 5 : le chargement réel des
+  six fichiers et la première ligne `sq_tomb_` restent à voir (lancement 1).
