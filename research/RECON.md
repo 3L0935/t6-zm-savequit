@@ -2202,3 +2202,23 @@ re-measured by `adb shell sha256sum`):
 - A late Origins save with every door and debris open exceeds the 2048-byte bank
   with S2's `tomb.world` alone (2083 B offline), like a late Mob save in v8
   (2240 B): capacity (BACKLOG P8) gates both maps.
+
+## Mob of the Dead craftables: capture and replay design (2026-11-11, t_9ffdb08e)
+
+Full study: `research/prison-craftables.md`. Facts (PC x86 decompile of
+`zm_prison_patch.ff`; device copy re-measured identical, `9406051d…a109`,
+no `zm_prison` script override on the SM-F971B):
+- 5 craftables, 17 pieces. Shield, acid kit and key pieces are shared in every
+  mode; plane and fuel pieces become shared only in forever-solo
+  (`zm_alcatraz_craftables.gsc:76-88,112-124`). In solo no piece ever uses
+  `player.current_craftable_piece`: the whole state is level-side.
+- The mod's `craftables` row reads `level.buildables_built`; Mob's ledger is
+  `level.craftables_crafted` (`_zm_craftables.gsc:25,1582`), never read, and
+  `level.buildable_stubs` is undefined on Mob: today every Mob piece and table is
+  lost on resume, named only by the generic `map-private-state-unobserved`.
+- `_zm_craftables` is not in the common zone: Mob functions must be reached by
+  `getfunction` after the map check.
+- Offline size: a late Mob save with all 19 doors open serializes to 2240 bytes
+  in v8, over the 2048-byte bank, before any Mob-specific row (door ids up to
+  49 characters). Decision proposed: `prison.world` v1 in the `power` envelope
+  (perk part of prison-afterlife.md §5 + a 58-byte `craft` part), no schema bump.
