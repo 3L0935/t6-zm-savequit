@@ -1971,3 +1971,26 @@ bytecode identical on the phone per the audit of t_f917cc28):
 - Whether `dodamage` and the damage callback run under invulnerability (decides
   whether Who's Who can start inside a window, and whether
   `ignore_insta_kill` can stick after `zm_highrise_classic.gsc:326-328`).
+
+## 2026-11-11 — Release files by map family; native BO2 usermap marker (card t_2a607cb1)
+
+Detail: `research/family-bundles.md`.
+
+- Six release files: `sq_runtime`, `sq_storage`, `sq_interface`, `sq_restore`,
+  `sq_maps` (stock BO2: TranZit and its buildables, Nuketown, Die Rise; the
+  former `sq_transit` is folded in), `sq_b2w` (waw2bo2 layer: `ccube*`).
+  [offline] `tools/gsc_bundle.py build`: 60 modules, 763 functions, symbol
+  diff source vs release empty.
+- [offline] `tools/script_budget.py` on the 2026-11-10 device listing: margin
+  39 on zm_transit + DLC5, 35 on zm_moon + DLC5 (worst), 57 on the three B2W
+  conversions and on zm_octagonal (51 if its six in-FF `scripts/zm/` count).
+- [offline] compiled `sq_maps.gsc` is 83 749 bytes (largest loose object seen
+  loading on 2.3: 38 KB; unverified on the device).
+- [pc-bc] Native BO2 usermaps built on the community `_zm_usermap` template set
+  `level._usermap = 1` (`maps/mp/maptypes/_zm_usermap.gsc:43`,
+  `setup_zombie_defaults()`, called at `zm_octagonal.gsc:45`). The field is in
+  no decompiled B2W map and no stock source. `zm_octagonal` forces
+  `g_gametype zstandard` and `ui_zm_mapstartlocation zm_octagonal`
+  (`zm_octagonal.gsc:39,42`). Sources: `artifacts/b2w-sample/zm_octagonal/gsc/source/`.
+- The registry's `families()` refuses that family by name
+  (`refused:native-bo2-usermap:<asset>` in the restore report).
