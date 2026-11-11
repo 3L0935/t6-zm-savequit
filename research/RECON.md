@@ -2266,6 +2266,14 @@ Design and evidence: [save-bank-extension.md](save-bank-extension.md).
   57, byte-identical to main (also zm_moon/DLC5, zm_transit). The device load
   of a 113 KB loose script is **Unverified** (largest seen loading: 38 KB,
   family-bundles.md).
-- [offline] Kill check `python3 tools/prison_afterlife_mutants.py`: 37 mutants,
+- [offline] Kill check `python3 tools/prison_afterlife_mutants.py`: 39 mutants,
   0 surviving, unmutated 0 red
-  (research/evidence/prison-afterlife-impl/mutants.out.txt).
+  (research/evidence/prison-afterlife-impl/mutants.out.txt). Three of them
+  close review t_1688ed32: `replayable-v8` (revision 8 dropped from
+  `_savequit_schema::replayable`) turns red the `read_restore` of real v8 keys
+  (the late Mob fixture in layout 2, 2240 B, and a short Mob save in layout 1),
+  which the decoded-state transaction tests never reached; `docks_panel`
+  (dock panel lookup dropped from `_savequit_prison_machines::lit_others`)
+  turns red the lit `cable_puzzle_gate_afterlife`; `c10_fraction`
+  (`n != int(n)` dropped) turns red `iteration: 1.5`, which must be C10, not
+  a save at 1.

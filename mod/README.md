@@ -1156,7 +1156,7 @@ zm_prison / zclassic / *`. The contract (the `afterlife` row, the
 - `_savequit_prison_format.gsc` is the one declaration of the payloads, labels
   and HUD sentences.
 
-Offline proof: `tools/lib/prison_afterlife_tests.py` (59 tests in
+Offline proof: `tools/lib/prison_afterlife_tests.py` (62 tests in
 `tools/test_roundtrip`) and `python3 tools/prison_afterlife_mutants.py`, which
 applies each guard mutant to `mod/` and prints the red tests (0 survivors).
 Device measurements 1-4 of the design §11 are still open, as is the load of
