@@ -1,3 +1,65 @@
+## 2026-11-11 — Mob craftables and afterlife: one `prison.world` v1 `{perk, craft}` (merge b9690f7)
+
+One `--no-ff` merge into `main` (`a47dbbf` → `b9690f7`), no push, no deployment,
+no game launch, no branch or worktree removed. `origin/main` stays `fd75baa`
+(56 commits ahead). Two cards ride this single merge commit: t_add09149 (common
+craftables layer with the Mob table, review t_a488d7fc, tip `db690dd`) and
+t_5e60cba3 (Mob afterlife, reviews t_1688ed32 at `82800bc` and t_1db813a9 at
+`15f8729`). The port card t_06c8947f merged `wt/t_add09149` into the afterlife
+branch (`0ae2f2f`, then `5631c12` … `efdbb0e`), so `db690dd` is an ancestor of
+`15f8729` and a second merge would have landed it twice; the message keeps both
+card ids for traceability. 45 files, +6679/−48, 21 added and 24 modified.
+
+The design conflict that blocked the first attempt (two incompatible `power`
+envelopes for `zm_prison`, add/add on the adapter, duplicate registry rows) is
+resolved upstream, not in the merge: one `prison.world` v1 whose `data` is
+exactly `{perk, craft}` (`_savequit_prison_world.gsc`, `_savequit_prison_format.gsc`
+builds/parses the `perk` node), one adapter `mod/_savequit_prison.gsc` with a
+single `extension_power` that replays the shockboxes before the craft, one
+`extension_resync`, and one registry row `prison / zm_prison / zclassic /
+"prison"` (`_savequit_registry.gsc:57`). The schema version is taken once:
+`_savequit_schema.gsc` goes v8 → v9 and adds the `afterlife` row only; no
+second bump and no competing model survives in the tree. No conflict occurred:
+`git merge-tree --write-tree` was clean before the merge and `git merge --no-ff`
+reported no conflicted path, so nothing had to be resolved by hand.
+
+Verification at the merged tree `b9690f7`: `tools/build_mod.sh --compile-gsc`
+finished with 0 warnings, 0 errors, `fused 78 modules, 1028 functions into 6
+files (193 renamed); verified`, six scripts parsed (`sq_b2w`, `sq_interface`,
+`sq_maps`, `sq_restore`, `sq_runtime`, `sq_storage`); `sh
+tools/test_build_mod.sh --compile-gsc` PASS; `tools/test_roundtrip` 1031 tests
+OK, 0 skip, 0 failure (`main` `a47dbbf`: 931, +100, no case lost). Budget over
+the same 18 cases on the two builds (`--release build/mod/scripts`, 9 DLC5 maps
+plus `zm_prison`, `zm_tomb`, `zm_transit`, `zm_moon`, `zm_highrise`, `zm_buried`,
+`zm_nuked`, `zm_transit`): `cmp` identical, 0 refused; margins 35 (`zm_moon`
+DLC5, demanded 29), 36 (asylum, cosmodrome, 28), 37 (factory, pentagon,
+prototype, sumpf, temple, theater, 27), 39 (`zm_transit` DLC5, 25), 54
+(`zm_moon` no fs_game, 10), 57 (the rest, demanded 7, Mob included).
+
+Fingerprints regenerated after the rebuild, from the build measured on
+`b9690f7`: `sq_maps` 141211
+`255d3bbbdd94b8d054548934fa1c448e6bfa4cdf0f1953390e3d8584410269ef`,
+`sq_runtime` 37542
+`7a069397ccdeb7bfe4d1c2a94a2affa45750dbd3092ce6bea096b7dd3dd46cb2`,
+`sq_restore` 51168
+`81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3`,
+`sq_storage` 43478
+`fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646`,
+`sq_interface` 35014
+`165d077ffb13059feaedaac1ec537851f322835621625dd27da0080dd6dd9639`,
+`mod.iwd` 139762
+`677cfad7d55ede3a5247559165494059b68fc283508a992f7d3c6d67997aa17c`
+(`sq_b2w` 22917, `mod.ff` 192 and `mod.json` 201 unchanged). `MANIFEST.sha256`
+`4f665bb514387f5372ff2fd6f777d7a39e6cb63aa3f275c2ef65b8efb7fd8fb4` (769 bytes,
+`sha256sum -c` passes on its nine lines), `mod.iwd.entries.sha256`
+`3674fd9ddb2421aa44bf7123bba902e90fd2e9e340105d9a2dacf02404dc11ee` (680 bytes),
+drop-in ZIP 140300 bytes
+`df80f7c63040a3ec14f05664d1c8ce235c33a2e88ce708d8a24c9f1304ee6630`.
+`docs/INSTALL-BUNDLE.md` carries these values (measured on `b9690f7`); the
+control run against `build/mod` is 57 checks, 0 failure: the nine table lines
+match size and sha256 on disk, both manifest digests are cited and resolve line
+by line against disk and the IWD, and every ZIP entry is byte-identical to disk.
+
 ## 2026-11-11 — Five research designs landed: afterlife Mob, staffs S2, craftables, save bank limits (merge f99fa76)
 
 Five `--no-ff` merges into `main` (`3eaac91` → `f99fa76`), no push, no
