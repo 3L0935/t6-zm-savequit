@@ -301,11 +301,23 @@ class BankLayoutTests(BankCase):
 
     def test_late_mob_save_of_2240_bytes_is_written_and_read_back(self):
         fixture = json.loads(MOB.read_text())
-        value = fixture['state']
+        # The fixture is the v8 measurement (2240 bytes, generic.switch power).
+        # A v9 capture of the same game adds the afterlife row and writes the
+        # prison.perk_shockbox model instead of the switch
+        # (research/prison-afterlife.md §5.2, §8): the bridge-return case, all
+        # five boxes lit, gondola and tower lit as `others`.
+        self.assertEqual(fixture['payload_bytes'], 2240)
+        value = dict(fixture['state'])
+        value['afterlife'] = {'forever_solo': 1, 'round_offset': 2, 'deaths': 3}
+        value['power'] = {'model': 'prison.perk_shockbox', 'version': 1, 'data': {
+            'iteration': 2,
+            'boxes': {'sleight_on': 1, 'electric_cherry_on': 1, 'deadshot_on': 1,
+                      'doubletap_on': 1, 'juggernog_on': 1},
+            'others': ['gondola_powered_on_roof', 'tower_trap_upgraded']}}
         payload = serialize(value)
-        self.assertEqual(len(payload), fixture['payload_bytes'])
-        self.assertEqual(len(payload), 2240)
+        self.assertEqual(len(payload), 2460)
         self.assertGreater(len(payload), 8 * 256)  # the layout-1 bank refused it
+        self.assertLess(len(payload), BANK_CAPACITY)
         self.assertEqual(len(value['doors']), 19)
         model = Store(); model.write(value)
         out = self.run_gsc(op='sequence', string_guard=True, actions=[
@@ -319,10 +331,10 @@ class BankLayoutTests(BankCase):
         self.assertEqual(out['result'][3]['value'][0]['round'], 38)
         self.assertEqual(model.read(fixture['key']), value)
         head = json.loads(model.keys[slot_key(0, 'gen')])
-        self.assertEqual((head['count'], head['layout']), (3, 2))
-        # Generation 1: 752 + 752 + 736 bytes, each behind "1:", base64url.
+        self.assertEqual((head['count'], head['layout']), (4, 2))
+        # Generation 1: 752 + 752 + 752 + 204 bytes, each behind "1:", base64url.
         stored = [len(v) for k, v in out['writes'] if re.search(r'_c\d+$', k) and v]
-        self.assertEqual(stored, [1006, 1006, 984])
+        self.assertEqual(stored, [1006, 1006, 1006, 275])
 
     # --- compatibility: layout 1 stays readable -------------------------------------
 

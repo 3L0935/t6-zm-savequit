@@ -365,7 +365,9 @@ round_boundary()
         if (isdefined( level.sq_error ) && level.sq_error.size) reason = level.sq_error;
         level.sq_profile = undefined;
         fail( "round_boundary: capture failed: " + reason );
-        boundary_notice(0);
+        // A named Mob refusal says why on the notice line; any other reason
+        // keeps the bare "ROUND N NOT SAVED".
+        boundary_notice(0, undefined, undefined, scripts\zm\_savequit_prison_format::sentence(reason));
         return 0;
     }
     if (diagnostic) logprint("sq_diag_capture_done round=" + round_number() + "\n");
@@ -591,11 +593,11 @@ panel( open )
 // promise durability or immediate quit safety. A successful save waits for the
 // phase banner (`save_hold_ms`), so "ROUND N SAVED" arrives once the write and
 // the stall that follows it are over.
-boundary_notice(ok, saved_round, delay)
+boundary_notice(ok, saved_round, delay, reason)
 {
     round = round_number();
     if (ok) round = saved_round;
-    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round, gettime(), delay);
+    level.sq_confirmation = scripts\zm\_savequit_panel::confirmation(ok, round, gettime(), delay, reason);
 }
 
 // How long the save phase banner owns the screen, in game time. The engine

@@ -1707,8 +1707,11 @@ class GSCLaunchIdentityTests(GSCRunner):
     def test_unregistered_dlc_map_resumes_core_only_with_named_omissions(self):
         # zm_tomb left this list with its registry row (tomb / zm_tomb /
         # zclassic / *, task t_6c62d048): a transit.switch save there is now
-        # refused by R11 (tools/lib/tomb_tests.py, TombRefusalTests).
-        for asset in ('zm_highrise', 'zm_buried', 'zm_prison'):
+        # refused by R11 (tools/lib/tomb_tests.py, TombRefusalTests). zm_prison
+        # left it the same way (prison / zm_prison / zclassic / *, task
+        # t_5e60cba3): a transit.switch save there is refused by V6
+        # (tools/lib/prison_afterlife_tests.py, test_foreign_power_model_refused).
+        for asset in ('zm_highrise', 'zm_buried'):
             with self.subTest(asset=asset):
                 launch = {'asset': asset, 'mode': 'zclassic', 'location': 'transit'}
                 saved = restore_state(map=asset, launch=launch)

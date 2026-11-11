@@ -1,16 +1,18 @@
-// Declarative v8 contract. Capture and replay use this shared field registry.
+// Declarative v9 contract. Capture and replay use this shared field registry.
 // source records the verified getter or the
 // remaining TODO; it is never an instruction to raw-write memory.
-version() { return 8; }
+version() { return 9; }
 
 // Revisions the load gate can replay. v6 carries the launch identity the gate
 // needs; its missing offhand row decodes as unknown and the restore names it
 // instead of refusing (research/offhand-capture.md Q6). A v6/v7 save has no
 // emulated_perks row: unknown, named `emulated-perks-unknown` on a B2W map
-// (research/emulated-perks.md §4). v1-v5 stay readable for inspection only.
+// (research/emulated-perks.md §4). A v6-v8 save has no afterlife row: unknown,
+// named `afterlife:round-deaths-unknown` on Mob of the Dead
+// (research/prison-afterlife.md §8). v1-v5 stay readable for inspection only.
 replayable(revision)
 {
-    return isdefined(revision) && (revision == 6 || revision == 7 || revision == version());
+    return isdefined(revision) && (revision == 6 || revision == 7 || revision == 8 || revision == version());
 }
 
 // A plain array passed to a function is not reliably shared on the T6Requiem
@@ -61,6 +63,10 @@ fields(revision)
     // B2W emulated perks, kept out of `perks` (setperk raises `Unknown perk`).
     if (!isdefined(revision) || revision >= 8)
         field(rows, "emulated_perks", "getarraykeys(player.waw2bo2_perks) when level.waw2bo2_compat_ready, else null", "optional_ids", "null");
+    // Mob of the Dead afterlife drain counters (research/prison-afterlife.md §8):
+    // null off an afterlife map; never a ghost field (a ghost is never saved).
+    if (!isdefined(revision) || revision >= 9)
+        field(rows, "afterlife", "player.lives cap (level.is_forever_solo_game), afterliferound/afterlifedeaths when level.zombiemode_using_afterlife", "optional_afterlife", "null");
     // Reconstruct the exact v1 registry for fingerprint validation only.
     if (isdefined(revision) && revision == 1)
         for (i = 0; i < rows.rows.size; i++)

@@ -15,6 +15,14 @@
 capture_state(player)
 {
     if (!isdefined(player)) return fail("capture: no player");
+    // Refusals that must run before any row is read (research/prison-afterlife.md
+    // §6 order). First the Mob afterlife C9 and G, keyed on the level
+    // discriminant, not on the selected adapter: a ghost-phase save is never
+    // written, even by the core alone (design §2.3). Then the selected
+    // extension's own refusals, if it declares any.
+    refusal = scripts\zm\_savequit_prison_afterlife::capture_refusal(player);
+    if (!refusal.size) refusal = extension_refusal(player);
+    if (refusal.size) return fail(refusal);
     launch = scripts\zm\_savequit_integration::launch_identity();
     if (!isdefined(launch)) return fail("capture: launch identity unavailable");
     map_key = scripts\zm\_savequit_store::string(launch, "asset");
@@ -37,6 +45,10 @@ capture_state(player)
     emulated = scripts\zm\_savequit_emulated_perks::capture(player);
     if (!isdefined(emulated)) return undefined;
     put(state, "emulated_perks", emulated);
+    // Mob afterlife drain counters (schema v9); null off an afterlife map.
+    afterlife = scripts\zm\_savequit_prison_afterlife::capture_row(player);
+    if (!isdefined(afterlife)) return undefined;
+    put(state, "afterlife", afterlife);
     put(state, "solo_lives", optional_natural(player.lives));
     put(state, "solo_lives_given", optional_natural(level.solo_lives_given));
     put(state, "solo_free_quickrevive", optional_natural(level.solo_game_free_player_quickrevive));
@@ -75,6 +87,9 @@ capture_state(player)
     // The DLC5 Easter-egg perk retention rides in it as a flag, never replayed
     // (_savequit_hidden_perks).
     quest = retained_unobserved("wonder_quest", obj());
+    // Mob capture notes (afterlife grace, Brutus locks) ride here too, as
+    // omission names the restore reports (_savequit_prison_afterlife).
+    quest = scripts\zm\_savequit_prison_afterlife::capture_notes(player, quest);
     put(state, "wonder_quest", scripts\zm\_savequit_hidden_perks::capture_retention(player, quest));
     // Path-dependent spawn scalars: the driver updates both before the round
     // increment, so at the post-increment boundary they already describe the
@@ -302,6 +317,14 @@ retained_unobserved(key, live)
     node = scripts\zm\_savequit_json::at(rt.retained_state, key);
     if (!isdefined(node)) return live;
     return node;
+}
+
+// The selected extension's capture refusal: "" or the refusal name.
+extension_refusal(player)
+{
+    adapter = scripts\zm\_savequit_adapters::adapter();
+    if (!isdefined(adapter) || !isdefined(adapter.capture_refusal)) return "";
+    return [[adapter.capture_refusal]](player);
 }
 
 power_flags()

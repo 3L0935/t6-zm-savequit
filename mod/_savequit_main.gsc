@@ -323,6 +323,13 @@ sq_boundary_prompt_arm()
     if (sq_player_downed(player)) return 0;
     // The panel owns the screen and the buttons: no banner over its rows.
     if (scripts\zm\_savequit_hud::is_open(player)) return 0;
+    // A ghost is never saved (research/prison-afterlife.md §3.3): no window,
+    // the refusal sentence instead of the prompt, for the window's duration.
+    if (sq_player_in_afterlife(player))
+    {
+        sq_afterlife_notice(player, gettime() + sq_prompt_ms());
+        return 0;
+    }
     level.sq_boundary_until = gettime() + sq_prompt_ms();
     // A melee already held when the window opens is not an edge: the player must
     // release it and press again, otherwise entering the inter-round with the
@@ -342,6 +349,16 @@ sq_boundary_prompt_tick(player, now)
         || scripts\zm\_savequit_hud::is_open(player))
     {
         sq_boundary_prompt_disarm();
+        return -1;
+    }
+    // Entered the afterlife after the window opened: the window is dropped
+    // and the same sentence holds until its end. The capture refusal stays
+    // the last line for a confirm and a capture in the same frame race.
+    if (sq_player_in_afterlife(player))
+    {
+        until = level.sq_boundary_until;
+        sq_boundary_prompt_disarm();
+        sq_afterlife_notice(player, until);
         return -1;
     }
     if (now >= level.sq_boundary_until)
@@ -382,6 +399,23 @@ sq_player_downed(player)
 {
     if (!isdefined(player) || !isdefined(player.laststand)) return 0;
     return player.laststand;
+}
+
+// The ghost phase of Mob of the Dead (G, research/prison-afterlife.md §3.1),
+// the one predicate the capture refusal also uses. 0 at once on any level
+// without the afterlife. Kept apart from sq_player_downed on purpose: that one
+// also drives the guard's void latch and invulnerability.
+sq_player_in_afterlife(player)
+{
+    return scripts\zm\_savequit_prison_afterlife::ghost(player);
+}
+
+// The capture refusal's sentence, shown where the prompt would be.
+sq_afterlife_notice(player, until)
+{
+    text = scripts\zm\_savequit_panel::not_saved_text(scripts\zm\_savequit_integration::round_number(),
+        scripts\zm\_savequit_prison_format::sentence(scripts\zm\_savequit_prison_format::ghost_label()));
+    scripts\zm\_savequit_hud::status(player, text, "refused", until);
 }
 
 sq_on_round_boundary()
