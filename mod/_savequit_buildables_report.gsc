@@ -42,6 +42,9 @@ warning(report)
         else if (getsubstr(key, 0, 9) == "die-rise-") message += " " + key + ": " + die_rise_label(key);
         else if (key == "offhand") message += " offhand: offhand not recorded in this save (grenades, tactical and mine left to the map)";
         else if (getsubstr(key, 0, 8) == "offhand:") message += " " + key + ": offhand item not restorable on this map";
+        else if (key == "emulated-perks-unknown") message += " emulated-perks-unknown: this save predates the emulated perk record (perks this map keeps outside the engine table left to the map)";
+        else if (getsubstr(key, 0, 14) == "emulated-perk-" || getsubstr(key, 0, 15) == "emulated-perks-") message += " " + key + ": emulated perks not restored";
+        else if (getsubstr(key, 0, 28) == "perk-retention-not-replayed:") message += " " + key + ": Easter-egg perk retention not restored";
         else message += " " + key;
     }
     if (isdefined(report.buildables))

@@ -613,6 +613,40 @@ which the core deliberately records but omits from the replay unless a route
 exists, surfacing as `offhand:<class>:<id>` — never a bare giveweapon
 (`mod/_savequit_offhand.gsc:10-15`).
 
+### 5.3 Emulated perks on waw2bo2 conversions (schema v8)
+
+Since schema **v8** a save carries one more top-level row, `emulated_perks`
+(type `optional_ids`, declared in `mod/_savequit_schema.gsc`): the perks a
+waw2bo2 (B2W) conversion keeps outside the engine perk table, which
+`getperks()` cannot return (research/emulated-perks.md §1). `null` = not
+observed (no B1 marker `level.waw2bo2_compat_ready` at capture, every non-B2W
+map, every v1-v7 save); `[]` = observed none; else the keys of
+`player.waw2bo2_perks`. They are never mixed into `perks`. v6, v7 and v8 are
+replayable; a v6/v7 save decodes the row as `null` (no migration, the stored
+keys are not rewritten).
+
+Replay runs the map's own purchase tail, resolved with `getfunction`:
+`waw_setperk` (`maps/mp/waw/_waw2bo2_compat`) -> `perk_hud_create` ->
+`thread perk_think` (`maps/mp/waw/_zombiemode_perks` for a `zombie_vending`
+seller, `_zombiemode_perks_black_ops` for a `zombie_vending_black_ops` one),
+never BO2 `give_perk`, in the irreversible phase after the reversible readback,
+skipping an id the live table already holds; then the table must read back
+equal to the saved list, with no emulated id in `getperks()`. Named outcomes
+(`mod/_savequit_emulated_perks.gsc`), every refusal replays no emulated perk:
+
+| Name | When |
+|---|---|
+| `emulated-perk-drift:<id>` (R1) | the live map's `waw_perk_emulated(id)` is false |
+| `emulated-perks-no-b2w-marker` (R2) | saved ids, no B1 marker on the resumed map |
+| `emulated-perk-vending-unresolved:<fn>:<id>` (R3) | no live trigger sells the id, or `getfunction` returns undefined for `waw_perk_emulated`, `waw_setperk`, `perk_hud_create` or `perk_think` |
+| `emulated-perk-not-carried:<id>` (R4) | capture refusal: the live table is non-empty and the row cannot carry it (marker absent, or an id the codec cannot hold); no save is written |
+| `emulated-perks-unknown` | a v6/v7 save resumed on a B2W map (omission, not a refusal) |
+| `perk-retention-not-replayed:<asset>` | DLC5 Moon / Shangri-La `_retain_perks`, captured as the `wonder_quest` flag `retain_perks`, never replayed, not a refusal |
+
+DLC5 perma perks (`pers_upgrades_awarded`) have no save field: the map rebuilds
+them from engine stats at connect; the save and the resume only note the
+awarded keys in the diagnostic ring (`perma-perks save|resume: ...`).
+
 ## 6. Non-goals for v1
 
 - Co-op, Grief, turned.

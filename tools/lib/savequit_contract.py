@@ -17,7 +17,9 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
-V6_ROWS = [r for r in ROWS if r[0] != "offhand"]
+V7_ROWS = [r for r in ROWS if r[0] != "emulated_perks"]
+V7_SCHEMA = hashlib.sha256(json.dumps(V7_ROWS, separators=(',', ':')).encode()).hexdigest()
+V6_ROWS = [r for r in V7_ROWS if r[0] != "offhand"]
 V6_SCHEMA = hashlib.sha256(json.dumps(V6_ROWS, separators=(',', ':')).encode()).hexdigest()
 V5_ROWS = [r for r in V6_ROWS if r[0] != "launch"]
 V5_SCHEMA = hashlib.sha256(json.dumps(V5_ROWS, separators=(',', ':')).encode()).hexdigest()
@@ -34,6 +36,7 @@ LEGACY_SCHEMA = hashlib.sha256(json.dumps(LEGACY_ROWS, separators=(',', ':')).en
 
 def compatible(version, schema):
     return type(version) is int and ((version == VERSION and schema == SCHEMA)
+                                       or (version == 7 and schema == V7_SCHEMA)
                                        or (version == 6 and schema == V6_SCHEMA)
                                        or (version == 5 and schema == V5_SCHEMA)
                                        or (version == 4 and schema == V4_SCHEMA)
@@ -42,9 +45,10 @@ def compatible(version, schema):
                                        or (version == 1 and schema == LEGACY_SCHEMA))
 
 
-# Revisions the load gate replays (_savequit_schema::replayable): v6 lacks only
-# the offhand row, which the restore names instead of refusing.
-REPLAYABLE = (6, VERSION)
+# Revisions the load gate replays (_savequit_schema::replayable): v6 lacks the
+# offhand row and v7 the emulated_perks row; the restore names both instead of
+# refusing.
+REPLAYABLE = (6, 7, VERSION)
 
 
 CHUNK_SIZE = 256  # Hex payload, then base64: 512 -> ~710 stored chars, under the port's 1024.
@@ -123,6 +127,8 @@ def valid(kind, value):
         return natural(value) and value > 0
     if kind == 'text':
         return text(value)
+    if kind == 'optional_ids':
+        return value is None or valid('ids', value)
     if kind == 'ids':
         return type(value) is list and all(text(x) and x for x in value) and len(set(value)) == len(value)
     if kind == 'vector3':
@@ -173,6 +179,7 @@ def deserialize(payload):
         if set(envelope) != {'version', 'schema', 'fields'} or not compatible(envelope['version'], envelope['schema']):
             raise ValueError('incompatible version/schema')
         rows = ROWS if envelope['version'] == VERSION else (
+            V7_ROWS if envelope['version'] == 7 else
             V6_ROWS if envelope['version'] == 6 else
             V5_ROWS if envelope['version'] == 5 else
             V4_ROWS if envelope['version'] == 4 else

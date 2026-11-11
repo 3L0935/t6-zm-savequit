@@ -65,7 +65,8 @@ class ReleaseFusionTests(unittest.TestCase):
         self.assertEqual(sorted(self.plan), ['sq_b2w.gsc', 'sq_interface.gsc', 'sq_maps.gsc',
                                              'sq_restore.gsc', 'sq_runtime.gsc', 'sq_storage.gsc'])
         self.assertEqual(self.plan['sq_b2w.gsc'], ['_savequit_ccube.gsc', '_savequit_ccube_format.gsc',
-                                                   '_savequit_ccube_power.gsc'])
+                                                   '_savequit_ccube_power.gsc',
+                                               '_savequit_emulated_perks.gsc'])
         stock = ('_savequit_transit', '_savequit_buildables_', '_savequit_nuketown',
                  '_savequit_highrise', '_savequit_anchor_layout')
         self.assertEqual([m for m in self.plan['sq_maps.gsc'] if not m.startswith(stock)], [])

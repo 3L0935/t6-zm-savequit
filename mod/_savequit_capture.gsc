@@ -33,6 +33,10 @@ capture_state(player)
     put(state, "downs", natural_node(player.downs));
     put(state, "headshots", natural_node(player.headshots));
     put(state, "perks", perk_ids(player));
+    // B2W emulated perks getperks() cannot see (schema v8); null off B2W.
+    emulated = scripts\zm\_savequit_emulated_perks::capture(player);
+    if (!isdefined(emulated)) return undefined;
+    put(state, "emulated_perks", emulated);
     put(state, "solo_lives", optional_natural(player.lives));
     put(state, "solo_lives_given", optional_natural(level.solo_lives_given));
     put(state, "solo_free_quickrevive", optional_natural(level.solo_game_free_player_quickrevive));
@@ -68,7 +72,10 @@ capture_state(player)
     put(state, "deployed", deployed);
     // Quest milestones are map-owned and unobserved by the core; v1 records
     // only what a core-only resume retained rather than guessing.
-    put(state, "wonder_quest", retained_unobserved("wonder_quest", obj()));
+    // The DLC5 Easter-egg perk retention rides in it as a flag, never replayed
+    // (_savequit_hidden_perks).
+    quest = retained_unobserved("wonder_quest", obj());
+    put(state, "wonder_quest", scripts\zm\_savequit_hidden_perks::capture_retention(player, quest));
     // Path-dependent spawn scalars: the driver updates both before the round
     // increment, so at the post-increment boundary they already describe the
     // round being saved. Restore must reapply them before releasing the hold.
@@ -87,6 +94,8 @@ capture_and_write(player, pending)
 {
     state = capture_state(player);
     if (!isdefined(state)) return undefined;
+    // Perma perks: diagnostic only, no save field (_savequit_hidden_perks).
+    scripts\zm\_savequit_hidden_perks::note_perma(player, "save");
     return scripts\zm\_savequit_store::write(state, pending);
 }
 

@@ -218,9 +218,14 @@ as facts, no plan attached.
   stations, Origins generators), craftable piece progress and placement,
   persistent-upgrade script flags, box/wall-buy/trap/world state. Each needs a
   per-map adapter; v1 stores `{}`/nothing.
-- **`getperks()` semantics** are inferred from the registered player method.
-  Confirm on device before relying on the perk list; the fallback is
-  `_zm_perks::get_perk_array()`.
+- **`getperks()` semantics** — treated (card t_893f691d): it returns engine-table
+  perks only (guest `PlayerCmd_GetPerks` 0x8743a4, research/emulated-perks.md
+  §1). B2W emulated perks ride in the schema v8 row `emulated_perks` and replay
+  through the map's purchase tail; DLC5 perma perks are rebuilt by the map
+  (verify only); `_retain_perks` is named `perk-retention-not-replayed`
+  (docs/SPEC-v1.md §5.3). Still open: device runs of research §5 (experiments
+  1 and 2), and B2W engine perks still go through BO2 `give_perk`, which builds
+  no WaW HUD entry (research §3.1 side finding).
 
 ## TranZit bridge follow-up (2026-10-30)
 

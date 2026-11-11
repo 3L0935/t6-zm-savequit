@@ -117,6 +117,8 @@ valid(kind, n)
     if (kind == "natural") return natural(n);
     if (kind == "positive") return natural(n) && n.value != "0";
     if (kind == "text") return text(n);
+    // null = not observed; else the `ids` rule (research/emulated-perks.md §4).
+    if (kind == "optional_ids") return n.kind == "null" || valid("ids", n);
     if (kind == "ids")
     {
         if (n.kind != "array") return 0;
@@ -225,7 +227,7 @@ deserialize(payload)
         push(weapons, null_node());
     }
     // Every revision registry is a prefix of the current one: fields added
-    // after it (solo_*, buildables, deployed, launch, offhand) decode as unknown, never as an
+    // after it (solo_*, buildables, deployed, launch, offhand, emulated_perks) decode as unknown, never as an
     // inferred empty value.
     current = scripts\zm\_savequit_schema::fields();
     for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
@@ -235,6 +237,6 @@ deserialize(payload)
 
 compatible(revision, schema)
 {
-    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != 5 && revision != 6 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != 5 && revision != 6 && revision != 7 && revision != scripts\zm\_savequit_schema::version()) return 0;
     return schema == fingerprint(revision);
 }

@@ -94,6 +94,12 @@ restore(state)
         if (!isdefined(plan.doors[i]._door_open) || !plan.doors[i]._door_open
             || !isdefined(plan.doors[i].has_been_opened) || !plan.doors[i].has_been_opened)
             return scripts\zm\_savequit_diag::fail("generic: door readback failed");
+    // B2W emulated perks: the map's own purchase tail, irreversible (its WaW
+    // perk_think has no stop), so only after the reversible readback; then
+    // their own readback (_savequit_emulated_perks).
+    scripts\zm\_savequit_emulated_perks::apply(plan, who);
+    emulated = scripts\zm\_savequit_emulated_perks::verify(plan, who);
+    if (emulated.size) return scripts\zm\_savequit_restore::readback_fail("generic", emulated);
     if (!scripts\zm\_savequit_core::verify_player(plan, who, "generic")) return 0;
     // Position replay, still inside the gate and after the world readback
     // (research/position-restore-design.md §5). A refusal keeps the engine
@@ -104,6 +110,7 @@ restore(state)
     level.sq_restore_report = plan.report;
     if (plan.report.unsupported.size || plan.report.skipped.size)
         scripts\zm\_savequit_buildables_report::warning(plan.report);
+    scripts\zm\_savequit_hidden_perks::note_perma(who, "resume");
     scripts\zm\_savequit_diag::note("generic: restored");
     return 1;
 }
