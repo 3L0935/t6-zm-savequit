@@ -199,7 +199,9 @@ open_key_doors(plan, player)
         maps\mp\zombies\_zm_unitrigger::unregister_unitrigger(stub);
         // open_custom_door_master_key deletes the lock after 0.5 s (:534-538).
         for (attempt = 0; attempt < 20 && isdefined(getent("masterkey_lock_" + n, "targetname")); attempt++)
+        {
             wait 0.05;
+        }
         if (isdefined(getent("masterkey_lock_" + n, "targetname")))
         {
             craft.error = "key door " + n;

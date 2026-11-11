@@ -109,7 +109,7 @@ function translate(name) {
     if (t === 'wait' && name === 'dlc5' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'craft', 'craft_replay', 'prison', 'prison_craft'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return REAL_WAIT.includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -141,7 +141,13 @@ function translate(name) {
     // GUESTINDEX below): route it through the guest index check.
     if (t === '[' && expressionEnd(i)) return '[__IX][';
     return t;
-  }).join('').replace(/\bwait\s+([0-9.]+);/g, '__wait($1);').replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
+  }).join('').replace(/\bwait\s+([0-9.]+);/g, (w, n) => {
+    // A module on the real-timer list must never fall back to the suspending
+    // __wait: an unbraced `for (...) wait n;` reads as a method call after `)`
+    // and would silently suspend the whole transaction (steps []).
+    if (REAL_WAIT.includes(name)) throw new Error('unbraced wait in real-timer module ' + name + ': ' + w);
+    return '__wait(' + n + ');';
+  }).replace(/\[\[([^\]]+?)\]\]\(/g, '($1)(')
     .replace(/(function \w+\([^)]*\)\s*\{)/g, (s) => {
     const params = s.slice(s.indexOf('(')+1,s.indexOf(')')).split(',').map(x=>x.trim());
     const vars = [...locals].filter(x => !params.includes(x));
@@ -183,6 +189,10 @@ function guestIndex() {
 let world = null;
 const calls = [];
 const gateHeld = Symbol('suspended GSC call');
+// Modules whose `wait` advances the world's real timer instead of suspending.
+const REAL_WAIT = ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines',
+  'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'craft', 'craft_replay', 'prison',
+  'prison_craft'];
 let exits = [], flushes = [];
 let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
 let undefinedKeys = new Set();
