@@ -60,7 +60,7 @@ function translate(name) {
   let {source, names} = modules[name];
   // Dynamic GSC methods retain their receiver. Threads run synchronously in
   // this oracle; event logs distinguish dispatch from actual VM scheduling.
-  source = source.replace(/(self|player|stub|piece|level|who|zone)\s+(thread\s+)?\[\[\s*([^\]]+?)\s*\]\]\(([^\n;]*)\)/g,
+  source = source.replace(/(self|player|stub|piece|level|who|zone|proxy|table)\s+(thread\s+)?\[\[\s*([^\]]+?)\s*\]\]\(([^\n;]*)\)/g,
     (_, receiver, threaded, fn, args) => `${threaded ? '__invoke_thread' : '__invoke'}(${receiver}, ${fn}${args.trim() ? ', ' + args : ''})`);
   const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)]
     .map(x => x[1].replace(/^_savequit_/, ''));
@@ -87,8 +87,10 @@ function translate(name) {
         (tokens[next[i]] === '=' || (tokens[next[i]] === '+' && tokens[next[next[i]]] === '+'))) locals.add(t);
   }
   const sanitize = t => t.replace(/\\/g, '_').replace('::', '__');
+  // `of` only appears in the for-of loops the craftables fixture emits for
+  // the stock `foreach` (tools/lib/craftables_stock_fixture.js).
   const KEYWORDS = new Set(['return', 'if', 'else', 'while', 'for', 'switch', 'case',
-    'default', 'break', 'continue', 'wait', 'thread']);
+    'default', 'break', 'continue', 'wait', 'thread', 'of']);
   const expressionEnd = i => (/^[A-Za-z_]\w*$/.test(tokens[prev[i]] || '') &&
     !KEYWORDS.has(tokens[prev[i]])) || tokens[prev[i]] === ']' || tokens[prev[i]] === ')';
   let depth = 0, waiting = 0;
@@ -107,7 +109,7 @@ function translate(name) {
     if (t === 'wait' && name === 'dlc5' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
     if (t === '[[') return '(';
     if (t === ']]') return ')';
-    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power'].includes(name) ? 'wait(' : '__wait('; }
+    if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'craft', 'craft_replay', 'prison', 'prison_craft'].includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
       const own = t.match(/^scripts\\zm\\_savequit_(\w+)::(\w+)$/);
@@ -129,7 +131,7 @@ function translate(name) {
       // GSC method call (`self foo()`, `player usebuttonpressed()`): the receiver
       // is the previous significant token. Keep it a JS method call.
       const notReceiver = new Set(['if', 'else', 'while', 'for', 'return', 'switch',
-        'case', 'default', 'wait', 'thread', 'endon', 'break', 'continue', 'in']);
+        'case', 'default', 'wait', 'thread', 'endon', 'break', 'continue', 'in', 'of']);
       if (/^[A-Za-z_]\w*$/.test(t) && !notReceiver.has(t) && !notReceiver.has(tokens[prev[i]]) &&
           (/^[A-Za-z_]\w*$/.test(tokens[prev[i]]) || tokens[prev[i]] === ']'))
         return '.' + t;
@@ -663,6 +665,9 @@ function makeWorld(input) {
   if (w.b2w) b2wWorld(out, w.b2w, log);
   if (w.dlc5) dlc5World(out, w.map, w.dlc5, log);
   if (w.tomb) tombWorld(out, w.tomb, log);
+  // Mob craftables: extracted _zm_craftables and Mob bodies
+  // (tools/lib/craftables_stock_fixture.js).
+  if (w.craftables) require('./craftables_stock_fixture').world(out, w.craftables, log, {ctx, translate, modules, vm, root});
   return out;
 }
 
@@ -1811,8 +1816,9 @@ function execute(input) {
   // The tomb world owns its resolver, clientfields and AI list for this
   // request only (the `b2w` tag is the request-scoped marker above).
   if (world && world.tombGetfunction) ctx.getfunction = Object.assign(world.tombGetfunction, {b2w: true});
+  if (world && world.craftGetfunction) ctx.getfunction = Object.assign(world.craftGetfunction, {b2w: true});
   const noTombWorld = name => () => { throw new Error(name + ' called without a tomb world'); };
-  ctx.codegetworldclientfield = world?.tombField || noTombWorld('codegetworldclientfield');
+  ctx.codegetworldclientfield = world?.tombField || world?.craftField || noTombWorld('codegetworldclientfield');
   ctx.codesetworldclientfield = world?.tombSetField || noTombWorld('codesetworldclientfield');
   ctx.getaispeciesarray = world?.tombAi || noTombWorld('getaispeciesarray');
   // An AI fixture may be dead; every other entity (the player) stays alive.
@@ -1900,6 +1906,9 @@ function execute(input) {
   ctx.playerphysicstrace = (a, b) => (world?.positionTrace || noPositionWorld('playerphysicstrace'))(a, b);
   ctx.groundtrace = (a, b) => (world?.positionGround || noPositionWorld('groundtrace'))(a, b);
   ctx.positionwouldtelefrag = v => (world?.positionTelefrag || noPositionWorld('positionwouldtelefrag'))(v);
+  // The craftables world plays its history once getent/getfunction/level
+  // resolve against it.
+  if (world && world.craftPlay) world.craftPlay();
   // A handled operation may legitimately return undefined; an untouched result
   // means its handler is missing (including a block lost during a merge).
   const unhandled = Symbol('unhandled operation');
@@ -3323,6 +3332,7 @@ function execute(input) {
             b2w: world.b2wSummary ? world.b2wSummary() : null,
             dlc5: world.dlc5Summary ? world.dlc5Summary() : null,
             tomb: world.tombSummary ? world.tombSummary() : null,
+            craft: world.craftSummary ? world.craftSummary() : null,
             delivered, logs};
   }
   if (input.op === 'tomb_format') {
@@ -3363,6 +3373,39 @@ function execute(input) {
     result = {generic_power: planned, extension_id: ctx.level.sq_runtime.extension_id ?? null,
               restore_power: adapter && adapter.restore_power !== undefined ? 1 : 0,
               unsupported: plan.report.unsupported.slice()};
+  }
+  if (input.op === 'craft_format') {
+    // The `craft` object of zm_prison through its one declaration.
+    const header = call('craft_rows', 'header_for', 'zm_prison');
+    const rows = call('craft_rows', 'rows_for', 'zm_prison');
+    ctx.level.sq_error = '';
+    const parsed = input.node === undefined ? undefined : call('craft_format', 'parse', tree(input.node), header, rows);
+    let built = null, size = null;
+    if (input.build) {
+      const node = call('craft_format', 'build', header, rows, input.build.pieces, input.build.tables, input.build.ext);
+      built = plain(node);
+      size = call('json', 'encode', node).length;
+    }
+    let world_ = null;
+    if (input.world_node !== undefined) {
+      const craft = call('prison_world', 'craft_of', tree(input.world_node));
+      world_ = craft === undefined ? null : plain(craft);
+    }
+    result = {parsed: parsed === undefined ? null : {pieces: parsed.pieces, tables: parsed.tables, ext: parsed.ext},
+              built, size, world: world_, error: ctx.level.sq_error};
+  }
+  if (input.op === 'craft_capture') {
+    // The selected adapter's own capture, after the real arming path.
+    if (!world || !world.craftSummary) throw new Error('craft_capture requires a craftables world');
+    call('main', 'arm');
+    ctx.level.sq_error = '';
+    const state = call('adapters', 'capture', input.phase || 'round_boundary');
+    const power = state === undefined ? undefined : call('json', 'at', state, 'power');
+    result = {state: plain(state), error: ctx.level.sq_error,
+              extension_id: ctx.level.sq_runtime.extension_id ?? null,
+              power_bytes: power === undefined ? null : call('json', 'encode', power).length,
+              state_bytes: state === undefined ? null : call('json', 'encode', state).length,
+              craft: world.craftSummary()};
   }
   if (input.op === 'dlc5_rows') {
     // The DLC5 table as the adapter reads it (_savequit_dlc5_rows::rows),
