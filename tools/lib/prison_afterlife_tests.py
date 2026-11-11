@@ -708,7 +708,9 @@ class PrisonRefusalTests(PrisonCase):
         # which names them before the perk part is read. (An extra envelope
         # key never gets this far: the codec's map_state row refuses it.)
         cases = {'version 2': (dict(power(1), version=2), 'version'),
-                 'third data key': (dict(power(1), data=dict(power(1)['data'], ghost=1)), 'data keys')}
+                 'third data key': (dict(power(1), data=dict(power(1)['data'], ghost=1)), 'data keys'),
+                 # Two keys, but not {perk, craft}: only the member loop names it.
+                 'craft and a stranger': (dict(power(1), data={'craft': dict(FRESH_CRAFT), 'ghost': 1}), 'data keys')}
         for case, (node, rule) in cases.items():
             with self.subTest(case=case):
                 self.check_refused_restore(self.transaction(saved_state(power=node)),

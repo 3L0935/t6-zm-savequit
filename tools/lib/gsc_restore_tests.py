@@ -1708,10 +1708,11 @@ class GSCLaunchIdentityTests(GSCRunner):
         # zm_tomb left this list with its registry row (tomb / zm_tomb /
         # zclassic / *, task t_6c62d048): a transit.switch save there is now
         # refused by R11 (tools/lib/tomb_tests.py, TombRefusalTests). zm_prison
-        # left it the same way (prison / zm_prison / zclassic / *, task
-        # t_5e60cba3): a transit.switch save there is refused by V6
-        # (tools/lib/prison_afterlife_tests.py, test_foreign_power_model_refused).
-        for asset in ('zm_highrise', 'zm_buried'):
+        # stays: its one registry row (prison / zm_prison / zclassic / prison,
+        # mod/_savequit_registry.gsc) carries the location "prison", so a
+        # zm_prison launch in location transit is still unregistered. This
+        # case pins that location: a "*" row would register it.
+        for asset in ('zm_highrise', 'zm_buried', 'zm_prison'):
             with self.subTest(asset=asset):
                 launch = {'asset': asset, 'mode': 'zclassic', 'location': 'transit'}
                 saved = restore_state(map=asset, launch=launch)
