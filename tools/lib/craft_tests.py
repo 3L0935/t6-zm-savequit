@@ -184,6 +184,14 @@ class CraftCase(GSCRunner):
         self.check_replayed(self.transaction(captured['state']), captured)
         self.check_terminal(self.transaction(captured['state'], **knobs), detail)
 
+    # One PLAYED world: it restores, keeps its stubs, and reports exactly its
+    # named craft omissions.
+    def check_played(self, name):
+        captured, out = self.restore(PLAYED[name])
+        self.assertEqual(sorted(out['craft']['stubs']), sorted(captured['craft']['stubs']))
+        omitted = sorted(u for u in out['report']['unsupported'] if u.startswith(('craft:', 'prison-craft:')))
+        self.assertEqual(omitted, OMISSIONS[name])
+
     # One UNKNOWN case: a save that crafts the shield on an open table and
     # holds it (EQUIP: the prompt, player_craft and the serve loop's
     # onbuyweapon would all run) is refused untouched on that world.
@@ -562,15 +570,33 @@ READBACK = {
 }
 
 
+# The named omissions (craftables-shared §6.3, PC §6.4, §8) each played
+# world must report, derived from its letters: a floor F with several
+# spawns rerolls; a revealed-row F (cloth, rigging) hides again; the key H
+# leaves the pulley; the cloth H/C keeps the dryer hazard; a crafted plane
+# may replay story VO; a held shield loses its damage.
+OMISSIONS = {
+    'carry': ['craft:floor-spawn-rerolled:packasplat', 'craft:reveal-not-replayed:plane.cloth',
+              'craft:reveal-not-replayed:plane.rigging', 'prison-craft:key-pulley-not-replayed'],
+    'acid_plane': ['craft:floor-spawn-rerolled:alcatraz_shield_zm', 'craft:reveal-not-replayed:plane.rigging',
+                   'prison-craft:dryer-rerun-hazard', 'prison-craft:key-pulley-not-replayed'],
+    'equip': ['craft:floor-spawn-rerolled:packasplat', 'craft:reveal-not-replayed:plane.cloth',
+              'craft:reveal-not-replayed:plane.rigging', 'craft:shield-damage-reset',
+              'prison-craft:key-pulley-not-replayed'],
+    'plane': ['craft:floor-spawn-rerolled:alcatraz_shield_zm', 'craft:floor-spawn-rerolled:packasplat',
+              'craft:story-vo-may-play', 'prison-craft:dryer-rerun-hazard', 'prison-craft:key-pulley-not-replayed'],
+}
+PLAYED = {'carry': CARRY, 'acid_plane': ACID_PLANE, 'equip': EQUIP, 'plane': PLANE_FULL}
+
+
 class CraftReplayTests(CraftCase):
     """R0, the completion tail, the take guard, the gates, the grant, the
     readback (§3.3 replay; PC T11, T12, T15-T18)."""
 
     def test_craft_replay_restores_played_worlds(self):
-        for name, play in (('carry', CARRY), ('acid_plane', ACID_PLANE), ('equip', EQUIP), ('plane', PLANE_FULL)):
+        for name in sorted(PLAYED):
             with self.subTest(name):
-                captured, out = self.restore(play)
-                self.assertEqual(sorted(out['craft']['stubs']), sorted(captured['craft']['stubs']))
+                self.check_played(name)
 
     def test_craft_replay_crafts_before_holds(self):
         _, out = self.restore(CARRY)
@@ -822,6 +848,16 @@ class CraftMutationTests(CraftCase):
                            lambda s: s.check_unknown('onbuyweapon_none')),
         'cb_prompt': (LAYER, '            return "open_table.prompt";', '            continue;',
                       lambda s: s.check_unknown('prompt')),
+        # F5: the named omissions the played worlds already reach (the call
+        # becomes an empty statement under its `if`).
+        'om_reveal': (LAYER, 'scripts\\zm\\_savequit_generic::add_unsupported(plan, "craft:reveal-not-replayed:" + r.name + "." + names[j]);',
+                      ';', lambda s: s.check_played('carry')),
+        'om_reroll': (LAYER, 'scripts\\zm\\_savequit_generic::add_unsupported(plan, "craft:floor-spawn-rerolled:" + r.name);', ';',
+                      lambda s: s.check_played('carry')),
+        'om_dryer': (MOB, 'scripts\\zm\\_savequit_generic::add_unsupported(plan, "prison-craft:dryer-rerun-hazard");', ';',
+                     lambda s: s.check_played('acid_plane')),
+        'om_pulley': (MOB, 'scripts\\zm\\_savequit_generic::add_unsupported(plan, "prison-craft:key-pulley-not-replayed");', ';',
+                      lambda s: s.check_played('acid_plane')),
     }
 
     def test_each_guard_bites(self):
