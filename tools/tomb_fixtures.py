@@ -3,14 +3,16 @@
 
 Protocol: research/tomb-device-probe.md (owner of these fixtures). Designs:
 research/tomb-generators-staffs.md §3.1 and §9 (tomb.world v1, E2) and
-research/tomb-staffs-s2.md §11 and §14 (tomb.world v2, E4, E5; that document
-lives on wt/t_1426f1e7 at 95a6621, not on main).
+research/tomb-staffs-s2.md §11 and §14 (tomb.world v2, E4, E5; in main since
+a47dbbf, blob identical to 95a6621).
 
 Every fixture is a complete current-schema save of `zm_tomb`, serialised and
 chunked by the one offline contract of the store (tools/lib/savequit_contract.py,
 bank layout 2), so the dvar values below are exactly what the mod would have
-written. tools/lib/tomb_probe_tests.py reads them back through the real
-mod/*.gsc store and replays them through the real restore.
+written. tools/lib/tomb_probe_tests.py checks them against this generator and
+reads their tokens back through the Python contract and the real mod/*.gsc
+store. They are not replayed offline: v2 has no implementation yet, and the v1
+replay is covered by tools/lib/tomb_tests.py.
 
 Usage:
   tools/tomb_fixtures.py                 write tools/lib/fixtures/tomb/*.json

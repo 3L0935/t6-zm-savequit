@@ -4,14 +4,14 @@ Propriétaire : coder, carte t_f25f8235, 2026-11-11. Protocole en français (dem
 de la carte). Ce fichier possède la sonde `mod/_savequit_tomb_probe.gsc`, le
 générateur `tools/tomb_fixtures.py` et `tools/lib/fixtures/tomb/*.json`.
 Mesures : E1-E2 de [tomb-generators-staffs.md](tomb-generators-staffs.md) §9,
-E3-E7 de `research/tomb-staffs-s2.md` §14. **Ce second document n'est pas dans
-main** : il vit sur `wt/t_1426f1e7` (commit `95a6621`), lu via `git show`.
+E3-E7 de [tomb-staffs-s2.md](tomb-staffs-s2.md) §14 (dans main depuis `a47dbbf`,
+blob identique à `95a6621`).
 
 ## 1. La sonde
 
 * Un fichier source fusionné dans `sq_maps` (`mod/bundles.json`) : **aucun slot
   ajouté**, 6 fichiers livrés. Démarrée par `main.gsc` `init()`
-  (`level thread ..._tomb_probe::start()`), elle rend la main immédiatement si
+  (`level thread scripts\zm\_savequit_tomb_probe::tp_start()`), elle rend la main immédiatement si
   `mapname != zm_tomb`, ou si le dvar `sq_tomb_probe` vaut `"0"` (non déclaré =
   `""` = active).
 * Lecture seule : aucun setter, aucun `flag_set`, aucun `notify`, aucun
@@ -89,7 +89,7 @@ lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
 
 0. **Préalable** (tous) : t6requiem_log contient `loaded` pour les six `sq_*.gsc`
    et aucun `NOT loaded`. Falsifié si : `sq_maps` absent ou `NOT loaded` → stop,
-   rien d'autre n'est mesurable (sq_maps fait 109 847 o, le plus gros objet vu
+   rien d'autre n'est mesurable (sq_maps fait 109 943 o, le plus gros objet vu
    charger sur 2.3 fait 38 Ko).
 1. **L1 E1** Origins, nouvelle partie. Capturer `generator_start_bunker`, finir
    la manche, faire le geste de sauvegarde (visée + mêlée pendant les 15 s).
@@ -148,42 +148,89 @@ lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
 
 ## 5. Vérifications faites (2026-11-11)
 
-* Build `tools/build_mod.sh --compile-gsc` : 6 fichiers parsés, 0 warning,
-  0 erreur, `fused 69 modules, 904 functions into 6 files (137 renamed)`.
-  `sq_maps.gsc` 109 847 o `fc17825e…832f`, `sq_runtime.gsc` 36 918 o
-  `20d5c645…8b41`, les quatre autres inchangés.
+* Build `tools/build_mod.sh --compile-gsc` (17:02) : 6 fichiers parsés,
+  0 warning, 0 erreur, `fused 69 modules, 904 functions into 6 files (132 renamed)`.
+  `sq_maps.gsc` 109 943 o `2c7d38bf…b5ff`, `sq_runtime.gsc` 36 910 o
+  `199009b0…a883`, les quatre autres identiques à main (`sq_b2w` 22 917,
+  `sq_interface` 34 874, `sq_restore` 50 740, `sq_storage` 43 190).
+  `sh tools/test_build_mod.sh --compile-gsc` : PASS.
 * Garde des builtins `tools/test_mod_builtins.py` 35 OK ; contrôle négatif : un
   appel `sq_bogus_builtin_probe()` injecté dans la sonde (copie) fait échouer
   le garde sur `_savequit_tomb_probe.gsc:50`.
-* `tools/script_budget.py --release` : identique à main sur 23 cas (voir
-  carte), Origins+DLC5 = 25 demandés, marge 39.
+* `tools/script_budget.py --listing research/evidence/script-cap/device-gsc-sha256-2026-11-10.txt
+  --fs-game mods/DLC5 --release build/mod/scripts` sur 13 maps : 0 refus, marges
+  35 (`zm_moon`), 36 (asylum, cosmodrome), 37 (factory, pentagon, prototype,
+  sumpf, temple, theater), 39 (`zm_transit`, `zm_nuketown`, `zm_dierise`,
+  `zm_tomb`) : identique au handoff de main `3eaac91`, aucun slot ajouté.
+* `--release` remplace **tous** nos fichiers, `zzz_sq_*` compris : il ne voit
+  donc pas une sonde résiduelle sur le téléphone. État modélisé sans
+  `--release` (listing de référence, nos fichiers remplacés par les six de la
+  release) : `zm_tomb` 25 demandés, marge **39** ; le même plus
+  `scripts/zm/zzz_sq_diag.gsc` : 26 demandés, marge **38**. Le retrait de
+  `zzz_sq_diag.gsc` rend donc le slot.
+* Tests : `tools/test_roundtrip` 937 OK (931 de main + 6 de
+  `tools/lib/tomb_probe_tests.py`). `GSCStorageTests.test_gsc_sources_emit_no_developer_prints`
+  figeait `main.gsc` à 6 `level thread` : le pin passe à 7 et épingle la ligne
+  exacte de la sonde (échec reproduit à 7 ≠ 6 avec l'ancien test).
+* `tools/tomb_fixtures.py --check` : 4 fixtures identiques octet pour octet,
+  tailles du tableau §2 relues.
 * Déploiement : voir §6.
 
-## 6. Déploiement (fait le 2026-11-11)
+## 6. Déploiement
 
-Téléphone joignable sur `192.168.1.134:40805`. Sauvegarde des six fichiers
-précédents (release antérieure, `sq_maps` 84 549 o) dans le scratch du worker,
-puis `adb push` des six fichiers de `build/mod/scripts/zm/` vers
-`/sdcard/Emu/pluto_t6_full_game/scripts/zm/`. Relu sur place : tailles et
-sha256 identiques au build local (six sur six). `sq_tomb_` n'apparaît que dans
-`scripts/zm/sq_maps.gsc` ; `games_mp.log` contient 0 ligne `sq_tomb_`.
+**Premier push (run 1, 2026-11-11 ~15:50)** : téléphone joignable sur
+`192.168.1.134:40805`. Sauvegarde des six fichiers précédents (release
+antérieure, `sq_maps` 84 549 o) dans le scratch du worker, puis `adb push` des
+six fichiers vers `/sdcard/Emu/pluto_t6_full_game/scripts/zm/`, relus sur place
+(tailles et sha256 identiques au build de ce moment). Ce build-là
+(`sq_maps` 109 847 o `fc17825e…832f`, `sq_runtime` 36 918 o `20d5c645…8b41`)
+est une itération **antérieure** au commit `71e59f8` : le téléphone ne porte
+donc pas la release actuelle (§5).
 
-Résidu de sonde précédente : `scripts/zm/zzz_sq_diag.gsc` (7 494 o, sonde v7
-`SQDIAG7` de la carte t_51da119b, sha256 `efc08e9f…7e186` = `zzz_sq_diag_v7.gsc`
-de `7b6de0f`). **Laissé en place** : c'est l'instrument d'une autre campagne
-encore non jouée (0 ligne `SQDIAG7` dans le log), ce n'est pas une version de
-cette sonde, son préfixe ne collisionne pas, et il coûte 1 slot (Origins+DLC5 :
-marge 38 au lieu de 39). Pour le retirer : `adb -s 192.168.1.134:40805 shell rm
-/sdcard/Emu/pluto_t6_full_game/scripts/zm/zzz_sq_diag.gsc` (décision d'elo).
+**Résidu de sonde précédente** : `scripts/zm/zzz_sq_diag.gsc` (7 494 o, sonde
+v7 `SQDIAG7` de la carte t_51da119b, sha256 `efc08e9f…7e186`). Elo a tranché :
+elle doit être retirée, la sonde tomb la remplace (marge Origins 38 → 39, §5).
+
+**Run 3 (2026-11-11 17:00-17:10) : téléphone injoignable.** `adb connect
+192.168.1.134:40805` → `No route to host`, ping 100 % de perte, `ip neigh` =
+`INCOMPLETE` (l'appareil n'est pas sur le LAN : écran éteint, Wi-Fi coupé ou
+autre IP ; ce n'est pas un simple changement de port du débogage sans fil).
+Ni le retrait ni le repush n'ont pu être faits. Commandes exactes, à lancer
+depuis la racine du dépôt après `sh tools/build_mod.sh --compile-gsc` :
+
+```sh
+A="adb -s 192.168.1.134:40805"; R=/sdcard/Emu/pluto_t6_full_game
+adb connect 192.168.1.134:40805            # si le port a changé : voir Paramètres > Débogage sans fil
+# 1. retrait de l'ancienne sonde (seul fichier supprimé)
+$A shell rm $R/scripts/zm/zzz_sq_diag.gsc
+$A shell ls $R/scripts/zm/                  # attendu : six sq_*.gsc + les tiers déjà là (listing 11-10 : reviveIconFIX.gsc), aucun zzz_sq_*
+# 2. repush de la release actuelle
+for f in build/mod/scripts/zm/sq_*.gsc; do $A push "$f" $R/scripts/zm/; done
+# 3. relecture sur place, à comparer à `sha256sum build/mod/scripts/zm/sq_*.gsc`
+$A shell "cd $R/scripts/zm && ls -l sq_*.gsc && sha256sum sq_*.gsc"
+# attendu : sq_maps.gsc 109943 2c7d38bf…, sq_runtime.gsc 36910 199009b0…
+$A shell grep -l sq_tomb_ $R/scripts/zm/*.gsc   # attendu : sq_maps.gsc seul
+# 4. budget sur le listing vivant (lecture seule)
+$A shell "cd $R && find scripts raw mods usermaps -iname '*.gsc' -exec sha256sum {} +" > listing-live.txt
+python3 tools/script_budget.py --listing listing-live.txt --map zm_tomb --fs-game mods/DLC5
+# attendu : demanded 25 (ours 6, ...), margin 39
+```
 
 ## Unverified
 
-* Que `sq_maps` à 109 847 o charge sur T6Requiem 2.3 (préalable 0).
+* Que `sq_maps` à 109 943 o charge sur T6Requiem 2.3 (préalable 0).
 * Que lire `codegetworldclientfield` sur les clientfields listés ne lève rien
   sur le guest (ce sont ceux que l'adaptateur lit déjà).
 * La tolérance z du Panzer (L7) et la détection du biplan par `vehicletype`.
 * Que la sonde ne coûte pas de frame perceptible (tick 0,5 s, lignes sur
   changement seulement) ; non mesuré.
-* Pas de test offline exécutant la sonde (ses fonctions ne sont vérifiées que
-  par gsc-tool et le garde des builtins) ; relecture GSC des fixtures non faite,
-  seule la relecture par le contrat Python l'est.
+* Pas de test offline exécutant la sonde : ses boucles exigent une VM
+  (`tools/lib/gsc_offline.js` ENGINE_ONLY). Elle n'est vérifiée que par
+  gsc-tool, le garde des builtins et le lint statique de
+  `tools/lib/tomb_probe_tests.py` (aucun builtin d'écriture, aucun `notify`,
+  aucune affectation `level.*` hors `level.sq_tomb`, préfixe `sq_tomb_`, aucune
+  référence `maps\`), chaque règle montrée mordante sur une copie mutée. Les
+  fixtures sont relues par le contrat Python **et** par le store GSC réel ;
+  elles ne sont pas rejouées offline (v2 sans implémentation, rejeu v1 couvert
+  par `tools/lib/tomb_tests.py`).
+* Le contenu actuel du téléphone (§6) : non relu depuis le run 1.

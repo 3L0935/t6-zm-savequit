@@ -2,7 +2,7 @@
 //
 // Protocol and expected values: research/tomb-device-probe.md (this file's
 // owner document). Experiments: E1-E2 of research/tomb-generators-staffs.md §9,
-// E3-E7 of research/tomb-staffs-s2.md §14 (wt/t_1426f1e7, 95a6621).
+// E3-E7 of research/tomb-staffs-s2.md §14 (in main since a47dbbf).
 //
 // Same form as the Nuketown arrival journal (_savequit_nuketown_schedule
 // event()): one `logprint` line per observation, the project's only log
@@ -14,7 +14,8 @@
 // Read-only by construction: this file calls no setter, sets no flag, sends no
 // notify, writes no dvar and gives or takes nothing; the only write is its own
 // level.sq_tomb journal struct. tools/lib/tomb_probe_tests.py fails on any
-// write builtin, on a line without the prefix and on a qualified map reference.
+// write builtin, notify or level assignment, on a logprint without the prefix
+// and on a qualified map reference.
 // It is fused into sq_maps (mod/bundles.json): no script slot is added.
 //
 // Lifetime: main.gsc init() threads tp_start() on every map; tp_start() returns at

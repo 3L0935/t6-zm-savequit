@@ -461,6 +461,7 @@ from dlc5_tests import (Dlc5TableTests, Dlc5RowTests, Dlc5RefusalTests, Dlc5NoDo
 from bank_layout_tests import BankLayoutTests, BankLayoutMutationTests
 from tomb_tests import (TombFormatTests, TombGeneratorTests, TombRefusalTests, TombReplayTests,
                         TombDefectTests, TombMutationTests)
+from tomb_probe_tests import TombProbeLintTests, TombFixtureTests
 
 
 if __name__ == '__main__':
