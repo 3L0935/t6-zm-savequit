@@ -1,0 +1,36 @@
+{
+  "source": {
+    "comment": "Real device save, zm_ccube_u_waw (B2W 0.2.14), schema v7, slot 05, pulled read-only from the phone on 2026-11-10 (research/power-replay-generic.md, EV/). keys = the sq_slot05_* dvars of players/config_zm.cfg, base64 tokens decoded with savequit_contract.decode_token; payload = the decoded JSON payload of that slot, byte for byte.",
+    "config_zm.cfg": {
+      "path": "/home/elo/.hermes/evidence/t6-savequit-2026-11-10/config_zm.cfg",
+      "sha256": "85aaed11e4e161ef55117a06cbd3b797affb0b1bdeb0a335e166ff3dcca8420c"
+    },
+    "evidence-save-slot05.json": {
+      "path": "/home/elo/.hermes/evidence/t6-savequit-2026-11-10/evidence-save-slot05.json",
+      "sha256": "9ccf37a9dadbdac208e411a1f4bc179f7ab80cab6e8b04833ef00af16a950c74"
+    }
+  },
+  "payload": "{\"version\":7,\"schema\":\"cba161470b9f5e6c264c92624d352eb0ff72cceaa346e9c89628f0a541e82646\",\"fields\":[[\"map\",\"zm_ccube_u_waw\"],[\"round\",2],[\"timestamp\",52100],[\"character\",\"0\"],[\"points\",805],[\"kills\",6],[\"downs\",0],[\"headshots\",0],[\"perks\",[\"specialty_quickrevive\"]],[\"equipment\",[]],[\"weapons\",[{\"id\":\"cz75\",\"clip\":8,\"reserve\":24,\"upgrade\":0},null,null]],[\"melee\",\"knife_zm\"],[\"origin\",[-127.684,191.281,117.148]],[\"angles\",[0,-13.764,0]],[\"zone\",\"\"],[\"doors\",[]],[\"debris\",[]],[\"power\",{\"model\":\"generic.switch\",\"version\":1,\"data\":{\"state\":\"on\"}}],[\"craftables\",{}],[\"wonder_quest\",{}],[\"spawn_speed\",8],[\"spawn_delay\",1.9],[\"solo_lives\",1],[\"solo_lives_given\",0],[\"solo_free_quickrevive\",null],[\"buildables\",{\"tables\":[],\"carried\":[]}],[\"deployed\",{\"items\":[]}],[\"launch\",{\"asset\":\"zm_ccube_u_waw\",\"mode\":\"zclassic\",\"location\":\"default\"}],[\"offhand\",{\"lethal\":{\"id\":\"frag_grenade_zm\",\"held\":true,\"clip\":2,\"reserve\":2},\"tactical\":null,\"mine\":null}]]}",
+  "key": "14_zm_ccube_u_waw_8_zclassic_7_default",
+  "keys": {
+    "sq_slot05_c0": "[1,\"7b2276657273696f6e223a372c22736368656d61223a2263626131363134373062396635653663323634633932363234643335326562306666373263636561613334366539633839363238663061353431653832363436222c226669656c6473223a5b5b226d6170222c227a6d5f63637562655f755f776177225d2c5b22726f756e64222c325d2c5b2274696d657374616d70222c35323130305d2c5b22636861726163746572222c2230225d2c5b22706f696e7473222c3830355d2c5b226b696c6c73222c365d2c5b22646f776e73222c305d2c5b226865616473686f7473222c305d2c5b227065726b73222c5b227370656369616c74795f717569636b72\"]",
+    "sq_slot05_c1": "[1,\"6576697665225d5d2c5b2265717569706d656e74222c5b5d5d2c5b22776561706f6e73222c5b7b226964223a22637a3735222c22636c6970223a382c2272657365727665223a32342c2275706772616465223a307d2c6e756c6c2c6e756c6c5d5d2c5b226d656c6565222c226b6e6966655f7a6d225d2c5b226f726967696e222c5b2d3132372e3638342c3139312e3238312c3131372e3134385d5d2c5b22616e676c6573222c5b302c2d31332e3736342c305d5d2c5b227a6f6e65222c22225d2c5b22646f6f7273222c5b5d5d2c5b22646562726973222c5b5d5d2c5b22706f776572222c7b226d6f64656c223a2267656e657269632e737769746368222c\"]",
+    "sq_slot05_c10": "",
+    "sq_slot05_c11": "",
+    "sq_slot05_c12": "",
+    "sq_slot05_c13": "",
+    "sq_slot05_c14": "",
+    "sq_slot05_c15": "",
+    "sq_slot05_c2": "[1,\"2276657273696f6e223a312c2264617461223a7b227374617465223a226f6e227d7d5d2c5b22637261667461626c6573222c7b7d5d2c5b22776f6e6465725f7175657374222c7b7d5d2c5b22737061776e5f7370656564222c385d2c5b22737061776e5f64656c6179222c312e395d2c5b22736f6c6f5f6c69766573222c315d2c5b22736f6c6f5f6c697665735f676976656e222c305d2c5b22736f6c6f5f667265655f717569636b726576697665222c6e756c6c5d2c5b226275696c6461626c6573222c7b227461626c6573223a5b5d2c2263617272696564223a5b5d7d5d2c5b226465706c6f796564222c7b226974656d73223a5b5d7d5d2c5b226c6175\"]",
+    "sq_slot05_c3": "[1,\"6e6368222c7b226173736574223a227a6d5f63637562655f755f776177222c226d6f6465223a227a636c6173736963222c226c6f636174696f6e223a2264656661756c74227d5d2c5b226f666668616e64222c7b226c657468616c223a7b226964223a22667261675f6772656e6164655f7a6d222c2268656c64223a747275652c22636c6970223a322c2272657365727665223a327d2c22746163746963616c223a6e756c6c2c226d696e65223a6e756c6c7d5d5d7d\"]",
+    "sq_slot05_c4": "",
+    "sq_slot05_c5": "",
+    "sq_slot05_c6": "",
+    "sq_slot05_c7": "",
+    "sq_slot05_c8": "",
+    "sq_slot05_c9": "",
+    "sq_slot05_gen": "{\"state\":\"committed\",\"version\":7,\"schema\":\"cba161470b9f5e6c264c92624d352eb0ff72cceaa346e9c89628f0a541e82646\",\"generation\":1,\"order\":15,\"bank\":0,\"count\":4,\"digest\":\"8d8ba93ea580cb3f0978657d96c42cf631ef3194dae148d7a549af64e29ede5c\"}",
+    "sq_slot05_id": "14_zm_ccube_u_waw_8_zclassic_7_default",
+    "sq_slot05_meta": "{\"0\":{\"map\":\"zm_ccube_u_waw\",\"key\":\"14_zm_ccube_u_waw_8_zclassic_7_default\",\"round\":2,\"timestamp\":52100,\"character\":\"0\",\"generation\":1}}"
+  }
+}

@@ -77,6 +77,10 @@ plan_restore(state, player, adapter)
     // Offhand slots are decided here, before the first mutation; a v1-v6 save
     // is a named omission, never a refusal (_savequit_offhand::plan).
     if (!isdefined(scripts\zm\_savequit_offhand::plan(plan, state))) return undefined;
+    // B2W emulated perks and DLC5 perk retention, decided before the first
+    // mutation; every refusal is a named entry (research/emulated-perks.md).
+    if (!isdefined(scripts\zm\_savequit_emulated_perks::plan(plan, state))) return undefined;
+    scripts\zm\_savequit_hidden_perks::plan_retention(plan, state);
     character_node = at(state, "character");
     if (!isdefined(character_node) || character_node.kind != "string") return restore_fail("restore: bad character");
     plan.character = character_node.value;

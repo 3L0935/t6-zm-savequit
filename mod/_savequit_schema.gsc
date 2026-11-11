@@ -1,15 +1,16 @@
-// Declarative v7 contract. Capture and replay use this shared field registry.
+// Declarative v8 contract. Capture and replay use this shared field registry.
 // source records the verified getter or the
 // remaining TODO; it is never an instruction to raw-write memory.
-version() { return 7; }
+version() { return 8; }
 
 // Revisions the load gate can replay. v6 carries the launch identity the gate
 // needs; its missing offhand row decodes as unknown and the restore names it
-// instead of refusing (research/offhand-capture.md Q6). v1-v5 stay readable
-// for inspection only.
+// instead of refusing (research/offhand-capture.md Q6). A v6/v7 save has no
+// emulated_perks row: unknown, named `emulated-perks-unknown` on a B2W map
+// (research/emulated-perks.md §4). v1-v5 stay readable for inspection only.
 replayable(revision)
 {
-    return isdefined(revision) && (revision == 6 || revision == version());
+    return isdefined(revision) && (revision == 6 || revision == 7 || revision == version());
 }
 
 // A plain array passed to a function is not reliably shared on the T6Requiem
@@ -57,6 +58,9 @@ fields(revision)
         field(rows, "launch", "getdvar mapname/ui_gametype/ui_zm_mapstartlocation", "launch", "null");
     if (!isdefined(revision) || revision >= 7)
         field(rows, "offhand", "player.current_lethal_grenade/current_tactical_grenade/current_placeable_mine;hasweapon;getweaponammoclip/getweaponammostock", "optional_offhand", "null");
+    // B2W emulated perks, kept out of `perks` (setperk raises `Unknown perk`).
+    if (!isdefined(revision) || revision >= 8)
+        field(rows, "emulated_perks", "getarraykeys(player.waw2bo2_perks) when level.waw2bo2_compat_ready, else null", "optional_ids", "null");
     // Reconstruct the exact v1 registry for fingerprint validation only.
     if (isdefined(revision) && revision == 1)
         for (i = 0; i < rows.rows.size; i++)

@@ -44,7 +44,8 @@
       "_savequit_deployed.gsc",
       "_savequit_deployed_format.gsc",
       "_savequit_boundary.gsc",
-      "_savequit_resume.gsc"
+      "_savequit_resume.gsc",
+      "_savequit_hidden_perks.gsc"
     ],
     "sq_maps.gsc": [
       "_savequit_transit.gsc",
@@ -71,7 +72,8 @@
     "sq_b2w.gsc": [
       "_savequit_ccube.gsc",
       "_savequit_ccube_format.gsc",
-      "_savequit_ccube_power.gsc"
+      "_savequit_ccube_power.gsc",
+      "_savequit_emulated_perks.gsc"
     ]
   }
 }

@@ -1994,3 +1994,35 @@ Detail: `research/family-bundles.md`.
   (`zm_octagonal.gsc:39,42`). Sources: `artifacts/b2w-sample/zm_octagonal/gsc/source/`.
 - The registry's `families()` refuses that family by name
   (`refused:native-bo2-usermap:<asset>` in the restore report).
+
+## 2026-11-11 — Schema v8: emulated perks, B2W replay, named refusals (card t_893f691d)
+
+- Contract: `version() = 8`, new last row `emulated_perks` (`optional_ids`,
+  fallback `null`); `replayable` = 6, 7, 8; the v7 registry fingerprint is
+  frozen at `cba16147…2646` (the device save of 2026-11-10,
+  `tools/lib/fixtures/save-v7-ccube-u-device-2026-11-10.json`, read back
+  unchanged by both codecs and both stores). Design: research/emulated-perks.md
+  §3-§4; contract text: docs/SPEC-v1.md §5.3.
+- R1 uses the map's own predicate `waw_perk_emulated` (resolved in
+  `maps/mp/waw/_waw2bo2_compat`) instead of the report's two-branch rule (table
+  read or "sold by a machine"): the function exists in the 0.2.14 and 0.2.15
+  switch builds (`U/waw/_waw2bo2_compat.gsc:1358-1381`, `C/…:1965-1985`) and in
+  the table build (converter `compat/_waw2bo2_compat.gsc:2320-2323` at
+  `16dc7b7`), so one rule covers both. [pc-bc]
+- Lookups only target modules proven present: compat by B1
+  (`U/…:16-19`), the vending module by a live trigger of its targetname
+  (`zombie_vending` -> `_zombiemode_perks`, `U/waw/_zombiemode_perks.gsc:16`;
+  `zombie_vending_black_ops` -> `_zombiemode_perks_black_ops`,
+  `C/waw/_zombiemode_perks_black_ops.gsc:14`). [pc-bc]
+- Release layout unchanged: 6 files; `_savequit_emulated_perks.gsc` joins
+  `sq_b2w`, `_savequit_hidden_perks.gsc` joins `sq_restore`. Budget with the
+  built release (device listing of 2026-11-10): B2W conversions and
+  zm_octagonal 57, zm_moon+DLC5 35, zm_temple+DLC5 37, zm_asylum+DLC5 36,
+  zm_transit+DLC5 39, stock 57; equal to main.
+
+### Unverified
+
+- `getfunction` returning `undefined` for a missing export (R3) and the whole
+  replay on the device: offline oracle only (research §5 experiment 1).
+- WaW `perk_think` threaded from a restore (not a purchase) on the guest VM.
+

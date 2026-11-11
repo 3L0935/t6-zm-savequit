@@ -505,6 +505,10 @@ function makeWorld(input) {
   // Script-side offhand identities (_zm_utility.gsc:3213-3345).
   for (const field of ['current_lethal_grenade', 'current_tactical_grenade', 'current_placeable_mine'])
     if (w.player[field] !== undefined) player[field] = w.player[field];
+  // DLC5 perk fields (research/emulated-perks.md §3.2-3.3): the perma-perk
+  // table rebuilt from stats, and the Easter-egg retention flag.
+  for (const field of ['pers_upgrades_awarded', '_retain_perks'])
+    if (w.player[field] !== undefined) player[field] = w.player[field];
   let scoreValue = w.player.score;
   Object.defineProperty(player, 'score', {
     get: () => scoreValue,
@@ -609,7 +613,94 @@ function makeWorld(input) {
   if (w.highrise) highriseWorld(out, w.highrise, log);
   if (w.nuketown) nuketownWorld(out, w.nuketown, log);
   if (w.ccube) ccubeWorld(out, w.ccube, log);
+  // After ccube: zm_ccube_u_waw is both, and b2w chains its entity lookup.
+  if (w.b2w) b2wWorld(out, w.b2w, log);
   return out;
+}
+
+// waw2bo2 (B2W) perk layer, bodies as read (research/emulated-perks.md §3.1):
+// the 0.2.14/0.2.15 switch of waw_perk_emulated (U/waw/_waw2bo2_compat.gsc:
+// 1358-1381, C:1965-1985), waw_setperk (U:1383-1405: an emulated id goes to
+// self.waw2bo2_perks, any other to the engine setperk), and the purchase tail
+// of the module that sells the perk (perk_hud_create writes
+// self.perk_hud[perk], U/waw/_zombiemode_perks.gsc:770-828; perk_think is a
+// thread that waits for a down). Spec fields:
+//   marker false        no level.waw2bo2_compat_ready (B1)
+//   table [ids]         self.waw2bo2_perks held at load (a map grant)
+//   emulated [ids]      what waw_perk_emulated answers (default: the switch)
+//   vending {targetname: [ids]}  live machines; a targetname present proves
+//                       its module (zombie_vending -> _zombiemode_perks,
+//                       zombie_vending_black_ops -> _zombiemode_perks_black_ops)
+//   absent ["module:fn"]  exports getfunction resolves to undefined
+//   drop [ids]          ids waw_setperk does not record (a failed grant)
+// A lookup into a module no live trigger proves is logged as
+// getfunction_unproven: the guest never measured a missing-module lookup.
+const B2W_SWITCH = ['specialty_altmelee', 'specialty_boost', 'specialty_exposeenemy',
+  'specialty_fraggrenade', 'specialty_gas_mask', 'specialty_greased_barrings', 'specialty_leadfoot',
+  'specialty_null', 'specialty_ordinance', 'specialty_shades', 'specialty_specialgrenade',
+  'specialty_water_cooled', 'specialty_weapon_bazooka', 'specialty_weapon_bouncing_betty',
+  'specialty_weapon_flamethrower'];
+const B2W_MODULES = {zombie_vending: 'maps/mp/waw/_zombiemode_perks',
+                     zombie_vending_black_ops: 'maps/mp/waw/_zombiemode_perks_black_ops'};
+const B2W_COMPAT = 'maps/mp/waw/_waw2bo2_compat';
+function b2wWorld(out, cfg, log) {
+  const level = out.level, player = out.player;
+  if (cfg.marker !== false) level.waw2bo2_compat_ready = 1;
+  const emulated = new Set(cfg.emulated || B2W_SWITCH);
+  // Names T6's perk table lacks (research §1): setperk raises `Unknown perk`.
+  const unknownToEngine = new Set(B2W_SWITCH);
+  const vending = cfg.vending || {};
+  const absent = new Set(cfg.absent || []);
+  if (cfg.table) {
+    player.waw2bo2_perks = {};
+    player.perk_hud = {};
+    for (const id of cfg.table) { player.waw2bo2_perks[id] = 1; player.perk_hud[id] = {perk: id}; }
+  }
+  const receiver = (name) => { if (ctx.self !== player) throw new Error(name + ' called on a non-player receiver'); };
+  const fns = {};
+  fns[B2W_COMPAT + ':waw_perk_emulated'] = perk => (emulated.has(perk) ? 1 : 0);
+  fns[B2W_COMPAT + ':waw_setperk'] = perk => {
+    receiver('waw_setperk');
+    log.push(['waw_setperk', perk]);
+    if (!emulated.has(perk)) {
+      if (unknownToEngine.has(perk)) { log.push(['unknown_perk', perk]); return; }
+      player.setperk(perk);
+      return;
+    }
+    // `drop`: a map whose waw_setperk did not record the id (readback case).
+    if ((cfg.drop || []).includes(perk)) return;
+    player.waw2bo2_perks ||= {};
+    player.waw2bo2_perks[perk] = 1;
+  };
+  for (const [targetname, module] of Object.entries(B2W_MODULES)) {
+    if (!(targetname in vending)) continue;
+    fns[module + ':perk_hud_create'] = perk => {
+      receiver('perk_hud_create');
+      log.push(['perk_hud_create', targetname, perk]);
+      player.perk_hud ||= {};
+      if (player.perk_hud[perk]) log.push(['perk_hud_overwritten', perk]);
+      player.perk_hud[perk] = {perk};
+    };
+    fns[module + ':perk_think'] = perk => {
+      receiver('perk_think');
+      log.push(['perk_think', targetname, perk]);
+    };
+  }
+  const proven = new Set([B2W_COMPAT, ...Object.keys(vending).map(t => B2W_MODULES[t])]);
+  out.b2wGetfunction = (file, fn) => {
+    log.push(['getfunction', file, fn]);
+    if (cfg.marker === false || !proven.has(file)) { log.push(['getfunction_unproven', file, fn]); return undefined; }
+    const key = file + ':' + fn;
+    return absent.has(key) ? undefined : fns[key];
+  };
+  const prior = out.entarray;
+  out.entarray = (name, field) => {
+    if (field === 'targetname' && name in B2W_MODULES)
+      return (vending[name] || []).map(id => ({targetname: name, script_noteworthy: id}));
+    return prior ? prior(name, field) : undefined;
+  };
+  out.b2wSummary = () => ({table: Object.keys(player.waw2bo2_perks || {}),
+                           hud: Object.keys(player.perk_hud || {})});
 }
 
 // Stock-shaped Die Rise machine world (PC x86 GSC sources, see
@@ -1312,6 +1403,10 @@ function execute(input) {
   delete ctx.maps_mp_zombies__zm_perks__use_solo_revive;
   world = input.world ? makeWorld(input.world) : null;
   ctx.level = world ? world.level : {};
+  // The B2W world owns a resolver for this request only; a transit op still
+  // installs its own inside its branch.
+  if (world && world.b2wGetfunction) ctx.getfunction = Object.assign(world.b2wGetfunction, {b2w: true});
+  else if (ctx.getfunction && ctx.getfunction.b2w) delete ctx.getfunction;
   ctx.level.flag_exists = name => ctx.level.flag?.[name] !== undefined;
   ctx.flag = name => {
     if (!ctx.level.flag_exists(name)) throw new Error('read of undeclared flag: ' + name);
@@ -2579,7 +2674,9 @@ function execute(input) {
                     report: value.report ? {unsupported: value.report.unsupported.slice(),
                                             retained: value.report.retained.slice()} : null,
                     world: ['power', 'craftables', 'buildables', 'deployed']
-                      .filter(key => value[key] !== undefined)};
+                      .filter(key => value[key] !== undefined),
+                    emulated: value.emulated ? value.emulated.map(r => r.id) : null,
+                    emulated_verify: value.emulated_verify ?? null};
       return value;
     };
     const wrapped = {};
@@ -2737,6 +2834,7 @@ function execute(input) {
             nuketown: world.nuketownSummary ? world.nuketownSummary() : null,
             nuketown_park: ctx.level.sq_runtime.nk_park_decision ?? null,
             ccube: world.ccubeSummary ? world.ccubeSummary() : null,
+            b2w: world.b2wSummary ? world.b2wSummary() : null,
             delivered, logs};
   }
   if (input.op === 'nuketown_format') {

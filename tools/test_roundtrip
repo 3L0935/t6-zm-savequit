@@ -439,6 +439,10 @@ from offhand_tests import (OffhandCodecTests, OffhandCaptureTests, OffhandRestor
                            OffhandReadbackTests, OffhandDoubleGrantTests, OffhandExtensionTests)
 from ccube_power_tests import (CcubePowerTests, GenericPowerReadbackTests,
                                CcubeRefusalMutationTests)
+from emulated_perks_tests import (EmulatedPerksCodecTests, EmulatedPerksV7CompatibilityTests,
+                                  EmulatedPerksCaptureTests, EmulatedPerksReplayTests,
+                                  EmulatedPerksRefusalTests, HiddenPerksTests,
+                                  EmulatedPerksMutationTests)
 
 
 if __name__ == '__main__':

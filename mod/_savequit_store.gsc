@@ -117,9 +117,9 @@ read(map)
 // Load gate: only the registry this build replays can be restored. A payload
 // from an older revision still decodes for inspection (its missing fields are
 // unknown, never an inferred empty value), but replaying it would half-apply a
-// save, so the map-start gate must refuse it before the first mutation. The one
-// exception is v6 (_savequit_schema::replayable): its only missing row is the
-// offhand, which the restore names and leaves untouched.
+// save, so the map-start gate must refuse it before the first mutation. The
+// exceptions are v6 and v7 (_savequit_schema::replayable): their missing rows
+// (offhand, emulated_perks) are named by the restore and left untouched.
 read_restore(map)
 {
     slot = locate(map);

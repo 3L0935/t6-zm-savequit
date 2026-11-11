@@ -340,7 +340,7 @@ class GSCStorageTests(GSCRunner):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])
         expected['weapons'].append(None)
-        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed', 'launch', 'offhand')})
+        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed', 'launch', 'offhand', 'emulated_perks')})
         model = Store(); model.keys = fixture['keys']
         self.assertEqual(model.read('zm_test'), expected)
         self.assertIn('zm_test', model.list_saves())
@@ -1348,7 +1348,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(read['result'][0]['error'], '')
         self.assertIsNone(read['result'][1]['value'])
         self.assertIn('revision 4', read['result'][1]['error'])
-        self.assertIn('schema v7', read['result'][1]['error'])
+        self.assertIn('schema v8', read['result'][1]['error'])
         self.assertIn('fresh run', read['result'][1]['error'])
         # The map-start gate refuses with zero mutations: no adapter snapshot, no
         # restore call, no store write and an unchanged world.
@@ -1365,7 +1365,7 @@ class GSCStorageTests(GSCRunner):
         keys = dict(tokens(frozen_v4_keys(revision=5)), sq_ready='1', sq_intent='resume', mapname='zm_test')
         result = self.sequence([{'op': 'read_restore', 'map': 'zm_test'}], keys)
         self.assertIsNone(result['result'][0]['value'])
-        self.assertIn('revision 5 is not replayable by schema v7', result['result'][0]['error'])
+        self.assertIn('revision 5 is not replayable by schema v8', result['result'][0]['error'])
         before = state()
         out = self.run_gsc(op='seams', keys=keys, actions=['map_start'], restore_world=before)
         self.assertEqual(out['result'][0], 0)
