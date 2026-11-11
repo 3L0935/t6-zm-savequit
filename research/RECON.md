@@ -1945,3 +1945,29 @@ Deliverable: `research/adapter-families.md`. Facts, each sourced there:
 - That the 585 buffers are every script of the nine zones (device zone script
   count not yet read), and that the generic `power_on` replay powers the
   machines of the listener-pattern DLC5 maps on the port.
+
+## 2026-11-11 — Window release vs. stock invulnerable sequences (task t_96e2f263)
+
+Full study: `research/gate-release-stock-yield.md`. Facts (PC x86 decompile,
+bytecode identical on the phone per the audit of t_f917cc28):
+
+- Exact script brackets of a stock invulnerable span: Buried
+  `time_bomb_restore_active && !time_bomb_restore_done` (stock disable 2 s
+  after, `_zm_weap_time_bomb.gsc:1309,1333-1342`); Mob `afterlife_revived`
+  (`_zm_afterlife.gsc:552-586`) and `on_a_plane && !afterlife`
+  (`zm_alcatraz_sq.gsc:1201-1278`, `zm_prison_sq_final.gsc:425-504`); Origins
+  `giant_robot_transition` (`zm_tomb_giant_robot.gsc:1177-1249`); Die Rise
+  `ignore_insta_kill` (`_zm_chugabud.gsc:41-77`); Shangri-La `is_on_minecart`
+  (+1.33 s, `zm_temple_minecart.gsc:278-356,734-772`) and `flushed`
+  (`zm_temple_pack_a_punch.gsc:758-818`); Ascension `lander`
+  (`zm_cosmodrome_lander.gsc:745-813`).
+- Moon's pad protection starts and ends in the same frame
+  (`zm_moon_teleporter.gsc:76-88`): nothing for a release to cut.
+- `time_bomb_restore_active` stays set through the Buried side-quest special
+  round (`_zm_weap_time_bomb.gsc:699-700`, `zm_buried_sq_tpo.gsc:123-126`).
+
+### Unverified
+
+- Whether `dodamage` and the damage callback run under invulnerability (decides
+  whether Who's Who can start inside a window, and whether
+  `ignore_insta_kill` can stick after `zm_highrise_classic.gsc:326-328`).
