@@ -146,6 +146,23 @@ class CraftCase(GSCRunner):
             self.assertEqual(craft[key], captured['craft'][key], key)
         self.assertFalse([k for k in out['report']['skipped'] if 'craft' in k], out['report'])
 
+    # The replay ran and a step or the readback (§3.3 step 9) found the
+    # world off the save: named, terminal, the level exits (design §8
+    # craft_readback_terminal; the round gate stays held, the request
+    # suspends on the exit).
+    def check_terminal(self, out, detail):
+        self.assertIn('unrecoverable', out['failure_error'] or '', out['trace'])
+        self.assertEqual(out['exits'], ['exitlevel'], out['trace'])
+        self.assertIn('prison: craft-readback:' + detail, out['trace'])
+
+    # One READBACK case: the save restores cleanly, then with its knob the
+    # restore ends terminal on the named detail.
+    def check_readback(self, name):
+        play, knobs, detail = READBACK[name]
+        captured = self.played(play)
+        self.check_replayed(self.transaction(captured['state']), captured)
+        self.check_terminal(self.transaction(captured['state'], **knobs), detail)
+
     # Refused before the first mutation: no write of any kind; only the
     # read-only lookups may appear.
     def check_untouched(self, out, label, letters=FRESH):
@@ -476,6 +493,32 @@ PLANE_FULL = KEY_DOOR5 + [['take', 'plane', p] for p in ('cloth', 'engine', 'fue
     [['craft', 'plane']]
 EQUIP = CARRY + [['equip', 'alcatraz_shield_zm']]
 
+# The replay ran but the world does not follow (design §8
+# craft_readback_terminal, "a flipped letter"): a fixture knob makes one stock
+# channel miss, and the restore must end terminal with the detail named.
+# name -> (play, knobs, detail)
+READBACK = {
+    # A take that lands nowhere: the step's own check (piece not held).
+    'take_inert': (CARRY, dict(inert_take='plane.engine'), 'held plane.engine'),
+    # player_craft does not see a held piece: it stays H where the save says C.
+    'pieces': (ACID_PLANE, dict(craft_skips='plane.steering'), 'pieces plane'),
+    # The ledger write of player_craft is lost.
+    'ledger': (PLANE_FULL, dict(frozen_ledger='plane'), 'ledger plane'),
+    # The serve loop's giveweapon is ignored by the engine.
+    'grant': (EQUIP, dict(ignore_give='alcatraz_shield_zm'), 'grant alcatraz_shield_zm'),
+    # Mob: the plane counter of the fresh world is off by one.
+    'mob_counters': (CARRY, dict(changes=[{'op': 'level', 'field': 'n_plane_pieces_found', 'value': 1}]),
+                     'plane counters'),
+    # Mob: onpickup_key's flag_set("key_found") does not land.
+    'mob_keyfound': (CARRY, dict(frozen_flag='key_found'), 'key_found'),
+    # Mob: key door 5's lock is never removed (the door step gives up).
+    'mob_lock': (CARRY, dict(stuck_lock=5), 'key door 5'),
+    # Mob: onfullycrafted_packasplat cannot record the machine model.
+    'mob_machine': (ACID_PLANE, dict(no_machine=1), 'blundergat_upgrade'),
+    # Mob: a plane piece clientfield ignores the replay's write.
+    'mob_field': (CARRY, dict(stuck_field='quest_state3'), 'quest_state3'),
+}
+
 
 class CraftReplayTests(CraftCase):
     """R0, the completion tail, the take guard, the gates, the grant, the
@@ -549,11 +592,9 @@ class CraftReplayTests(CraftCase):
         self.assertIn('craft:shield-damage-reset', out['report']['unsupported'])
 
     def test_craft_readback_terminal(self):
-        saved = self.played(CARRY)['state']
-        out = self.transaction(saved, stuck_field='quest_state3')
-        self.assertIn('unrecoverable', out['failure_error'])
-        self.assertEqual(out['exits'], ['exitlevel'])
-        self.assertIn('craft-readback:quest_state3', json.dumps(out))
+        for name in sorted(READBACK):
+            with self.subTest(name):
+                self.check_readback(name)
 
 
 class MobCraftTests(CraftCase):
@@ -706,6 +747,22 @@ class CraftMutationTests(CraftCase):
         'reward_iteration': (REPLAY, GUARDS_ON,
                              GUARDS_ON + '    level.n_quest_iteration_count = level.n_quest_iteration_count + 1;\n',
                              _ok_t13),
+        # F2: the readback of step 9, common and Mob (one knob each).
+        'rb_pieces': (REPLAY, 'if (have != want) return', 'if (0) return', lambda s: s.check_readback('pieces')),
+        'rb_ledger': (REPLAY, 'if (scripts\\zm\\_savequit_craft::ledger(r.name) != done) return',
+                      'if (0) return', lambda s: s.check_readback('ledger')),
+        'rb_grant': (REPLAY, 'if (!player hasweapon(craft.grants[i])) return', 'if (0) return',
+                     lambda s: s.check_readback('grant')),
+        'take_held': (REPLAY, '    if (!scripts\\zm\\_savequit_craft::on(piece.in_shared_inventory))\n        return failed',
+                      '    if (0)\n        return failed', lambda s: s.check_readback('take_inert')),
+        'mob_counters': (MOB, 'if (found != taken || picked != taken) return', 'if (0) return',
+                         lambda s: s.check_readback('mob_counters')),
+        'mob_keyfound': (MOB, 'if (flag_on("key_found") != (row_letters(craft.data, rows, "quest_key1") == "H")) return',
+                         'if (0) return', lambda s: s.check_readback('mob_keyfound')),
+        'mob_lock_readback': (MOB, '        if (isdefined(getent("masterkey_lock_" + n, "targetname")))\n',
+                              '        if (0)\n', lambda s: s.check_readback('mob_lock')),
+        'mob_machine': (MOB, 'if (!isdefined(machine) || !isdefined(machine.m_upgrade_machine)) return', 'if (0) return',
+                        lambda s: s.check_readback('mob_machine')),
     }
 
     def test_each_guard_bites(self):

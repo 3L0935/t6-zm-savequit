@@ -232,6 +232,8 @@ function world(out, cfg, log, env) {
   };
   p.flag_set = name => {
     if (L.flag[name] === undefined) throw Error('flag_set before flag_init: ' + name);
+    // cfg.frozen_flag: a flag the replay's stock writes cannot raise.
+    if (!history && cfg.frozen_flag === name) return;
     L.flag[name] = 1;
     trace('flag_set', name);
   };
@@ -300,13 +302,27 @@ function world(out, cfg, log, env) {
     player_craft: spawn => ['craft', spawn.craftable_name],
     craftablestub_remove: () => ['remove', ctx.self.equipname],
   };
+  // Replay knobs (post-history only, readback tests): cfg.inert_take, a
+  // "<craftable>.<piece>" whose player_take_piece has no effect;
+  // cfg.craft_skips, a held piece player_craft does not see (it stays held).
+  const pieceId = x => x && x.craftablename + '.' + x.piecename;
+  const knob = {
+    player_take_piece: (f, args) => (!history && pieceId(args[0]) === cfg.inert_take ? undefined : f(...args)),
+    player_craft: (f, args) => {
+      if (history || !cfg.craft_skips) return f(...args);
+      const held = piece(...cfg.craft_skips.split('.'));
+      const was = held.in_shared_inventory;
+      held.in_shared_inventory = 0;
+      try { return f(...args); } finally { held.in_shared_inventory = was; }
+    },
+  };
   const entry = name => {
     if (traced[name]) return traced[name];
     const f = stock(name);
     if (!f) return undefined;
     traced[name] = function (...args) {
       trace(...(tracer[name] ? tracer[name](...args) : ['callback', name]));
-      return f(...args);
+      return knob[name] ? knob[name](f, args) : f(...args);
     };
     return traced[name];
   };
@@ -399,6 +415,8 @@ function world(out, cfg, log, env) {
   const openDoor = function (n, who) {
     trace('key_door', n);
     at(0.5, () => {
+      // cfg.stuck_lock: a key door whose lock the replay cannot remove.
+      if (!history && cfg.stuck_lock === n) return;
       entities['masterkey_lock_' + n].deleted = true;
       if (n === 4) { p.flag_set('docks_inner_gate_unlocked'); p.flag_set('docks_inner_gate_open'); }
       if (n === 5) {
@@ -494,6 +512,19 @@ function world(out, cfg, log, env) {
     events.length = 0;
     for (const change of cfg.changes || []) applyChange(change);
     history = false;
+    // Readback knobs: a ledger entry no stock write moves, a giveweapon the
+    // engine ignores, an acid kit machine that never records its model.
+    if (cfg.frozen_ledger) Object.defineProperty(L.craftables_crafted, cfg.frozen_ledger,
+      {get: () => 0, set: () => {}, enumerable: true, configurable: true});
+    if (cfg.ignore_give) {
+      const give = player.giveweapon;
+      player.giveweapon = function (name, ...rest) {
+        if (name === cfg.ignore_give) { log.push(['giveweapon_ignored', name]); return; }
+        return give.call(this, name, ...rest);
+      };
+    }
+    if (cfg.no_machine) Object.defineProperty(entities.blundergat_upgrade, 'm_upgrade_machine',
+      {get: () => undefined, set: () => {}, configurable: true});
   };
   // Named anomalies a test applies after the play (values, not code).
   const applyChange = c => {
