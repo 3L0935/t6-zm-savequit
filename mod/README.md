@@ -1003,6 +1003,7 @@ generic ON with its readback, callable by such an extension as a fallback.
 
 TranZit/Trapu buildable switches, Shangri-La's two stages and Origins generators
 require extensions; asset names never opt them into the generic switch model.
+The Origins one is the `zm_tomb generators` section below.
 Die Rise and Factory have trigger-only handlers: generic flag replay cannot
 replay their lever or full handler. The existing Die Rise player-only extension
 keeps its own profile and named omissions pending its power extension work.
@@ -1084,6 +1085,51 @@ functional flag is never lost. Offline proof: `tools/lib/ccube_power_tests.py`
 seen in game: the replayed build on screen (parts shown, lever down, cage gone),
 the arm trigger usable, perks/Pack-a-Punch powered, and after a partial refusal
 the build still completable by hand (parts pickable, lever usable).
+
+## zm_tomb generators: tomb.world v1 (offline only)
+
+Origins, solo classic mode (`zm_tomb`), registry rows `tomb / zm_tomb /
+zclassic / *`: every location of the classic mode selects the extension. The
+payload and refusal contract is not restated here: [SPEC §5.4](../docs/SPEC-v1.md)
+holds `tomb.world` v1 in the power envelope and
+[tomb-generators-staffs.md](../research/tomb-generators-staffs.md) the design
+and stock evidence (device status: research/RECON.md, "Origins generators
+implemented").
+
+`_savequit_tomb_format.gsc` is the one declaration of the payload. The adapter
+`_savequit_tomb.gsc` adds `capture_power` (the six-zone registry, refused by
+name) and `plan_world` (the restore refusals, decided before the first
+mutation), and `_savequit_tomb_power.gsc` provides the `restore_power` slotted
+into `plan.extension_power`: the generic switch capability never runs on
+Origins and no stock ON primitive is called. The replay resolves the one stock
+`set_player_controlled_area` transition with `getfunction` and calls it per
+saved generator, then a bounded readback names the first miss as
+`origins: tomb-replay-readback:<pap or zone name>`; a readback miss is
+terminal, like Die Rise and TranZit (gate held, level exited).
+
+Capture refusals R1-R10, each named `origins: <label>` before any mutation:
+`tomb-capture-in-progress`, `tomb-recapture-in-progress`,
+`tomb-generator-midstate:<name>`, `tomb-zones-unreadable` (the registry is
+anything but exactly the six known zones: missing, five keys, an extra or an
+unknown name, unreadable flag tables), `tomb-pap-in-use`, `tomb-mechz-alive`,
+`tomb-mechz-pending`, `tomb-staff-progress:<element>`,
+`tomb-gramophone-progress`, `tomb-ee-progress`. Restore refuses
+`tomb-save-predates-generators` (a v6-v8 save without the payload, R11),
+`tomb-staff-progress:<element>` (a staff in the saved loadout) and
+`tomb-replay-world-not-fresh:<detail>` (the fresh map is not the checkpoint
+the replay expects: zones, init, an event, a per-zone detail or the stock
+transition). The staff lane stays at S1: pristine staffs are the only payload.
+Named residuals, never silently dropped: `tomb-recapture-schedule-reset` (from
+round 10 with four or more held generators) and `tomb-mechz-schedule-reset`
+(from round 8) — the stock restarts those thread-local schedules on a fresh
+map — and `map-private-state-unobserved:zm_tomb` for everything else the map
+keeps.
+
+Offline proof: `tools/lib/tomb_tests.py` runs the real sources through the
+offline runner (`tools/test_roundtrip`): twelve generator round-trips, every
+refusal reachable and naming itself, one mutant per guard each shown to bite.
+It does not establish device acceptance: experiments E1 and E2 of the design
+remain to be run. Build with `timeout 600 tools/build_mod.sh --compile-gsc`.
 
 ## Inter-round save window
 

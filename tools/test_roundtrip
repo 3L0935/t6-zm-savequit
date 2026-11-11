@@ -459,6 +459,8 @@ from emulated_perks_tests import (EmulatedPerksCodecTests, EmulatedPerksV7Compat
 from dlc5_tests import (Dlc5TableTests, Dlc5RowTests, Dlc5RefusalTests, Dlc5NoDoubleTests,
                         Dlc5RowBiteTests, Dlc5NoDoubleMutationTests)
 from bank_layout_tests import BankLayoutTests, BankLayoutMutationTests
+from tomb_tests import (TombFormatTests, TombGeneratorTests, TombRefusalTests, TombReplayTests,
+                        TombDefectTests, TombMutationTests)
 
 
 if __name__ == '__main__':

@@ -2079,3 +2079,57 @@ on guest and PC); the next recapture round is a thread local
 `watch_staff_usage` (`zm_tomb_utility.gsc:632-640`) removes a replayed upgraded
 staff. Decision: `tomb.world` v1 in the existing `power` envelope, no schema
 bump; staffs refused beyond pristine in phase S1.
+
+## Origins generators implemented (2026-11-11, task t_6c62d048)
+
+Design: `research/tomb-generators-staffs.md` (branch `wt/t_f1614089`, commit
+8f8df21). Implementation: `mod/_savequit_tomb.gsc` (adapter, capture refusals
+R1-R10, plan with R11 and restore-side R8), `mod/_savequit_tomb_power.gsc`
+(replay), `mod/_savequit_tomb_format.gsc` (payload), registry row
+`tomb / zm_tomb / zclassic / *`, all three fused into `sq_maps` (still six
+release files). Save contract `tomb.world` v1, field by field:
+
+- `model` `"tomb.world"`, `version` `1`, `data` with exactly three keys:
+  - `generators`: array of strings, a subset of the six registered names
+    (`generator_start_bunker`, `generator_tank_trench`, `generator_mid_trench`,
+    `generator_nml_right`, `generator_nml_left`, `generator_church`,
+    `zm_tomb_capture_zones.gsc:330-345`), registration order, no duplicate;
+    `[]` = observed, none held; never `null`.
+  - `lost`: bool, copy of flag `generator_lost_to_recapture_zombies`.
+  - `staffs`: the literal `"pristine"` (phase S1); any other value is a parse
+    error, reserved for the staff lane as `tomb.world` v2.
+- Single declaration: `mod/_savequit_tomb_format.gsc` (build/parse). Measured
+  size: 225 bytes with six names and `lost=true` (`tools/lib/tomb_tests.py`
+  T1); the store cap is 2048.
+- No schema bump: the payload rides the existing `power` `map_state` row, so
+  no row, codec type or fingerprint changes (highrise.world precedent).
+
+Facts and decisions:
+- The stock transition `set_player_controlled_area` is resolved with
+  `getfunction("maps/mp/zm_tomb_capture_zones", ...)`, never a qualified
+  `maps\mp\zm_tomb_*` reference, so `sq_maps` loads on every map
+  (tomb_tests T15). Clientfields are read and written through the builtins
+  `codegetworldclientfield` / `codesetworldclientfield` (guest table rows).
+- Replay order inside the core power slot: `lost` flag, generators in payload
+  order, Pack-a-Punch readback (six held), machine/box lock readback, then the
+  core doors and debris. A failed readback is terminal
+  (`tomb-replay-readback:<zone|pap>`). The stock power primitive is never
+  called on Origins (0 calls in every offline resume).
+- Design §7 defect 1 closed: the adapter declares `restore_power`, so
+  `_savequit_power::plan` never plans the generic switch on Origins, and a v6-v8
+  save is refused by R11. Defect 2 closed by refusal: a staff in the saved
+  loadout is refused under R8 (`tomb-staff-progress:<element>`) before any
+  mutation, instead of `giveweapon`.
+- Zone init completes one network frame after `capture_zones_init_done`
+  (`zm_tomb_capture_zones.gsc:121` threads, `:1435-1440` wait): validation
+  waits for freshness (bounded, 2 s) before refusing
+  `tomb-replay-world-not-fresh:<detail>`.
+
+### Unverified
+
+- E1/E2 of the design (launch tuple, live census, device replay) not run; the
+  registry location stays `*` until E1. A mode other than `zclassic` on
+  zm_tomb would get the generic core (defects of §7 back), not this adapter.
+- `getfunction` on a map script on PC (Android measured, research/
+  getfunction-engine-semantics.md) and `set_player_controlled_area` called
+  from a mod thread (design E2).
