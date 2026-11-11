@@ -2222,3 +2222,25 @@ no `zm_prison` script override on the SM-F971B):
   in v8, over the 2048-byte bank, before any Mob-specific row (door ids up to
   49 characters). Decision proposed: `prison.world` v1 in the `power` envelope
   (perk part of prison-afterlife.md §5 + a 58-byte `craft` part), no schema bump.
+
+## 2026-11-11 — Save bank: the real limit and layout 2 (card t_8a60606f)
+
+Design and evidence: [save-bank-extension.md](save-bank-extension.md).
+
+- The 2048-byte bank is our constant (`chunks()` 8 x 256,
+  `mod/_savequit_store.gsc:4,327,349`), not an engine bound.
+- Engine `setdvar` keeps at most **1023** characters and truncates silently:
+  guest 2.3 `CleanDvarValue 0x64280c` (`cmp w0, #0x3fe` at `0x6428a4`), PC
+  `t6zm.exe` setdvar handler `0x83ce80` (`cmp edi, 0x3ff` at `0x83cf3a`). The
+  phone config holds `t6sq_cap1024` as 1023 characters on a 1043-byte line that
+  survived the 2.3 boot and rewrite. Our cap of 1024 (`_savequit_store.gsc:182`)
+  is off by one; no current value reaches it.
+- A GSC string is capped at **8191** characters: guest 2.3 `Scr_EvalPlus
+  0x920d48`, `len+len+1 > 0x2000` -> "max string length exceeded". This, not a
+  dvar write, explains the 8192 probe crash recorded in commit `b190986`.
+- Phone (Beta 2.3, 2026-11-11): 304 `sq_slot` keys, longest save value 691,
+  six live saves (v5-v7) digest-valid. Evidence:
+  `research/evidence/save-bank-extension/`.
+- Proposed layout 2: marker `"layout":2`, chunk = base64(`"<gen>:"` + 752-byte
+  slice), 6016-byte ceiling, zero new keys, named refusal `payload exceeds bank
+  capacity (6016 bytes)` from a bounded serializer.
