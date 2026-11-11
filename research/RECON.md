@@ -2133,3 +2133,33 @@ Facts and decisions:
 - `getfunction` on a map script on PC (Android measured, research/
   getfunction-engine-semantics.md) and `set_player_controlled_area` called
   from a mod thread (design E2).
+
+## Mob of the Dead afterlife: capture and replay design (2026-11-11, t_2f692f41)
+
+Full study: `research/prison-afterlife.md`. Facts (PC x86 decompile of
+`zm_prison_patch.ff`, byte-identical on the SM-F971B: `9406051d…a109`):
+- The generic capture already runs on Mob (no registry row). In the ghost
+  phase it reads score 0 (`_zm_afterlife.gsc:1417`), no perks (`:1529-1537`)
+  and `lightning_hands_zm` (`:1415`), whose weapon file
+  (`so_zclassic_zm_prison.ff`, `f7a93a01…`) says `inventoryType primary`,
+  `clipSize 0`. A ghost-phase save is therefore corrupt today.
+- `solo_lives` (`player.lives`) already holds the afterlife count on Mob; Mob
+  has no Quick Revive machine (`zm_prison.gsc:103-117`). The HUD clientfield
+  `player_lives` is not resynced by the restore.
+- Perk power on Mob is 5 one-shot shockboxes (`perk_afterlife_trigger`,
+  `zm_prison.d3dbsp.ents` 16539-16611); the trip reward lights them at
+  `level.n_quest_iteration_count == 2` via `notify("damage", 1, level)`
+  (`zm_alcatraz_classic.gsc:275-285`, `zm_alcatraz_sq.gsc:1345-1356`).
+- Revision t_7837a3b6 (elo's decisions): a ghost is never saved. One capture
+  refusal `refuse:prison-afterlife-ghost` = `afterlife == 1` or corpse defined
+  or `lightning_hands_zm` held (`_zm_afterlife.gsc:479-480,766,1253,1415`);
+  the ghost replay (re-entry, `getfunction`) is withdrawn.
+- The bridge return goes through the electric chair ghost
+  (`zm_alcatraz_sq.gsc:1940-1943`); the trip reward (`:1345-1356`) lands
+  ≤ 1 s later (`:1322-1328`), while the chair ghost lasts ≥ 2 s
+  (`_zm_afterlife.gsc:530,532,542`). A post-return save reads iteration 2 and
+  5 lit perk boxes.
+- `zm_prison.d3dbsp.ents` holds 16 shockbox models: 5 perk, 8 non-perk
+  (gondola x2, laundry, tower, intro/cell x3, docks panel) and 3 door boxes.
+  After a resume the HUD `player_lives` shows the stale stock value 3
+  (`_zm_afterlife.gsc:150,234`) until the restore writes the clientfield.
