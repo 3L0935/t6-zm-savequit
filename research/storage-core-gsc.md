@@ -1,5 +1,10 @@
 # GSC storage core: offline implementation evidence
 
+> **Superseded in part (2026-11-11):** the chunk layout, the 2048-byte bank
+> limit and the 1024-character value cap described here are replaced by bank
+> layout 2 (6016 bytes, 1020-character cap): `docs/SPEC-v1.md` §4.5 and
+> `research/save-bank-extension.md`. Layout 1 remains the read path for older saves.
+
 Owner: forge, task 331ef24a-9b09-4e64-96da-2be950720751, 2026-10-29.
 This document owns the storage implementation findings. It supersedes the
 64-slot/32-chunk and future-GSC wording of `save-format-v1.md`; it does not

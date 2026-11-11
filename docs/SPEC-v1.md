@@ -528,8 +528,8 @@ Statics now settle the storage question, and the answer is narrower than hoped.
 - **The payload shape changes with the route.** Through `cmdexec` the cap is
   **1,022 bytes per command**, which forced chunking into sub-1 KB commands. With
   the `setdvar` route there is no per-command cap at all: one key carries one
-  value, and the only limits are the dvar's own value length and the number of
-  keys, neither measured yet. Chunking stays in the schema as a robustness
+  value, and the only limits are the dvar's own value length (1023 characters)
+  and the GSC string length (8191), both measured since: see §4.5. Chunking stays in the schema as a robustness
   choice (a corrupt chunk costs less than a corrupt whole), not as a hard
   requirement.
 - **Proven on PC (2026-10-29)**: the full round trip works, across a complete
@@ -544,6 +544,44 @@ Statics now settle the storage question, and the answer is narrower than hoped.
   fallback behind it, which is why the phone probe decides the architecture.
 - Also unproven: the space allowed for archived dvars, and the ordering against a
   process kill mid-write.
+
+### 4.5 Save bank layout 2: 6016 bytes per save (2026-11-11)
+
+Design and evidence: `research/save-bank-extension.md` (card t_8a60606f, branch
+`wt/t_8a60606f`, commit `4298eac`). Implemented in `mod/_savequit_store.gsc`,
+`_savequit_json.gsc`, `_savequit_codec.gsc`, mirrored by
+`tools/lib/savequit_contract.py`, tested by `tools/lib/bank_layout_tests.py`.
+
+- **Engine bounds** (the only real ones): a dvar value keeps at most **1023
+  characters**, the rest is dropped silently (guest 2.3 `CleanDvarValue`
+  `0x6428a4`, PC `0x83cf3a`); a GSC string is at most **8191 characters**,
+  beyond that the concatenation is a script error (guest 2.3 `Scr_EvalPlus`
+  `0x920ebc`). The old 2048-byte limit was our own `8 x 256`.
+- **Layout 2**: same 304 installer keys (16 slots x `id`, `gen`, `meta`,
+  `c0`..`c15`), same stride (bank b, chunk i is `c(b*8+i)`), same 11 rows per
+  save. A chunk is base64url of `"<generation>:"` + a slice of at most **752**
+  payload bytes; every chunk but the last is a full slice. The marker carries
+  `"layout":2` (the nested pending marker too). Ceiling: **8 x 752 = 6016
+  bytes**. Our per-value cap is **1020** characters (worst chunk token 1018);
+  a longer `meta`, `gen` or chunk is refused (`value exceeds declared
+  capacity`) at plan time, never written truncated.
+- **Named refusal**: `payload exceeds bank capacity (6016 bytes)`. The
+  serializer is bounded (`json::encode(n, budget)` checks every concatenation),
+  so an oversized state is refused while it is encoded, at capture
+  (`core::independent_snapshot`) or at `codec::serialize`, before any string
+  can reach 8191 and before the first `setdvar`. The previous committed save
+  stays readable and the HUD shows `ROUND N NOT SAVED`.
+- **Compatibility**: a marker without `layout` is layout 1 (`[generation,
+  "hex"]`, 256-byte slices), which every v1-v8 save written before this change
+  uses; it stays readable. `layout` 2 is the only value written; any other
+  value is refused (`unknown bank layout N`). A layout-1 committed bank and a
+  layout-2 pending bank may share a slot. The schema version is **not** bumped:
+  layout is a store property, a layout-2 save says so in its marker.
+- **Downgrade is destructive**: a build older than layout 2 reads a layout-2
+  slot as `missing/corrupt chunk`; do not ship a rollback after this change.
+- The PC `console_command()` fallback (1022-byte `seta` command) cannot carry a
+  full layout-2 chunk and refuses it by name; the store never uses it (both
+  platforms write with `setdvar`, the one `cmdexec` is the PC `writeconfig`).
 
 ## 5. Data the menu needs
 

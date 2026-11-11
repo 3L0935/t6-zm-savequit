@@ -1,0 +1,132 @@
+{
+ "source": {
+  "comment": "Synthetic late Mob of the Dead solo save, schema v8: round 38, three upgraded weapons, five perks, shield, full offhand, all 19 zombie_door ids of the stock map, power generic.switch. Rebuilt with the generator of research/evidence/prison-craftables/measure.py (wt/t_9ffdb08e 0877950, research/prison-craftables.md \u00a79.2 \"v8 today\", 19 doors = 2240 bytes) from the re-extracted Mob mapents. It overflowed the 2048-byte layout-1 bank.",
+  "zm_prison.d3dbsp.ents": {
+   "path": "/home/elo/.hermes/profiles/researcher/cache/scratch/prison-ents/maps/mp/zm_prison.d3dbsp.ents",
+   "sha256": "30a2a7f6d1fa055c916cecf4232e80c91df803c52fa615ddae8019672b72929b"
+  }
+ },
+ "payload_bytes": 2240,
+ "key": "9_zm_prison_8_zclassic_6_prison",
+ "state": {
+  "map": "zm_prison",
+  "round": 38,
+  "timestamp": 4294967,
+  "character": "3",
+  "points": 154320,
+  "kills": 4123,
+  "downs": 3,
+  "headshots": 1890,
+  "perks": [
+   "specialty_armorvest",
+   "specialty_rof",
+   "specialty_fastreload",
+   "specialty_deadshot",
+   "specialty_grenadepulldeath"
+  ],
+  "equipment": [
+   "alcatraz_shield_zm"
+  ],
+  "weapons": [
+   {
+    "id": "blundersplat_upgraded_zm",
+    "clip": 8,
+    "reserve": 168,
+    "upgrade": 1
+   },
+   {
+    "id": "raygun_mark2_upgraded_zm",
+    "clip": 40,
+    "reserve": 280,
+    "upgrade": 1
+   },
+   {
+    "id": "thompson_upgraded_zm",
+    "clip": 100,
+    "reserve": 300,
+    "upgrade": 1
+   }
+  ],
+  "melee": "spoon_zm_alcatraz",
+  "origin": [
+   -1234.125,
+   10123.5,
+   1336.875
+  ],
+  "angles": [
+   0,
+   -179.875,
+   0
+  ],
+  "zone": "",
+  "doors": [
+   "activate_basement_building@-27500_693700_11200",
+   "activate_basement_building@-54900_689300_11200",
+   "activate_basement_gondola@52100_686700_22400",
+   "activate_cafeteria@220500_964500_137800",
+   "activate_cellblock_barber@89100_933900_148000",
+   "activate_cellblock_citadel@-14900_867900_116600",
+   "activate_cellblock_east@210500_1058100_137400",
+   "activate_cellblock_east_west@160100_922300_148200",
+   "activate_cellblock_gondola@89400_1000200_158400",
+   "activate_cellblock_infirmary@228100_948400_156400",
+   "activate_cellblock_west@56900_1031900_138400",
+   "activate_citadel_basement@10100_812400_31100",
+   "activate_citadel_stair@41600_943800_114600",
+   "activate_dock_sally@13600_632200_10200",
+   "activate_infirmary@242900_979300_137400",
+   "activate_roof@396600_984400_174000",
+   "activate_shower_citadel@122700_998300_117000",
+   "activate_shower_room@213800_921000_137500",
+   "activate_warden_office@-44700_930500_137800"
+  ],
+  "debris": [],
+  "power": {
+   "model": "generic.switch",
+   "version": 1,
+   "data": {
+    "state": "unknown"
+   }
+  },
+  "craftables": {},
+  "wonder_quest": {},
+  "spawn_speed": 1.75,
+  "spawn_delay": 0.08,
+  "solo_lives": 3,
+  "solo_lives_given": 0,
+  "solo_free_quickrevive": null,
+  "buildables": {
+   "tables": [],
+   "carried": []
+  },
+  "deployed": {
+   "items": []
+  },
+  "launch": {
+   "asset": "zm_prison",
+   "mode": "zclassic",
+   "location": "prison"
+  },
+  "offhand": {
+   "lethal": {
+    "id": "frag_grenade_zm",
+    "held": true,
+    "clip": 4,
+    "reserve": 0
+   },
+   "tactical": {
+    "id": "upgraded_tomahawk_zm",
+    "held": true,
+    "clip": 1,
+    "reserve": 0
+   },
+   "mine": {
+    "id": "claymore_zm",
+    "held": true,
+    "clip": 2,
+    "reserve": 0
+   }
+  },
+  "emulated_perks": null
+ }
+}

@@ -3,6 +3,21 @@
 slots() { return 16; }
 chunks() { return 8; }
 
+// Bank layout 2 (research/save-bank-extension.md §4.2): a chunk is the base64url
+// of "<generation>:" + up to slice() raw payload bytes, so a bank holds
+// chunks() x slice() = 6016 bytes with the same 304 installer keys. Layout 1
+// (no "layout" in the marker, every save written before it) is a JSON pair
+// [generation, hex] of a 256-byte slice; it stays readable, never written.
+layout() { return 2; }
+slice() { return 752; }
+legacy_slice() { return 256; }
+capacity() { return 6016; }
+// Engine setdvar keeps 1023 characters and drops the rest silently (guest 2.3
+// CleanDvarValue 0x6428a4, PC 0x83cf3a). Our cap stays under it, on a
+// multiple of 4: the worst layout-2 chunk token is 1018 characters.
+value_cap() { return 1020; }
+capacity_error() { return capacity_exceeded(capacity()); }
+
 key(slot, suffix)
 {
     if (slot < 0 || slot >= slots() || slot != int(slot)) return fail("invalid physical slot");
@@ -134,20 +149,29 @@ read_restore(map)
     return read_slot(slot, map);
 }
 
+// Marker layout: absent is layout 1 (every v1-v8 save written before layout
+// 2), 2 is the current writer. Anything else is refused by name, never guessed.
+bank_layout(h)
+{
+    v = at(h, "layout");
+    if (!isdefined(v)) return 1;
+    if (scripts\zm\_savequit_codec::natural(v) && int(v.value) == layout()) return layout();
+    return fail("unknown bank layout " + encode(v));
+}
+
 read_slot(slot, map)
 {
     h = marker(slot);
     if (!live(h)) return fail("no committed save");
     generation = number(h, "generation"); bank = number(h, "bank"); count = number(h, "count");
     if (!scripts\zm\_savequit_codec::compatible(number(h, "version"), string(h, "schema")) || bank < 0 || bank > 1 || count < 1 || count > chunks()) return fail("invalid marker");
+    shape = bank_layout(h);
+    if (!isdefined(shape)) return undefined;
     payload = "";
     for (i = 0; i < count; i++)
     {
-        chunk = json(slot, "c" + (bank * chunks() + i));
-        if (!isdefined(chunk) || chunk.kind != "array" || chunk.items.size != 2) return fail("missing/corrupt chunk");
-        if (!scripts\zm\_savequit_codec::natural(chunk.items[0]) || int(chunk.items[0].value) != generation) return fail("mixed generation");
-        if (chunk.items[1].kind != "string" || chunk.items[1].value.size > 512) return fail("invalid chunk");
-        part = scripts\zm\_savequit_bytes::unhex(chunk.items[1].value);
+        if (shape == 1) part = layout1_chunk(slot, bank * chunks() + i, generation);
+        else part = layout2_chunk(slot, bank * chunks() + i, generation, i == count - 1);
         if (!isdefined(part)) return undefined;
         payload += part;
     }
@@ -159,6 +183,33 @@ read_slot(slot, map)
     id = state_key(state);
     if (!isdefined(id) || id != map) return fail("payload identity mismatch");
     return state;
+}
+
+// Layout 1: JSON [generation, "hex"] of at most 256 payload bytes.
+layout1_chunk(slot, index, generation)
+{
+    pair = json(slot, "c" + index);
+    if (!isdefined(pair) || pair.kind != "array" || pair.items.size != 2) return fail("missing/corrupt chunk");
+    if (!scripts\zm\_savequit_codec::natural(pair.items[0]) || int(pair.items[0].value) != generation) return fail("mixed generation");
+    if (pair.items[1].kind != "string" || pair.items[1].value.size > 2 * legacy_slice()) return fail("invalid chunk");
+    return scripts\zm\_savequit_bytes::unhex(pair.items[1].value);
+}
+
+// Layout 2: "<generation>:" + the raw slice. Every chunk but the last carries
+// exactly slice() bytes, so a lost or shortened middle chunk cannot pass.
+layout2_chunk(slot, index, generation, last)
+{
+    text = raw(slot, "c" + index);
+    if (!isdefined(text)) return undefined;
+    colon = -1;
+    for (j = 0; j < text.size && j < 11; j++)
+        if (getsubstr(text, j, j + 1) == ":") { colon = j; break; }
+    if (colon < 1) return fail("missing/corrupt chunk");
+    if (!scripts\zm\_savequit_codec::natural(num(getsubstr(text, 0, colon))) || int(getsubstr(text, 0, colon)) != generation)
+        return fail("mixed generation");
+    part = getsubstr(text, colon + 1, text.size);
+    if (!part.size || part.size > slice() || (!last && part.size != slice())) return fail("corrupt chunk");
+    return part;
 }
 
 // Plans hold already encoded values: all sizes checked before the first setdvar.
@@ -179,7 +230,7 @@ append(plan, slot, suffix, value)
     token = scripts\zm\_savequit_bytes::b64(value);
     profile("encode_b64_after");
     if (isdefined(level.sq_profile)) level.sq_profile.encode_ms += gettime() - start;
-    if (!isdefined(token) || token.size > 1024) return fail("value exceeds declared capacity");
+    if (!isdefined(token) || token.size > value_cap()) return fail("value exceeds declared capacity");
     row = spawnstruct(); row.key = key(slot, suffix); row.value = token;
     plan.rows[plan.rows.size] = row;
     return 1;
@@ -323,8 +374,10 @@ plan(state, pending)
     payload = scripts\zm\_savequit_codec::serialize(state);
     profile("json_after");
     if (isdefined(level.sq_profile)) level.sq_profile.json_ms = gettime() - start;
+    // serialize() already refused anything over capacity() before building it
+    // (bounded encoder); this second check keeps the bank bound local.
     if (!isdefined(payload)) return undefined;
-    if (payload.size > 256 * chunks()) return fail("payload exceeds fixed bank capacity");
+    if (payload.size > capacity()) return capacity_error();
     map = state_key(state);
     if (!isdefined(map)) return undefined;
     clock = next_order();
@@ -346,7 +399,7 @@ plan(state, pending)
     bank = 0;
     if (same && number(old, "bank") >= 0) bank = 1 - number(old, "bank");
     if (bank < 0 || bank > 1) return fail("invalid old bank");
-    count = int((payload.size + 255) / 256);
+    count = int((payload.size + slice() - 1) / slice());
     if (isdefined(level.sq_profile))
     {
         level.sq_profile.payload_bytes = payload.size;
@@ -360,9 +413,9 @@ plan(state, pending)
             level.sq_profile.identical = 0;
             for (j = 0; j < count; j++)
             {
-                first = j * 256; last = first + 256;
+                first = j * slice(); last = first + slice();
                 if (last > payload.size) last = payload.size;
-                prior_last = first + 256;
+                prior_last = first + slice();
                 if (prior_last > previous.size) prior_last = previous.size;
                 if (first < previous.size && getsubstr(payload, first, last) == getsubstr(previous, first, prior_last)) level.sq_profile.identical++;
             }
@@ -373,7 +426,7 @@ plan(state, pending)
     put(h, "state", str(status)); put(h, "version", num(scripts\zm\_savequit_schema::version()));
     put(h, "schema", str(scripts\zm\_savequit_codec::fingerprint())); put(h, "generation", num(generation));
     put(h, "order", num(clock));
-    put(h, "bank", num(bank)); put(h, "count", num(count));
+    put(h, "bank", num(bank)); put(h, "count", num(count)); put(h, "layout", num(layout()));
     put(h, "digest", str(scripts\zm\_savequit_bytes::sha256(payload)));
     indexes = obj();
     if (same)
@@ -389,16 +442,13 @@ plan(state, pending)
         chunk_value = "";
         if (i < count)
         {
-            chunk = arr(); push(chunk, num(generation));
-            end = (i + 1) * 256;
+            end = (i + 1) * slice();
             if (end > payload.size) end = payload.size;
-            if (isdefined(level.sq_profile)) start_hex = gettime();
-            profile("encode_hex_before");
-            encoded_hex = scripts\zm\_savequit_bytes::hex(getsubstr(payload, i * 256, end));
-            profile("encode_hex_after");
-            if (isdefined(level.sq_profile)) level.sq_profile.encode_ms += gettime() - start_hex;
-            push(chunk, str(encoded_hex));
-            chunk_value = encode(chunk);
+            if (isdefined(level.sq_profile)) start_chunk = gettime();
+            profile("encode_chunk_before");
+            chunk_value = "" + generation + ":" + getsubstr(payload, i * slice(), end);
+            profile("encode_chunk_after");
+            if (isdefined(level.sq_profile)) level.sq_profile.encode_ms += gettime() - start_chunk;
         }
         if (!isdefined(append(writes, slot, "c" + (bank * chunks() + i), chunk_value))) return undefined;
     }

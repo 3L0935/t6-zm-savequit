@@ -11,9 +11,15 @@ capture(player)
     return scripts\zm\_savequit_capture::capture_state(player);
 }
 
+// Bounded by the bank capacity: a state too large to save is refused at
+// capture, by name, instead of building a string past the engine's 8191 bound.
+// Its encoding is shorter than the payload (no envelope, no field pairs), so
+// nothing a bank could hold is refused here.
 independent_snapshot(state)
 {
-    return scripts\zm\_savequit_json::parse(scripts\zm\_savequit_json::encode(state));
+    text = scripts\zm\_savequit_json::encode(state, scripts\zm\_savequit_store::capacity());
+    if (!isdefined(text)) return undefined;
+    return scripts\zm\_savequit_json::parse(text);
 }
 
 plan(state, player)

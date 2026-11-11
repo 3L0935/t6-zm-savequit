@@ -51,9 +51,33 @@ def compatible(version, schema):
 REPLAYABLE = (6, 7, VERSION)
 
 
-CHUNK_SIZE = 256  # Hex payload, then base64: 512 -> ~710 stored chars, under the port's 1024.
-MAX_CHUNKS = 8  # Per bank: 8 x 256 = 2 KB of payload per bank.
-DECLARED_VALUE_CAP = 1024  # Measured: 1024 stores, 8192 segfaults the port.
+# Bank layout 2 (research/save-bank-extension.md §4.2, mod/_savequit_store.gsc):
+# a chunk is "<generation>:" + up to CHUNK_SIZE raw payload bytes, base64url.
+LAYOUT = 2
+CHUNK_SIZE = 752
+MAX_CHUNKS = 8  # Per bank, unchanged: the installer's 304 keys stay the pool.
+BANK_CAPACITY = MAX_CHUNKS * CHUNK_SIZE  # 6016 bytes of payload per save.
+CAPACITY_ERROR = f'payload exceeds bank capacity ({BANK_CAPACITY} bytes)'
+# Layout 1, every save written before layout 2 (no "layout" in its marker):
+# JSON [generation, "hex"] of a 256-byte slice. Read, never written.
+LEGACY_CHUNK_SIZE = 256
+# Engine setdvar keeps 1023 characters, silently (guest 2.3 CleanDvarValue
+# 0x6428a4, PC 0x83cf3a). Our cap is under it on a multiple of 4; the worst
+# layout-2 chunk token (generation 2147483647, full slice) is 1018.
+DECLARED_VALUE_CAP = 1020
+ENGINE_VALUE_MAX = 1023
+# Engine GSC string bound (guest 2.3 Scr_EvalPlus 0x920ebc): len + 1 <= 0x2000.
+ENGINE_STRING_MAX = 8191
+
+
+def layout1_chunk(generation, piece):
+    """Decoded layout-1 chunk value, as every pre-layout-2 build wrote it."""
+    return dump([generation, piece.hex()])
+
+
+def layout2_chunk(generation, piece):
+    """Decoded layout-2 chunk value: "<generation>:" + the raw slice."""
+    return f'{generation}:' + piece.decode('ascii')
 
 
 def dump(value):
@@ -162,8 +186,11 @@ def validate(state):
 
 def serialize(state):
     validate(state)
-    return dump({'version': VERSION, 'schema': SCHEMA,
-                 'fields': [[r[0], state[r[0]]] for r in ROWS]}).encode('ascii')
+    payload = dump({'version': VERSION, 'schema': SCHEMA,
+                    'fields': [[r[0], state[r[0]]] for r in ROWS]}).encode('ascii')
+    if len(payload) > BANK_CAPACITY:
+        raise ValueError(CAPACITY_ERROR)
+    return payload
 
 
 def deserialize(payload):
@@ -232,6 +259,40 @@ def state_key(state):
     if state['map'] != state['launch']['asset']:
         raise ValueError('payload identity mismatch')
     return identity_key(state['launch'])
+
+
+def bank_layout(head):
+    """Absent is layout 1 (every v1-v8 save before layout 2); unknown refuses."""
+    if 'layout' not in head:
+        return 1
+    if type(head['layout']) is int and head['layout'] == LAYOUT:
+        return LAYOUT
+    raise ValueError('unknown bank layout ' + dump(head['layout']))
+
+
+def read_layout1_chunk(value, generation):
+    try:
+        stored, chunk = json.loads(value)
+        if type(stored) is not int or stored != generation:
+            raise ValueError('mixed generation')
+        if type(chunk) is not str or len(chunk) > 2 * LEGACY_CHUNK_SIZE:
+            raise ValueError('invalid chunk')
+        return bytes.fromhex(chunk)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise ValueError('missing/corrupt chunk') from exc
+
+
+def read_layout2_chunk(value, generation, last):
+    colon = (value or '').find(':', 0, 11)
+    if colon < 1:
+        raise ValueError('missing/corrupt chunk')
+    prefix = value[:colon]
+    if not re.fullmatch(r'[1-9][0-9]{0,9}', prefix) or int(prefix) != generation:
+        raise ValueError('mixed generation')
+    piece = value[colon + 1:]
+    if not piece or len(piece) > CHUNK_SIZE or (not last and len(piece) != CHUNK_SIZE):
+        raise ValueError('corrupt chunk')
+    return piece.encode('ascii')
 
 
 class Store:
@@ -327,9 +388,9 @@ class Store:
         payload = serialize(state)
         identity = state_key(state)
         self.locate(identity)
-        chunks = [payload[i:i+CHUNK_SIZE].hex() for i in range(0, len(payload), CHUNK_SIZE)]
-        if len(chunks) > MAX_CHUNKS:
-            raise ValueError('payload exceeds fixed bank capacity')
+        chunks = [payload[i:i+CHUNK_SIZE] for i in range(0, len(payload), CHUNK_SIZE)]
+        if len(payload) > BANK_CAPACITY or len(chunks) > MAX_CHUNKS:
+            raise ValueError(CAPACITY_ERROR)
         clock = self.next_order()
         slot = self.allocate(identity)
         old = self.marker(slot) if self.keys.get(slot_key(slot, 'id')) else {}
@@ -340,7 +401,7 @@ class Store:
         bank = 1 - old.get('bank', 1) if same else 0
         marker = {'state': 'pending' if pending else 'committed',
                   'version': VERSION, 'schema': SCHEMA, 'generation': generation,
-                  'order': clock, 'bank': bank, 'count': len(chunks),
+                  'order': clock, 'bank': bank, 'count': len(chunks), 'layout': LAYOUT,
                   'digest': hashlib.sha256(payload).hexdigest()}
         meta = {k: state[k] for k in ('map', 'round', 'timestamp', 'character')}
         try:
@@ -354,7 +415,7 @@ class Store:
         if not same and self.keys.get(slot_key(slot, 'id')):
             writes.extend(self.clear_plan(slot))
         writes += [(slot_key(slot, f'c{bank * MAX_CHUNKS + i}'),
-                    dump([generation, chunks[i]]) if i < len(chunks) else '')
+                    layout2_chunk(generation, chunks[i]) if i < len(chunks) else '')
                    for i in range(MAX_CHUNKS)]
         writes += [(slot_key(slot, 'id'), identity),
                    (slot_key(slot, 'meta'), dump(indexes))]
@@ -381,15 +442,14 @@ class Store:
                 or type(head.get('count')) is not int or not 1 <= head['count'] <= MAX_CHUNKS
                 or type(head.get('bank')) is not int or head['bank'] not in (0, 1)):
             raise ValueError('invalid marker')
+        layout = bank_layout(head)
         chunks = []
         for i in range(head['count']):
-            try:
-                generation, chunk = json.loads(self.keys[slot_key(slot, f'c{head["bank"] * MAX_CHUNKS + i}')])
-                if type(generation) is not int or generation != head['generation']:
-                    raise ValueError('mixed generation')
-                chunks.append(bytes.fromhex(chunk))
-            except (KeyError, TypeError, json.JSONDecodeError) as exc:
-                raise ValueError('missing/corrupt chunk') from exc
+            value = self.keys.get(slot_key(slot, f'c{head["bank"] * MAX_CHUNKS + i}'))
+            if layout == 1:
+                chunks.append(read_layout1_chunk(value, head['generation']))
+            else:
+                chunks.append(read_layout2_chunk(value, head['generation'], i == head['count'] - 1))
         payload = b''.join(chunks)
         if hashlib.sha256(payload).hexdigest() != head.get('digest'):
             raise ValueError('corrupt payload')

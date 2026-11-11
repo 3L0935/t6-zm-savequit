@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 
-from savequit_contract import (MAX_CHUNKS, ROWS, SCHEMA, VERSION, SLOTS, Store, deserialize, decode_token,
+from savequit_contract import (CAPACITY_ERROR, MAX_CHUNKS, ROWS, SCHEMA, VERSION, SLOTS, Store, deserialize, decode_token,
                                declarations, dump, serialize, slot_key, write_call)
 from gsc_testkit import GSCRunner, ROOT, declarations, restore_world, state, tokens, world
 
@@ -25,14 +25,15 @@ def frozen_v4_keys(value=None, revision=4):
     Built from the frozen v4 registry so the load gate is tested against a real
     pre-v5 envelope, not a hand-written dict.
     """
-    from savequit_contract import CHUNK_SIZE, V4_ROWS, V4_SCHEMA, V5_ROWS, V5_SCHEMA
+    from savequit_contract import LEGACY_CHUNK_SIZE, V4_ROWS, V4_SCHEMA, V5_ROWS, V5_SCHEMA, layout1_chunk
     rows, schema = (V4_ROWS, V4_SCHEMA) if revision == 4 else (V5_ROWS, V5_SCHEMA)
     value = dict(value or state())
     if revision == 4:
         value.pop('deployed', None)
     payload = dump({'version': revision, 'schema': schema,
                     'fields': [[r[0], value[r[0]]] for r in rows]}).encode()
-    chunks = [payload[i:i + CHUNK_SIZE].hex() for i in range(0, len(payload), CHUNK_SIZE)]
+    # Pre-layout-2 builds wrote these saves: layout-1 chunks, no "layout" key.
+    chunks = [payload[i:i + LEGACY_CHUNK_SIZE] for i in range(0, len(payload), LEGACY_CHUNK_SIZE)]
     keys = {
         'sq_slot00_id': 'zm_test',
         'sq_slot00_meta': dump({'0': {'map': 'zm_test', 'round': 23,
@@ -43,7 +44,7 @@ def frozen_v4_keys(value=None, revision=4):
                                'digest': hashlib.sha256(payload).hexdigest()}),
     }
     for i in range(MAX_CHUNKS):
-        keys[f'sq_slot00_c{i}'] = dump([1, chunks[i]]) if i < len(chunks) else ''
+        keys[f'sq_slot00_c{i}'] = layout1_chunk(1, chunks[i]) if i < len(chunks) else ''
     return keys
 
 
@@ -229,7 +230,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(normal['logs'], [])
         logs = profiled['logs']
         self.assertEqual(sum('SQPROF capture_before ' in line for line in logs), 1)
-        for phase in ('capture', 'json', 'plan', 'encode_hex', 'encode_b64',
+        for phase in ('capture', 'json', 'plan', 'encode_chunk', 'encode_b64',
                       'write', 'flush', 'diag', 'notice', 'arm'):
             self.assertTrue(any('SQPROF ' + phase + '_before ' in line for line in logs), phase)
             self.assertTrue(any('SQPROF ' + phase + '_after ' in line for line in logs), phase)
@@ -421,15 +422,16 @@ class GSCStorageTests(GSCRunner):
     def test_buildables_overflow_keeps_committed_generation(self):
         original = state()
         oversized = state(buildables={'tables': [{'id': 'bench@0_0_0', 'state': 'partial',
-                              'counts': {('model_' + str(i)): 1 for i in range(200)}}], 'carried': []})
+                              'counts': {('model_' + str(i)): 1 for i in range(600)}}], 'carried': []})
         model = Store(); model.write(original)
         before = dict(model.keys)
-        with self.assertRaises(ValueError): model.write(oversized)
+        with self.assertRaisesRegex(ValueError, re.escape(CAPACITY_ERROR)): model.write(oversized)
         self.assertEqual(model.keys, before)
         out = self.sequence([{'op': 'write', 'state': original},
                              {'op': 'write', 'state': oversized},
                              {'op': 'read', 'map': fixture_key(original['map'])}])
         self.assertIsNone(out['result'][1]['value'])
+        self.assertEqual(out['result'][1]['error'], CAPACITY_ERROR)
         self.assertEqual(out['result'][2]['value'], original)
 
     def test_gsc_sha_and_schema(self):
@@ -505,8 +507,10 @@ class GSCStorageTests(GSCRunner):
             result = self.sequence([{'op': 'write', 'state': state(**{key: value})}])
             self.assertIsNone(result['result'][0]['value'])
             self.assertFalse(result['writes'])
-        result = self.sequence([{'op': 'write', 'state': state(doors=['x'*120+str(i) for i in range(30)])}])
+        # Over the 6016-byte bank: refused by name, nothing written.
+        result = self.sequence([{'op': 'write', 'state': state(doors=['x'*120+str(i) for i in range(60)])}])
         self.assertFalse(result['writes'])
+        self.assertEqual(result['result'][0]['error'], CAPACITY_ERROR)
 
     def test_gsc_pending_promotion_discard_tombstone(self):
         model = Store(); keys = {}

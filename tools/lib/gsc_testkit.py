@@ -8,7 +8,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from savequit_contract import ROWS, declarations, decode_token, write_call
+from savequit_contract import DECLARED_VALUE_CAP, ROWS, declarations, decode_token, write_call
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -95,7 +95,7 @@ class GSCRunner(unittest.TestCase):
         result = self.run_gsc(op='sequence', actions=actions, keys=keys or {})
         for key, value in result['writes']:
             self.assertIn(key, declarations())
-            self.assertLessEqual(len(value), 1024)
+            self.assertLessEqual(len(value), DECLARED_VALUE_CAP)
             decode_token(value)
         return result
 

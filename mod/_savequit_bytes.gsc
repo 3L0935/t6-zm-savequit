@@ -124,7 +124,9 @@ unb64(text)
     alphabet = scripts\zm\_savequit_json::b64_alphabet();
     tables = scripts\zm\_savequit_json::char_tables();
     out = ""; acc = 0; bits = 0;
-    if (text.size > 1024 || text.size % 4 == 1) return scripts\zm\_savequit_json::fail("invalid token length");
+    // The writer's cap (_savequit_store::value_cap): anything longer was never
+    // written by us, and the engine would have cut it at 1023 characters.
+    if (text.size > 1020 || text.size % 4 == 1) return scripts\zm\_savequit_json::fail("invalid token length");
     for (i = 0; i < text.size; i++)
     {
         c = getsubstr(text, i, i + 1); d = -1;
