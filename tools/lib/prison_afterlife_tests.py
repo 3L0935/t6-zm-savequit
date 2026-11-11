@@ -25,8 +25,15 @@ tools/prison_afterlife_mutants.py prints the red count of each mutant):
 - every capture refusal C5-C10 and restore refusal V1-V6 is reachable, named,
   and refuses before any mutation; T-L and T-M are terminal
   (PrisonRefusalTests);
-- schema v9 keeps v1-v8 readable and v6-v8 Mob saves replayable with their
-  omissions named (PrisonSchemaTests).
+- schema v9 keeps v1-v8 readable and v6-v8 Mob saves through the load gate;
+  the Mob adapter then refuses them by #11 (no craft part), and the one Mob
+  power model is `prison.world` v1 {perk, craft} (research/prison-craftables.md
+  §9.1), whose slot replays the boxes before the craftables (PrisonSchemaTests,
+  PrisonWorldTests).
+
+Every Mob world here is the combined one (gsc_offline.js makeWorld): the
+afterlife fixture `prison` plus a fresh craftables fixture `craftables`
+(tools/lib/craftables_stock_fixture.js), as the one Mob adapter reads both.
 """
 import hashlib
 import json
@@ -118,10 +125,36 @@ GHOST_ROWS = {
 }
 
 
-def power(iteration=1, on=(), others=()):
-    return {'model': 'prison.perk_shockbox', 'version': 1,
-            'data': {'iteration': iteration, 'boxes': {p: int(p in on) for p in PERKS},
-                     'others': list(others)}}
+# The craft part of a fresh Mob world (craft_tests.FRESH): no piece taken.
+FRESH_CRAFT = {'pieces': 'FFFFFFFFFFFFNNNNN', 'tables': '--', 'keydoors': 0}
+# A played craftables history that a capture at iteration >= 2 needs: the
+# fuel stub spawns at the first post-flight reset and a flight needs the plane
+# crafted (_savequit_prison_craft::ext_check C7 and implications).
+PLANE_FLOWN = [['take', 'quest_key1', 'p6_zm_al_key'], ['door', 5]] + \
+    [['take', 'plane', p] for p in ('cloth', 'engine', 'fueltanks', 'steering', 'rigging')] + \
+    [['craft', 'plane'], ['spawn_fuel']]
+PREDATES = 'refuse:craft-save-predates-craftables'
+
+
+def perk(iteration=1, on=(), others=()):
+    """The `perk` part of prison.world (design §5.2 data, unchanged)."""
+    return {'iteration': iteration, 'boxes': {p: int(p in on) for p in PERKS}, 'others': list(others)}
+
+
+def power(iteration=1, on=(), others=(), craft=None):
+    """The Mob power envelope, prison.world v1 {perk, craft}."""
+    return {'model': 'prison.world', 'version': 1,
+            'data': {'perk': perk(iteration, on, others), 'craft': dict(craft or FRESH_CRAFT)}}
+
+
+def craft_cfg(cfg, captured):
+    """The craftables fixture beside an afterlife fixture: fresh, same cap;
+    at a capture with iteration >= 2 the plane has flown (PLANE_FLOWN)."""
+    out = {'forever_solo': cfg.get('solo', 1)}
+    iteration = cfg.get('iteration', 1)
+    if captured and isinstance(iteration, (int, float)) and iteration >= 2:
+        out['play'] = list(PLANE_FLOWN)
+    return out
 
 
 def generic_switch(state='unknown'):
@@ -153,6 +186,7 @@ def capture_world(cfg, inventory=None):
     if inventory:
         value['player'].update(inventory)
     value['prison'] = cfg
+    value['craftables'] = craft_cfg(cfg, True)
     return value
 
 
@@ -201,11 +235,17 @@ def restore_world_prison(cfg):
     value['level']['zombie_equipment_list'] = {'riotshield_zm': 1}
     value['player']['held'] = ['knife_zm']
     value['prison'] = cfg
+    value['craftables'] = craft_cfg(cfg, False)
     return value
 
 
 def named(out, *names):
     return [c for c in out['calls'] if c[0] in names]
+
+
+def writes(out):
+    """Every call but the read-only stock lookups (craft planner, #9)."""
+    return [c for c in out['calls'] if c[0] != 'getfunction']
 
 
 def code(name):
@@ -251,7 +291,14 @@ class PrisonCase(GSCRunner):
     def check_untouched(self, out, label):
         self.assertEqual(out['steps'][:1], [['map_start', 0]], out['failure_error'])
         self.assertIn(label + ': ' + SENTENCES[label], out['failure_error'])
-        self.assertEqual(out['calls'], [])
+        self.assertEqual(writes(out), [])
+        self.assertFalse(out['exits'])
+
+    # A Mob restore refused untouched by a craft-layer name (no sentence).
+    def check_refused_restore(self, out, label):
+        self.assertEqual(out['steps'][:1], [['map_start', 0]], out['failure_error'])
+        self.assertIn('prison: ' + label, out['failure_error'])
+        self.assertEqual(writes(out), [])
         self.assertFalse(out['exits'])
 
     # A failure after the irreversible step: terminal, under its name.
@@ -469,14 +516,14 @@ class PrisonMachineTests(PrisonCase):
 
     def test_door_boxes_are_not_others(self):
         state = self.check_captured(self.capture({'others_lit': list(DOOR_BOXES)}))
-        self.assertEqual(state['power']['data']['others'], [])
+        self.assertEqual(state['power']['data']['perk']['others'], [])
 
     def test_bridge_return_saves_five_lit_and_replays_without_reward(self):
         # n = 2, the reward still lighting the last two boxes (<= 5 s after
         # the bestow): models off, machines unpowered.
         mid_unlock = {'iteration': 2, 'boxes': {p: 'on' for p in PERKS[:3]}}
         state = self.check_captured(self.capture(mid_unlock))
-        self.assertEqual(state['power'], power(2, PERKS))
+        self.assertEqual(state['power']['data']['perk'], perk(2, PERKS))
         out = self.transaction(state)
         self.check_resumed(out)
         self.assertEqual(out['prison']['iteration'], 2)
@@ -505,7 +552,7 @@ class PrisonMachineTests(PrisonCase):
         for row, (cfg, value) in rows.items():
             with self.subTest(row=row):
                 state = self.check_captured(self.capture(cfg))
-                self.assertEqual(state['power']['data']['boxes']['sleight_on'], value)
+                self.assertEqual(state['power']['data']['perk']['boxes']['sleight_on'], value)
         refused = {
             '_on with power_on 0 at n = 1': {'boxes': {'sleight_on': 'on'}, 'power': {'vending_sleight': 0}},
             '_off with power_on 1 at n = 1': {'power': {'vending_sleight': 1}},
@@ -640,9 +687,9 @@ class PrisonRefusalTests(PrisonCase):
     def test_refuse_machines_inconsistent(self):
         def raw(**data):
             node = power(1, ['sleight_on'])
-            node['data'].update(data)
+            node['data']['perk'].update(data)
             return node
-        boxes = power(1)['data']['boxes']
+        boxes = perk(1)['boxes']
         cases = {'iteration 0': raw(iteration=0),
                  'iteration text': raw(iteration='2'),
                  'four boxes': raw(boxes={k: v for k, v in boxes.items() if k != 'deadshot_on'}),
@@ -650,22 +697,41 @@ class PrisonRefusalTests(PrisonCase):
                  'n 2 with a box at 0': power(2, PERKS[1:]),
                  'unknown other': raw(others=['wires_admin_door']),
                  'others out of order': raw(others=['tower_trap_upgraded', 'cable_puzzle_gate_afterlife']),
-                 'extra data key': raw(ghost=1),
-                 'model version 2': dict(power(1), version=2)}
+                 'extra perk key': raw(ghost=1),
+                 'perk not an object': dict(power(1), data={'perk': [1], 'craft': dict(FRESH_CRAFT)})}
         for case, node in cases.items():
             with self.subTest(case=case):
                 self.check_untouched(self.transaction(saved_state(power=node)), V6)
 
-    def test_foreign_power_model_refused(self):
-        # A transit.switch envelope is neither ours nor a legacy Mob envelope.
-        node = {'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}}
-        self.check_untouched(self.transaction(saved_state(power=node)), V6)
+    def test_world_envelope_errors_are_the_world_parsers(self):
+        # The envelope and its data keys belong to _savequit_prison_world,
+        # which names them before the perk part is read. (An extra envelope
+        # key never gets this far: the codec's map_state row refuses it.)
+        cases = {'version 2': (dict(power(1), version=2), 'version'),
+                 'third data key': (dict(power(1), data=dict(power(1)['data'], ghost=1)), 'data keys')}
+        for case, (node, rule) in cases.items():
+            with self.subTest(case=case):
+                self.check_refused_restore(self.transaction(saved_state(power=node)),
+                                           'refuse:craft-bad-shape:prison.world ' + rule)
+
+    def test_save_without_a_craft_part_refused_by_name(self):
+        # #11: a transit.switch, a world without data keys or with `perk`
+        # alone, and the afterlife lane's own model before this port all hold
+        # no craft object.
+        flat = {'model': 'prison.perk_shockbox', 'version': 1, 'data': perk(1, ['sleight_on'])}
+        cases = {'foreign model': {'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}},
+                 'no data key': {'model': 'prison.world', 'version': 1, 'data': {}},
+                 'perk only': {'model': 'prison.world', 'version': 1, 'data': {'perk': perk(1)}},
+                 'pre-port afterlife model': flat}
+        for case, node in cases.items():
+            with self.subTest(case=case):
+                self.check_refused_restore(self.transaction(saved_state(power=node)), PREDATES)
 
     def test_live_boxes_unreadable_refused_before_mutation(self):
         out = self.transaction(saved_state(), {'box_set': 'missing'})
         self.assertEqual(out['steps'][:1], [['map_start', 0]])
         self.assertIn(C10 + ': ' + SENTENCES[C10] + ' (live deadshot_on)', out['failure_error'])
-        self.assertEqual(out['calls'], [])
+        self.assertEqual(writes(out), [])
 
     def test_every_label_has_its_sentence(self):
         source = code(FORMAT)
@@ -703,23 +769,41 @@ class PrisonSchemaTests(PrisonCase):
         bad = dump({'version': 9, 'schema': V8_SCHEMA, 'fields': [[r[0], base[r[0]]] for r in V8_ROWS]})
         self.assertIsNone(self.run_gsc(op='deserialize', payload=bad)['result'])
 
-    def test_v6_v7_v8_mob_saves_replay_lives_and_name_unknowns(self):
+    def test_v6_v7_v8_mob_saves_decode_then_refused_without_craft(self):
+        # research/prison-craftables.md §9.1: a v6-v8 Mob save holds no craft
+        # part (generic.switch or {}), so a full run and an empty one are
+        # indistinguishable: #11, before any mutation.
         for version, rows in ((8, V8_ROWS), (7, V7_ROWS), (6, V6_ROWS)):
-            with self.subTest(version=version):
-                schema = {8: V8_SCHEMA, 7: V7_SCHEMA, 6: V6_SCHEMA}[version]
-                base = saved_state(afterlife=None, power=generic_switch('on'), solo_lives=1)
-                payload = dump({'version': version, 'schema': schema,
-                                'fields': [[r[0], base[r[0]]] for r in rows]})
-                value = self.run_gsc(op='deserialize', payload=payload)['result']
-                out = self.transaction(value)
-                self.check_resumed(out)
-                unsupported = out['report']['unsupported']
-                self.assertIn('afterlife:round-deaths-unknown', unsupported)
-                self.assertIn('prison:machines-unobserved', unsupported)
-                self.assertEqual(named(out, 'shockbox_damage', 'generic_power_on'), [])
-                self.assertEqual(out['prison']['hud'], 1)
-                self.assertEqual(out['prison']['lives'], 1)
-                self.assertEqual(out['prison']['afterliferound'], 1)  # stock value kept
+            for envelope in (generic_switch('on'), {}):
+                with self.subTest(version=version, power=envelope):
+                    schema = {8: V8_SCHEMA, 7: V7_SCHEMA, 6: V6_SCHEMA}[version]
+                    base = saved_state(afterlife=None, power=envelope, solo_lives=1)
+                    payload = dump({'version': version, 'schema': schema,
+                                    'fields': [[r[0], base[r[0]]] for r in rows]})
+                    value = self.run_gsc(op='deserialize', payload=payload)['result']
+                    out = self.transaction(value)
+                    self.check_refused_restore(out, PREDATES)
+                    self.assertEqual(named(out, 'shockbox_damage', 'generic_power_on'), [])
+
+    def test_v8_pre_merge_craft_world_replays_lives_and_names_unknowns(self):
+        # The one older prison.world: `{craft}` alone, written by the
+        # craftables lane on schema v8 before the lanes were one adapter. Its
+        # craft part is read, the boxes are named, not replayed.
+        base = saved_state(afterlife=None, solo_lives=1,
+                           power={'model': 'prison.world', 'version': 1, 'data': {'craft': dict(FRESH_CRAFT)}})
+        payload = dump({'version': 8, 'schema': V8_SCHEMA, 'fields': [[r[0], base[r[0]]] for r in V8_ROWS]})
+        value = self.run_gsc(op='deserialize', payload=payload)['result']
+        out = self.transaction(value)
+        self.check_resumed(out)
+        unsupported = out['report']['unsupported']
+        self.assertIn('afterlife:round-deaths-unknown', unsupported)
+        self.assertIn('prison:machines-unobserved', unsupported)
+        self.assertIn('craftables', out['report']['restored'])
+        self.assertNotIn('power', out['report']['restored'])
+        self.assertEqual(named(out, 'shockbox_damage', 'generic_power_on'), [])
+        self.assertEqual(out['prison']['hud'], 1)
+        self.assertEqual(out['prison']['lives'], 1)
+        self.assertEqual(out['prison']['afterliferound'], 1)  # stock value kept
 
     def test_v8_mob_save_keys_pass_the_load_gate(self):
         # read_restore on keys written in v8: the gate itself is exercised,
@@ -734,10 +818,8 @@ class PrisonSchemaTests(PrisonCase):
                 self.assertEqual(out['result'][0]['error'], '', out['result'][0])
                 self.assertEqual(out['result'][0]['value'], dict(value, afterlife=None))
 
-    def test_empty_power_envelope_is_legacy_too(self):
-        out = self.transaction(saved_state(afterlife=None, power={}))
-        self.check_resumed(out)
-        self.assertIn('prison:machines-unobserved', out['report']['unsupported'])
+    def test_empty_power_envelope_is_refused_too(self):
+        self.check_refused_restore(self.transaction(saved_state(afterlife=None, power={})), PREDATES)
 
     def test_v9_mob_capture_roundtrips_through_the_store(self):
         state = self.check_captured(self.capture({'boxes': {'juggernog_on': 'on'},
@@ -745,6 +827,48 @@ class PrisonSchemaTests(PrisonCase):
         self.assertEqual(state['afterlife'], {'forever_solo': 1, 'round_offset': ROUND - 1, 'deaths': 0})
         out = self.sequence([{'op': 'write', 'state': state}, {'op': 'read', 'map': state['map']}])
         self.assertEqual(out['result'][0]['error'], '')
+
+
+# --- one Mob power model, one slot (research/prison-craftables.md §9.1) --------
+
+WORLD = '_savequit_prison_world.gsc'
+# The key piece held: the craft replay takes it (event `take`).
+KEY_HELD = {'pieces': 'FFFFFFHFFFFFNNNNN', 'tables': '--', 'keydoors': 0}
+
+
+class PrisonWorldTests(PrisonCase):
+    def test_capture_writes_one_world_model_perk_then_craft(self):
+        state = self.check_captured(self.capture({'boxes': {'sleight_on': 'on'}}))
+        node = state['power']
+        self.assertEqual((node['model'], node['version']), ('prison.world', 1))
+        self.assertEqual(list(node['data']), ['perk', 'craft'])
+        self.assertEqual(node['data']['perk'], perk(1, ['sleight_on']))
+        self.assertEqual(node['data']['craft'], FRESH_CRAFT)
+        out = self.transaction(state)
+        self.check_resumed(out)
+        self.assertIn('power', out['report']['restored'])
+        self.assertIn('craftables', out['report']['restored'])
+
+    def test_slot_replays_boxes_before_craft(self):
+        # Elo's order for the one plan.extension_power: power before the world
+        # and the key doors. Every box hit precedes the first craft take.
+        saved = saved_state(power=power(1, ['sleight_on', 'juggernog_on'], craft=KEY_HELD))
+        out = self.transaction(saved)
+        self.check_resumed(out)
+        calls = [c[0] for c in out['calls']]
+        hits = [i for i, c in enumerate(calls) if c == 'shockbox_damage']
+        takes = [i for i, c in enumerate(calls) if c == 'take']
+        self.assertEqual(len(hits), 2, out['calls'])
+        self.assertEqual(len(takes), 1, out['calls'])
+        self.assertLess(hits[-1], takes[0])
+        restored = out['report']['restored']
+        self.assertLess(restored.index('power'), restored.index('craftables'))
+
+    def test_box_readback_failure_stops_the_slot_before_craft(self):
+        out = self.transaction(saved_state(power=power(1, ['sleight_on'], craft=KEY_HELD)),
+                               {'stuck_box': 'sleight_on'})
+        self.check_terminal(out, TM)
+        self.assertEqual(named(out, 'take'), [])
 
 
 # --- mutants: each guard turns its test red -------------------------------------
@@ -870,7 +994,7 @@ class PrisonMutationTests(PrisonCase):
     def test_others_dropped_bites(self):
         old = '        if (lit(e) == 1) on[pos] = 1;\n'
         out = self.mutated(MACHINES, old, '', lambda: self.capture({'others_lit': ['gondola_powered_on_roof']}))
-        self.assertEqual(out['state']['power']['data']['others'], [])
+        self.assertEqual(out['state']['power']['data']['perk']['others'], [])
 
     # The dock panel is the only `others` box under the docks_panel targetname.
     DOCKS_PANEL = (MACHINES, '    panels = getentarray("docks_panel", "targetname");\n'
@@ -879,7 +1003,7 @@ class PrisonMutationTests(PrisonCase):
     def test_docks_panel_dropped_bites(self):
         file, old, new = self.DOCKS_PANEL
         out = self.mutated(file, old, new, lambda: self.capture({'others_lit': ['cable_puzzle_gate_afterlife']}))
-        self.assertEqual(out['state']['power']['data']['others'], [])
+        self.assertEqual(out['state']['power']['data']['perk']['others'], [])
 
     def test_perk_selector_by_targetname_bites(self):
         old = '    boxes = getentarray("perk_afterlife_trigger", "script_noteworthy");\n    if (!isdefined(boxes) || boxes.size != ids.size)\n'
@@ -899,7 +1023,7 @@ class PrisonMutationTests(PrisonCase):
         new = '        if (state != power)\n'
         mid_unlock = {'iteration': 2, 'boxes': {p: 'on' for p in PERKS[:3]}}
         out = self.mutated(MACHINES, old, new, lambda: self.capture(mid_unlock))
-        self.assertNotEqual(out['state']['power'], power(2, PERKS))
+        self.assertNotEqual((out['state'] or {}).get('power', {}).get('data', {}).get('perk'), perk(2, PERKS))
 
     def test_reward_notified_bites(self):
         old = '    level.n_quest_iteration_count = power.iteration;\n'
@@ -962,6 +1086,46 @@ class PrisonMutationTests(PrisonCase):
         'v6_n2': (FORMAT, '        if (iteration >= 2 && boxes[i] != 1) return bad_power("box " + ids[i] + " off at iteration " + iteration);\n',
                   '', {'power': power(2, PERKS[1:])}, {}, V6),
     }
+
+    # The port to prison.world {perk, craft} and the slot order: each mutant
+    # puts back one piece of the pre-port design. (file, old, new, test).
+    MODEL_ORDER = {
+        # The afterlife lane's old model name.
+        'model_name_reverted': (WORLD, 'model() { return "prison.world"; }',
+                                'model() { return "prison.perk_shockbox"; }',
+                                'test_capture_writes_one_world_model_perk_then_craft'),
+        # The afterlife lane's old flat envelope, perk data at the top.
+        'flat_perk_envelope': (ADAPTER,
+                               '    if (isdefined(craft)) return scripts\\zm\\_savequit_prison_world::build(perk, craft);\n',
+                               '    if (isdefined(craft))\n    {\n'
+                               '        out = scripts\\zm\\_savequit_json::obj();\n'
+                               '        scripts\\zm\\_savequit_json::put(out, "model", scripts\\zm\\_savequit_json::str("prison.perk_shockbox"));\n'
+                               '        scripts\\zm\\_savequit_json::put(out, "version", scripts\\zm\\_savequit_json::num(1));\n'
+                               '        scripts\\zm\\_savequit_json::put(out, "data", perk);\n'
+                               '        return out;\n    }\n',
+                               'test_capture_writes_one_world_model_perk_then_craft'),
+        # The craftables lane's old one-key world: `perk` never written.
+        'perk_not_written': (WORLD, '    scripts\\zm\\_savequit_json::put(data, "perk", perk);\n', '',
+                             'test_capture_writes_one_world_model_perk_then_craft'),
+        # The craft replay before the boxes in the one slot.
+        'craft_before_boxes': (ADAPTER, '    if (!replay_boxes(plan)) return 0;\n    return replay_craft(plan);\n',
+                               '    if (!replay_craft(plan)) return 0;\n    return replay_boxes(plan);\n',
+                               'test_slot_replays_boxes_before_craft'),
+    }
+
+    def test_old_model_or_old_order_bites(self):
+        for key, (file, old, new, test) in self.MODEL_ORDER.items():
+            with self.subTest(mutant=key):
+                check = getattr(PrisonWorldTests, test)
+                check(self)  # green on the real source
+
+                def red():
+                    try:
+                        check(self)
+                    except AssertionError as error:
+                        return str(error).splitlines()[0]
+                    return None
+                self.assertTrue(self.mutated(file, old, new, red), key + ': the mutant survived')
 
     def test_each_restore_refusal_guard_bites(self):
         for key, (file, old, new, changes, cfg, label) in self.RESTORE_GUARDS.items():

@@ -675,10 +675,15 @@ function makeWorld(input) {
   if (w.b2w) b2wWorld(out, w.b2w, log);
   if (w.dlc5) dlc5World(out, w.map, w.dlc5, log);
   if (w.tomb) tombWorld(out, w.tomb, log);
-  if (w.prison) prisonWorld(out, w.prison, log);
   // Mob craftables: extracted _zm_craftables and Mob bodies
   // (tools/lib/craftables_stock_fixture.js).
   if (w.craftables) require('./craftables_stock_fixture').world(out, w.craftables, log, {ctx, translate, modules, vm, root});
+  // Mob afterlife and perk shockboxes. After the craftables: both worlds write
+  // level.n_quest_iteration_count and level.is_forever_solo_game, which the
+  // perk part owns (research/prison-craftables.md §7), so a combined Mob
+  // world takes them, and their `unset_level` removals, from the prison
+  // fixture.
+  if (w.prison) prisonWorld(out, w.prison, log);
   return out;
 }
 

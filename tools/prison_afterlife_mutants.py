@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / 'tools/lib'))
 import prison_afterlife_tests as m  # noqa: E402
 
 CLASSES = [m.PrisonGhostTests, m.PrisonPromptTests, m.PrisonLivesTests, m.PrisonMachineTests,
-           m.PrisonRefusalTests, m.PrisonSchemaTests]
+           m.PrisonRefusalTests, m.PrisonSchemaTests, m.PrisonWorldTests]
 
 HOOK = ('    if (isdefined(plan.extension_resync))\n'
         '        if (![[plan.extension_resync]](plan, who)) return 0;\n')
@@ -93,6 +93,9 @@ for key, (file, old, new, *_rest) in m.PrisonMutationTests.CAPTURE_GUARDS.items(
 for key, (file, old, new, *_rest) in m.PrisonMutationTests.RESTORE_GUARDS.items():
     MUTANTS[key] = (file, old, new)
 MUTANTS.update(m.PrisonMutationTests.SCHEMA_GATE)
+# The pre-port model and slot order (prison.world {perk, craft}, boxes first).
+for key, (file, old, new, _test) in m.PrisonMutationTests.MODEL_ORDER.items():
+    MUTANTS[key] = (file, old, new)
 
 
 def run_suite():

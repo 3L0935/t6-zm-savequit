@@ -463,7 +463,7 @@ from tomb_tests import (TombFormatTests, TombGeneratorTests, TombRefusalTests, T
                         TombDefectTests, TombMutationTests)
 from prison_afterlife_tests import (PrisonGhostTests, PrisonPromptTests, PrisonLivesTests,
                                     PrisonMachineTests, PrisonRefusalTests, PrisonSchemaTests,
-                                    PrisonMutationTests)
+                                    PrisonWorldTests, PrisonMutationTests)
 from craft_tests import (CraftFormatTests, CraftRowsTests, CraftCaptureTests, CraftRestoreTests,
                          CraftReplayTests, MobCraftTests, CraftMutationTests)
 

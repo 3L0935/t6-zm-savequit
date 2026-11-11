@@ -22,6 +22,13 @@ piece held: the rule only reads row pieces.
 
 Mutants (SQ_OFFLINE_MUTATION, CraftMutationTests) remove or invert one guard
 each and run the case it protects; each must turn red.
+
+The Mob adapter is one adapter for the craftables and the afterlife lane
+(research/prison-afterlife.md): every world here is the combined Mob world
+(the craftables fixture plus the afterlife fixture `prison`, alive, every
+perk box off, the same iteration and cap), and every save carries
+`prison.world` v1 {perk, craft} (research/prison-craftables.md §9.1) and a v9
+`afterlife` row.
 """
 import json
 import os
@@ -91,11 +98,29 @@ def prison_world(**cfg):
     if player:
         value['player'].update(player)
     value['craftables'] = cfg
+    # The afterlife fixture of the same Mob world owns the quest iteration and
+    # the cap (gsc_offline.js makeWorld applies it last): it mirrors the
+    # craftables fixture's.
+    # `prison_solo` overrides the live cap alone (a craft registration
+    # mismatch under the save's own cap).
+    prison = {'solo': cfg.pop('prison_solo', 0 if cfg.get('forever_solo') == 0 else 1)}
+    if 'iteration' in cfg and cfg['iteration'] is None:
+        prison['unset_level'] = ['n_quest_iteration_count']
+    else:
+        prison['iteration'] = cfg.get('iteration', 1)
+    value['prison'] = prison
     return value
 
 
-def world_node(pieces=FRESH, tables='--', keydoors=0, extra=None):
-    data = {'craft': {'pieces': pieces, 'tables': tables, 'keydoors': keydoors}}
+# The `perk` part of a fresh Mob world (prison_afterlife_tests.perk()):
+# iteration 1, every perk box off, no other box lit.
+PERK = {'iteration': 1, 'boxes': {p: 0 for p in ('sleight_on', 'electric_cherry_on', 'deadshot_on',
+                                                 'doubletap_on', 'juggernog_on')}, 'others': []}
+
+
+def world_node(pieces=FRESH, tables='--', keydoors=0, extra=None, perk=None):
+    data = {'perk': json.loads(json.dumps(perk or PERK)),
+            'craft': {'pieces': pieces, 'tables': tables, 'keydoors': keydoors}}
     if extra:
         data.update(extra)
     return {'model': 'prison.world', 'version': 1, 'data': data}
@@ -105,7 +130,8 @@ def saved_state(power=None, **changes):
     saved = restore_state(map='zm_prison', launch=dict(LAUNCH),
                           power=power if power is not None else world_node(),
                           craftables={}, wonder_quest={},
-                          buildables={'tables': [], 'carried': []}, deployed={'items': []})
+                          buildables={'tables': [], 'carried': []}, deployed={'items': []},
+                          afterlife={'forever_solo': 1, 'round_offset': 0, 'deaths': 0})
     saved['weapons'][0]['upgrade'] = 0
     saved['equipment'] = []  # the shield is a grant row; others are not Mob's
     saved.update(changes)
@@ -368,23 +394,40 @@ class CraftFormatTests(CraftCase):
 
     def test_craft_world_models_keep_power_row(self):
         craft = {'pieces': FRESH, 'tables': '--', 'keydoors': 0}
+        # prison.world v1 is exactly {perk, craft}; the craft parser also
+        # reads the pre-merge {craft} alone (the craftables lane's own writer
+        # before the afterlife lane joined the adapter).
         self.assertEqual(self.fmt(world_node=world_node())['world'], craft)
-        third = world_node(extra={'x': 1})
-        out = self.fmt(world_node=third)
-        self.assertIsNone(out['world'])
-        self.assertEqual(out['error'], 'prison: refuse:craft-bad-shape:prison.world data keys')
-        self.check_untouched(self.transaction(saved_state(power=third)), 'refuse:craft-bad-shape:prison.world')
+        pre_merge = world_node()
+        del pre_merge['data']['perk']
+        self.assertEqual(self.fmt(world_node=pre_merge)['world'], craft)
+        # No key, `perk` alone, or a third key: a shape error for this parser
+        # (the adapter names the first two #11 before it, test below).
+        perk_only = world_node()
+        del perk_only['data']['craft']
+        cases = {'no key': dict(world_node(), data={}), 'perk alone': perk_only,
+                 'third key': world_node(extra={'x': 1})}
+        for name, node in cases.items():
+            with self.subTest(name):
+                out = self.fmt(world_node=node)
+                self.assertIsNone(out['world'])
+                self.assertEqual(out['error'], 'prison: refuse:craft-bad-shape:prison.world data keys')
+        self.check_untouched(self.transaction(saved_state(power=cases['third key'])),
+                             'refuse:craft-bad-shape:prison.world')
         # Only version 1 (a number) is this envelope: a later, zero or textual
         # version is a shape error, never read as v1.
         for version in (2, 0, '1'):
             with self.subTest(version=version):
                 self.check_version(version)
-        # The `power` row text is the v8 one: no schema version, row or codec.
+        # The `power` row text is the v8 one: no row or codec change for this
+        # model (schema v9 is the afterlife lane's `afterlife` row only).
         base = subprocess.run(['git', 'show', 'a47dbbf:mod/_savequit_schema.gsc'], cwd=ROOT,
                               capture_output=True, text=True)
+        row = [line for line in (MOD / '_savequit_schema.gsc').read_text().splitlines()
+               if 'field(rows, "power",' in line]
+        self.assertEqual(len(row), 1)
         if base.returncode == 0:
-            self.assertEqual((MOD / '_savequit_schema.gsc').read_text(), base.stdout)
-        self.assertIn('"power"', (MOD / '_savequit_schema.gsc').read_text())
+            self.assertEqual([line for line in base.stdout.splitlines() if 'field(rows, "power",' in line], row)
 
 
 class CraftRowsTests(CraftCase):
@@ -454,7 +497,11 @@ class CraftCaptureTests(CraftCase):
             with self.subTest(change['op']):
                 self.check_refused(self.capture(changes=[change]), 'refuse:craft-unobservable:zm_prison')
         self.check_refused(self.capture(no_key_door=3), 'refuse:craft-unobservable:zm_prison')
-        self.check_refused(self.capture(iteration=None), 'refuse:craft-unobservable:zm_prison')
+        # The quest iteration is the perk part's (PC §7): undefined, the
+        # afterlife lane's C10 names it first, before any row is read.
+        out = self.capture(iteration=None)
+        self.assertIsNone(out['state'], out)
+        self.assertEqual(out['error'], 'refuse:prison-power-unobservable')
         # The §3.2 registration expectations the rows pin (need_all,
         # persistent, one instance per piece): a modified map is refused.
         for name in ('need_all', 'persistent', 'instances'):
@@ -513,7 +560,9 @@ class CraftRestoreTests(CraftCase):
             ('craft-world-not-ready', dict(not_spawned=True), 'NNNNNNNNNNNNNNNNN'),
             ('craft-live-mismatch:alcatraz_shield_zm.count',
              dict(changes=[{'op': 'extra_piece', 'name': 'alcatraz_shield_zm'}]), FRESH + ''),
-            ('craft-live-mismatch:plane.cloth', dict(forever_solo=0), FRESH),
+            # Plane pieces not shared under the save's own (solo) cap. A live
+            # co-op game is the afterlife lane's V1 first (test below).
+            ('craft-live-mismatch:plane.cloth', dict(forever_solo=0, prison_solo=1), FRESH),
             ('craft-live-not-fresh:plane.engine', dict(changes=[{'op': 'piece', 'name': 'plane', 'piece': 'engine',
                                                                  'field': 'in_shared_inventory', 'value': 1}]),
              'FFFFFFFFHFFFNNNNN'),
@@ -533,6 +582,12 @@ class CraftRestoreTests(CraftCase):
                 self.check_untouched(out, 'refuse:' + label, letters)
         bad = world_node('CHC' + FRESH[3:], '--', 0)
         self.check_untouched(self.transaction(saved_state(power=bad)), 'refuse:craft-bad-shape:partial alcatraz_shield_zm')
+        # A solo save on a live co-op game: the afterlife lane's V1 speaks
+        # before any craft rule, nothing written.
+        out = self.transaction(self.saved, forever_solo=0)
+        self.assertEqual(out['steps'][:1], [['map_start', 0]], out)
+        self.assertIn('refuse:prison-afterlife-cap-mismatch', out['failure_error'])
+        self.assertEqual([c for c in out['calls'] if c[0] != 'getfunction'], [])
 
     def test_craft_restore_refuses_unknown_state(self):
         # §3.2 registration expectations (#7) and every pointer the layer or
@@ -544,12 +599,30 @@ class CraftRestoreTests(CraftCase):
                 self.check_unknown(name)
 
     def test_craft_legacy_save_refused(self):
+        # #11: no craft part. `perk` alone (one key) and no key are refused
+        # here, by name, whatever the perk part holds.
+        perk_only = world_node()
+        del perk_only['data']['craft']
         for power in ({}, {'model': 'generic.switch', 'version': 1, 'data': {'state': 'off'}},
                       {'model': 'generic.switch', 'version': 1, 'data': {'state': 'on'}},
-                      {'model': 'prison.world', 'version': 1, 'data': {'perk': 0}}):
+                      {'model': 'prison.world', 'version': 1, 'data': {'perk': 0}},
+                      {'model': 'prison.world', 'version': 1, 'data': {}}, perk_only):
             with self.subTest(power=power):
                 self.check_untouched(self.transaction(saved_state(power=power)),
                                      'refuse:craft-save-predates-craftables')
+
+    def test_craft_world_perk_and_craft_accepted(self):
+        # The two shapes the parser reads both replay the craft part: the
+        # capture's {perk, craft}, and the pre-merge {craft} with its boxes
+        # named instead of replayed.
+        captured = self.played(CARRY)
+        self.assertEqual(sorted(captured['state']['power']['data']), ['craft', 'perk'])
+        self.check_replayed(self.transaction(captured['state']), captured)
+        pre_merge = json.loads(json.dumps(captured['state']))
+        del pre_merge['power']['data']['perk']
+        out = self.transaction(pre_merge)
+        self.check_replayed(out, captured)
+        self.assertIn('prison:machines-unobserved', out['report']['unsupported'])
 
 
 # Piece ids in table order (the identity the letters stand for).
@@ -728,7 +801,14 @@ class MobCraftTests(CraftCase):
                             'specialty_deadshot', 'specialty_grenadepulldeath'],
                      doors=['zombie_door_%02d@-123456_1234567_123456' % n for n in range(19)],
                      debris=['zombie_debris_%02d@-123456_1234567_123456' % n for n in range(8)],
-                     power={'model': 'prison.world', 'version': 1, 'data': {'craft': worst['built']}})
+                     afterlife={'forever_solo': 1, 'round_offset': 37, 'deaths': 99},
+                     # The worst perk part: iteration 4, five boxes, eight others.
+                     power=world_node(perk={'iteration': 4, 'boxes': dict.fromkeys(PERK['boxes'], 1),
+                                            'others': ['cable_puzzle_gate_afterlife', 'cell_1_powerup_activate',
+                                                       'cell_2_powerup_activate', 'gondola_powered_on_docks',
+                                                       'gondola_powered_on_roof', 'intro_powerup_activate',
+                                                       'laundry_power_switch_afterlife', 'tower_trap_upgraded']}))
+        state['power']['data']['craft'] = worst['built']
         size = len(serialize(state))
         self.assertLessEqual(size, BANK_CAPACITY)  # layout 2: written, size known
         state['doors'] = ['zombie_door_%03d@-123456_1234567_123456' % n for n in range(200)]

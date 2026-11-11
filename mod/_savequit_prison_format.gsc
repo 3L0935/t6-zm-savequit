@@ -1,6 +1,6 @@
 // Mob of the Dead (zm_prison): the ONE declaration of the afterlife row, the
-// `prison.perk_shockbox` power model, and the names and player sentences of
-// every Mob refusal.
+// `perk` part of the `prison.world` power model, and the names and player
+// sentences of every Mob afterlife refusal.
 //
 // Design (read in place, not restated): research/prison-afterlife.md (revision
 // a4682f7, task t_7837a3b6), §5.2 (power data), §6 (names and sentences), §8
@@ -10,11 +10,13 @@
 //   afterlife row (schema v9, type optional_afterlife):
 //     null | { "forever_solo": 0|1, "round_offset": n, "deaths": n }
 //
-//   power envelope:
-//     { "model": "prison.perk_shockbox", "version": 1,
-//       "data": { "iteration": n >= 1,
-//                 "boxes": { <the five perk ids, perk_ids() order>: 0|1 },
-//                 "others": [ <lit non-perk ids, other_ids() order> ] } }
+//   `perk` part of the power envelope `prison.world` v1, whose envelope and
+//   data keys {perk, craft} are _savequit_prison_world's (research/
+//   prison-craftables.md §9.1: this is AL §5's data, unchanged, renamed into
+//   the shared Mob model):
+//     { "iteration": n >= 1,
+//       "boxes": { <the five perk ids, perk_ids() order>: 0|1 },
+//       "others": [ <lit non-perk ids, other_ids() order> ] }
 //
 // No ghost field exists anywhere: a ghost is never saved (design §3).
 
@@ -65,8 +67,6 @@ named(label)
 }
 
 // --- perk shockboxes (design §5.1) -------------------------------------------
-
-model() { return "prison.perk_shockbox"; }
 
 // The five perk boxes: targetname afterlife_interact, script_noteworthy
 // perk_afterlife_trigger, keyed by script_string (E/ mapents, design §5.1).
@@ -124,9 +124,10 @@ index_in(list, name)
     return -1;
 }
 
-// Builder. boxes: five 0/1 in perk_ids() order; others: ids already in
+// Builder of the `perk` node (_savequit_prison_world::build puts it in the
+// envelope). boxes: five 0/1 in perk_ids() order; others: ids already in
 // other_ids() order.
-build_power(iteration, boxes, others)
+build_perk(iteration, boxes, others)
 {
     ids = perk_ids();
     box_node = scripts\zm\_savequit_json::obj();
@@ -135,38 +136,23 @@ build_power(iteration, boxes, others)
     other_node = scripts\zm\_savequit_json::arr();
     for (i = 0; i < others.size; i++)
         scripts\zm\_savequit_json::push(other_node, scripts\zm\_savequit_json::str(others[i]));
-    data = scripts\zm\_savequit_json::obj();
-    scripts\zm\_savequit_json::put(data, "iteration", scripts\zm\_savequit_json::num(iteration));
-    scripts\zm\_savequit_json::put(data, "boxes", box_node);
-    scripts\zm\_savequit_json::put(data, "others", other_node);
     out = scripts\zm\_savequit_json::obj();
-    scripts\zm\_savequit_json::put(out, "model", scripts\zm\_savequit_json::str(model()));
-    scripts\zm\_savequit_json::put(out, "version", scripts\zm\_savequit_json::num(1));
-    scripts\zm\_savequit_json::put(out, "data", data);
+    scripts\zm\_savequit_json::put(out, "iteration", scripts\zm\_savequit_json::num(iteration));
+    scripts\zm\_savequit_json::put(out, "boxes", box_node);
+    scripts\zm\_savequit_json::put(out, "others", other_node);
     return out;
 }
 
-// A v6-v8 Mob envelope: `{}` or the generic switch (design §6, omission
-// prison:machines-unobserved). Anything else is ours or invalid.
-is_legacy_power(node)
-{
-    if (!isdefined(node) || node.kind != "object") return 0;
-    if (!node.keys.size) return 1;
-    return scripts\zm\_savequit_power::is_generic(node);
-}
-
-// Strict parser (V6). Returns { iteration, boxes (five 0/1, perk_ids()
-// order), others (ids) } or undefined with level.sq_error = the V6 name and
-// the broken rule. Read-only.
+// Strict parser (V6) of the `perk` node of a prison.world envelope whose data
+// is exactly {perk, craft} (_savequit_prison_world::broken_rule). Returns
+// { iteration, boxes (five 0/1, perk_ids() order), others (ids) } or
+// undefined with level.sq_error = the V6 name and the broken rule. Read-only.
 parse_power(node)
 {
-    if (!isdefined(node) || node.kind != "object" || node.keys.size != 3) return bad_power("envelope");
-    m = scripts\zm\_savequit_json::at(node, "model");
-    if (!isdefined(m) || m.kind != "string" || m.value != model()) return bad_power("model");
-    revision = scripts\zm\_savequit_json::at(node, "version");
-    if (!isdefined(revision) || revision.kind != "number" || revision.value != "1") return bad_power("version");
-    data = scripts\zm\_savequit_json::at(node, "data");
-    if (!isdefined(data) || data.kind != "object" || data.keys.size != 3) return bad_power("data keys");
+    rule = scripts\zm\_savequit_prison_world::broken_rule(node, 0);
+    if (rule.size) return bad_power("world " + rule);
+    data = scripts\zm\_savequit_json::at(scripts\zm\_savequit_json::at(node, "data"), "perk");
+    if (data.kind != "object" || data.keys.size != 3) return bad_power("perk keys");
     n = scripts\zm\_savequit_json::at(data, "iteration");
     if (!isdefined(n) || !scripts\zm\_savequit_codec::natural(n) || int(n.value) < 1) return bad_power("iteration");
     iteration = int(n.value);

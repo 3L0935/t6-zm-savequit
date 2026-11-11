@@ -3,7 +3,8 @@
 // Design (read in place, not restated): research/prison-afterlife.md (revision
 // a4682f7), §5. This module owns C7, C8 and C10 (capture), V6 and the named
 // omissions of the power row (planning), and the replay §5.3 with its
-// readback T-M. The payload shape is _savequit_prison_format's.
+// readback T-M. The `perk` payload is _savequit_prison_format's, the
+// `prison.world` envelope that carries it _savequit_prison_world's.
 //
 // Stock sources: P/ = artifacts/map-compatibility/source/zm_prison_patch/
 // maps/mp/, C/ = artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/.
@@ -164,24 +165,28 @@ capture_refusal(player)
     return "";
 }
 
-// The core capture's power slot (_savequit_capture::power_flags). After
-// capture_refusal passed, so read() has no error; otherwise an empty envelope,
-// which the prison capture refuses by the C10 name.
-capture_power()
+// The `perk` part of the power slot (_savequit_prison::capture_power). After
+// capture_refusal passed, so read() has no error; otherwise undefined, which
+// the prison capture refuses by the C10 name.
+capture_perk()
 {
     r = read();
-    if (r.error.size) return scripts\zm\_savequit_json::obj();
-    return scripts\zm\_savequit_prison_format::build_power(r.iteration, r.boxes, r.others);
+    if (r.error.size) return undefined;
+    return scripts\zm\_savequit_prison_format::build_perk(r.iteration, r.boxes, r.others);
 }
 
 // --- restore: planning (design §5.3, §6) -------------------------------------
 
-// V6 and the named omissions of the power row, read-only. Sets
-// plan.prison_power (parsed) when the boxes will be replayed.
+// V6 and the named omissions of the power row, read-only. `power` is a
+// prison.world the craft parser already accepted (_savequit_prison::
+// plan_world). Sets plan.prison_power (parsed) when the boxes will be
+// replayed.
 plan(plan, power)
 {
     plan.prison_power = undefined;
-    if (scripts\zm\_savequit_prison_format::is_legacy_power(power))
+    // A pre-merge `{craft}` world (design §6 omission, the save holds no perk
+    // part): no box replay.
+    if (!scripts\zm\_savequit_prison_world::has_perk(power))
     {
         scripts\zm\_savequit_generic::add_unsupported(plan, "prison:machines-unobserved");
         return plan;
@@ -232,15 +237,6 @@ apply(plan)
     plan.extension_failure = level.sq_error;
     plan.report.skipped[plan.report.skipped.size] = "prison-perk-power-readback";
     return 0;
-}
-
-// The adapter declaration that keeps the generic switch off Mob
-// (_savequit_power::plan); the replay itself of one envelope.
-restore_power(player, power)
-{
-    parsed = scripts\zm\_savequit_prison_format::parse_power(power);
-    if (!isdefined(parsed)) return 0;
-    return replay(parsed);
 }
 
 // 1. the counter, so the next bestow yields n+1 and the unlock at 2 is never
