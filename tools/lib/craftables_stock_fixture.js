@@ -528,6 +528,7 @@ function world(out, cfg, log, env) {
       stats: L.zm_disable_recording_stats === undefined ? null : L.zm_disable_recording_stats,
       dontspeak: player.dontspeak === undefined ? null : player.dontspeak,
       found: L.n_plane_pieces_found ?? null, picked: L.plane_pieces_picked_up ?? null,
+      iteration: L.n_quest_iteration_count ?? null,
       flags: Object.fromEntries(['key_found', 'plane_built', 'docks_inner_gate_open'].map(f => [f, L.flag[f]])),
       doors: [1, 2, 3, 4, 5].map(n => structs['key_door_' + n + '_trigger']?.unitrigger_stub.master_key_door_opened ? 1 : 0),
       machine: entities.blundergat_upgrade.m_upgrade_machine !== undefined ? 1 : 0,

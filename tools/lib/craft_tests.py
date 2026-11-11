@@ -142,7 +142,7 @@ class CraftCase(GSCRunner):
         self.assertEqual(out['steps'][0], ['map_start', 1], out.get('failure_error') or out['error'])
         self.assertIn('craftables', out['report']['restored'])
         craft = out['craft']
-        for key in ('letters', 'ledger', 'open', 'doors', 'found', 'machine'):
+        for key in ('letters', 'ledger', 'open', 'doors', 'found', 'machine', 'iteration'):
             self.assertEqual(craft[key], captured['craft'][key], key)
         self.assertFalse([k for k in out['report']['skipped'] if 'craft' in k], out['report'])
 
@@ -564,7 +564,14 @@ class MobCraftTests(CraftCase):
         out = self.transaction(captured['state'])
         self.check_replayed(out, captured)
         self.assertEqual([c for c in out['calls'] if c[:3] == ['notify', 'level', 'unlock_all_perk_machines']], [])
+        # The trip reward is the flag and the iteration (sq.gsc:1345-1357):
+        # neither the stock bodies (fixture trace) nor the mod's own
+        # common_scripts flag_set (the runner's call log) may raise the flag,
+        # and the iteration stays the fresh world's.
         self.assertNotIn('plane_trip_to_nml_successful', events(out, 'flag_set'))
+        self.assertNotIn(['flag_set', 'plane_trip_to_nml_successful'], out['calls'])
+        self.assertEqual(captured['craft']['iteration'], 1)
+        self.assertEqual(out['craft']['iteration'], 1)
         self.assertIn('craft:story-vo-may-play', out['report']['unsupported'])
 
     def test_t14_replay_door5_before_steering(self):
@@ -638,6 +645,14 @@ def _ok_partial(self):
     self.assertIsNone(self.fmt(node={'pieces': 'CHC' + FRESH[3:], 'tables': '--', 'keydoors': 0})['parsed'])
 
 
+def _ok_t13(self):
+    MobCraftTests.test_t13_replay_never_grants_trip_reward(self)
+
+
+# Mutant fragments (one place, so a drift fails the fragment count check).
+GUARDS_ON = '    saved = guards_on(player);\n'
+
+
 DOORS = """    // Step 3: the map's doors and reveals.
     if (ok && isdefined(hooks.before_crafts)) ok = [[hooks.before_crafts]](plan, player);
 """
@@ -685,6 +700,12 @@ class CraftMutationTests(CraftCase):
         'legacy_save': (ADAPTER, 'if (!scripts\\zm\\_savequit_prison_world::has_craft(power))', 'if (0)', _ok_legacy),
         'need_all_partial': (FORMAT, 'if (r.need_all == 1 && crafted && crafted != mine.size) return bad',
                              'if (0) return bad', _ok_partial),
+        # F1 (review t_a488d7fc): the trip reward replayed by the mod itself.
+        'reward_flag': (REPLAY, GUARDS_ON,
+                        GUARDS_ON + '    common_scripts\\utility::flag_set("plane_trip_to_nml_successful");\n', _ok_t13),
+        'reward_iteration': (REPLAY, GUARDS_ON,
+                             GUARDS_ON + '    level.n_quest_iteration_count = level.n_quest_iteration_count + 1;\n',
+                             _ok_t13),
     }
 
     def test_each_guard_bites(self):
