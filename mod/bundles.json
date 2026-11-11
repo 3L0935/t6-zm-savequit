@@ -71,7 +71,8 @@
       "_savequit_anchor_layout.gsc",
       "_savequit_tomb.gsc",
       "_savequit_tomb_format.gsc",
-      "_savequit_tomb_power.gsc"
+      "_savequit_tomb_power.gsc",
+      "_savequit_tomb_probe.gsc"
     ],
     "sq_b2w.gsc": [
       "_savequit_ccube.gsc",
