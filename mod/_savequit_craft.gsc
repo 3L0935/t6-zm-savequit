@@ -454,8 +454,14 @@ ready(header, hooks)
         if (!isdefined(stub_for(r.name))) return 0;
         live = piece_stubs(r.name);
         if (!live.size) return 0;
+        // Spawned: on the floor, or already used (then #6 names it, not a
+        // readiness timeout).
         for (j = 0; j < live.size; j++)
-            if (!isdefined(live[j].piecespawn) || !isdefined(live[j].piecespawn.model)) return 0;
+        {
+            p = live[j].piecespawn;
+            if (!isdefined(p)) return 0;
+            if (!isdefined(p.model) && !on(p.in_shared_inventory) && !on(p.crafted)) return 0;
+        }
     }
     if (isdefined(hooks.ready) && ![[hooks.ready]]()) return 0;
     return 1;

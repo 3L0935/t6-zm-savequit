@@ -121,6 +121,10 @@ implications(data, rows, doors, iteration)
     steering = getsubstr(plane, 3, 4);
     if ((steering == "H" || steering == "C") && !has_bit(doors, 5)) return "plane";
     if (isdefined(iteration) && iteration >= 2 && plane != "CCCCC") return "plane";
+    // The fuel row spawns at the first post-flight reset only (:1368), and a
+    // flight needs the plane crafted: fuel letters without CCCCC are a lie.
+    fuel = row_letters(data, rows, "refuelable_plane");
+    if (scripts\zm\_savequit_craft_format::count(fuel, "N") != fuel.size && plane != "CCCCC") return "plane";
     return "";
 }
 

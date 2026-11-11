@@ -97,9 +97,9 @@ plan_world(plan, state, player, adapter)
     plan.map = asset;
     power = scripts\zm\_savequit_json::at(state, "power");
     // #11: a save without prison.world (every save before this extension,
-    // generic.switch or {}) holds no craft object; a run with every piece and
-    // an empty run are indistinguishable.
-    if (!scripts\zm\_savequit_prison_world::is_world(power))
+    // generic.switch or {}), or a prison.world without `craft`, holds no craft
+    // object; a run with every piece and an empty run are indistinguishable.
+    if (!scripts\zm\_savequit_prison_world::has_craft(power))
         return scripts\zm\_savequit_restore::restore_fail("prison: refuse:craft-save-predates-craftables");
     node = scripts\zm\_savequit_prison_world::craft_of(power);
     if (!isdefined(node)) return undefined;

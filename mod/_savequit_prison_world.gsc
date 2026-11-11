@@ -43,6 +43,16 @@ is_world(node)
 
 // Strict envelope parser. Returns the `craft` node (its own parser is
 // _savequit_craft_format::parse) or undefined with level.sq_error.
+// True when the data object of a prison.world node carries `craft`. A world
+// model without it (a save that predates the craftables) is refusal #11, not
+// a shape error (research/craftables-shared.md §6.1).
+has_craft(node)
+{
+    if (!is_world(node)) return 0;
+    data = scripts\zm\_savequit_json::at(node, "data");
+    return isdefined(data) && data.kind == "object" && isdefined(scripts\zm\_savequit_json::at(data, "craft"));
+}
+
 craft_of(node)
 {
     if (!is_world(node)) return bad("model");
