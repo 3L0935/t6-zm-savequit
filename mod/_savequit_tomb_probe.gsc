@@ -335,7 +335,7 @@ tp_observe()
     for (i = 0; i < names.size; i++) tp_add(c, "f:" + names[i], "flag", names[i] + "=" + tp_flag_text(names[i]));
     if (isdefined(level.sq_error) && level.sq_error.size) tp_add(c, "err", "e2_err", level.sq_error);
     rt = level.sq_runtime;
-    if (isdefined(rt) && isdefined(rt.trace) && rt.trace.size) tp_add(c, "trace", "e2_trace", rt.trace[rt.trace.size - 1]);
+    if (isdefined(rt) && isdefined(rt.trace) && rt.trace.size) tp_add(c, "trace", "e2_trace", tp_join(rt.trace));
     if (isdefined(level.sq_restore_report))
     {
         tp_add(c, "report", "e2_report", tp_report_text());

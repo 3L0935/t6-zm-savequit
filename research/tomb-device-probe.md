@@ -13,7 +13,14 @@ blob identique à `95a6621`).
   ajouté**, 6 fichiers livrés. Démarrée par `main.gsc` `init()`
   (`level thread scripts\zm\_savequit_tomb_probe::tp_start()`), elle rend la main immédiatement si
   `mapname != zm_tomb`, ou si le dvar `sq_tomb_probe` vaut `"0"` (non déclaré =
-  `""` = active).
+  `""` = active). Elle ne démarre que si `_savequit_main::arm()` a réussi :
+  `main.gsc:16` teste `arm()` avant le thread de la sonde. Sans installeur,
+  `arm()` logge `main: inert (no installer)` (`_savequit_main.gsc:47`) et
+  `init()` rend la main : **la sonde n'écrit rien**. Session refusée : une
+  seule ligne `sq_session|inert|…` (`_savequit_session.gsc:103`) puis
+  silence. Donc « 0 ligne `sq_tomb_` » n'est pas une preuve en soi : le grep
+  §3 sur `sq_session|sq_tomb_` dit laquelle des trois situations on regarde
+  (sonde muette, session refusée, sonde absente).
 * Lecture seule : aucun setter, aucun `flag_set`, aucun `notify`, aucun
   `setdvar`, aucune arme donnée ou retirée ; la seule écriture est sa propre
   struct `level.sq_tomb`. Canal unique : `logprint`, comme le journal Nuketown
@@ -25,13 +32,20 @@ blob identique à `95a6621`).
   un tick de 0,5 s qui ne logge que ce qui a changé ; un écouteur par notify
   stock (`ev|<nom>|a=|b=`).
 
+Hors critères des neuf lancements (INFO de la revue, conservés) : `e1_level`
+`mechz_left`/`next_mechz`/`ee_step`, `e6_held`, et les `ev`
+`player_teleported`, `staff_piece_capture_complete`,
+`zone_captured_by_player` n'alimentent aucun attendu L1-L9 ni critère
+« falsifié si ». Ils portent les variantes « complet » d'E4/E5 (code S2) et
+les rejeux suivants ; aucun log ne sert à rien, certains à rien *encore*.
+
 | Topic | Mesure | Moment | Contenu |
 |---|---|---|---|
 | `e1_launch` | E1 | start, boundary | `mapname`, `ui_gametype`, `ui_zm_mapstartlocation`, `g_gametype`, clé de registre retenue, id d'extension |
 | `e1_zone` (x6) | E1 | start, boundary | par générateur : `pc cont att tgt init` (ent_flags), `prog last`, clientfields `state bar hud crystal smoke` |
 | `e1_level` | E1 | start, boundary | les 9 flags générateurs, `packapunch_anim`, `hud_all`, `total`, `rtarget`, `mechz_left`, `next_mechz`, `ee_step` |
 | `e2_locks` (x6), `e2_pap` | E2 | boundary + changement après restore | `is_locked` de chaque machine, machine aléatoire et boîte ; `trigger_off` du PaP, `power_on`, `all`, `lost`, `anim` |
-| `e2_report`, `e2_err`, `e2_trace` | E2 | changement | rapport de restore (`restored/skipped/unsupported`), `level.sq_error`, dernière note du ring diag |
+| `e2_report`, `e2_err`, `e2_trace` | E2 | changement | rapport de restore (`restored/skipped/unsupported`), `level.sq_error`, le ring diag **en entier** : `tp_join` des 8 dernières notes — une note suivie par d'autres dans la même frame (cas de « origins: generators replayed (N) ») reste visible au moment du rapport |
 | `ev` | E2, E5 | notify | `all_zones_captured_none_lost`, `zone_captured_by_player`, `mechz_killed` (origine), `player_teleported` (enum), `biplane_down`, `staff_piece_capture_complete` |
 | `flag` | E2, E4 | changement | ~50 flags (générateurs, porte, gramophone, puzzles, unlock, `_enabled`, `charger_ready_n`, `teleporter_building_n`), horodatés |
 | `e3_ammo` | E3 | changement | arme courante + `clip/stock` de chaque arme `staff*` tenue (dont `staff_revive_zm`) |
@@ -66,7 +80,8 @@ neutraliseurs et les durées stock (E4b/E5b).
 Installer une fixture (application arrêtée, écriture validée par elo) :
 
 ```sh
-A="adb -s 192.168.1.134:40805"; R=/sdcard/Emu/pluto_t6_full_game; APP=com.t6requiem.bo2arm
+R=/sdcard/Emu/pluto_t6_full_game; APP=com.t6requiem.bo2arm
+# A="adb -s <série>" est défini une fois, en tête du §3 ; reprenez-le tel quel
 $A shell am force-stop $APP
 $A pull $R/players/config_zm.cfg cfg-before.cfg          # sauvegarde, à garder
 python3 tools/tomb_fixtures.py --install cfg-before.cfg --fixture e2-six --out cfg-e2-six.cfg
@@ -77,12 +92,24 @@ $A push cfg-e2-six.cfg $R/players/config_zm.cfg          # ÉCRITURE
 ## 3. Lecture des logs
 
 ```sh
-adb -s 192.168.1.134:40805 shell grep sq_tomb_ /sdcard/Emu/pluto_t6_full_game/mods/DLC5/games_mp.log
-adb -s 192.168.1.134:40805 shell grep -E "sq_maps|NOT loaded|script error" /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt
+# Une seule définition du device pour §2, §3 et §4. La série est la 1re colonne
+# de `adb devices -l` ; le débogage sans fil est en mDNS (l'ancienne IP
+# 192.168.1.134:40805 refuse la connexion). Valeur du 2026-11-11 :
+adb devices -l
+A="adb -s adb-R3GL800KSKV-kwQgf5._adb-tls-connect._tcp"
 ```
 
+```sh
+$A shell grep -E "sq_session|sq_tomb_" /sdcard/Emu/pluto_t6_full_game/mods/DLC5/games_mp.log
+$A shell grep -E "sq_maps|NOT loaded|script error" /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt
+```
+
+`sq_session` est retenu avec `sq_tomb_` : sans installeur la sonde reste muette
+(§1), et une session refusée n'écrit qu'une ligne `sq_session|inert|…`.
+
 Mod actif lu le 2026-11-11 : `mods/active_mod.txt` = `DLC5`. Avant chaque
-lancement, noter `adb ... shell wc -l .../mods/DLC5/games_mp.log` (N) : les
+lancement, noter `$A shell wc -l /sdcard/Emu/pluto_t6_full_game/mods/DLC5/games_mp.log`
+(N) : les
 lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
 
 ## 4. Neuf lancements, dans l'ordre
@@ -102,17 +129,27 @@ lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
 2. **L2 E2 partiel** relancer Origins, répondre RESUME (sauvegarde de L1).
    Attendu : `e2_report` avec `power` dans `restored` et aucun `tomb-*` dans
    `skipped` ; `e2_locks generator_start_bunker|pc=1` tout à 0, les cinq autres
-   tout à 1 ; `e2_pap trigger_off=1|power_on=0` (ou `u` si l'entité n'a jamais
-   été coupée). Falsifié si : une zone non rejouée déverrouillée, ou `e2_err`
+   tout à 1 ; `e2_pap trigger_off=1|power_on=0` (un PaP jamais coupé lit
+   `0`, pas `u` : `tp_pap_text` rend 0 si le champ est indéfini et `u`
+   seulement si l'entité est absente, `_savequit_tomb_probe.gsc:309-317`).
+   Falsifié si : une zone non rejouée déverrouillée, ou `e2_err`
    non vide.
 3. **L3 E2 six** installer `e2-six`, lancer, RESUME. Attendu : `ev|all_zones_captured_none_lost`,
    `flag|all_zones_captured=1`, `flag|power_on=1`, `e2_pap trigger_off=0|power_on=1|all=1|lost=0|anim=6|hud_all=1`,
-   six `e2_locks pc=1` tout à 0, `e2_trace origins: generators replayed (6)`.
-   Utiliser le PaP une fois. Falsifié si : une de ces valeurs manque ou diffère.
+   six `e2_locks pc=1` tout à 0, et le ring `e2_trace` **contient**
+   `origins: generators replayed (6)` (la note est suivie dans la même frame
+   par les autres notes de restore ; on cherche donc une sous-chaîne du
+   `tp_join`, pas une ligne exacte). Utiliser le PaP une fois. Falsifié si :
+   une de ces valeurs manque ou diffère.
 4. **L4 E2 lost** installer `e2-six-lost`, lancer, RESUME. Attendu : comme L3
    mais `lost=1`, `flag|generator_lost_to_recapture_zombies=1` **avant**
-   `flag|all_zones_captured=1` (seq plus petit), et **aucune** ligne
-   `ev|all_zones_captured_none_lost`. Falsifié si : cette ligne apparaît.
+   `flag|all_zones_captured=1`, et **aucune** ligne
+   `ev|all_zones_captured_none_lost`. À `gettime` égal, l'ordre du `seq` suit
+   `tp_flag_names` (`all_zones_captured` avant `lost`,
+   `_savequit_tomb_probe.gsc:206`) et n'est pas significatif : seule
+   l'absence de `ev|all_zones_captured_none_lost` tranche (comme L3, le ring
+   d'`e2_trace` contient `origins: generators replayed (6)`). Falsifié si :
+   cette ligne `ev` apparaît.
 5. **L5 E4a** installer `e4-v2-fire-upgraded`, lancer, RESUME. Attendu :
    `e2_err` contenant `origins: invalid tomb.world version`, aucun générateur
    tenu (`e1_zone ... pc=0` partout au premier boundary), aucune arme `staff`
@@ -128,11 +165,18 @@ lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
    gramophone et appuyer sur use. Attendu E6 : `e5_piece` avec 6 pièces `t`
    en même temps et `e6_cf` montrant les bits allumés ; E5 : `ev|mechz_killed|a=(x, y, z)`
    puis `e5_piece elemental_staff_fire|...|lower_staff=r@(x, y, z')` avec
-   z' − z ≈ 32 (sol), `e5_plane biplanes=1|down=0` puis `down=1`,
+   z' − z ≈ 32 (sol), `e5_plane biplanes=1|down=0` puis `biplanes=0`,
    `ev|biplane_down`, `e5_ice` qui perd un index par pièce trouvée ; E6 table :
-   `e6_table near=1|use=1` et le `crafted` qui suit. Falsifié si : une pièce
-   partagée retombe `w` après une autre prise, `vehicletype` jamais
-   `biplane_zm`, ou z' − z hors 0..64.
+   `e6_table near=1|use=1` et le `crafted` qui suit. `down=1` n'est jamais
+   observable : `main_quest` supprime le biplan dans la frame du
+   `ent_flag_wait("biplane_down")` (`O/zm_tomb_main_quest.gsc:728-741` :
+   le `ent_flag_wait` rend la main puis playsound, fx sur les pièces et
+   `delete` du véhicule et de son tag s'enchaînent sans wait), seul le notify
+   instantané `ev|biplane_down` et la disparition du véhicule tranchent. Falsifié si :
+   une pièce partagée retombe `w` après une autre prise, `vehicletype` jamais
+   `biplane_zm`, z' − z hors 0..64, ou `e6_table near=1|use=1` vu sans
+   réaction du stub (`crafted` inchangé) alors que les pièces requises sont
+   tenues.
 8. **L8 E3 + E4b + E7** session staff (feu de préférence) jusqu'au staff
    amélioré, tirer, passer en mode alternatif, puis foudre si possible.
    Attendu E3 : `e3_ammo` avec `staff_fire_upgraded_zm=c/s` et
@@ -141,12 +185,31 @@ lignes du lancement sont après N (`seq` repart de 1 à chaque carte).
    couplée. E4b : écarts `gettime` entre `flag|chamber_entrance_opened`,
    `staff_fire_zm_upgrade_unlocked`, `e4_staff fire|ins=1`, `charged=1`,
    `up_owner=1` (durées stock de référence). E7 : `e7_list` en mode alt.
-   Falsifié si (E7) : `staff_revive_zm` ou `staff_*_upgraded2_zm` apparaît dans
+   Falsifié si (E3) : `staff_revive_zm` est absent de `e3_ammo` alors que le
+   staff amélioré est tenu (le pickup stock donne les deux), qu'une valeur vaut
+   `u`, ou que le revive bouge avec la foudre améliorée (ammoName couplé,
+   S2 §8). Falsifié si (E4b) : une des étapes `chamber_entrance_opened` →
+   `_upgrade_unlocked` → `ins=1` → `charged=1` → `up_owner=1` manque ou sort
+   de l'ordre de S2 §7. Falsifié si (E7) : `staff_revive_zm` ou
+   `staff_*_upgraded2_zm` apparaît dans
    `prim=` (il atteindrait les slots du core).
 9. **L9 contrôle** une autre map (TranZit). Attendu : **zéro** ligne `sq_tomb_`
    ajoutée. Falsifié si : une ligne apparaît (la sonde ne serait pas confinée).
 
 ## 5. Vérifications faites (2026-11-11)
+
+* **Après F1 (17:45, ring complet dans `e2_trace`)** : build
+  `tools/build_mod.sh --compile-gsc` vert, `fused 69 modules, 904 functions
+  into 6 files (132 renamed); verified`, 0 warning, 0 erreur. Nouveau
+  `sq_maps.gsc` 109 939 o `b04b085a…9efb1` (`e2_trace` y passe par
+  `tp_join(rt.trace)`, `_savequit_tomb_probe.gsc:338`) ; `sq_runtime`
+  inchangé `199009b0…1a88`, les quatre autres identiques.
+  `tools/test_roundtrip` : 937 OK, 0 skip, sondes comprises.
+  `script_budget --listing …device-gsc-sha256-2026-11-11.txt --release
+  build/mod/scripts --map zm_tomb --fs-game mods/DLC5` : `demanded 25
+  (ours 6, third party 19), cap 64, loaded 25, refused 0, margin 39`,
+  identique au run du 17:02. `tools/test_script_budget` 10 OK,
+  `tools/test_mod_builtins` 35 OK, `tools/test_release_fusion` 13 OK.
 
 * Build `tools/build_mod.sh --compile-gsc` (17:02) : 6 fichiers parsés,
   0 warning, 0 erreur, `fused 69 modules, 904 functions into 6 files (132 renamed)`.
@@ -196,7 +259,8 @@ elle doit être retirée, la sonde tomb la remplace (marge Origins 38 → 39, §
 `INCOMPLETE` (l'appareil n'est pas sur le LAN : écran éteint, Wi-Fi coupé ou
 autre IP ; ce n'est pas un simple changement de port du débogage sans fil).
 Ni le retrait ni le repush n'ont pu être faits. Commandes exactes, à lancer
-depuis la racine du dépôt après `sh tools/build_mod.sh --compile-gsc` :
+depuis la racine du dépôt après `sh tools/build_mod.sh --compile-gsc` (l'IP
+ci-dessous est celle du moment, périmée depuis : prendre `$A` du §3) :
 
 ```sh
 A="adb -s 192.168.1.134:40805"; R=/sdcard/Emu/pluto_t6_full_game
@@ -241,6 +305,13 @@ ro.product.model` = `SM-F971B`). Pour le protocole §3, remplacer
   `research/evidence/script-cap/device-gsc-sha256-2026-11-11.txt`) :
   `--map zm_tomb --fs-game mods/DLC5` → `demanded 25 (ours 6, third party 19),
   cap 64, loaded 25, refused 0, margin 39`.
+
+**Après F1 (2026-11-11 17:45) : le téléphone est en retard.** Le `sq_maps.gsc`
+déployé au run 5 (109 943 o `2c7d38bf…b5ff`) date d'avant le correctif F1 —
+l'`e2_trace` y logge encore la dernière note seule. La carte de déploiement
+doit repousser la release actuelle (`sq_maps` 109 939 o `b04b085a…9efb1`) avec
+les commandes du run 3, puis relire les empreintes ; aucun autre fichier n'a
+changé (`sq_runtime` et les quatre autres gardent leur sha256 du run 5).
 
 ## Unverified
 
