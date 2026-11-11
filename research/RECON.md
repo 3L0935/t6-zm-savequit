@@ -2039,3 +2039,28 @@ Detail: `research/dlc5-adapter.md`. Code: `mod/_savequit_dlc5{,_rows}.gsc` in `s
   written only by the stock primitive (`_zm_game_module.gsc:122`): Five sets
   `power_on` itself, so that flag cannot prove its listener ran (review
   t_c510975e F1).
+
+## Save bank layout 2 implemented (2026-11-11, card t_d6c91d69)
+
+- Source of truth: `research/save-bank-extension.md` (wt/t_8a60606f `4298eac`);
+  contract `docs/SPEC-v1.md` §4.5.
+- Constants before/after (`mod/_savequit_store.gsc`, `tools/lib/savequit_contract.py`):
+  slice 256 -> 752 bytes, chunks per bank 8 -> 8, bank 2048 -> 6016 bytes, value
+  cap 1024 -> 1020 characters (append and `bytes::unb64`), keys 304 -> 304.
+- Marker `"layout":2`; absent = layout 1 (read only); other values refused
+  `unknown bank layout N`. Schema version unchanged (8).
+- Refusal `payload exceeds bank capacity (6016 bytes)` from the bounded
+  serializer (`json::encode(n, budget)`, `codec::serialize`,
+  `core::independent_snapshot`) and a second check in `store::plan`.
+- Offline harness (`tools/lib/gsc_offline.js`): the `setdvar` shim now applies
+  CleanDvarValue (1023 characters, `"` -> `'`); opt-in `string_guard` raises
+  `max string length exceeded` when a translated function returns a string over
+  8191 characters.
+- Fixtures: `tools/lib/fixtures/phone-saves-layout1-2026-11-11.json` (the six live
+  phone saves v5-v7 of config sha256 `450bd6ab…f58c`, layout 1, digests OK);
+  `save-v8-mob-late-19-doors.json` (2240-byte late Mob state, 3 layout-2 chunks).
+  The device fixture `save-v7-ccube-u-device-2026-11-10.json` is unchanged
+  (sha256 `1f3dd709…8c8d`) and reads back; its layout-1 rows are rebuilt byte for
+  byte. No v8 device save exists in the repo: the phone saves are v5-v7.
+- Unverified: device acceptance (layout-2 save above 2048 bytes surviving a cold
+  restart on Beta 2.3); a 1018-character token flushed and reloaded on the phone.

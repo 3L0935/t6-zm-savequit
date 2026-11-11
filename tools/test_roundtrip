@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from savequit_contract import (ROWS, VERSION, SCHEMA, MAX_CHUNKS, SLOTS, slot_key, Store,
+                               CHUNK_SIZE, DECLARED_VALUE_CAP,
                                serialize, deserialize, dump, replay_ids, console_command,
                                decode_token, declarations, write_call, install_declarations,
                                READY_KEY, READY_VALUE, INTENT_KEY, PROFILE_KEYS, POSITION_KEYS,
@@ -248,11 +249,11 @@ class ContractTests(unittest.TestCase):
         head = self.store.head(fixture_key('zm_test'))
         key = slot_key(self.store.locate(fixture_key('zm_test')), f'c{head["bank"] * MAX_CHUNKS}')
         original = self.store.keys[key]
-        generation, chunk = json.loads(original)
-        self.store.keys[key] = dump([generation - 1, chunk])
+        generation, piece = original.split(':', 1)
+        self.store.keys[key] = f'{int(generation) - 1}:{piece}'
         with self.assertRaisesRegex(ValueError, 'generation'):
             self.store.read(fixture_key('zm_test'))
-        self.store.keys[key] = dump([generation, '00' + chunk[2:]])
+        self.store.keys[key] = f'{generation}:0{piece[1:]}'
         with self.assertRaisesRegex(ValueError, 'corrupt'):
             self.store.read(fixture_key('zm_test'))
         self.store.keys[key] = ''
@@ -369,13 +370,24 @@ class ContractTests(unittest.TestCase):
                 self.assertEqual(sum(store.live(i) for i in range(SLOTS)), SLOTS)
 
     def test_command_budget_and_safe_alphabet(self):
-        maximal = dict(synthetic('m' * 32), character='c' * 128)
-        for key, value in self.store.plan(maximal):
-            # The adapter hex-encodes marker JSON too; no shell/console quoting.
-            self.assertLessEqual(len(console_command(key, value).encode('ascii')), 1022)
+        # The store writes with setdvar on both platforms (the one cmdexec site
+        # is the PC `writeconfig` flush), so a value is bounded by the declared
+        # cap, not by the 1022-byte console command of the old seta route.
+        maximal = dict(synthetic('m' * 32), character='c' * 128,
+                       doors=['d' * 120 + str(i) for i in range(30)])
+        plan = self.store.plan(maximal)
+        for key, value in plan:
             self.assertRegex(key, r'^sq_[a-z0-9_]+$')
-            token = console_command(key, value).split(' ', 2)[2]
-            self.assertEqual(decode_token('' if token == '""' else token), value)
+            call, name, token = write_call(key, value)
+            self.assertLessEqual(len(token), DECLARED_VALUE_CAP)
+            self.assertRegex(token, r'^[A-Za-z0-9_-]*$')
+            self.assertEqual(decode_token(token), value)
+        # A full layout-2 chunk does not fit the console route: the fallback
+        # refuses it by name instead of emitting a truncated command.
+        full = max((v for k, v in plan if '_c' in k), key=len)
+        self.assertGreater(len(full), CHUNK_SIZE)
+        with self.assertRaisesRegex(ValueError, 'console command exceeds 1022 bytes'):
+            console_command(slot_key(15, 'c15'), full)
 
     def test_every_written_key_is_declared(self):
         """A key the installer never declared would silently not persist."""
@@ -446,6 +458,7 @@ from emulated_perks_tests import (EmulatedPerksCodecTests, EmulatedPerksV7Compat
                                   RunnerReuseTests, EmulatedPerksMutationTests)
 from dlc5_tests import (Dlc5TableTests, Dlc5RowTests, Dlc5RefusalTests, Dlc5NoDoubleTests,
                         Dlc5RowBiteTests, Dlc5NoDoubleMutationTests)
+from bank_layout_tests import BankLayoutTests, BankLayoutMutationTests
 
 
 if __name__ == '__main__':

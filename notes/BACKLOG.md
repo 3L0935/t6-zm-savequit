@@ -13,8 +13,12 @@ as facts, no plan attached.
 - **Die Rise and the perf freeze remain untested in game**: no device trace after
   `research/evidence/die-rise-android-launch-2026-11-05.md`; the 2026-11-06 sessions
   covered Nuketown only (level B fix, `0c95efb`).
-- **P8 ("capacity ×2", store layer v2) is not implemented**: `research/perf-audit.md:335`;
-  only P1/P2/T1/T2 are merged (`060ea08`).
+- ~~**P8 ("capacity ×2", store layer v2) is not implemented**~~ **Treated
+  2026-11-11 (card t_d6c91d69)**: bank layout 2, 6016 bytes per save with zero new
+  keys, named refusal `payload exceeds bank capacity (6016 bytes)`; design in
+  `research/save-bank-extension.md` (wt/t_8a60606f `4298eac`), contract in
+  `docs/SPEC-v1.md` §4.5. Open: device acceptance (a save over 2048 bytes across a
+  cold restart, report §Next device measurements).
 - **Die Rise lot 2 (springpad, Sliquifier) stays out of scope**:
   `mod/_savequit_highrise_format.gsc:10` captures only `sliquifier.bought`.
 - **DLC5 extensions**: no DLC5 row in `mod/_savequit_registry.gsc` (rows: transit,

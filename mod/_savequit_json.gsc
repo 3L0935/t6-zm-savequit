@@ -138,8 +138,15 @@ chr(code)
     return getsubstr(printable(), code - 32, code - 31);
 }
 
-quote(value)
+// The save path's named refusal (research/save-bank-extension.md §4.3).
+capacity_exceeded(budget) { return fail("payload exceeds bank capacity (" + budget + " bytes)"); }
+
+// `budget`, when defined, bounds the result in characters. Escaping at most
+// doubles a value, so only a value that could cross it pays a per-character check.
+quote(value, budget)
 {
+    limit = -1;
+    if (isdefined(budget) && value.size * 2 + 2 > budget) limit = budget - 1;
     out = "\"";
     for (i = 0; i < value.size; i++)
     {
@@ -147,25 +154,40 @@ quote(value)
         if (ord(c) < 0) return fail("non-printable string");
         if (c == "\"" || c == "\\") out += "\\";
         out += c;
+        if (limit >= 0 && out.size > limit) return capacity_exceeded(budget);
     }
     return out + "\"";
 }
 
-encode(n)
+// Bounded serializer. The engine refuses a GSC string over 8191 characters
+// (guest 2.3 Scr_EvalPlus 0x920ebc, a script error that killed the port in
+// probe v1), so the save path passes `budget` (the bank capacity): every
+// concatenation is checked before it happens, no string built here exceeds
+// the budget, and an oversized tree is refused with the named capacity
+// error. Without a budget the encoder is unbounded, as before.
+encode(n, budget)
 {
     if (!isdefined(n)) return fail("undefined JSON node");
-    if (n.kind == "string") return quote(n.value);
+    if (n.kind == "string") return quote(n.value, budget);
     if (n.kind == "number" || n.kind == "bool" || n.kind == "null") return n.value;
     out = "[";
     end = "]";
     if (n.kind == "object") { out = "{"; end = "}"; }
     for (i = 0; i < n.items.size; i++)
     {
-        if (i) out += ",";
-        if (n.kind == "object") out += quote(n.keys[i]) + ":";
-        value = encode(n.items[i]);
+        piece = "";
+        if (i) piece = ",";
+        if (n.kind == "object")
+        {
+            name = quote(n.keys[i], budget);
+            if (!isdefined(name)) return undefined;
+            piece += name + ":";
+        }
+        value = encode(n.items[i], budget);
         if (!isdefined(value)) return undefined;
-        out += value;
+        // +1 keeps room for the closing bracket.
+        if (isdefined(budget) && out.size + piece.size + value.size + 1 > budget) return capacity_exceeded(budget);
+        out += piece + value;
     }
     return out + end;
 }

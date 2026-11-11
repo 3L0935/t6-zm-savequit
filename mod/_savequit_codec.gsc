@@ -77,7 +77,8 @@ bounded_decimal(s)
         else if (c == "+") i++;
         while (i < s.size)
         {
-            // Saturation is enough for a payload bounded to 2048 bytes.
+            // Saturation is enough for a payload bounded to 6016 bytes (it
+            // stays exact below about 9960, research/save-bank-extension.md §5).
             if (exponent < 10000) exponent = exponent * 10 + ord(getsubstr(s, i, i + 1)) - 48;
             i++;
         }
@@ -201,7 +202,9 @@ serialize(state)
         pair = arr(); push(pair, str(rows[i].key)); push(pair, at(state, rows[i].key)); push(fields, pair);
     }
     put(out, "fields", fields);
-    return encode(out);
+    // Bounded by the bank capacity: an oversized state is refused here, by
+    // name, before any string can reach the engine's 8191-character bound.
+    return encode(out, scripts\zm\_savequit_store::capacity());
 }
 
 deserialize(payload)

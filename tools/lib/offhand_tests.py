@@ -7,7 +7,7 @@ helpers the restore calls are mocked from their read bodies.
 import copy
 import hashlib
 
-from savequit_contract import (CHUNK_SIZE, MAX_CHUNKS, V6_ROWS, V6_SCHEMA, deserialize,
+from savequit_contract import (LEGACY_CHUNK_SIZE, MAX_CHUNKS, layout1_chunk, V6_ROWS, V6_SCHEMA, deserialize,
                                dump, serialize)
 from gsc_testkit import EMPTY_OFFHAND, GSCRunner, restore_world, state, tokens
 
@@ -37,7 +37,8 @@ def v6_keys(value):
     value.pop('offhand', None)
     payload = dump({'version': 6, 'schema': V6_SCHEMA,
                     'fields': [[r[0], value[r[0]]] for r in V6_ROWS]}).encode()
-    chunks = [payload[i:i + CHUNK_SIZE].hex() for i in range(0, len(payload), CHUNK_SIZE)]
+    # Written by a pre-layout-2 build: layout-1 chunks, no "layout" key.
+    chunks = [payload[i:i + LEGACY_CHUNK_SIZE] for i in range(0, len(payload), LEGACY_CHUNK_SIZE)]
     from savequit_contract import launch_key
     key = launch_key(value['launch'])
     keys = {
@@ -50,7 +51,7 @@ def v6_keys(value):
                                'digest': hashlib.sha256(payload).hexdigest()}),
     }
     for i in range(MAX_CHUNKS):
-        keys[f'sq_slot00_c{i}'] = dump([1, chunks[i]]) if i < len(chunks) else ''
+        keys[f'sq_slot00_c{i}'] = layout1_chunk(1, chunks[i]) if i < len(chunks) else ''
     return keys, key
 
 

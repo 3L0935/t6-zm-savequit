@@ -237,7 +237,15 @@ ctx.getdvar = key => {
   reads.push(key);
   return undefinedKeys.has(key) ? undefined : key in worldDvars ? worldDvars[key] : (keys[key] || '');
 };
-ctx.setdvar = (key, value) => { keys[key] = value; writes.push([key,value]); };
+// Engine setdvar copies the value through CleanDvarValue: at most 1023
+// characters are kept, the rest is dropped without an error, and `"` becomes
+// `'` (guest 2.3 0x64280c, loop bound 0x6428a4; PC 0x83cf3a;
+// research/save-bank-extension.md §1). `writes` records what the script asked
+// for, `keys` what the engine keeps: a too-long value reads back truncated.
+const ENGINE_VALUE_MAX = 1023;
+const cleanDvarValue = value => typeof value !== 'string' ? value
+  : value.slice(0, ENGINE_VALUE_MAX).replace(/"/g, "'");
+ctx.setdvar = (key, value) => { keys[key] = cleanDvarValue(value); writes.push([key,value]); };
 ctx.getarraykeys = value => Object.keys(value);
 // Stock builtin (guest table 0x4dd1bc) used by debris capture and by stock
 // blockers. It must exist before any op, not only the capture branch.
@@ -293,6 +301,29 @@ for (const name of Object.keys(modules)) {
   catch(e) { console.error(code); throw e; }
 }
 function call(module, fn, ...args) { return ctx[module+'__'+fn](...args); }
+// Opt-in engine string bound (request field `string_guard`). The guest VM
+// refuses a concatenation whose result exceeds 8191 characters (guest 2.3
+// Scr_EvalPlus 0x920ebc, "max string length exceeded"), a script error that
+// killed the port in probe v1. While a request runs under the guard, every
+// translated function that returns a longer string throws that error; the
+// request reports it as `string_error` instead of a result.
+const ENGINE_STRING_MAX = 8191;
+class StringBoundError extends Error {}
+function installStringGuard() {
+  const originals = {};
+  for (const key of Object.keys(ctx)) {
+    const fn = ctx[key];
+    if (typeof fn !== 'function' || key.startsWith('__') || !key.includes('__')) continue;
+    originals[key] = fn;
+    ctx[key] = function (...args) {
+      const value = fn.apply(this, args);
+      if (typeof value === 'string' && value.length > ENGINE_STRING_MAX)
+        throw new StringBoundError('max string length exceeded: ' + key + ' built ' + value.length + ' characters');
+      return value;
+    };
+  }
+  return () => Object.assign(ctx, originals);
+}
 function probe(fn, ...args) { return call('_sq_input_edges', fn, ...args); }
 function tree(x) { return call('json','parse',JSON.stringify(x)); }
 function plain(x) { return x === undefined ? null : JSON.parse(call('json','encode',x)); }
@@ -2818,6 +2849,39 @@ function execute(input) {
   if (input.op === 'restore' && !input.world) {
     result = (input.cases || []).map(c => call('panel','restore_back', c.was_open ? 1 : 0, c.token, c.current));
   }
+  if (input.op === 'bank') {
+    // Bank layout primitives (mod/_savequit_store.gsc, _savequit_json.gsc),
+    // one result per action: constants, the value cap at append time, the
+    // bounded encoder, the capture snapshot, and the engine setdvar shim.
+    result = (input.actions || []).map(action => {
+      ctx.level.sq_error = '';
+      if (action.op === 'constants') {
+        call('store','capacity_error');
+        return {slots: call('store','slots'), chunks: call('store','chunks'), layout: call('store','layout'),
+                slice: call('store','slice'), legacy_slice: call('store','legacy_slice'),
+                capacity: call('store','capacity'), value_cap: call('store','value_cap'),
+                capacity_error: ctx.level.sq_error};
+      }
+      if (action.op === 'append') {
+        const plan = call('store','new_plan');
+        const ok = call('store','append', plan, 0, 'meta', action.value);
+        return {ok: ok === undefined ? null : ok, rows: plan.rows.map(r => [r.key, r.value]), error: ctx.level.sq_error};
+      }
+      if (action.op === 'quote' || action.op === 'encode' || action.op === 'snapshot') {
+        let value;
+        if (action.op === 'quote') value = call('json','quote', action.value, action.budget === undefined ? undefined : action.budget);
+        if (action.op === 'encode') value = call('json','encode', tree(action.state), action.budget === undefined ? undefined : action.budget);
+        if (action.op === 'snapshot') value = plain(call('core','independent_snapshot', tree(action.state)));
+        if (typeof value === 'string') return {size: value.length, value, error: ctx.level.sq_error};
+        return {value: value === undefined ? null : value, error: ctx.level.sq_error};
+      }
+      if (action.op === 'setdvar') {
+        ctx.setdvar(action.key, action.value);
+        return {kept: ctx.getdvar(action.key)};
+      }
+      throw new Error('unknown bank action ' + action.op);
+    });
+  }
   if (input.op === 'keyset') {
     result = [];
     for(let i=0;i<call('store','slots');i++)
@@ -3321,6 +3385,17 @@ function execute(input) {
 }
 const readline = require('readline').createInterface({input:process.stdin});
 readline.on('line', line => {
-  try { process.stdout.write(JSON.stringify(execute(JSON.parse(line)))+'\n'); }
+  try {
+    const input = JSON.parse(line);
+    const release = input.string_guard ? installStringGuard() : null;
+    let output;
+    try { output = execute(input); }
+    catch (e) {
+      if (!(e instanceof StringBoundError)) throw e;
+      output = {result: null, string_error: e.message, keys, writes, error: ctx.level.sq_error};
+    }
+    finally { if (release) release(); }
+    process.stdout.write(JSON.stringify(output)+'\n');
+  }
   catch(e) { console.error(e && e.stack ? e.stack : e); process.exit(1); }
 });
