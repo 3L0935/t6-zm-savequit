@@ -184,6 +184,19 @@ class CraftCase(GSCRunner):
         self.check_replayed(self.transaction(captured['state']), captured)
         self.check_terminal(self.transaction(captured['state'], **knobs), detail)
 
+    # A prison.world envelope with another `version`: the parser names it,
+    # and when the codec's map_state row admits it (a natural > 0,
+    # _savequit_codec.gsc:139) the restore refuses it untouched.
+    def check_version(self, version):
+        node = world_node()
+        node['version'] = version
+        out = self.fmt(world_node=node)
+        self.assertIsNone(out['world'])
+        self.assertEqual(out['error'], 'prison: refuse:craft-bad-shape:prison.world version')
+        if isinstance(version, int) and version > 0:
+            self.check_untouched(self.transaction(saved_state(power=node)),
+                                 'refuse:craft-bad-shape:prison.world version')
+
     # One PLAYED world: it restores, keeps its stubs, and reports exactly its
     # named craft omissions.
     def check_played(self, name):
@@ -361,6 +374,11 @@ class CraftFormatTests(CraftCase):
         self.assertIsNone(out['world'])
         self.assertEqual(out['error'], 'prison: refuse:craft-bad-shape:prison.world data keys')
         self.check_untouched(self.transaction(saved_state(power=third)), 'refuse:craft-bad-shape:prison.world')
+        # Only version 1 (a number) is this envelope: a later, zero or textual
+        # version is a shape error, never read as v1.
+        for version in (2, 0, '1'):
+            with self.subTest(version=version):
+                self.check_version(version)
         # The `power` row text is the v8 one: no schema version, row or codec.
         base = subprocess.run(['git', 'show', 'a47dbbf:mod/_savequit_schema.gsc'], cwd=ROOT,
                               capture_output=True, text=True)
@@ -858,6 +876,8 @@ class CraftMutationTests(CraftCase):
                      lambda s: s.check_played('acid_plane')),
         'om_pulley': (MOB, 'scripts\\zm\\_savequit_generic::add_unsupported(plan, "prison-craft:key-pulley-not-replayed");', ';',
                       lambda s: s.check_played('acid_plane')),
+        # F6: the prison.world envelope version.
+        'world_version': (WORLD, 'revision.value != "1") return', '0) return', lambda s: s.check_version(2)),
     }
 
     def test_each_guard_bites(self):
