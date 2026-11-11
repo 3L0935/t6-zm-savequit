@@ -1,3 +1,92 @@
+## 2026-11-11 — Octagonal: the script-spawned debris refusal is named (merge bbbad02)
+
+Third of three merges into `main`, no push, no deployment, no game launch.
+Branch `wt/t_c150e4ac`, commit `bc66fc7`, review card t_45a192b9 (approved),
+base `cb184a4`. 5 files, +58/−1, label only: no store field, no save format, no
+capture or restore path touched.
+
+`family_refusal_additional(asset)` in `mod/_savequit_registry.gsc` now returns
+`doors-outside-stock-scan:script-spawned-debris` for `zm_octagonal`, appended to
+the existing `refused:native-bo2-usermap:zm_octagonal` reasons — no earlier
+entry is replaced. `_savequit_buildables_report.gsc` carries the count (15
+`add_debris_trigger` calls at `debris_triggers.gsc:20-34`, 15 distinct origins)
+and `tools/lib/generic_plan_tests.py` pins the sentence.
+
+Verification measured at the merged tree `bbbad02`: `tools/test_roundtrip` 825
+tests OK, 0 skip (`5d651f5`: 824; the branch adds exactly the new
+`test_octagonal_refusal_additionally_names_script_spawned_debris`);
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors,
+`fused 63 modules, 795 functions into 6 files (107 renamed)`; `tools/test_release_fusion.py`
+13 OK, `tools/test_mod_builtins.py` 35 OK, `tools/test_script_budget.py` 10 OK,
+`tools/test_build_mod.sh` PASS.
+
+Final state of `main`: `tools/script_budget.py --listing
+research/evidence/script-cap/device-gsc-sha256-2026-11-10.txt --release
+build/mod/scripts` over 18 cases (ten DLC5 maps, three maps without fs_game, the
+three B2W conversions, octagonal with and without `--zone scripts/zm/=6`) is
+unchanged from `cb184a4`: our six files on every case, 0 refused, worst margin
+35 (`zm_moon` + DLC5), then 36 (asylum, cosmodrome) and 37 (factory, pentagon,
+prototype, sumpf, temple, theater); no map above 64, and the bundle layout is
+still six files, so none of the three lanes added a slot. Build reproducible
+byte for byte over two consecutive runs: `mod.ff` 192 bytes
+`c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`,
+`mod.iwd` 113158 bytes
+`b5f04f2bd2cca89748be6835ad94f7625d40f58d7bf906edcf81fa9d85a76220`,
+`mod.json` 201 bytes
+`0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da`;
+scripts `sq_b2w` `a068a53f…cf1`, `sq_interface` `02e50b3b…904`, `sq_maps`
+`f7dbf50d…440`, `sq_restore` `c4b1e154…151`, `sq_runtime` `e20bc018…551`,
+`sq_storage` `0bc77ced…e527` (full digests in the card handoff); entry manifest
+digest over the sorted `<sha256>  <name>` lines
+`5daf4fa0da71672f1f04b723364a9ad2020d1c0a9a0f2eeda85c8f44615ffd1c`. The
+`docs/INSTALL-BUNDLE.md` hash table is still the `b6467d2` one; card t_8b713532
+regenerates it.
+
+## 2026-11-11 — Sliding bound on a window's end while a stock invulnerable sequence holds (merge 5d651f5)
+
+Second of three merges into `main`, no push, no deployment, no game launch.
+Branch `wt/t_fad6777c`, commit `8ebef4d`, review card t_10af1904 (approved),
+base `cb184a4`. 11 files, +821/−16.
+
+New `mod/_savequit_stock_yield.gsc` (151 lines, fused into `sq_runtime.gsc`):
+while a stock invulnerable sequence holds, the end of a restore window slides
+one tick later, capped at +15 s, driven by a strict per-map predicate (Buried,
+Mob, Origins, Die Rise, Shangri-La, Ascension; Moon has a zero-frame stock
+protection and needs no guard). `_savequit_main.gsc` calls the guard before the
+enforcer and both disable paths. Harness `tools/lib/stock_yield_tests.py` (417
+lines) and `research/evidence/stock-yield/` (mutation run 17/17 red, budget
+transcript).
+
+Verification measured at the merged tree `5d651f5`: `tools/test_roundtrip` 824
+tests OK, 0 skip (`6d56a2b`: 788; the branch adds 36);
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors,
+`fused 63 modules, 793 functions into 6 files (107 renamed)`; bundle layout
+unchanged (the new module joins `sq_runtime.gsc`, no new slot).
+
+## 2026-11-11 — Schema v8: `emulated_perks` row, B2W replay through the map's purchase tail (merge 6d56a2b)
+
+First of three merges into `main` (base `cb184a4`), no push, no deployment, no
+game launch. Branch `wt/t_893f691d`, commit `57612f9`, review card t_36238226
+(approved). 21 files, +1185/−25.
+
+Schema v8 adds the `emulated_perks` row with named refusals: new
+`mod/_savequit_emulated_perks.gsc` (244 lines) and
+`mod/_savequit_hidden_perks.gsc` (71), wired through capture, restore, codec,
+store, schema, the generic plan and the buildables report; B2W replays the
+perks through the map's own purchase tail, DLC5 perma perks are rebuilt from
+dstats. Harness `tools/lib/emulated_perks_tests.py` (566 lines),
+`tools/emulated_perks_mutants.py`, and the fixture
+`tools/lib/fixtures/save-v7-ccube-u-device-2026-11-10.json` (byte for byte the
+device save). `docs/SPEC-v1.md` §5.3, `research/RECON.md` (engine-table
+`getperks` at guest `0x8743a4`, `_retain_perks` call sites) and
+`notes/BACKLOG.md` follow.
+
+Verification measured at the merged tree `6d56a2b`: `tools/test_roundtrip` 788
+tests OK, 0 skip (`cb184a4`: 744; the branch adds 44);
+`tools/build_mod.sh --compile-gsc` 0 warnings, 0 errors,
+`fused 62 modules, 778 functions into 6 files (105 renamed)`; bundle layout
+unchanged (six files, `sq_b2w` gains `_savequit_emulated_perks.gsc`).
+
 ## 2026-11-10 — Docs integration: MODLOG/RECON journal, SPEC 1.0, perk-HUD recon (merges 2e19f69, fb38214, 2e4d321)
 
 Docs-only integration of three branches into `main` (base `87377ec`), no code, no
