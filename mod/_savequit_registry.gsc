@@ -47,6 +47,12 @@ entries()
     // reads none.
     entry(rows, "tomb", "zm_tomb", "zclassic", "*",
           scripts\zm\_savequit_tomb::register);
+    // Mob of the Dead craftables (research/craftables-shared.md,
+    // research/prison-craftables.md). Mode and location from the stock map
+    // registration: zm_alcatraz_gamemodes.gsc:17 (zclassic, "prison") and
+    // zm_prison.gsc:78-79 (default start location "prison").
+    entry(rows, "prison", "zm_prison", "zclassic", "prison",
+          scripts\zm\_savequit_prison::register);
     // Custom map (WaW conversion), tuple measured on the device save of
     // 2026-11-10: research/power-replay-generic.md.
     entry(rows, "ccube", "zm_ccube_u_waw", "zclassic", "default",
