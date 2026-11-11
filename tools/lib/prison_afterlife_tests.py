@@ -554,6 +554,7 @@ class PrisonRefusalTests(PrisonCase):
         'c8': ({'flags': {'plane_trip_to_nml_successful': 1}}, C8),
         'c10_undefined': ({'unset_level': ['n_quest_iteration_count']}, C10),
         'c10_zero': ({'iteration': 0}, C10),
+        'c10_fraction': ({'iteration': 1.5}, C10),
         'c10_four_boxes': ({'box_set': 'missing'}, C10),
         'c10_duplicate': ({'box_set': 'duplicate'}, C10),
         'c10_unknown': ({'box_set': 'unknown'}, C10),
@@ -931,6 +932,9 @@ class PrisonMutationTests(PrisonCase):
                      '    if (0)\n', {'player': {'on_a_plane': 1}}, C7),
         'c8': (MACHINES, '    if (flag_on("plane_trip_to_nml_successful")) return scripts\\zm\\_savequit_prison_format::reward_label();\n',
                '', {'flags': {'plane_trip_to_nml_successful': 1}}, C8),
+        # A fractional counter is undeterminable: never truncated to 1.
+        'c10_fraction': (MACHINES, '    if (!isdefined(n) || n != int(n) || n < 1)\n',
+                         '    if (!isdefined(n) || n < 1)\n', {'iteration': 1.5}, C10),
     }
 
     def test_each_capture_refusal_guard_bites(self):
