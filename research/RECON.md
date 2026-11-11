@@ -2025,3 +2025,13 @@ Detail: `research/family-bundles.md`.
 - `getfunction` returning `undefined` for a missing export (R3) and the whole
   replay on the device: offline oracle only (research §5 experiment 1).
 - WaW `perk_think` threaded from a restore (not a purchase) on the guest VM.
+
+## 2026-11-11 — DLC5 in one adapter, nine rows (card t_fafc736b)
+
+Detail: `research/dlc5-adapter.md`. Code: `mod/_savequit_dlc5{,_rows}.gsc` in `sq_b2w`.
+
+- [pc-bc] Five and Shangri-La call the stock primitive from their own power
+  listener (`zm_pentagon.gsc:304`, `zm_temple_power.gsc:79-85`): a generic
+  primitive replay ran it twice there; their rows set the switch flags instead.
+- [offline] 767 OK (main 744); 9 row mutants + 17 single-op mutants red; margins
+  unchanged (worst zm_moon + DLC5: 35).

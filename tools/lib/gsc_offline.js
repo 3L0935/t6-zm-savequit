@@ -102,6 +102,9 @@ function translate(name) {
     // ccube_power's preflight really waits for the map's listeners. Its own
     // line, so the shared wait list below stays untouched by this lane.
     if (t === 'wait' && name === 'ccube_power' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
+    // The DLC5 rows wait for their own map's listener (readback) and space
+    // notifies by a frame, like the switch threads they complete.
+    if (t === 'wait' && name === 'dlc5' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
     if (t === '[[') return '(';
     if (t === ']]') return ')';
     if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines', 'nuketown_machines', 'nuketown_schedule'].includes(name) ? 'wait(' : '__wait('; }
@@ -627,6 +630,7 @@ function makeWorld(input) {
   if (w.ccube) ccubeWorld(out, w.ccube, log);
   // After ccube: zm_ccube_u_waw is both, and b2w chains its entity lookup.
   if (w.b2w) b2wWorld(out, w.b2w, log);
+  if (w.dlc5) dlc5World(out, w.map, w.dlc5, log);
   return out;
 }
 
@@ -1296,6 +1300,166 @@ function ccubeWorld(out, cfg, log) {
 }
 
 function struct(x) { return x === undefined ? null : JSON.parse(JSON.stringify(x)); }
+// DLC5 (Zombies Declassified) maps, reduced to what a row touches: the switch
+// trigger(s), the map's own switch body when a live trigger is pressed, the
+// power_on listener chain, the automatic call of the two switchless maps, and
+// the tail targets. Each behaviour is the map body cited by the row in
+// mod/_savequit_dlc5_rows.gsc; entity counts and labels are fixture values.
+// The stock primitive (_zm_game_module.gsc:119-138) is reduced to its flag.
+// Every map-side primitive call is logged `dlc5_map_primitive`, the mod's own
+// `generic_power_on`, so a test counts both.
+//   cfg: early_gate (an auto map's start_zombie_round_logic thread runs after
+//        the restore instead of before it), power_on (live flag at restore),
+//        missing [targetnames gone before the run], no_flags [flags never
+//        initialised], no_zones, chain_dead (Shangri-La's listener never
+//        runs), press (after the restore, press every switch still alive).
+const DLC5_MAPS = {
+  zm_prototype: {power: 'auto', switches: []},
+  zm_sumpf: {power: 'auto', switches: []},
+  zm_asylum: {switches: ['use_master_switch'], flags: ['electric_switch_used']},
+  zm_factory: {switches: ['use_power_switch']},
+  zm_theater: {switches: ['use_elec_switch']},
+  zm_pentagon: {switches: ['use_elec_switch']},
+  zm_cosmodrome: {switches: ['use_elec_switch']},
+  zm_temple: {switches: ['power_trigger_left', 'power_trigger_right'],
+              flags: ['left_switch_pulled', 'right_switch_pulled', 'left_switch_done', 'right_switch_done']},
+  zm_moon: {switches: ['use_elec_switch']},
+};
+function dlc5World(out, map, cfg, log) {
+  const spec = DLC5_MAPS[map];
+  if (!spec) throw new Error('dlc5 fixture: unknown map ' + map);
+  const level = out.level;
+  level.flag = Object.assign({}, level.flag || {});
+  let elapsed = 0;
+  let timers = [];
+  const at = (delay, fn) => timers.push({due: elapsed + delay, fn});
+  const ents = {};
+  const make = (name, extra = {}) => {
+    const e = {targetname: name, deleted: false, ...extra};
+    e.delete = () => { e.deleted = true; log.push(['dlc5_delete', name]); };
+    ents[name] = e;
+    return e;
+  };
+  for (const f of ['power_on', ...(spec.flags || [])])
+    if (!(cfg.no_flags || []).includes(f)) level.flag[f] = 0;
+  for (const name of spec.switches) make(name, {classname: 'trigger_use'});
+  const once = new Set();
+  const first = key => (once.has(key) ? false : (once.add(key), true));
+  const setFlag = name => {
+    if (level.flag[name] === undefined) throw new Error('flag_set before flag_init: ' + name);
+    level.flag[name] = 1;
+    onFlag(name);
+  };
+  const primitive = () => setFlag('power_on');
+  const mapPrimitive = who => { log.push(['dlc5_map_primitive', who]); primitive(); };
+  const notifyAll = (who, events) => { for (const e of events) log.push(['dlc5_listener', who, e]); };
+  // flag_wait("power_on") listeners and Shangri-La's two-switch chain.
+  function onFlag(name) {
+    if (name === 'power_on' && first('power_on')) {
+      if (map === 'zm_pentagon') {  // D/pentagon/zm_pentagon.gsc:301-324
+        mapPrimitive('listener');
+        notifyAll('listener', ['revive_on', 'juggernog_on', 'sleight_on', 'doubletap_on', 'Pack_A_Punch_on']);
+      }
+      if (map === 'zm_theater' || map === 'zm_cosmodrome' || map === 'zm_moon')
+        notifyAll('listener', ['revive_on', 'perks']);
+      if (map === 'zm_factory') notifyAll('listener', ['bridge']);  // :418-448
+      if (map === 'zm_temple' && !cfg.chain_dead) {  // on_power_on :87-103
+        for (const f of ['left_switch_pulled', 'right_switch_pulled'])
+          if (level.flag[f] !== undefined) setFlag(f);
+        notifyAll('listener', ['juggernog_on', 'perks']);
+      }
+    }
+    if (map !== 'zm_temple' || cfg.chain_dead) return;
+    // wait_for_power_switch :67-77 (0.5 s rotation), wait_for_power :79-85.
+    for (const side of ['left', 'right'])
+      if (name === side + '_switch_pulled' && first(side + '_rotate'))
+        at(0.5, () => setFlag(side + '_switch_done'));
+    if (level.flag.left_switch_done && level.flag.right_switch_done && first('chain'))
+      at(1.0, () => mapPrimitive('chain'));
+  }
+  // The map's switch thread, run only through a trigger still alive.
+  const press = name => {
+    const e = ents[name];
+    if (!e || e.deleted) return;
+    log.push(['dlc5_press', name]);
+    if (map === 'zm_pentagon') { e.delete(); setFlag('power_on'); return; }
+    if (map === 'zm_temple') { setFlag(name.endsWith('left') ? 'left_switch_pulled' : 'right_switch_pulled'); e.delete(); return; }
+    if (map === 'zm_factory' || map === 'zm_asylum') { mapPrimitive('switch'); e.delete(); return; }
+    e.delete();
+    mapPrimitive('switch');
+  };
+  // Verrueckt tail targets: two electric traps (electric_trap_think clears
+  // is_available at init), audio bump triggers of two labels.
+  const traps = map === 'zm_asylum' ? [0, 1].map(i => ({targetname: 'gas_access', id: i})) : [];
+  const bumps = map === 'zm_asylum' ? [['switch_door_trig', 1], ['switch_door_trig', 1], ['other_door', 1]]
+    .map(([script_label, script_activated]) => ({targetname: 'audio_bump_trigger', script_label, script_activated})) : [];
+  if (map === 'zm_factory' && !cfg.no_zones) {
+    level.zones = {};
+    for (const z of ['outside_east_zone', 'outside_west_zone', 'outside_south_zone', 'receiver_zone'])
+      level.zones[z] = {is_enabled: z === 'receiver_zone' ? 1 : 0, adjacent_zones: {}};
+  }
+  // Stock connect_zones (_zm_zonemgr.gsc:626-650).
+  out.dlc5Connect = (a, b, oneWay) => {
+    log.push(['connect_zones', a, b, oneWay]);
+    for (const z of [a, b]) {
+      level.zones[z] ||= {adjacent_zones: {}};
+      level.zones[z].is_enabled = 1;
+    }
+    level.zones[a].adjacent_zones[b] ||= {is_connected: 1};
+    if (!oneWay) level.zones[b].adjacent_zones[a] ||= {is_connected: 1};
+  };
+  // Live power at restore: a fresh load leaves every switch unpulled; an auto
+  // map already ran its own call 2 s before the round driver reaches the gate
+  // (_zm.gsc round_start wait), unless the fixture puts the gate first.
+  if (spec.power === 'auto' && !cfg.early_gate) mapPrimitive('round_logic');
+  if (cfg.power_on) primitive();
+  for (const name of (cfg.missing || [])) if (ents[name]) ents[name].deleted = true;
+  const priorAdvance = out.advance;
+  // Timers fire in time order, each at its own due time, so a timer that
+  // schedules another inside the same advance still lands in it.
+  out.advance = seconds => {
+    if (priorAdvance) priorAdvance(seconds);
+    const target = elapsed + seconds;
+    for (;;) {
+      const due = timers.filter(t => t.due <= target + 1e-9).sort((a, b) => a.due - b.due)[0];
+      if (!due) break;
+      timers = timers.filter(t => t !== due);
+      elapsed = Math.max(elapsed, due.due);
+      due.fn();
+    }
+    elapsed = target;
+  };
+  out.dlc5Primitive = primitive;
+  out.dlc5SetFlag = setFlag;
+  const priorLookup = out.lookup;
+  out.lookup = (name, field) => {
+    const e = ents[name];
+    if (field === 'targetname' && e) return e.deleted ? undefined : e;
+    return priorLookup ? priorLookup(name, field) : out.powerEntities?.[name];
+  };
+  out.entarray = (name, field) => {
+    if (field !== 'targetname') return undefined;
+    if (name === 'gas_access') return traps;
+    if (name === 'audio_bump_trigger') return bumps;
+    return undefined;
+  };
+  level.notify = event => log.push(['level_notify', event]);
+  out.dlc5After = () => {
+    if (spec.power === 'auto' && cfg.early_gate) mapPrimitive('round_logic');
+    if (cfg.press) for (const name of spec.switches) press(name);
+    out.advance(5);
+  };
+  out.dlc5Summary = () => ({
+    map, power_on: level.flag.power_on ?? null,
+    flags: Object.fromEntries((spec.flags || []).map(f => [f, level.flag[f] ?? null])),
+    entities: Object.fromEntries(Object.entries(ents).map(([n, e]) => [n, e.deleted ? 'deleted' : 'live'])),
+    traps: traps.map(t => t.is_available ?? null),
+    bumps: bumps.map(b => [b.script_label, b.script_activated]),
+    zones: level.zones ? Object.fromEntries(Object.entries(level.zones).map(([n, z]) =>
+      [n, {enabled: z.is_enabled ?? null, adjacent: Object.fromEntries(Object.entries(z.adjacent_zones || {})
+        .map(([k, v]) => [k, v.is_connected ?? null]))}])) : null,
+  });
+}
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
 function cells(m) {
   const out = [];
@@ -1447,6 +1611,24 @@ function execute(input) {
       calls.push(['flag_clear', name]);
       if (ctx.level.flag[name] === undefined) throw new Error('flag_clear before flag_init: ' + name);
       ctx.level.flag[name] = 0;
+    };
+  }
+  // Stock helpers a DLC5 row calls (_utility.gsc:91, _zm_zonemgr.gsc:626).
+  ctx.maps_mp__utility__exploder = n => calls.push(['exploder', n]);
+  ctx.maps_mp_zombies__zm_zonemgr__connect_zones = (a, b, oneWay) => {
+    if (!world || !world.dlc5Connect) throw new Error('connect_zones called without a dlc5 world');
+    world.dlc5Connect(a, b, oneWay);
+  };
+  if (world && world.dlc5Primitive) {
+    // The stock primitive and flag_set on the DLC5 fixture: the map's own
+    // listeners react to the flags they set.
+    ctx.maps_mp_zombies__zm_game_module__turn_power_on_and_open_doors = () => {
+      calls.push(['generic_power_on']);
+      world.dlc5Primitive();
+    };
+    ctx.common_scripts_utility__flag_set = name => {
+      calls.push(['flag_set', name]);
+      world.dlc5SetFlag(name);
     };
   }
   if (world && world.ccubeBridge) {
@@ -2563,7 +2745,7 @@ function execute(input) {
   }
   // The Nuketown fixture owns a stateful flag_set (the delivery lock); every
   // other world only records the call.
-  if (!(world && (world.nuketownEntries || world.ccubeBridge))) ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
+  if (!(world && (world.nuketownEntries || world.ccubeBridge || world.dlc5Primitive))) ctx.common_scripts_utility__flag_set = name => calls.push(['flag_set', name]);
   if (input.op === 'restore' && input.world) {
     if (!world) throw new Error('restore requires a world');
     // Deployed replay waits for the stock watcher to resume; advance the same
@@ -2833,6 +3015,10 @@ function execute(input) {
       world.advance(31);
       manual_power_on = ctx.level.flag?.power_on;
     }
+    // DLC5: what the map does after the gate (an auto map's late round logic,
+    // a player pressing every switch still alive), then five seconds of its
+    // listeners.
+    if (world.dlc5After && steps[0]?.[1]) world.dlc5After();
     ctx.diag__note = originalNote;
     const retry = ctx.level.sq_runtime.restore_failed ? call('adapters','apply_restore',tree(input.state)) : null;
     // The absent-registry installation stays absent for the whole request: a
@@ -2865,7 +3051,16 @@ function execute(input) {
             nuketown_park: ctx.level.sq_runtime.nk_park_decision ?? null,
             ccube: world.ccubeSummary ? world.ccubeSummary() : null,
             b2w: world.b2wSummary ? world.b2wSummary() : null,
+            dlc5: world.dlc5Summary ? world.dlc5Summary() : null,
             delivered, logs};
+  }
+  if (input.op === 'dlc5_rows') {
+    // The DLC5 table as the adapter reads it (_savequit_dlc5_rows::rows),
+    // with each ";" list split by the module's own list().
+    const split = text => [...call('dlc5_rows', 'list', text)];
+    result = call('dlc5_rows', 'rows').map(r => ({
+      asset: r.asset, name: r.name, power: r.power, flags: split(r.flags), tail: split(r.tail),
+      machines: r.machines, entities: split(r.entities), cosmetic: split(r.cosmetic)}));
   }
   if (input.op === 'nuketown_format') {
     const parsed = input.node === undefined ? undefined : call('nuketown_format', 'parse', tree(input.node));

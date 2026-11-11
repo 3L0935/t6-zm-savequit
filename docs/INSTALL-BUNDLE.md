@@ -18,19 +18,21 @@ game root.
 
 | file | bytes | sha256 |
 |---|---|---|
-| `scripts/zm/sq_runtime.gsc` | 32954 | `c87801572e8f9f97b8c5e0a968652924d411f7194802a45cc6e48f39e5d611f7` |
+| `scripts/zm/sq_runtime.gsc` | 34058 | `e4ceb3582f4280e447573f2a8b1f9c9c8f178bc08383d32212f06dc8d41c5832` |
 | `scripts/zm/sq_storage.gsc` | 41486 | `e347f4004c9c73026163e57483e16199bbfc976eba2f4d625484f18fe77e7c1b` |
 | `scripts/zm/sq_interface.gsc` | 34862 | `670329c2372062027b110cdb24fbcbc2e7ee245f338d21e4334bdfe00fac713a` |
 | `scripts/zm/sq_restore.gsc` | 49433 | `6bd0d3b1871058cd4e701a5ee720c62b684452bad866fbe69ed02701fb88c451` |
 | `scripts/zm/sq_maps.gsc` | 83749 | `8505ce93157fbbb842cc9c2eeef127b7ce0c8b9595b4e43edf44e270ad85d233` |
-| `scripts/zm/sq_b2w.gsc` | 10667 | `d2177fe64698c6c0fb4341cb40cdf9a2014e0c683e875680abb243162aa26531` |
+| `scripts/zm/sq_b2w.gsc` | 19069 | `379d5b8004aaf05112fb4f8150972d68ad0075cab2ba8902e10105cb7a76795e` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 109439 | `47b4ab2209e919d5f4874b0dac65741272c8392cd4c95a14431c31d2de8d42a5` |
+| `mod.iwd` | 113300 | `7bc9b3caecb0b85397d6827743702ed04b04c7729b108cd466fc42c4038dab9c` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md): `sq_maps`
 holds the stock BO2 extensions (TranZit and its buildables, Nuketown, Die
-Rise), `sq_b2w` the waw2bo2 conversion layer. The previous layout shipped
+Rise), `sq_b2w` the converted third-party packages (waw2bo2 layer and the
+DLC5 adapter, research/dlc5-adapter.md). Manifest and drop-in ZIP digests below
+were taken on `b6467d2` and must be regenerated for this build. The previous layout shipped
 `sq_transit.gsc` instead of `sq_b2w.gsc`; see §3 step 2.
 
 Two manifests ship next to them, so the install is verifiable byte for byte

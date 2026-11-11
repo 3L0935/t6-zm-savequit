@@ -564,6 +564,9 @@ class GenericPlanTests(GSCRunner):
         rows = re.findall(r'family\(rows, ("[^"]+"|native_usermap_family\(\)), "([^"]+)", ([01])\);', body)
         self.assertEqual(rows, [('"b2w"', 'zm_ccube_u_waw', '0'), ('"b2w"', 'zm_ccube_waw', '0'),
                                 ('"b2w"', 'zm_rancid_waw', '0'),
-                                ('native_usermap_family()', 'zm_octagonal', '1')])
+                                ('native_usermap_family()', 'zm_octagonal', '1')]
+                         + [('"dlc5"', asset, '1') for asset in (
+                             'zm_prototype', 'zm_asylum', 'zm_sumpf', 'zm_factory', 'zm_theater',
+                             'zm_pentagon', 'zm_cosmodrome', 'zm_temple', 'zm_moon')])
         # The B2W extension stays a single tuple row, now shipped by sq_b2w.
         self.assertEqual(re.findall(r'entry\(rows, "ccube", "([^"]+)"', source), ['zm_ccube_u_waw'])

@@ -61,12 +61,15 @@ class ReleaseFusionTests(unittest.TestCase):
     def test_bundles_follow_the_map_families(self):
         # research/family-bundles.md §1: stock BO2 extensions (TranZit and its
         # buildables, Nuketown, Die Rise) in sq_maps, the waw2bo2 conversion
-        # layer in sq_b2w, generic core and registry in sq_runtime.
+        # layer and the DLC5 adapter (research/dlc5-adapter.md, AF closed
+        # question 2: third-party versioned map packages) in sq_b2w, generic
+        # core and registry in sq_runtime.
         self.assertEqual(sorted(self.plan), ['sq_b2w.gsc', 'sq_interface.gsc', 'sq_maps.gsc',
                                              'sq_restore.gsc', 'sq_runtime.gsc', 'sq_storage.gsc'])
         self.assertEqual(self.plan['sq_b2w.gsc'], ['_savequit_ccube.gsc', '_savequit_ccube_format.gsc',
-                                                   '_savequit_ccube_power.gsc',
-                                               '_savequit_emulated_perks.gsc'])
+                                                   '_savequit_ccube_power.gsc', '_savequit_dlc5.gsc',
+                                                   '_savequit_dlc5_rows.gsc',
+                                                   '_savequit_emulated_perks.gsc'])
         stock = ('_savequit_transit', '_savequit_buildables_', '_savequit_nuketown',
                  '_savequit_highrise', '_savequit_anchor_layout')
         self.assertEqual([m for m in self.plan['sq_maps.gsc'] if not m.startswith(stock)], [])

@@ -45,7 +45,32 @@ entries()
     // 2026-11-10: research/power-replay-generic.md.
     entry(rows, "ccube", "zm_ccube_u_waw", "zclassic", "default",
           scripts\zm\_savequit_ccube::register);
+    // DLC5 (Zombies Declassified): one extension, nine rows of
+    // _savequit_dlc5_rows (research/dlc5-adapter.md). Only zm_factory's tuple
+    // is measured (research/custom-map-generic-path.md, device run of
+    // 2026-11-05: zm_factory / zclassic / factory). The other eight keep the
+    // mode exact and leave the location open (`*`): each map has one start
+    // location and the extension reads none. Another gametype (the package's
+    // own Grief/Turned modes) matches no row and gets the generic core, named
+    // by the dlc5 rows of families().
+    entry(rows, "dlc5", "zm_factory", "zclassic", "factory", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_prototype", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_asylum", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_sumpf", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_theater", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_pentagon", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_cosmodrome", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_temple", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_moon", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
     return rows.rows;
+}
+
+// A row's location `*` accepts any location of an exact asset and mode; every
+// other field is an exact match.
+matches(row, asset, mode, location)
+{
+    if (row.asset != asset || row.mode != mode) return 0;
+    return row.location == "*" || row.location == location;
 }
 
 entry(rows, id, asset, mode, location, register)
@@ -71,7 +96,7 @@ register_for(launch)
     rows = entries();
     for (i = 0; i < rows.size; i++)
     {
-        if (rows[i].asset != asset || rows[i].mode != mode || rows[i].location != location) continue;
+        if (!matches(rows[i], asset, mode, location)) continue;
         return [[rows[i].register]]();
     }
     return 0;
@@ -136,6 +161,10 @@ latched(rt)
 // - native-bo2-usermap: BO2 custom maps built on the community `_zm_usermap`
 //   template (§6): stock `_zm` stack, world objects spawned by script outside
 //   every stock scan. Refused: no extension, the refusal is named.
+// - dlc5: the nine Zombies Declassified maps. Their extension is the `dlc5`
+//   rows of `entries()`; this row only answers when the generic core runs on
+//   one of them instead (a tuple no entry matches): the row's post-switch work
+//   is then not replayed, so the generic path names `refused:dlc5:<asset>`.
 families()
 {
     rows = spawnstruct();
@@ -144,6 +173,15 @@ families()
     family(rows, "b2w", "zm_ccube_waw", 0);
     family(rows, "b2w", "zm_rancid_waw", 0);
     family(rows, native_usermap_family(), "zm_octagonal", 1);
+    family(rows, "dlc5", "zm_prototype", 1);
+    family(rows, "dlc5", "zm_asylum", 1);
+    family(rows, "dlc5", "zm_sumpf", 1);
+    family(rows, "dlc5", "zm_factory", 1);
+    family(rows, "dlc5", "zm_theater", 1);
+    family(rows, "dlc5", "zm_pentagon", 1);
+    family(rows, "dlc5", "zm_cosmodrome", 1);
+    family(rows, "dlc5", "zm_temple", 1);
+    family(rows, "dlc5", "zm_moon", 1);
     return rows.rows;
 }
 
@@ -215,7 +253,7 @@ row_for(launch)
     location = scripts\zm\_savequit_store::string(launch, "location");
     rows = entries();
     for (i = 0; i < rows.size; i++)
-        if (rows[i].asset == asset && rows[i].mode == mode && rows[i].location == location)
+        if (matches(rows[i], asset, mode, location))
             return rows[i];
     return undefined;
 }
