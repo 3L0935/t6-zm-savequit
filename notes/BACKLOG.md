@@ -177,7 +177,10 @@ as facts, no plan attached.
   (`research/hud-provider.md`, "Text fallback block"). On TranZit this is exactly
   the Mule Kick case. A compact variant that keeps three weapons needs a measured
   line height and glyph width first; the current numbers are a declared
-  hypothesis, not a screenshot.
+  hypothesis, not a screenshot. `tools/probe/panel-scale/zzz_sq_scale.gsc`
+  (pages P1/P5) is the probe that would measure both: it compiles and its
+  bytecode is fixed as of 2026-11-14, but it has not run — no frame exists, so
+  the variant stays closed.
 - `tools/gsc_sources.py:175` does not save the manifest immediately if an export
   is malformed and raises, so the failure path can lose the manifest while the
   doc claims it is preserved. Raised by the review of the GSC sources task, kept
