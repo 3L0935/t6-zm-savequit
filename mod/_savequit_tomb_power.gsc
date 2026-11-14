@@ -74,6 +74,10 @@ restore_power(player, power)
         level.sq_error = "origins: tomb-replay-readback:" + miss;
         return 0;
     }
+    // The world beyond the generators: records, chamber door, gramophone
+    // placement, crypt zone, discs and the Panzer cadence (_savequit_tomb_world,
+    // design §4 and §7). Same slot, before the core doors and debris.
+    if (!scripts\zm\_savequit_tomb_world::apply_world_state(world, player)) return 0;
     return 1;
 }
 

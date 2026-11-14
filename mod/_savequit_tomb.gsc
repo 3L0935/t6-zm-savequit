@@ -1,13 +1,17 @@
-// Origins (zm_tomb) extension: the six generators, phase S1.
+// Origins (zm_tomb) extension: the six generators, the records, the gramophone,
+// the chamber and the Panzer cadence.
 //
-// Design (read in place, not restated): research/tomb-generators-staffs.md
-// (task t_f1614089). The adapter is the mandatory core with Origins hooks:
-//   - capture_power writes `tomb.world` v1 (_savequit_tomb_format) into the
+// Designs (read in place, not restated): research/tomb-generators-staffs.md
+// (generators, task t_f1614089) and research/tomb-staffs-s2.md (the staff lane,
+// task t_1426f1e7: §4 records/gramophone/chamber/discs, §7 Panzer cadence,
+// §12 refusals). The adapter is the mandatory core with Origins hooks:
+//   - capture_power writes `tomb.world` (_savequit_tomb_format, v2) into the
 //     existing `power` envelope instead of the generic switch, after the named
-//     capture refusals R1-R10 (design §3.2);
-//   - plan_world refuses a save that predates the generators (R11) or carries
-//     a staff in its loadout (R8, restore side), checks the live map is fresh
-//     (design §4.1) and installs the replay in the core power slot;
+//     capture refusals R1-R10 (design §3.2) and the world refusals below;
+//   - plan_world refuses a save that predates the generators (R11) or carries a
+//     staff in its loadout (R8, restore side; the staff lane replays them and
+//     stays its own card), checks the live map is fresh (design §4.1) and
+//     installs the replay in the core power slot;
 //   - restore_power (_savequit_tomb_power) is the replay itself. Declaring it
 //     is also what keeps the generic switch capability off Origins
 //     (_savequit_power::plan): a saved generic.switch "on" can never reach the
@@ -20,8 +24,8 @@
 // reference rejects the whole script at load, per map"), and this module is
 // fused into sq_maps, which every map loads.
 //
-// Sources cited as in the design: O/ = artifacts/map-compatibility/source/
-// zm_tomb_patch/maps/mp/, OZ/ = O/zombies/.
+// Sources cited as in the designs: O/ = artifacts/map-compatibility/source/
+// zm_tomb_patch/maps/mp/, OZ/ = O/zombies/, C/ = the common zone copies.
 #include scripts\zm\_savequit_players;
 
 register()
@@ -37,8 +41,9 @@ register()
     a.plan_world = scripts\zm\_savequit_tomb::plan_world;
     a.capture_power = scripts\zm\_savequit_tomb::capture_power;
     a.restore_power = scripts\zm\_savequit_tomb_power::restore_power;
-    // Quests, staffs beyond pristine, the tank, the robots and the Panzer
-    // schedule stay unobserved; wonder_quest is retained like the core does.
+    // Staff progress, the tank, the robots and the Easter egg past its
+    // automatic steps stay refused (design §12); wonder_quest is retained
+    // like the core does.
     a.core_only = 1;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
@@ -72,7 +77,49 @@ field(name)
     return codegetworldclientfield(name);
 }
 
-// "" when the registry is the six registered generators, each with its flag
+// "0" when undefined, so the payload never carries a null.
+num_of(value)
+{
+    if (!isdefined(value)) return 0;
+    return value;
+}
+
+// "0" or "1" for a live boolean field.
+on_of(value)
+{
+    if (!isdefined(value) || !value) return 0;
+    return 1;
+}
+
+// "1" when a player holds the weapon; hasweapon is the builtin the stock
+// pickup bodies use (main_quest:494).
+holds(player, weapon)
+{
+    if (!isdefined(player) || !isdefined(weapon) || !weapon.size) return 0;
+    return on_of(player hasweapon(weapon));
+}
+
+// The element names of _savequit_tomb_format, re-exported for the replay and
+// the probe so the enum lives in exactly one file.
+elements() { return scripts\zm\_savequit_tomb_format::elements(); }
+puzzles() { return scripts\zm\_savequit_tomb_format::puzzles(); }
+records() { return scripts\zm\_savequit_tomb_format::records(); }
+
+// The level.a_elemental_staffs entry of an element, undefined when absent.
+// Order there is air, fire, lightning, water; `staff.enum` is fire=1..water=4
+// (O/zm_tomb_main_quest.gsc:67-70, :71-74), so the enum is the identity.
+staff_struct(element)
+{
+    if (!isdefined(level.a_elemental_staffs)) return undefined;
+    for (i = 0; i < level.a_elemental_staffs.size; i++)
+    {
+        staff = level.a_elemental_staffs[i];
+        if (isdefined(staff.element) && staff.element == element) return staff;
+    }
+    return undefined;
+}
+
+// "": when the registry is the six registered generators, each with its flag
 // table; else what is wrong (R4 detail). Registry: level.zone_capture.zones,
 // keyed by script_noteworthy (O/zm_tomb_capture_zones.gsc:532).
 zones_error()
@@ -88,10 +135,180 @@ zones_error()
     return "";
 }
 
-// --- capture (design §3.2) -------------------------------------------------
+// --- staff registry (read-only, R8 channel) ---------------------------------
 
-// "" when the live map is at a stable checkpoint, else the first failing label
-// of R1-R10. R4 runs first: every other rule reads the registry it checks.
+// Staff elements in enum order fire=1, air=2, lightning=3, water=4
+// (O/zm_tomb_main_quest.gsc:67-70); piece clientfields use these names
+// (O/zm_tomb_craftables.gsc:342-357).
+staff_elements() { return scripts\zm\_savequit_tomb_format::elements(); }
+
+// The element of a staff weapon name, "revive" for staff_revive_zm, "" when
+// the name is not a staff. Base, upgraded and melee variants all carry
+// "staff_<element>" (W/ dump, design §5.1 of research/tomb-generators-staffs.md).
+staff_element(name)
+{
+    if (!isdefined(name) || !issubstr(name, "staff")) return "";
+    e = staff_elements();
+    for (i = 0; i < e.size; i++)
+        if (issubstr(name, "staff_" + e[i])) return e[i];
+    return "revive";
+}
+
+// The record clientfields in mask order (_savequit_tomb_format::records): the
+// probe predates the staff lane's format module owning them.
+record_fields() { return scripts\zm\_savequit_tomb_format::records(); }
+
+// The four piece stubs of a staff craftable in registration order
+// (gem, upper_staff, middle_staff, lower_staff; O/zm_tomb_craftables.gsc:222-234),
+// [] when the craftables registry is not readable yet.
+staff_pieces(element)
+{
+    if (!isdefined(level.zombie_include_craftables)) return [];
+    c = level.zombie_include_craftables["elemental_staff_" + element];
+    if (!isdefined(c) || !isdefined(c.a_piecestubs)) return [];
+    return c.a_piecestubs;
+}
+
+// "": when every staff piece stub and the level staff structs are readable, else
+// the first missing dependency (the staff lane's restore readiness, design §9
+// step 1, read at capture only to keep the R8 answer honest).
+staffs_error()
+{
+    e = staff_elements();
+    for (i = 0; i < e.size; i++)
+    {
+        if (!isdefined(staff_struct(e[i]))) return "struct:" + e[i];
+        pieces = staff_pieces(e[i]);
+        if (pieces.size != 4) return "pieces:" + e[i];
+        for (j = 0; j < pieces.size; j++)
+            if (!isdefined(pieces[j].piecespawn)) return "spawn:" + e[i] + "." + j;
+    }
+    if (!isdefined(level.craftables_crafted)) return "ledger";
+    return "";
+}
+
+// "" when every staff is pristine (design §5.2 of tomb-generators-staffs.md),
+// else the first element that is not. Live channels only: craft ledger, piece
+// clientfields, piece count, quest_state, puzzle and unlock flags, held
+// weapons, owner clientfield.
+staff_progress(player)
+{
+    e = staff_elements();
+    p = puzzles();
+    parts = [];
+    parts[0] = "gem";
+    parts[1] = "ustaff";
+    parts[2] = "mstaff";
+    parts[3] = "lstaff";
+    for (i = 0; i < e.size; i++)
+    {
+        craftable = "elemental_staff_" + e[i];
+        if (isdefined(level.craftables_crafted[craftable]) && level.craftables_crafted[craftable]) return e[i];
+        for (j = 0; j < parts.size; j++)
+            if (field("piece_staff_zm_" + parts[j] + "_" + e[i]) != 0) return e[i];
+        if (isdefined(level.num_staffpieces_picked_up[craftable]) && level.num_staffpieces_picked_up[craftable] > 0) return e[i];
+        if (field("quest_state" + (i + 1)) != 0) return e[i];
+        if (flag_on(p[i] + "_puzzle_1_complete") || flag_on(p[i] + "_puzzle_2_complete")) return e[i];
+        if (flag_on("staff_" + e[i] + "_zm_upgrade_unlocked")) return e[i];
+    }
+    if (isdefined(player))
+    {
+        held = player getweaponslist();
+        for (i = 0; i < held.size; i++)
+        {
+            element = staff_element(held[i]);
+            if (element.size) return element;
+        }
+    }
+    // Owner clientfield of the solo player (entity 0): the element enum
+    // (O/zm_tomb_craftables.gsc:674, :1339).
+    owner = field("staff_player1");
+    if (owner != 0)
+    {
+        if (owner >= 1 && owner <= 4) return e[owner - 1];
+        return "player1";
+    }
+    return "";
+}
+
+// --- gramophone, chamber, records, discs (read-only) ------------------------
+
+// The chamber door position struct: it owns the gramophone model and the door
+// trigger (O/zm_tomb_main_quest.gsc:337-345).
+door_position() { return getent("chamber_entrance_position", "targetname"); }
+
+// The door entity itself: its thread drives the six second opening sequence
+// (:330-405) and its `trigger` is the stub the player uses.
+chamber_door() { return getent("chamber_entrance", "targetname"); }
+
+// The four stargate structs, in entity order (chambers_init :187-190).
+stargates() { return getentarray("stargate_gramophone_pos", "targetname"); }
+
+// 0 world, 1 held, 2 at the chamber door, 3..6 portal 1..4, -1 transient.
+// A placed gramophone is a live model on the struct that owns the thread; the
+// shared piece's clientfield is 1 exactly while a player carries it
+// (OZ/_zm_craftables.gsc:694-699, main_quest:289-291 and :392-399).
+gramophone_code()
+{
+    if (!flag_on("gramophone_placed"))
+    {
+        if (field("piece_record_zm_player") != 0) return 1;
+        return 0;
+    }
+    position = door_position();
+    if (isdefined(position) && isdefined(position.gramophone_model)) return 2;
+    gates = stargates();
+    for (i = 0; i < gates.size; i++)
+        if (isdefined(gates[i].gramophone_model))
+        {
+            if (!isdefined(gates[i].script_int) || gates[i].script_int < 1 || gates[i].script_int > 4) return -1;
+            return 3 + gates[i].script_int - 1;
+        }
+    // Placed, no model and no portal: the model is mid-transit.
+    return -1;
+}
+
+// The door opening sequence is running while its trigger is off (trigger_off
+// moves a stub by -10000 and keeps its realorigin, common_scripts/utility.gsc
+// :1033-1041) and the gramophone stands at the door (:367-373).
+door_opening()
+{
+    if (flag_on("chamber_entrance_opened")) return 0;
+    position = door_position();
+    if (!isdefined(position) || !isdefined(position.gramophone_model)) return 0;
+    door = chamber_door();
+    if (!isdefined(door) || !isdefined(door.trigger)) return 0;
+    return isdefined(door.trigger.realorigin);
+}
+
+// The portal index of a teleporter that is mid-build, 0 when none is
+// (main_quest:293-295: flag set while building, cleared when ready).
+portal_building()
+{
+    for (n = 1; n <= 4; n++)
+        if (flag_on("teleporter_building_" + n)) return n;
+    return 0;
+}
+
+// A player inside a teleport (main_quest:551-612 waits on the event; the
+// engine sets player.teleporting during the transit).
+player_teleporting(player)
+{
+    if (!isdefined(player)) return 0;
+    return on_of(player.teleporting);
+}
+
+// The four crypt discs in entity order (quest_crypt:36, :52-58).
+discs()
+{
+    return getentarray("crypt_puzzle_disc", "script_noteworthy");
+}
+
+// --- capture refusals -------------------------------------------------------
+
+// "" when the live map is at a stable checkpoint, else the first failing label.
+// R4 runs first: every other rule reads the registry it checks. Order and
+// labels: design §3.2 (R1-R7, R8) then §12 (the world rules).
 refusal(player)
 {
     if (zones_error().size) return "tomb-zones-unreadable";
@@ -127,7 +344,8 @@ refusal(player)
     // R5: a weapon is inside the Pack-a-Punch (:324).
     if (flag_on("pack_machine_in_use")) return "tomb-pap-in-use";
     // R6/R7: the Panzer entity and an armed spawn cannot be replayed
-    // (OZ/_zm_ai_mechz.gsc:350-357, :373, :411-418).
+    // (OZ/_zm_ai_mechz.gsc:350-357, :373, :411-418). Its cadence is captured
+    // and restored; the entity itself is not.
     if (isdefined(level.zombie_team))
     {
         ai = getaispeciesarray(level.zombie_team, "all");
@@ -135,113 +353,90 @@ refusal(player)
             if (isdefined(ai[i].is_mechz) && ai[i].is_mechz && isalive(ai[i])) return "tomb-mechz-alive";
     }
     if (isdefined(level.mechz_left_to_spawn) && level.mechz_left_to_spawn > 0) return "tomb-mechz-pending";
-    // R8: any staff progress (design §5.2).
+    // R8: staff progress belongs to the staff lane (design §12 of
+    // tomb-staffs-s2.md), which replays it; until then it is refused, not
+    // captured. The registry gate first: the predicate reads it.
+    detail = staffs_error();
+    if (detail.size) return "tomb-staffs-unreadable:" + detail;
     element = staff_progress(player);
     if (element.size) return "tomb-staff-progress:" + element;
-    // R9: gramophone, vinyls and the chamber are staff prerequisites.
-    records = record_fields();
-    for (i = 0; i < records.size; i++)
-        if (field(records[i]) != 0) return "tomb-gramophone-progress";
-    if (flag_on("gramophone_placed") || flag_on("chamber_entrance_opened")) return "tomb-gramophone-progress";
-    // R10: the eight-stage Easter egg (O/zm_tomb_ee_main.gsc:72-81).
-    if (isdefined(level.n_ee_step) && level.n_ee_step > 0) return "tomb-ee-progress";
-    if (flag_on("ee_all_staffs_crafted")) return "tomb-ee-progress";
+    // The gramophone, the chamber and the crypt discs are world state now:
+    // only their transients are refused (design §4, §12).
+    if (door_opening()) return "tomb-chamber-door-opening";
+    n = portal_building();
+    if (n) return "tomb-portal-building:" + n;
+    if (player_teleporting(player)) return "tomb-player-teleporting";
+    if (gramophone_code() < 0) return "tomb-gramophone-placement";
+    if (flag_on("disc_rotation_active")) return "tomb-disc-rotating";
+    // R10: the Easter egg is replayed only up to its automatic steps
+    // (design §7): planted staffs and any step past the two automatic ones are
+    // live entities and staged quest state.
+    if (ee_progress()) return "tomb-ee-progress";
     return "";
 }
 
-// Staff elements in enum order fire=1, air=2, lightning=3, water=4
-// (O/zm_tomb_main_quest.gsc:67-70); piece clientfields use these names
-// (O/zm_tomb_craftables.gsc:342-357).
-elements()
+// 1 when the Easter egg left its automatic prefix (O/zm_tomb_ee_main.gsc
+// :72-109): a staff is planted in a robot, or the stage moved past step_2.
+// step_0..step_2 re-derive themselves from the replayed flags (all four
+// staffs crafted and upgraded, every zone captured).
+ee_progress()
 {
-    out = [];
-    out[0] = "fire";
-    out[1] = "air";
-    out[2] = "lightning";
-    out[3] = "water";
-    return out;
+    if (isdefined(level.n_ee_robot_staffs_planted) && level.n_ee_robot_staffs_planted > 0) return 1;
+    if (!isdefined(level._cur_stage_name)) return 0;
+    stage = level._cur_stage_name;
+    if (stage == "step_0" || stage == "step_1" || stage == "step_2") return 0;
+    return 1;
 }
 
-// Puzzle flag prefixes of the same elements (O/zm_tomb_quest_fire.gsc:15-16,
-// quest_air.gsc:14-15, quest_elec.gsc:17-18, quest_ice.gsc:15-16).
-puzzles()
-{
-    out = [];
-    out[0] = "fire";
-    out[1] = "air";
-    out[2] = "electric";
-    out[3] = "ice";
-    return out;
-}
+// --- capture ---------------------------------------------------------------
 
-// O/zm_tomb_craftables.gsc:358-363.
-record_fields()
+// The world object of the live map: g (door, gramophone, records, chamber
+// zone, discs) and the Panzer cadence. staffs stays at its pristine default:
+// R8 refuses any staff progress before this runs.
+world_state()
 {
-    out = [];
-    out[0] = "piece_record_zm_player";
-    out[1] = "piece_record_zm_vinyl_master";
-    out[2] = "piece_record_zm_vinyl_air";
-    out[3] = "piece_record_zm_vinyl_water";
-    out[4] = "piece_record_zm_vinyl_fire";
-    out[5] = "piece_record_zm_vinyl_lightning";
-    return out;
-}
-
-// The element of a staff weapon name, "revive" for staff_revive_zm, "" when
-// the name is not a staff. Base, upgraded and melee variants all carry
-// "staff_<element>" (W/ dump, design §5.1).
-staff_element(name)
-{
-    if (!isdefined(name) || !issubstr(name, "staff")) return "";
-    e = elements();
-    for (i = 0; i < e.size; i++)
-        if (issubstr(name, "staff_" + e[i])) return e[i];
-    return "revive";
-}
-
-// "" when every staff is pristine (design §5.2), else the first element that
-// is not. Live channels only: craft ledger, piece clientfields, piece count,
-// quest_state, puzzle and unlock flags, held weapons, owner clientfield.
-staff_progress(player)
-{
-    e = elements();
-    p = puzzles();
-    parts = [];
-    parts[0] = "gem";
-    parts[1] = "ustaff";
-    parts[2] = "mstaff";
-    parts[3] = "lstaff";
-    for (i = 0; i < e.size; i++)
+    g = scripts\zm\_savequit_tomb_format::default_g();
+    g[0] = on_of(flag_on("chamber_entrance_opened"));
+    g[1] = gramophone_code();
+    mask = 0;
+    all = records();
+    for (i = 0; i < all.size; i++)
+        if (field(all[i]) != 0) mask += 1 << i;
+    g[2] = mask;
+    g[3] = on_of(flag_on("activate_zone_chamber"));
+    crypt = discs();
+    if (crypt.size != 4)
     {
-        craftable = "elemental_staff_" + e[i];
-        if (isdefined(level.craftables_crafted) && isdefined(level.craftables_crafted[craftable])
-            && level.craftables_crafted[craftable]) return e[i];
-        for (j = 0; j < parts.size; j++)
-            if (field("piece_staff_zm_" + parts[j] + "_" + e[i]) != 0) return e[i];
-        if (isdefined(level.num_staffpieces_picked_up) && isdefined(level.num_staffpieces_picked_up[craftable])
-            && level.num_staffpieces_picked_up[craftable] > 0) return e[i];
-        if (field("quest_state" + (i + 1)) != 0) return e[i];
-        if (flag_on(p[i] + "_puzzle_1_complete") || flag_on(p[i] + "_puzzle_2_complete")) return e[i];
-        if (flag_on("staff_" + e[i] + "_zm_upgrade_unlocked")) return e[i];
+        level.sq_error = "origins: tomb-discs-unreadable";
+        return undefined;
     }
-    if (isdefined(player))
+    for (i = 0; i < 4; i++)
     {
-        held = player getweaponslist();
-        for (i = 0; i < held.size; i++)
+        if (!isdefined(crypt[i].position) || crypt[i].position < 0 || crypt[i].position > 3)
         {
-            element = staff_element(held[i]);
-            if (element.size) return element;
+            level.sq_error = "origins: tomb-discs-unreadable";
+            return undefined;
         }
+        g[4 + i] = crypt[i].position;
     }
-    // Owner clientfield of the solo player (entity 0): the element enum
-    // (O/zm_tomb_craftables.gsc:674, :1339).
-    owner = field("staff_player1");
-    if (owner != 0)
-    {
-        if (owner >= 1 && owner <= 4) return e[owner - 1];
-        return "player1";
-    }
-    return "";
+    out = spawnstruct();
+    out.g = g;
+    out.e = scripts\zm\_savequit_tomb_format::default_e();
+    out.r = [];
+    out.i = scripts\zm\_savequit_tomb_format::default_i();
+    return out;
+}
+
+// [next_mechz_round, mechz_round_count]; 0/0 when the stock tracker has not
+// published a schedule yet (round < 8, _zm_ai_mechz.gsc:326-336).
+mechz_state()
+{
+    out = [];
+    out[0] = 0;
+    out[1] = 0;
+    if (isdefined(level.next_mechz_round) && level.next_mechz_round > 0) out[0] = level.next_mechz_round;
+    if (isdefined(level.mechz_round_count) && level.mechz_round_count > 0) out[1] = level.mechz_round_count;
+    return out;
 }
 
 // tomb.world of the live map, or undefined with level.sq_error naming the
@@ -258,9 +453,12 @@ capture_world(player)
     held = [];
     for (i = 0; i < names.size; i++)
         if (ent_on(zone(names[i]), "player_controlled")) held[held.size] = names[i];
-    // Only consumer: the all_zones_captured_none_lost achievement notify
-    // (O/zm_tomb_capture_zones.gsc:316-317).
-    return scripts\zm\_savequit_tomb_format::build(held, flag_on("generator_lost_to_recapture_zombies"));
+    world = world_state();
+    if (!isdefined(world)) return undefined;
+    // Only consumer of `lost`: the all_zones_captured_none_lost achievement
+    // notify (O/zm_tomb_capture_zones.gsc:316-317).
+    return scripts\zm\_savequit_tomb_format::build(held, flag_on("generator_lost_to_recapture_zombies"),
+                                                    mechz_state(), world);
 }
 
 // The core capture's power slot (_savequit_capture::power_flags). It cannot
@@ -316,7 +514,8 @@ wait_fresh()
 
 // "" when the live map is the fresh load the replay expects (design §4.1):
 // six zones, init done, every zone zombie-held at progress 0 and state 0, no
-// capture or recapture running, and the stock capture transition resolvable.
+// capture or recapture running, the stock capture transition resolvable and
+// the chamber threads that own the door trigger in place.
 fresh_error()
 {
     if (zones_error().size) return "zones";
@@ -335,12 +534,20 @@ fresh_error()
         if (field("state_" + names[i]) != 0) return names[i];
     }
     if (!isdefined(scripts\zm\_savequit_tomb_power::stock_capture())) return "set_player_controlled_area";
+    // The chamber threads store their trigger on the position struct before
+    // they wait for it (main_quest:343-345); without it the door cannot be
+    // driven and the gramophone/records replay has no channel.
+    position = door_position();
+    if (!isdefined(position) || !isdefined(position.trigger)) return "chamber_entrance_position";
+    if (stargates().size != 4) return "stargate";
+    if (discs().size != 4) return "discs";
     return "";
 }
 
-// A staff in the saved loadout (design §7 defect 2): the core would give it
-// back as a raw weapon. Refused under R8 until the staff lane (S2) replays
-// owner, accessories and the craft.
+// A staff in the saved loadout (design §7 defect 2 of tomb-generators-staffs.md):
+// the core would give it back as a raw weapon. Refused under R8 until the
+// staff lane (research/tomb-staffs-s2.md) replays owner, accessories and the
+// craft through the stock pickup bodies.
 saved_staff(plan)
 {
     for (i = 0; i < plan.weapons.size; i++)
@@ -360,7 +567,7 @@ saved_staff(plan)
     return "";
 }
 
-// The core-only plan minus `map-extension-absent`, plus the generators. Every
+// The core-only plan minus `map-extension-absent`, plus the world state. Every
 // refusal and omission is decided here, before the first mutation.
 plan_world(plan, state, player, adapter)
 {
@@ -384,10 +591,18 @@ plan_world(plan, state, player, adapter)
     if (miss.size)
         return scripts\zm\_savequit_restore::restore_fail("origins: tomb-replay-world-not-fresh:" + miss);
     unsupported(plan, "map-private-state-unobserved:" + asset);
-    // Named residuals (design §4.4): thread-local schedules the stock
-    // restarts on a fresh map.
+    // Named residuals.
+    // The recapture round is a thread local (O/zm_tomb_capture_zones.gsc:2141)
+    // and its successor is a random 3-6 rounds (:2156): unreadable and not
+    // recomputable, so the stock restarts at round 10.
     if (world.generators.size >= 4 && plan.round >= 10) unsupported(plan, "tomb-recapture-schedule-reset");
-    if (plan.round >= 8) unsupported(plan, "tomb-mechz-schedule-reset");
+    // The stock tracker starts the first Panzer at round 8 whatever the save
+    // holds; the cadence is restored afterwards, and only when one was
+    // observed (round >= 8 at capture time).
+    if (plan.round >= 8 && (!world.mechz.size || world.mechz[0] <= 0)) unsupported(plan, "tomb-mechz-schedule-unread");
+    // An untaken record may stand at one of its alternate positions: the stock
+    // re-rolls which struct holds it at load (O/zm_tomb_craftables.gsc:17-35).
+    if (world.g.size == 8 && world.g[2] == 0) unsupported(plan, "tomb-record-respawn");
     if (!isdefined(scripts\zm\_savequit_generic::plan_payloads(plan, state))) return undefined;
     // The replay rides the core power slot (_savequit_power::apply), before
     // doors and debris; replay_power stays 0 so no other route reaches
