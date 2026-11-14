@@ -20,36 +20,49 @@ game root.
 |---|---|---|
 | `scripts/zm/sq_runtime.gsc` | 37574 | `08bd2d0c85b7fce3ae57c63ada7df5748ec3a0baa4a3e9fd7cdb3c7da2b59c28` |
 | `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
-| `scripts/zm/sq_interface.gsc` | 35014 | `165d077ffb13059feaedaac1ec537851f322835621625dd27da0080dd6dd9639` |
+| `scripts/zm/sq_interface.gsc` | 35258 | `2ba8994c5ef6fe4da2079496662fa710efe75e034b10e8a2988b401991228987` |
 | `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
 | `scripts/zm/sq_maps.gsc` | 154351 | `1ac00b745ace9fb175416645e556d8140cbee008c26fe570f1d9e5ac24a7ed41` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 145247 | `e7741373f5426cebb0c106c9f79864ed269307d36100bfd4a0c2252c4484809b` |
+| `mod.iwd` | 145389 | `87555956de6729f5e9bb1cc7ea10cab2051ae14a911d4d979462f6779bd262b6` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md): `sq_maps`
 holds the stock BO2 extensions (TranZit and its buildables, Nuketown, Die
 Rise), `sq_b2w` the converted third-party packages (waw2bo2 layer and the
-DLC5 adapter, research/dlc5-adapter.md). These values were measured on main
-`0d2c7df` (2026-11-11). The previous layout shipped
-`sq_transit.gsc` instead of `sq_b2w.gsc`; see §3 step 2.
+DLC5 adapter, research/dlc5-adapter.md). These values were measured on
+`ef34531`, the tree of `main` `680d675` with the panel change `35a0204` merged
+in (2026-11-14); the two commits land on `main` together. Only `sq_interface`
+and `mod.iwd` moved since the previous measurement: `_savequit_provider.gsc`
+gained the panel's third inventory line, and `mod.iwd` carries the six scripts.
+The previous layout shipped `sq_transit.gsc` instead of `sq_b2w.gsc`; see §3
+step 2.
 
 Two manifests ship next to them, so the install is verifiable byte for byte
-without a rebuild:
+without a rebuild. Both are derived from `build/mod/`, so they are written after
+a build and never by hand: `python3 tools/regen_install_bundle.py` writes the
+two manifests and the ZIP below, and `--check` compares every value stated in
+this document with the artifacts on disk, failing on drift.
 
-- `build/mod/MANIFEST.sha256` — plain `sha256sum` format (hash + relative
-  path), covering the three containers and the six scripts; digest of the
-  manifest file: `0ae0845f135645a7da71c609012bcf135f671bea9d440d2b5107fbf600e78a16`.
-- `build/mod/mod.iwd.entries.sha256` — one line per IWD entry (sha256, name,
-  size, CRC) for reading, not for `sha256sum -c`; digest:
-  `a5c3d160f6f7bd4c0ac187cadb48efba9bb60cbb118889048d31c3e08e23dea8`.
+- `build/mod/MANIFEST.sha256` — plain `sha256sum` format (hash + path relative
+  to `build/mod`): the three container lines first, then the six scripts sorted
+  by path. Only the six script paths resolve from the game root, which is what
+  `--ignore-missing` skips the containers for. Digest of the manifest file:
+  `a9b4344450133a826e3f5755314b0c6b01a207272994a50bbfea417202e81b03`.
+- `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
+  `sha256   name   size   0x<crc32>` (three spaces, the CRC as `zipinfo -lv`
+  prints it, size uncompressed, sha256 of the extracted bytes) for reading, not
+  for `sha256sum -c`; digest:
+  `3e2cf8a3c801e4dcce999cdc5fb25fa8aafe2ca0d809a9504f9210a0f0c9cace`.
 
 Convenience wrapper for the transfer, same bytes as `scripts/` plus the
 manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 145782 bytes,
-`f42524d03d643825e8742259440ca28e69900633613abdac7ac45bdf2667398d`. The
-manifest, not the ZIP hash, is the authority: the ZIP stores file times.
+`build/mod/t6-savequit-drop-in.zip`, 146363 bytes,
+`a0c13eb3e76cdd1974799847b096823c8551d4e6146de35b23cf6dafff111a45`. The
+manifest, not the ZIP hash, is the authority: it is what covers the files that
+land in the game root, and the archive itself is written with fixed 1980-01-01
+timestamps, so regenerating it on the same tree reproduces the same bytes.
 
 ## 2. Upgrade from an installer-managed install (do this first)
 
