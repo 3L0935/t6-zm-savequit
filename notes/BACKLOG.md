@@ -182,8 +182,21 @@ as facts, no plan attached.
   is malformed and raises, so the failure path can lose the manifest while the
   doc claims it is preserved. Raised by the review of the GSC sources task, kept
   as minor debt.
-- Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
-  If it does, it counts as a game over.
+- **Voluntary end-of-match path: answered (2026-11-14, task t_2f9ed939).** Yes,
+  one is reachable in solo: the Origins easter egg ends the match
+  (`zm_tomb_ee_main.gsc:230-247`, `end_game` at `:246`, `game_over_ee` music and
+  the `_zombie_game_over` HUD state). Mob of the Dead has one too but it is
+  co-op only (`zm_prison_sq_final.gsc:386` refuses the final flight under two
+  players). TranZit, Die Rise, Buried and Nuketown have no end path. No code
+  change: `final_death()` destroys the save for any `end_game` without
+  `host_ended_game`, which is what `docs/SPEC-v1.md:323` prescribes. Evidence:
+  `research/voluntary-end-paths.md`.
+- Pause menu "Restart Level" (`_zm_gametype.gsc:1646-1652` → `missionfailed()`,
+  an engine builtin with no GSC body) may end the level without notifying
+  `end_game`, in which case the boundary save survives and `map_start` would
+  restore it on a run the player asked to restart. Unverified; one pause-menu
+  test with a committed save answers it. See
+  `research/voluntary-end-paths.md` "Open items".
 - **Blind disable at the end of a mod protection window: resolved (2026-11-11,
   task t_fad6777c).** The gate and boundary windows used to end with an
   unconditional `disableinvulnerability` (`mod/_savequit_main.gsc`,

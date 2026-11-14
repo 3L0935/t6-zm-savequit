@@ -2381,3 +2381,42 @@ merge of `wt/t_add09149` (db690dd, unmodified) then the port. Offline only.
   (PC §5.1 "fuel NNNNN iff the perk part's iteration is 1; iteration >= 2
   implies plane CCCCC") are not wired: `ext_shape` still passes no iteration.
   The capture enforces both against the live iteration.
+
+## 2026-11-14 — Voluntary end of the match: one solo path, Origins (card t_2f9ed939)
+
+`research/voluntary-end-paths.md` owns the evidence. The facts RECON keeps:
+
+- **Origins ends the match on EE completion, and it is reachable in solo.**
+  `maps/mp/zm_tomb_ee_main.gsc:230-247`: `sndgameovermusicoverride =
+  "game_over_ee"` (`:232`), white fade (`:236-240`),
+  `custom_intermission = ::player_intermission_ee` (`:243`), world clientfield
+  `ee_ending = 1` (`:244`, registered at `:29`), `notify( "end_game" )` (`:246`).
+  No player-count gate on the path; the framework fires it through
+  `_zm_sidequests.gsc:882-883` once all eight declared stages complete
+  (`zm_tomb_ee_main_step_8.gsc:66`). `player_intermission_ee` (`:300`) notifies
+  `_zombie_game_over` (`:307`).
+- **Mob of the Dead's ending is co-op only.** `zm_prison_sq_final.gsc:386`
+  (`if ( players.size < 2 ) continue;`) refuses the final flight in solo;
+  `:267`/`:283-287` force the afterlife flight trigger off with one player;
+  `final_flight_activated` is set at `:442`, `stage_final()` is called only from
+  `final_flight_player_thread` (`:505`), and the ending ends at `:672`
+  `notify( "end_game" )` after `create_ending_message` (`:620`/`:638`).
+  The mod guard `refuse:prison-final-flight` is therefore unreachable in solo v1.
+- TranZit (`zm_transit_sq.gsc:934`), Die Rise (`zm_highrise_sq.gsc:714`),
+  Buried (`zm_buried_sq.gsc:378-396`: achievement notify, completion flags,
+  rewards) and Nuketown (no `end_game` producer in the zone) have no end path.
+- No script change is needed: `level.host_ended_game` stays the only voluntary
+  marker, so both endings destroy the save through `final_death()`, which is
+  `docs/SPEC-v1.md` §3.3.
+- Extraction note: the map entry/quest scripts exist only in the map
+  `*_patch.ff` zones; `_zm.gsc`, `_zm_gametype.gsc` and `_zm_sidequests.gsc` are
+  byte-identical between `patch_zm.ff` and `zm_transit_dr_patch.ff`.
+
+### Unverified
+
+- No in-game run: the Origins `end_game`, the removed save on disk, and solo
+  reachability of the EE in this build are script-level conclusions.
+- `missionfailed()` (pause menu "Restart Level",
+  `_zm_gametype.gsc:1646-1652`) is an engine builtin with no GSC body; whether
+  it notifies `end_game` is unknown, so the save may survive a menu restart.
+- The Android port and modded maps were not probed.
