@@ -41,10 +41,16 @@ before the config flush would lose the save, which matters most on mobile.
   Crash not confirmed yet.
 - Native IO is confined, and writes go to `config_zm.cfg` / `user_*.cgp`.
 
-**Packaging correction:** `tools/build_mod.sh` currently packs *source* `.gsc`
-into the `.iwd` (right for Plutonium). The port only loads **compiled bytecode**,
-as the mobile DLC5 package shows. The build must ship compiled output before any
-phone test.
+**Packaging correction — done (2026-11-14).** `tools/build_mod.sh` used to pack
+*source* `.gsc` into the `.iwd` (right for Plutonium). The port only loads
+**compiled bytecode**, as the mobile DLC5 package shows. Compiled bytecode is now
+the default output; `--source-gsc` keeps the Plutonium source route. The build
+fails closed when a packaged script is not T6 bytecode (`80 47 53 43 0d 0a 00
+06`), when two packaged scripts share a basename (gsc-tool flattens to
+`compiled/t6/<basename>`), when a compile exits 0 without writing, or when an
+`#include` target is not shipped. A plain `tools/build_mod.sh` reproduces the six
+documented script hashes byte for byte. Evidence: `tools/test_build_mod.sh`
+(12 cases), `research/tooling.md` §“Compiled bytecode is the default”.
 
 ## Open, in order
 
@@ -52,7 +58,8 @@ phone test.
    pre-declared saved dvar), on the phone, including survival after a relaunch.
 2. Prove the resume injection point: before the spawner, not on `start_of_round`.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
-4. Ship compiled bytecode in the build.
+4. ~~Ship compiled bytecode in the build.~~ Done 2026-11-14: compiled output is
+   the build default (see “Packaging correction” above).
 5. Menu: superseded by `docs/SPEC-v1.md` §3.5. The Lua LUI route is dead on the
    phone (no frontend Lua loading from loose files), so the Saved Games panel is
    drawn in game from GSC with a one-bit button mapping: no builtin reads a

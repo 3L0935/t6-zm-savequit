@@ -236,8 +236,9 @@ back (or set it explicitly to `gpt-6.1-sol`).
 ```
 mod/            storage core + main.gsc (installs hooks) + integration seams;
                 capture/restore adapters and the HUD panel are still missing
-tools/          build_mod.sh (--compile-gsc for the port), deploy_mod.sh,
-                extract_ff.sh, dump_guest_symbols.sh, gsc_sources.py, probe/
+tools/          build_mod.sh (compiled bytecode by default, --source-gsc for PC),
+                deploy_mod.sh, extract_ff.sh, dump_guest_symbols.sh,
+                gsc_sources.py, probe/
 docs/SPEC-v1.md the product contract
 research/       RECON (ground truth), + one file per topic, + evidence/
 notes/STATUS.md current state      notes/BACKLOG.md deferred items
@@ -253,10 +254,10 @@ mods `…/storage/t6/mods/`; mobile DLC5 reference `/home/elo/Downloads/Requiem_
 `cmdexec("seta …")` + `cmdexec("writeconfig")`, staggered at 0.5 s and 4.5 s, and
 reports what `getdvar` returned across a relaunch.
 
-- PC: `tools/build_mod.sh --source tools/probe --output build/probe`, copy to
-  `storage/t6/mods/probe/`, start a solo map, wait ~10 s, quit.
-- Port: same with `--compile-gsc --output build/probe-android`, copy to
-  `<BO2 root>/mods/probe/`.
+- PC: `tools/build_mod.sh --source tools/probe --output build/probe --source-gsc`,
+  copy to `storage/t6/mods/probe/`, start a solo map, wait ~10 s, quit.
+- Port: `tools/build_mod.sh --source tools/probe --output build/probe-android`
+  (compiled bytecode is the default), copy to `<BO2 root>/mods/probe/`.
 
 ## Next three actions, in order
 

@@ -6,27 +6,68 @@ the files and exact tool releases named below. No game directory or Plutonium
 
 ## Selected route
 
-For a script-only Plutonium Zombies mod, the production route is:
+One build script, two shipped formats. The Android port loads **compiled
+bytecode only**; Plutonium loads **raw source**. Compiled is the default
+(`--source-gsc` selects the source route).
 
 1. Validate source GSC with `gsc-tool` in T6/PC parse mode.
-2. Put the GSC source below `scripts/zm/` in a ZIP-format `mod.iwd`.
-3. Build a small T6 `mod.ff` with OpenAssetTools (OAT) `Linker`. Its owned
+2. Compile every packaged script with `gsc-tool -m comp -g t6 -s pc` (default).
+3. Put the scripts below `scripts/zm/` in a ZIP-format `mod.iwd`, and the same
+   tree in `<output>/scripts/` — the drop-in folder. On the port the loose
+   compiled `scripts/zm/*.gsc` are the surface that actually executes.
+4. Build a small T6 `mod.ff` with OpenAssetTools (OAT) `Linker`. Its owned
    `rawfile,savequit/build.txt` marker ensures OAT emits a zone; a completely
    empty T6 zone emits no FF.
-4. Place `mod.ff`, `mod.iwd`, and `mod.json` in one Plutonium mod directory.
+5. Place `mod.ff`, `mod.iwd`, and `mod.json` in one Plutonium mod directory.
 
-This route deliberately does **not** put gsc-tool bytecode in the IWD.
-OpenAssetTools documents T6 `ScriptParseTree` editing through gsc-tool but also
-states that Plutonium loads source files. The local `dlc5/console_zm.log` proves
-the latter at lines 840-908 with repeated `Script source ... loaded successfully
-from raw` messages. Source-in-IWD also matches the working
-`mod_to_launch_mp_maps_in_zombies/mod.iwd`, which contains seven `.gsc` sources
-under `scripts/zm/` and no compiled GSC bytecode.
+Why compiled bytecode is the default (all four facts verified earlier and
+re-checked in the build):
+
+- The mobile DLC5 package stores `GSC`-magic `.gsc` files under
+  `scripts/zm/<map>/` and under `mods/dlc5/mods.iwd` (`research/RECON.md` §2.7).
+- `gsc-tool -m comp -g t6 -s pc` output carries the same 8-byte header,
+  `80 47 53 43 0d 0a 00 06`, as those files, which also decompile with `-s pc`
+  (`research/android-port.md`, "Compiled format confirmed locally").
+- On the port, source in the mod's IWD does **not** execute: the mod loaded and
+  a HUD probe stayed silent; the same script compiled to `scripts/zm/` ran and
+  its `setdvar` landed in `players/config_zm.cfg` (`research/android-port.md`,
+  persistence section, steps 1-2).
+- A port developer answered that raw/decompiled GSC is not enabled yet and named
+  gsc-tool as the toolchain (`research/android-port.md`, "Answer from a Requiem
+  developer").
+
+The source route survives for PC because Plutonium resolves `#include` from raw:
+`dlc5/console_zm.log` lines 840-908 show repeated `Script source … loaded
+successfully from raw`, and the working mp-maps mod ships seven source `.gsc`
+under `scripts/zm/` with no bytecode. Use `--source-gsc`, which is what
+`tools/probe/phase.sh` does.
+
+### gsc-tool behaviour the build now relies on (measured 2026-11-14)
+
+gsc-tool 1.6.2.364, mode `comp -g t6 -s pc`:
+
+- **The compiled file always lands in `<cwd>/compiled/t6/<basename>`.** A nested
+  input such as `scripts/zm/zm_moon/zz.gsc` also compiles to
+  `compiled/t6/zz.gsc`. Two packaged scripts whose basenames match would
+  therefore share one bytecode file silently, so the build refuses that case.
+- **`#include` is not resolved at compile time.** A script containing
+  `#include scripts\zm\_dep;` produced byte-identical output
+  (`e8f3469f708cb4cabfe8901e7188a48995228c0ffdc8ae4547d841b859d0ea89`) whether
+  `scripts/zm/_dep.gsc` existed next to it or not; the target path is recorded in
+  the bytecode string table, so an included module has to ship in the same
+  package. The build checks that.
+- Passed `-w <include root>` for symmetry with the parse step. It changes
+  nothing today, for the reason above.
+
+`tools/lib/release_fusion.py` already drops the `#include scripts\zm\_savequit_*;`
+directives when it fuses `mod/` into the release files, so a fused release has
+none; the include guard only bites non-fused trees.
 
 `dlc5` is useful as a second loading witness, not as the template for this
 script-only mod. It contains `mod_load.ff` + `mod_load.ipak` and many images,
 materials, sounds, rawfiles, and localization assets. An IPAK is unnecessary
 for Save & Quit v1 unless it later gains image/audio assets.
+
 
 ## Verified tool versions
 
@@ -92,15 +133,30 @@ T6_STORAGE_ROOT="$tmp_root/prefix/storage/t6" \
 ### Build `mod.ff` and `mod.iwd`
 
 `tools/build_mod.sh` first copies `mod/iwd/**` into a staging tree, then maps
-every top-level `mod/*.gsc` to `scripts/zm/<filename>`. A path collision between
-those inputs is an error rather than an overlay. It then parses every staged
-`*.gsc` recursively with the staged IWD root as gsc-tool's include root, so a
-script supplied through `mod/iwd/**` cannot bypass validation. gsc-tool is a
-required production dependency (`--gsc-tool`, `GSC_TOOL`, or `PATH`). It uses an
-existing `mod/mod.json`, or generates metadata when that file is absent.
+every top-level `mod/*.gsc` to `scripts/zm/<filename>` (or fuses them through
+`bundles.json`). A path collision between those inputs is an error rather than an
+overlay. It then parses every staged `*.gsc` recursively with the staged IWD
+root as gsc-tool's include root, so a script supplied through `mod/iwd/**` cannot
+bypass validation. gsc-tool is a required production dependency (`--gsc-tool`,
+`GSC_TOOL`, or `PATH`). It uses an existing `mod/mod.json`, or generates metadata
+when that file is absent.
 All three artifacts are completed in a temporary staging directory and checked
 before the output directory is created or any existing artifact is replaced.
 The publisher does not pre-emptively remove old output files.
+
+Compiled bytecode is the default. When compiling, the build fails closed on four
+conditions, each one a silent phone-side failure if it shipped:
+
+| Condition | Why it is fatal |
+|---|---|
+| a packaged script is not T6 bytecode (`80 47 53 43 0d 0a 00 06`) | the port ignores source text, so that script would simply not run |
+| two packaged scripts share a basename | gsc-tool flattens output to `compiled/t6/<basename>`; one script's bytecode would be published under both paths |
+| gsc-tool exits 0 without writing its output | the staging copy would otherwise carry a stale file forward |
+| an `#include` target is not in the package | the compiled script records the path and the engine links it at load |
+
+The verification runs twice: on the staged IWD root and again on the published
+`<output>/scripts/` drop-in tree, which is the artifact pasted under the Android
+game root. `--source-gsc` skips compilation and prints the format it published.
 
 ```sh
 tools/build_mod.sh \
@@ -124,6 +180,15 @@ The test build performed for this research used a synthetic GSC, printed
 exactly `rawfile, savequit/build.txt`. The deterministic IWD timestamp is
 1980-01-01 and repeated builds from identical input produce identical ZIP
 bytes.
+
+Re-run on 2026-11-14 with the real tree: `tools/build_mod.sh` (no flags) compiled
+the six fused release files and reproduced the nine documented digests byte for
+byte — `mod.ff` `c7261de1…`, `mod.iwd` `e7741373…`, `mod.json` `0367b0f9…`, and
+`sq_runtime` `08bd2d0c…`, `sq_storage` `fb220f0f…`, `sq_interface` `165d077f…`,
+`sq_restore` `81384155…`, `sq_maps` `1ac00b74…`, `sq_b2w` `be2b0553…`
+(`docs/INSTALL-BUNDLE.md` §1). `tools/test_build_mod.sh` passes 12 cases;
+`tools/test_release_fusion.py` (13) and `tools/test_script_budget.py` (10) are
+unaffected.
 
 ### Deploy safely
 
@@ -210,23 +275,29 @@ read only; the repository contains no copied game assets.
 
 ## Unverified
 
-- A real in-game load of this repository's future Save & Quit scripts has not
-  been performed in this phase.
-- T6Requiem's acceptance of the Plutonium `mod.ff` + source-IWD layout has not
-  yet been demonstrated. The guest script compiler surface must be tested
-  separately.
-- Whether a pure source-IWD mod can omit `mod.ff` is intentionally not relied
-  upon; the proven build always emits one.
+- A real in-game load of this repository's Save & Quit scripts has not been
+  performed in this phase.
+- The compiled package's runtime acceptance on the port is still unproven: a
+  loose compiled `scripts/zm/*.gsc` executed, but the same script inside a mod's
+  `mod.iwd` did not (`research/android-port.md`, persistence steps 1-2). Treat
+  `<output>/scripts/` as the Android deliverable and the mod directory as the PC
+  one until a device run says otherwise.
+- Whether the port errors on a compiled script whose `#include` target is absent
+  is inferred from the recorded include path, not observed. The build refuses to
+  ship that case rather than rely on the inference.
+- Whether Plutonium loads compiled bytecode from an IWD at all is unmeasured;
+  only source loading is proven there, which is why `--source-gsc` still exists.
 
 Next three experiments:
 
 1. Build the first real `mod/*.gsc` set and repeat parse, IWD integrity, and FF
-   listing checks.
+   listing checks. (Done: the six fused files, §Build above.)
 2. In an explicitly authorized PC test run, deploy to a new isolated mod
    directory and capture the console lines proving every Save & Quit source was
    loaded from raw.
-3. Copy the same three artifacts into an isolated T6Requiem test profile and
-   capture guest/host logs to establish or reject package parity.
+3. Copy the compiled `<output>/scripts/` tree into an isolated T6Requiem test
+   profile and capture guest/host logs to establish or reject package parity
+   (the phone must be free and unlocked, `notes/STATUS.md`).
 
 ## Tool install location (this host)
 

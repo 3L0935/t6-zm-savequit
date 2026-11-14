@@ -383,9 +383,16 @@ the device experiments are in [docs/SPEC-v1.md §5.3](../docs/SPEC-v1.md) and
 ```sh
 timeout 600 tools/test_roundtrip              # storage, lifecycle, restore and panel tests
 timeout 600 tools/test_mod_builtins.py        # every global call resolves on the guest
-timeout 600 tools/build_mod.sh --compile-gsc  # compiled scripts, 0 warnings/errors
+timeout 600 tools/build_mod.sh                # compiled bytecode, 0 warnings/errors
 timeout 600 tools/test_build_mod.sh
 ```
+
+The build ships **compiled T6 bytecode** by default: the Android port ignores
+source scripts, so a source package runs on Plutonium and nowhere else. Use
+`--source-gsc` for the PC route only. A compiled build fails closed when a
+packaged script is not bytecode, when two packaged scripts share a basename, when
+a compile writes nothing, or when an `#include` target is not shipped
+(`research/tooling.md` §Build).
 
 `tools/test_mod_builtins.py` is the call-surface guard. It resolves every bare
 global call in `mod/*.gsc` against the file's `#include` closure and the Android

@@ -27,7 +27,7 @@ source_dir="$script_dir/restart/$phase"
 build_dir="$root/build/probe-restart-$phase"
 
 bash "$root/tools/build_mod.sh" --source "$source_dir" --output "$build_dir" \
-  --name "SQ Restart Probe ($phase)"
+  --source-gsc --name "SQ Restart Probe ($phase)"
 
 bash "$root/tools/deploy_mod.sh" --build "$build_dir" --destination "$mods_dir/probe" \
   --write --allow-storage-write
