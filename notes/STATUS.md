@@ -220,3 +220,30 @@ Separately, every Timon API call from this mission now fails with
 returned unchanged). The ticket therefore still carries the 02/11 lock reason,
 which is obsolete: today's blockers are "phone in personal use" and "no write
 access from this mission". Requeue or edit it from a live session.
+
+## Panel (item 5), 2026-11-14: mapping pinned, frame still unproven
+
+`t_d410a63a` closed the documentary half of item 5 and left the visual half open
+by necessity, because neither target exists on this host: `/home/elo/HDD` is not
+mounted (the Plutonium prefix and `t6zm.exe` live there), no `t6zm.exe` exists on
+the mounted volumes, `adb devices` lists no device, and `/tmp/opencode/t6` plus
+the T6Requiem APK are gone.
+
+What changed: `mod/_savequit_input.gsc` no longer carries the uncited
+"measured on the port with a gamepad" sentence — no Android input run exists, as
+the 2026-11-05 note above says — and its table is the single source for the
+button-to-event mapping (`aim`/`attack` = up/down, `use`/`melee` = confirm,
+`frag` = back, unchanged). `tools/lib/hud_lint.py` now enforces that surface: no
+mod file may call `buttonpressed` (always 0), the three stubs or a `press*`
+writer; every mapped name must be one of the sixteen real `*buttonpressed` bit
+reads derived from both inventories; the table is one bit per button with the
+panel model's event vocabulary and all four events reachable; and the 23-element
+pool must leave at least six of the guest's 31-per-category client copy slots for
+the stock HUD.
+
+What did not change: the drawing itself. The panel (`_savequit_index`, `_panel`,
+`_input`, `_hud`) was already in the tree, still fuses 79 modules into 6 compiled
+scripts with 0 warnings, and `mod.iwd` is byte-identical after the comment-only
+edit — but no frame has ever been drawn by the engine, on PC or on the port. Details, the
+occupancy question and the three experiments that close it:
+[research/saved-games-panel.md](../research/saved-games-panel.md) (2026-11-14).

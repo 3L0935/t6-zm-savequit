@@ -122,6 +122,121 @@ class HudLintTests(unittest.TestCase):
         self.assertTrue(bound)
         self.assertEqual(bound, handled)
 
+    # --- the one-bit mapping, enforced -------------------------------------
+    #
+    # research/gsc-input-and-pause.md §1.1/§1.5 measures the whole input
+    # surface on both builds: no direction, dpad, axis, mouse or key-state
+    # reader exists, so a panel can only be driven by gameplay-button bits.
+    # These guards keep the mod inside that surface: a dead read, a stub or a
+    # bot-input writer would compile and silently never fire on the phone.
+
+    # Dead / stub / write-only names of the input vocabulary (§1.1).
+    DEAD_INPUT = {
+        'buttonpressed': 'returns 0 unconditionally (guest 0xa15b3c, PC 0x857ff0)',
+        'getnormalizedmovement': 'stub (guest 0x3941cc, PC 0xa30d90)',
+        'getnormalizedcameramovement': 'stub (guest 0x3941cc, PC 0xa30d90)',
+        'getcontrollertype': 'stub (guest 0x3941cc, PC 0xa30d90)',
+        'pressusebutton': 'writes bot input, never reads the local player',
+        'pressattackbutton': 'writes bot input, never reads the local player',
+        'pressdtpbutton': 'writes bot input, never reads the local player',
+        'pressads': 'writes bot input, never reads the local player',
+        'pressmelee': 'writes bot input, never reads the local player',
+    }
+
+    def real_button_reads(self):
+        """The 16 ``*buttonpressed`` reads that test a real button bit.
+
+        Derived from the two builtin inventories rather than hardcoded: the
+        count is the §1.1 measurement (16), so a table that gains or loses a
+        row fails here instead of changing the mapping silently.
+        """
+        names = {n for n in self.guest if re.fullmatch(r'[a-z0-9]+buttonpressed', n)}
+        names &= set(self.pc)
+        return names - {'buttonpressed'}
+
+    def pressed_table(self):
+        """(short button -> builtin method) as `pressed()` dispatches it."""
+        body = re.search(r'\npressed\(player, button\)\s*\{(.*?)\n\}', self.source, re.S).group(1)
+        return dict(re.findall(r'button == "(\w+)"\)\s*return player (\w+)\(\);', body))
+
+    def test_no_dead_stub_or_write_only_input_builtin_is_called(self):
+        # The guard must actually bite: keep a positive control so a regex that
+        # stopped matching cannot pass as "nothing calls a dead builtin".
+        sample = 'held = player buttonpressed();\nmove = player getnormalizedmovement();'
+        for name in ('buttonpressed', 'getnormalizedmovement'):
+            self.assertRegex(sample, rf'\b{name}\s*\(')
+        self.assertNotRegex('held = player usebuttonpressed();', r'\bbuttonpressed\s*\(',
+                            'usebuttonpressed must not match the dead builtin')
+        for path in MOD.glob('*.gsc'):
+            source = re.sub(r'//[^\n]*', '', path.read_text())
+            for name, why in self.DEAD_INPUT.items():
+                with self.subTest(file=path.name, builtin=name):
+                    self.assertNotRegex(source, rf'\b{name}\s*\(',
+                                        f'{path.name} calls {name}: {why}')
+
+    def test_every_mapped_button_is_one_of_the_sixteen_real_bit_reads(self):
+        reads = self.real_button_reads()
+        self.assertEqual(len(reads), 16,
+                         'the real button-read set changed; re-measure before '
+                         'trusting the mapping (research/gsc-input-and-pause.md §1.1)')
+        self.assertNotIn('buttonpressed', reads)
+        for button in sorted(set(self.pressed_table())):
+            with self.subTest(button=button):
+                self.assertIn(self.pressed_table()[button], reads,
+                              f'{button} does not dispatch to a real button read')
+                self.assertNotIn(self.pressed_table()[button], self.DEAD_INPUT)
+
+    def test_the_binding_table_is_one_bit_per_button_and_reaches_every_event(self):
+        source = re.sub(r'//[^\n]*', '', (MOD / '_savequit_input.gsc').read_text())
+        rows = re.findall(r'add\(out, "(\w+)", "(\w+)", "([^"]*)"\);', source)
+        self.assertTrue(rows, 'bindings() declares no row')
+        buttons = [row[0] for row in rows]
+        events = [row[1] for row in rows]
+        # One bit per physical button: a button bound twice would emit two
+        # events from the same press and make the panel act on itself.
+        self.assertEqual(len(buttons), len(set(buttons)), 'a button is bound twice')
+        # The panel model defines the vocabulary; the table may not invent one.
+        action = re.search(r'\naction\(m, event\)\s*\{(.*?)\n\}',
+                           (MOD / '_savequit_panel.gsc').read_text(), re.S).group(1)
+        self.assertEqual(set(events), set(re.findall(r'event == "(\w+)"', action)),
+                         'the binding events and panel::action disagree')
+        # Movement, confirm and back must each be reachable, or the surface is
+        # unusable however the physical buttons are named.
+        self.assertEqual(set(events), {'up', 'down', 'confirm', 'back'})
+        # Every bound button is dispatched, and the table is the only place that
+        # names a physical button.
+        self.assertEqual(set(buttons), set(self.pressed_table()))
+
+    def test_the_client_element_budget_leaves_room_for_the_stock_hud(self):
+        """23 pooled + one notice + one phase banner stay under the ceiling.
+
+        research/panel-hud-static-audit.md §2 measures the guest copy path at
+        31 elements per category per client (`HudElem_UpdateClient 0xa2b7b4`:
+        count > 0x1e skips the copy), shared with the stock HUD. The panel's
+        own worst case is asserted here so growth past it fails offline instead
+        of silently dropping elements on the phone.
+        """
+        ceiling = 31
+        limit = int(re.search(r'pool_limit\(\) \{ return (\d+) \+ perk_slots\(\); \}',
+                              self.source).group(1))
+        icons = int(re.search(r'ICON_BUDGET\(\) \{ return (\d+); \}', self.source).group(1))
+        per_max = int(re.search(r'perk_max\(\) \{ return (\d+); \}', self.source).group(1))
+        perk_slots = icons + 2 if icons + 2 <= per_max else per_max
+        pooled = limit + perk_slots
+        # The notice and the phase banner are each drawn only while the panel is
+        # closed (confirmation_tick / status_set), so they are not concurrent
+        # with the pool; they still share the same category when a list is shut.
+        standalone = 2
+        self.assertEqual(pooled, 23, 'the pooled element count moved; re-run panel_tests')
+        self.assertLessEqual(pooled, ceiling, 'the panel alone exceeds the copy ceiling')
+        self.assertLessEqual(max(pooled, standalone), ceiling)
+        self.assertGreaterEqual(ceiling - pooled, 6,
+                                'fewer than six slots left for the stock HUD: '
+                                'measure its occupancy before adding elements')
+        # panel_tests asserts the same number from the renderer itself.
+        self.assertIn("assertEqual(result['initial']['allocations'], 23)",
+                      (ROOT / 'tools/lib/panel_tests.py').read_text())
+
     # Scheduling remains VM-only; source guards check the event wiring.
 
     def test_event_dispatch_is_guarded_before_every_handle(self):

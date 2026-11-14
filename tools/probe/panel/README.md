@@ -56,14 +56,19 @@ Then, with the game **closed** before the deploy:
    `zm_prison`, `zm_tomb`, `zm_buried`, `zm_highrise`, `zm_nuked`, `zm_probe_06`.
    Timestamps start at `2026-10-29 18:53` UTC and decrease one hour per row.
    The initial range is `1-7 / 8`, selection on `zm_transit`, round 12.
-3. Controls are the probe's **expected PC defaults, to be confirmed during the
-   run**: `1` = up, `3` = down, `F` = select, `G` = back. That is the
-   `actionslotone` / `actionslotthree` / `use` / `frag` table mapped onto the
-   stock PC binds; the action semantics themselves are unverified
-   (`mod/README.md`, Input caveat), so record which physical input actually
-   moved the marker. There is no mouse path.
-4. Minimal scroll sequence: tap/release DOWN seven times (expected PC `3`),
-   avoiding auto-repeat. Capture `2-8 / 8`, first row `zm_prison`, last row
+3. Controls come from `mod/_savequit_input.gsc::bindings()` and nowhere else —
+   that table is the single source, so read it before the run rather than
+   trusting this list. Today it is `aim` = up, `attack` = down, `use` and
+   `melee` = confirm, `frag` = back; on the stock PC binds that should be right
+   mouse / left mouse / F (`+activate`) / Q / G for confirm-on-melee. Only
+   `use`, `melee` and `aim` have an observed press (E3,
+   `research/input-probes.md`); `attack` and `frag` never have. Record which
+   physical input actually moved the marker, for each of the five, because the
+   action semantics are unverified on the port (`mod/README.md`). There is no
+   mouse path.
+4. Minimal scroll sequence: tap/release DOWN seven times (expected left mouse,
+   `attack`), avoiding auto-repeat. Capture `2-8 / 8`, first row `zm_prison`,
+   last row
    `>  zm_probe_07 | ROUND 19 | 2026-10-29 11:53 | SAVED` in amber. This is
    actual scrolling: the first row has left the window. Tap/release UP once:
    range remains `2-8 / 8`, selection moves to `zm_probe_06`. Then BACK or SELECT
@@ -105,8 +110,11 @@ table, it is a Plutonium runtime addition proven on PC only.
 - A list closes at `between_round_over`; finish the scroll capture before it.
   Choice survives that event. The probe opens choice four seconds after
   `start_of_round`, so it does not itself prove same-tick map-start ordering.
-- Stock category occupancy remains unknown. The 12/6 panel budget leaves
-  deliberate margin under the shared 31 ceiling, without proving rendering.
+- Stock category occupancy remains unknown. The 23-element retained pool (12
+  drawn in list mode, 9 in the choice) leaves at most 8 slots of the shared
+  31-per-category client copy for the stock HUD, which is deliberate margin and
+  not proof that the stock total fits; `hud_lint` fails if the pool grows past
+  that margin (`research/panel-hud-static-audit.md`, budget supersession).
 - The probe does not install the real save lifecycle: a seeded save is a
   schema-valid row, not a captured game state. Loading it is out of scope.
 - A screenshot proves the rendering; it does not prove TV readability at
