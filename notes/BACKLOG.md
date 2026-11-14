@@ -215,6 +215,16 @@ as facts, no plan attached.
   claim follows the slide since both read `windows_open`. Die Rise is guarded
   by the slide but its mention stays silent until U1 (damage callback under
   invulnerability) is measured.
+- **`speed_change_*` replay for custom maps (2026-11-14, from
+  `research/startround-gap.md` §5).** `level.zombie_move_speed` is a dice floor
+  for the walk/run/sprint roll (`_zm_utility.gsc:214-234`). No script in the
+  extracted zones sets `level.speed_change_round`, so stock maps never drive
+  `level.speed_change_max`/`_num` and a restore that leaves them at 0
+  (`_zm.gsc:927-928`) is exact there. A custom map that defines
+  `speed_change_round` accumulates `speed_change_num` from deaths in
+  `change_zombie_run_cycle()`; those two counters are not saved, so such a map
+  would resume with a different forced walk/sprint mix. Not v1 (no stock map
+  uses it); needs a save row pair and a device run on a map that does.
 
 ## Deferred by the capture task (2026-10-29)
 

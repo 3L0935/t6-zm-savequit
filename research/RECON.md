@@ -458,7 +458,10 @@ startup paths. The synchronous initial-wait callback precedes the round loop
 (3400–3401); `start_of_round` follows threaded spawner launch (3459–3460).
 Direct `startRound=10` reconstructs health/budget but differs from progression
 from 1 in spawn-delay reduction count and transition speed scalar
-(835–925 versus 3496–3508). Restore actual saved scalars for that contract.
+(835–925 versus 3496–3508). Measured 2026-11-14: exactly one step of each, and
+`level.zombie_move_speed` is the floor of the walk/run/sprint dice roll, not a
+velocity ([startround-gap.md](startround-gap.md)). Restore actual saved scalars
+for that contract.
 Mod loader ordering, concrete settings setter and Android parity remain
 unverified; the report lists the next three experiments. No runtime test ran.
 
@@ -2381,3 +2384,42 @@ merge of `wt/t_add09149` (db690dd, unmodified) then the port. Offline only.
   (PC §5.1 "fuel NNNNN iff the perk part's iteration is 1; iteration >= 2
   implies plane CCCCC") are not wired: `ext_shape` still passes no iteration.
   The capture enforces both against the live iteration.
+
+## 2026-11-14 — `startRound` gap measured, v1 keeps the late-round route (task t_c7f4c02e)
+
+[startround-gap.md](startround-gap.md) owns the measurement and the decision;
+[resume-sequence.md](resume-sequence.md) §2 still owns when a resume injects.
+Findings, from `patch_zm/_zm.gsc` (5,425 lines) re-extracted with OAT 0.34.0 and
+gsc-tool 1.6.2.364:
+
+- `startRound = N` is one decay step ahead of a walked run on
+  `level.zombie_vars["zombie_spawn_delay"]` (`2·0.95^N` vs `2·0.95^(N-1)`,
+  `_zm.gsc:912-925` vs `:3496-3501`): −5.0 %, −63 ms per spawn at round 10.
+  Both paths hit the 0.08 clamp from round 65 on.
+- `level.zombie_move_speed` is one step ahead too (`mult·N` vs `mult·(N-1)`,
+  `mult` = 8 normal `:865`, 2 easy `:866`), but its only readers are
+  `set_run_speed()` / `set_run_speed_easy()` (`_zm_utility.gsc:214-234`), where
+  it is the **floor of a `randomintrange` roll** for walk/run/sprint. On normal
+  difficulty both floors pass the sprint ceiling (70) from round 10 on, so the
+  step has no effect there; it does on rounds 2..9 and on easy up to round 18.
+- Health (`ai_calculate_health`, `:3566-3586`) and budget (`:2926-2948`) take
+  only the round number and are identical on both paths.
+- The save already carries both scalars (schema rows `spawn_speed`,
+  `spawn_delay`; capture at `:3435-3436`, reapply `_savequit_restore.gsc:251-253`,
+  readback `:340`), and the shipped resume assigns `level.round_number` late
+  (route 2 of the report §1) rather than launching at round N. Deviation on
+  these four quantities is therefore zero, up to the 0.5 ms text rounding.
+
+Replayable offline: `tools/startround_gap.py` (+ `--check`),
+`tools/lib/startround_model.py`, tests in `tools/lib/startround_tests.py`
+(22, imported by `tools/test_roundtrip`).
+
+### Unverified
+
+- `zmDifficulty` default: the setting comes from the gametype setting table,
+  no extracted script registers it, and the PC client exe is not on this host.
+- `randomintrange` width (35 or 36 values): both computed; the saturation round
+  is the same either way.
+- Map FFs were not extracted: a map script could read or write
+  `level.zombie_move_speed` or define `level.speed_change_round` (backlog item).
+- Android guest: same script arithmetic, no runtime observation.

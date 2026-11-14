@@ -52,6 +52,10 @@ phone test.
    pre-declared saved dvar), on the phone, including survival after a relaunch.
 2. Prove the resume injection point: before the spawner, not on `start_of_round`.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
+   **Answered 2026-11-14** (`research/startround-gap.md`): one decay step
+   (−5.0 % spawn delay) and one speed step, inert from round 10 on normal
+   difficulty; the shipped late-round route closes both to zero. No v1
+   tolerance is needed.
 4. Ship compiled bytecode in the build.
 5. Menu: superseded by `docs/SPEC-v1.md` §3.5. The Lua LUI route is dead on the
    phone (no frontend Lua loading from loose files), so the Saved Games panel is
@@ -220,3 +224,27 @@ Separately, every Timon API call from this mission now fails with
 returned unchanged). The ticket therefore still carries the 02/11 lock reason,
 which is obsolete: today's blockers are "phone in personal use" and "no write
 access from this mission". Requeue or edit it from a live session.
+
+## startRound gap measured and decided (2026-11-14, task t_c7f4c02e)
+
+`research/startround-gap.md`. The round driver is script, so the whole question
+is arithmetic and was replayed offline (`tools/startround_gap.py`,
+`tools/lib/startround_model.py`, 22 tests in `tools/lib/startround_tests.py`):
+
+- a `startRound = N` launch is **one decay step** ahead on the spawn delay
+  (`2·0.95^N` against `2·0.95^(N-1)`), i.e. 5.0 % shorter, −63 ms per spawn at
+  round 10, −2.0 s over that round's 32 spawn intervals; the 0.08 clamp joins
+  the two paths from round 65 on (round 64 flips the sign by +1 ms);
+- it is also one step ahead on `level.zombie_move_speed`, but that value is a
+  **dice floor** for walk/run/sprint, not a velocity: on normal difficulty both
+  floors are past the sprint ceiling from round 10 on, so the step is inert
+  there. It bites on rounds 2..9 (e.g. round 5: 4/35 walking against 0/35) and
+  on easy difficulty up to round 18;
+- health and budget are pure functions of the round number, so they are what
+  `startRound` does reconstruct.
+
+**Decision:** v1 does not need a tolerance, because the shipped resume is a
+late-round route — `apply_restore()` assigns `level.round_number` and the two
+saved scalars before the spawner computes health and budget. `setgametypesetting`
+is nowhere in `mod/`. What stays open is the ordering proof, which is item 2 of
+the list above, not this one.

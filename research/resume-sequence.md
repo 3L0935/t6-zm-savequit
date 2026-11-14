@@ -117,6 +117,13 @@ and speed scalar and restore them, rather than assuming N reconstructs all state
 `level.first_round` is also reset to 1 on initialization (834) and only cleared
 after round wait (3476); retaining its cold-start semantics must be deliberate.
 
+**Measured and decided 2026-11-14** (`research/startround-gap.md`, task
+`t_c7f4c02e`): the difference is exactly one step of each, the "transition speed
+scalar" is the floor of the walk/run/sprint dice roll rather than a velocity, and
+its one-step gap is inert from round 10 on normal difficulty. The shipped route
+assigns `level.round_number` late instead of launching at round N, so v1 carries
+no tolerance; this section keeps owning *when* a resume injects.
+
 **How to supply N:** the verified input is the gametype setting *before* Z:835.
 No `setgametypesetting` call exists in the supplied v2 extracted source corpus;
 its GSC availability, command syntax and allowed startRound range are not
