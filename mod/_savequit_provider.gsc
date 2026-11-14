@@ -388,32 +388,42 @@ choice_rows( row )
     return rows;
 }
 
+// The inventory column is budgeted in lines, and the perk text block below it
+// is what makes the budget tight: a perk with no proven material on this map is
+// a label, not a 20-unit icon. So the third weapon line belongs to the text —
+// research/hud-provider.md, "Text fallback block". The two limits are declared
+// once here, because the HUD and the offline tests both read this file.
+weapon_max() { return 3; }
+fallback_weapon_max() { return 2; }
+
 // Weapons and their counters occupy at most two lines each. Equipment shares
 // the heading element so three large weapon records still fit above the perks.
+//
+// Line budget. With every perk drawn as an icon the panel keeps three weapon
+// lines and the equipment line. As soon as one saved perk falls back to text,
+// the panel keeps two weapon lines and drops the equipment line: the third
+// line is the text's. On TranZit that is exactly Mule Kick, which grants a
+// third weapon and whose icon material the map does not precache. The saved
+// third weapon is then not shown — a documented cost, not a bug
+// (notes/BACKLOG.md, "Panel: third weapon under a text fallback"). The two
+// shown are the first two slots, i.e. the conventional primaries; Mule Kick's
+// weapon is the third slot.
+//
+// A compact variant that keeps all three weapons needs a measured line height
+// and glyph advance first: the numbers the offline budget uses are a declared
+// hypothesis, and the only measurement available (a re-read of two rejected
+// device frames, research/panel-text-scale.md §1.2/§2.3) proves the size
+// discontinuity, not a per-scale layout. That variant stays closed until the
+// P5 width page runs.
 inventory( state, map )
 {
     inv = spawnstruct();
     inv.rows = [];
     inv.perks = [];
     inv.equipment = "";
+    inv.text_perks = 0;
     if (!isdefined( state )) return inv;
-    weapons = scripts\zm\_savequit_json::at( state, "weapons" );
-    if (isdefined( weapons ) && weapons.kind == "array")
-    {
-        for (i = 0; i < weapons.items.size; i++)
-        {
-            w = weapons.items[i];
-            if (!isdefined( w ) || w.kind == "null") continue;
-            line = weapon_line( w );
-            if (line.size) inv.rows[inv.rows.size] = line;
-        }
-    }
-    equipment = scripts\zm\_savequit_json::at( state, "equipment" );
-    if (isdefined( equipment ) && equipment.kind == "array")
-    {
-        line = equipment_line( equipment );
-        inv.equipment = line;
-    }
+    // Perks first: their material is what decides the weapon budget.
     perks = scripts\zm\_savequit_json::at( state, "perks" );
     if (isdefined( perks ) && perks.kind == "array")
     {
@@ -421,7 +431,31 @@ inventory( state, map )
         {
             node = perks.items[i];
             if (!isdefined( node ) || node.kind != "string" || !node.value.size) continue;
-            inv.perks[inv.perks.size] = perk_row( node.value, map );
+            row = perk_row( node.value, map );
+            if (!row.material.size) inv.text_perks = inv.text_perks + 1;
+            inv.perks[inv.perks.size] = row;
+        }
+    }
+    limit = weapon_max();
+    if (inv.text_perks > 0) limit = fallback_weapon_max();
+    weapons = scripts\zm\_savequit_json::at( state, "weapons" );
+    if (isdefined( weapons ) && weapons.kind == "array")
+    {
+        for (i = 0; i < weapons.items.size && inv.rows.size < limit; i++)
+        {
+            w = weapons.items[i];
+            if (!isdefined( w ) || w.kind == "null") continue;
+            line = weapon_line( w );
+            if (line.size) inv.rows[inv.rows.size] = line;
+        }
+    }
+    if (inv.text_perks == 0)
+    {
+        equipment = scripts\zm\_savequit_json::at( state, "equipment" );
+        if (isdefined( equipment ) && equipment.kind == "array")
+        {
+            line = equipment_line( equipment );
+            inv.equipment = line;
         }
     }
     return inv;
