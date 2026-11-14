@@ -5,6 +5,12 @@
 or [integration-seams.md](integration-seams.md) (seams and lifecycle); it covers
 the piece that connected them.
 
+Revision 2026-11-14 (card `t_9a503c31`): "Text fallback block" and the evidence
+list were corrected against the code as it stands. The banded layout table, the
+14-character label budget and two test names it cited described an earlier HUD
+that no longer exists; the current anchors, the implemented line rule and what is
+measured versus declared are now stated there. The wiring sections are unchanged.
+
 ## Why it was missing
 
 `integration::panel(open)` forwarded to the last function registered with
@@ -75,45 +81,82 @@ close it did not perform. The provider also releases the in-world entry's latch
 ## Text fallback block
 
 A perk without a proven material is text, and a text label is far wider than the
-40-unit icon step: dropped onto that step it overlaps the next icon or label.
-Iteration 2 put them there anyway. They now have their own grid, and the whole
-inventory band is budgeted rather than eyeballed:
+icon step: dropped onto that step it overlaps the next icon or label. The labels
+therefore have their own grid under the loadout column, and the panel is
+budgeted in characters and lines rather than eyeballed.
 
-| Band | Fallback layout (any perk without a material) | Icon-only layout |
+The layout below is the one in `mod/_savequit_hud.gsc` (functions named, so a
+constant can be found without trusting this table). It replaces the earlier
+banded table of this document (weapons at y 70/90/110, icons at 114/140, labels
+at 138/154), which described a layout the HUD no longer uses; the accepted
+anchors were re-measured against device frames in
+[panel-text-scale.md](panel-text-scale.md) §1-§2.
+
+| Element | Where | Anchors |
 | --- | --- | --- |
-| weapons / equipment | 2 lines, y 70 and 90, fontscale 1.1 | 3 lines, y 70/90/110 |
-| perk icons | up to 8, y 114, 28-unit icons, 40-unit step | up to 8, y 140, 32-unit icons |
-| perk text | up to 8 labels, 2 rows of 4, y 138 and 154, fontscale 0.9, column step 150 | — |
-| footer | 3 lines centred at 188 | same |
+| `ACTIONS` / `LOADOUT` | `build`, `show_inventory` | x `choice_x()` -105, y `choice_head_y()` -110, fontscale 1.0; the equipment line is the heading's **second line** |
+| inventory (weapon lines) | `show_inventory` on `p.inv` | x `inv_x()` +105, y `inv_y()` -70, fontscale 1.0, at most `inv_max()` 4 rows, each row 2 lines at most (name, then counters) |
+| perk icons / labels | `show_inventory` on `p.perks[i]` | x 60 and 150 (90-unit columns), y `perk_y()` 30 + `int(i / 2)` x 26, 20x20 icons, labels fontscale 1.0 |
+| choice rows | `configure` | x -105, y -70/-20/+30, fontscale 1.0 |
+| footer prompts | `configure` | y 188 and 212, fontscale 1.1 |
 
-The band is 640x480 HUD units (-320..320 across, -240..240 down). The budget has
-two declared inputs, **not** measurements:
+The band is 640x480 HUD units (-320..320 across, -240..240 down) and the port
+maps it as `px = centre + coordinate x (surface / 640|480)`, measured — not
+letterboxed, no safe-area inset (panel-text-scale.md §2.1).
 
-- **glyph advance 8 units at fontscale 1** for the default font, so a 14-character
-  label at 0.9 is ~101 units wide and the widest column reaches x = 225 + 50 =
-  275, inside the 280-unit safe edge (40 units of margin from 320);
-- **line height 15 units at fontscale 1**, so the footer's three lines centred at
-  188 start at 188 - 1.5 x 15 x 1.1 = 163.25 and the lowest label ends at
-  154 + 6.75 = 160.75.
+Two numbers are **measurements** and one is still a **declared hypothesis**:
 
-The label budget is enforced once, in `provider::perk_text_max()` (14
-characters), and `shorten()` still cuts on a word boundary: `DOUBLE TAP ROOT
-BEER` becomes `DOUBLE TAP...`, never `DOUBLE TAP ROOT B`. The grid is centred on
-each row's own length, so one label sits in the middle of the screen and four
-fill the row.
+- **cap height ≈ 7.8 units per fontscale unit**, measured at 1.0, 1.1 and 1.8 on
+  the phone frames (panel-text-scale.md §1.2). Multi-line text hangs **below** its
+  anchor: the first line sits on `y`, the block grows down (§2.2). The line step
+  is ≈ 1.53 x cap, measured on the oversized fallback population; at fontscale
+  1.0 that extrapolates to ~11.9 units, so a multi-line block anchored near an
+  edge must budget *below* `y`.
+- **glyph advance is not measured.** The offline budget keeps the conservative
+  declared 8 units per character at fontscale 1.0 (`tools/lib/provider_tests.py`,
+  `GLYPH_ADVANCE`), which is why the label limit stays at 11 characters: at that
+  advance an 11-character label is 88 units wide inside a 90-unit column. The only
+  measurement available (~69 units for a 40+ character row at 1.0, derived from
+  the rejected frames in §2.3) is a ratio, not a per-glyph reading, and the
+  `gettextwidth` page that would settle it (P5, panel-text-scale.md §5.5) has not
+  run. Until it does, the advance stays a bound, not a fact.
 
-The cost is explicit: when a fallback label exists, the text block owns the third
-weapon line, so two weapons are shown while the third weapon and the equipment
-line are not. On TranZit that is exactly the Mule Kick case (the perk grants a
-third weapon and its icon is missing there), so this is a known limitation, not
-a bug: see `notes/BACKLOG.md`, "Panel: third weapon under a text fallback".
+The label budget is enforced once, in `provider::perk_text_max()` (11 characters
+at the time of writing, read by the tests from the source), and `shorten()` cuts
+on a word boundary: `DOUBLE TAP ROOT BEER` becomes `DOUBLE TAP...`, never
+`DOUBLE TAP ROOT B`. An unknown id keeps its own name (`specialty_custom` →
+`CUSTOM`).
 
-`tools/lib/provider_tests.py` asserts the budget against the real renderer: with
-eight perks on `zm_modded_map` every label is drawn once, none at the icon y,
-the 8 x 14 budget holds, the rows are 4 + 4, and every element (weapons, icons,
-labels) stays inside +-280 and above 163.25. A stock case (`zm_transit`, Juggernog
-icon + Mule Kick label) asserts the icon stays at its own y and the label lands
-in the grid, so text never shares the icon step again.
+The line budget is the trade this section is named after, and it is implemented
+in `provider::inventory()` with the two limits `weapon_max()` 3 and
+`fallback_weapon_max()` 2:
+
+- **every saved perk has a proven material** (or the save has no perk): three
+  weapon lines, and the equipment line rides the `LOADOUT` heading;
+- **one perk falls back to text**: two weapon lines, no equipment line. The third
+  line is the text's, and the inventory keeps the first two slots — Mule Kick's
+  weapon, normally the third slot, is the one that is not shown.
+
+On TranZit that is exactly the Mule Kick case: the perk grants a third weapon and
+the map precaches no `specialty_additionalprimaryweapon_zombies`. The cost is
+explicit and documented, not a bug — `notes/BACKLOG.md` carries the decision and
+`tools/lib/provider_tests.py` pins the behaviour
+(`test_text_fallback_owns_the_third_weapon_line`, with the icon-only control in
+`test_icon_perks_keep_three_weapons_and_the_equipment_line`).
+
+A compact variant that keeps three weapons under a text fallback stays **closed**:
+it needs a measured line height *and* glyph width per scale, and the second one
+does not exist yet (above). Reopening it means running the P5 width page first,
+then re-budgeting the column, not tightening these numbers by eye.
+
+`tools/lib/provider_tests.py` asserts the budget against the real renderer: on
+`zm_modded_map` with eight perks every label is drawn once, none on the icon
+step, within 11 characters, and every element (weapons, icons, labels) stays
+inside ±280 horizontally and above the footer band;
+`test_rendered_choice_lines_fit_measured_canvas` checks the same against the
+whole ±320 x ±240 field. A stock case (`zm_transit`, Juggernog icon + Mule Kick
+label) asserts the icon stays on its own row and the label lands in the grid, so
+text never shares the icon step.
 
 ## Entry latch and close reporting
 
@@ -210,22 +253,26 @@ missing `sq_ready` do not open; each key sets its intent and fully releases the
 HUD; back closes with intent `none` and no write; the timeout closes with
 `choice timed out`; a selection delivered during the hold is in force before the
 gate; a post-gate selection is refused; `end_game` shutdown releases the panel;
-weapons/ammo/equipment render, the equipment line is dropped with three weapons,
-known perks carry their material, an unknown map and an unknown perk fall back to
-text, an upgraded id shares its base row, and the header shortening ends on a
-word boundary.
+weapons/ammo render, the equipment line is dropped as soon as one perk falls back
+to text, known perks carry their material, an unknown map and an unknown perk fall
+back to text, an upgraded id shares its base row, and the header shortening ends
+on a word boundary.
 
-Iteration 3 added the cases the review asked for:
+The fallback-block cases were re-cut when the layout changed (card t_9a503c31,
+2026-11-14) — the names below are the ones in the file today:
 
-- `test_eight_text_perks_stay_inside_the_declared_budget` renders eight perks on
-  a modded map and checks the whole fallback block: every label drawn once, none
-  on the icon step, at most 14 characters each, two rows of four, and every
-  element inside +-280 horizontally and above the footer band. `elements` in the
-  harness now exposes x, y, fontscale and shader size for that.
-- `test_perk_text_fallback_leaves_the_icon_step` is the stock mixed case: the
-  Juggernog icon stays on its own row while `MULE KICK` lands in the text grid.
-- `test_text_fallback_owns_the_third_weapon_line` records the documented cost
-  (two weapons, no equipment, the label kept).
+- `test_choice_zones_and_perks_do_not_overlap` renders eight perks and three
+  weapons on a modded map (every perk is text) and checks the whole block: every
+  label drawn once, within 11 characters, every element inside ±280 horizontally
+  and clear of the footer band, and no two element boxes intersecting. `elements`
+  in the harness exposes x, y, fontscale and shader size for that.
+- `test_text_fallback_owns_the_third_weapon_line` is the stock mixed case
+  (`zm_transit`, Juggernog icon + `MULE KICK` label): two weapon lines, no
+  equipment line, the label kept.
+- `test_icon_perks_keep_three_weapons_and_the_equipment_line` is its control
+  (`zm_tomb`, Mule Kick's own icon): three lines and the equipment line.
+- `test_a_save_without_perks_keeps_the_full_inventory` is the no-perk case: no
+  label exists, so no line is reserved.
 - `test_close_reports_what_the_hud_did` closes the HUD behind the provider's back
   and asserts `panel(0)` returns 0, not a close that did not happen.
 - `test_confirm_from_the_hud_key_handler_sets_the_default_intent` and
@@ -267,12 +314,13 @@ Retained output: [evidence/hud-provider/offline.txt](evidence/hud-provider/offli
   The offline tests do not make the input surface work. This is why the question
   opens on its own and why the default selection is RESUME: a run with no input
   at all still shows the panel, and only the confirmation needs a press.
-- The exact geometry (two-line rows at 1.5, the fallback grid at 138/154, icon
-  sizes) has no screenshot; the values follow the HUD's existing anchors and the
-  declared glyph-advance/line-height hypothesis above, not a measurement. If the
-  real advance or line height is larger, the lowest label is the first element to
-  reach the footer and the budget has to shrink; the offline test uses the same
-  declared numbers, so it cannot catch that difference.
+- The exact geometry has no accepted screenshot of this panel. The anchors above
+  are declared constants of `_savequit_hud.gsc`; what is measured is the *size*
+  (cap ≈ 7.8 units per fontscale unit, linear above 1.0) and the mapping, both
+  re-read from the two rejected device frames (`panel-text-scale.md` §1.2/§2.1).
+  The glyph advance is still a declared bound, so the offline budget and the
+  renderer can disagree without the suite noticing; the lowest label is the first
+  element to reach the footer if the real advance is larger.
 - The fallback grid is capped at eight labels (2 x 4). A save listing more than
   eight perks (only a modded/cheat state could) draws the first eight; no stock
   character owns more than eight.

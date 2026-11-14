@@ -171,13 +171,23 @@ as facts, no plan attached.
 
 ## Open, not blocking
 
-- **Panel: third weapon under a text fallback.** When a saved perk has no proven
-  icon material, the panel reserves its third inventory line for the perk text
-  grid, so only two weapons and no equipment line are shown
-  (`research/hud-provider.md`, "Text fallback block"). On TranZit this is exactly
-  the Mule Kick case. A compact variant that keeps three weapons needs a measured
-  line height and glyph width first; the current numbers are a declared
-  hypothesis, not a screenshot.
+- **Panel: third weapon under a text fallback — implemented offline (2026-11-14,
+  card `t_9a503c31`).** When a saved perk has no proven icon material, the panel
+  now really reserves its third inventory line for the perk text: two weapon
+  lines, no equipment line
+  (`mod/_savequit_provider.gsc` `inventory()`, limits `weapon_max()` 3 /
+  `fallback_weapon_max()` 2; `research/hud-provider.md`, "Text fallback block").
+  On TranZit this is exactly the Mule Kick case, and the cost is the saved third
+  weapon, normally Mule Kick's own. Pinned by
+  `tools/lib/provider_tests.py::test_text_fallback_owns_the_third_weapon_line`
+  with the icon-only control and the no-perk case. **Open:** runtime acceptance —
+  no accepted phone frame exists for this panel (the two captures are rejected).
+- **Compact three-weapon variant under a text fallback: still closed.** It needs
+  a measured line height *and* glyph width first. The line height now has a ratio
+  (≈ 1.53 x cap, `research/panel-text-scale.md` §1.2) and the cap is measured
+  (≈ 7.8 units per fontscale unit); the glyph advance is not — the `gettextwidth`
+  ladder (P5, same document §5.5) has never run. Reopen after that page, then
+  re-budget the column instead of tightening the numbers by eye.
 - `tools/gsc_sources.py:175` does not save the manifest immediately if an export
   is malformed and raises, so the failure path can lose the manifest while the
   doc claims it is preserved. Raised by the review of the GSC sources task, kept
