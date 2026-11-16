@@ -320,7 +320,7 @@ States: `none` → `pending` → `committed` → destroyed.
 | **Game over** of the run (final death, match ended), any round | the save for that map is **destroyed** (see 4.1) |
 | Player downed, then revived (Quick Revive, self-revive) | nothing happens to the save |
 | Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
-| Voluntary end of the match (exfill-style exit), if T6 has one | treated exactly like a game over: save destroyed |
+| Voluntary end of the match (easter-egg completion: Origins in solo, Mob of the Dead in co-op) | treated exactly like a game over: save destroyed (`research/voluntary-end-paths.md`) |
 | "New game without saving" | no write, no delete; an existing save stays as is |
 
 The normal in-world confirmation is armed by a boundary write. The
