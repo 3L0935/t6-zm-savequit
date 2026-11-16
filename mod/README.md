@@ -909,21 +909,35 @@ re-checked against `is_open` and the session token before it is handled: a
 callback that closes the panel or opens another one stops the old loop instead
 of letting a queued event act on a model it no longer owns.
 
-**Input caveat.** `bindings()` maps `actionslotone`/`actionslotthree` to up/down
-and `use`/`frag` to confirm/back. These four methods are registered on **both**
-builds, checked against `research/evidence/guest-builtins.json`
-(`actionslotonebuttonpressed` 0x3089380 handler 0xa14590,
-`actionslotthreebuttonpressed` 0x30893b0 handler 0xa146f0) and
-`research/evidence/pc-builtins.json` (0xc686f8 handler 0x44aa10, 0xc68728
-handler 0x537090); `usebuttonpressed` and `fragbuttonpressed` are in the player
-method tables of both. No directional or axis builtin is registered for either
-build, so nothing proves these four actions are the d-pad on the Android port:
-the mapping is a working but **unverified** default. Replace `bindings()` once
-`research/entry-input.md` proves the real input; the model, the HUD and the
-tests do not change. Keyboard and controller both go through their normal game
-bindings; there is no mouse path. The footer still prints action names
-(`UP`, `DOWN`, `USE`, `FRAG`), not the localized button glyphs the stock HUD
-uses, because the mapping itself is provisional.
+**Input caveat.** `bindings()` in `_savequit_input.gsc` is the single source for
+the button-to-event mapping; it is not repeated here on purpose (the prose and
+the code drifted apart twice). Today it binds `aim` = up, `attack` = down, `use`
+and `melee` = confirm, `frag` = back, with press edge, 8-tick delay and 3-tick
+repeat on a frame counter so a paused clock cannot freeze the debounce.
+
+Every one of those five resolves to a real `*buttonpressed` read registered on
+**both** builds, and `tools/lib/hud_lint.py` now enforces the whole surface
+instead of only registration:
+
+- no mod file may call `buttonpressed` — hard-wired to `0` (guest `0xa15b3c`,
+  PC `0x857ff0`) — the three shared stubs (`getnormalizedmovement`,
+  `getnormalizedcameramovement`, `getcontrollertype`; guest `0x3941cc`, PC
+  `0xa30d90`) or one of the five `press*` writers that inject bot input;
+- each mapped name must be one of the 16 real reads, derived from the two
+  inventories (`research/evidence/{guest,pc}-builtins.json`) so the count is
+  checked, not trusted;
+- the table is one bit per button, its event vocabulary equals
+  `_savequit_panel::action()`'s, and all four events stay reachable.
+
+What that does **not** establish is which physical control each name is on the
+port, and whether `attack`/`frag` can be pressed at all: E3 on PC
+(`research/input-probes.md`) observed edges only for `use` (`+activate`/E),
+`melee` (Q) and `aim` (right mouse), and no Android input run exists yet
+(`notes/STATUS.md`). The mapping is therefore a design decision over a proven
+surface, not a measurement; replacing `bindings()` with a measured one changes
+nothing else, and the model, the HUD and the tests stay as they are. There is no
+mouse path, and the footer prints action names (`UP`, `DOWN`, `USE`, `FRAG`), not
+the localized glyphs the stock HUD uses.
 
 **Storage read.** `_savequit_store::raw` reads every key with `getdvar`. That
 name has no conventional guest table row, but it is not a missing function: the

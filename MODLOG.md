@@ -1,3 +1,52 @@
+## 2026-11-14 — Saved Games panel: mapping grounded and enforced, no frame yet (t_d410a63a)
+
+No deployment, no game launch, no device. This host has neither target:
+`/home/elo/HDD` does not exist (the Plutonium prefix and `t6zm.exe` are on an
+unmounted 931 GB disk), `find /home/elo/SSD2TB /home/elo/HDD -name t6zm.exe`
+returns nothing, `adb devices` lists no device, and both `/tmp/opencode/t6` and
+the T6Requiem APK are gone. The card's runtime acceptance is therefore not
+claimed; `research/saved-games-panel.md` records why and the three experiments
+that close it.
+
+The branch changes documentation and offline guards only. Proof that behaviour is
+untouched: `mod.iwd` is byte-identical before and after
+(`e7741373f5426cebb0c106c9f79864ed269307d36100bfd4a0c2252c4484809b`), because the
+only source edit is a comment block.
+
+- `mod/_savequit_input.gsc`: an uncited claim removed. The file asserted
+  "Measured on the port with a gamepad: the d-pad reads as actionslotone /
+  actionslotthree but only partially (up and left)" — no Android input run
+  exists (`notes/STATUS.md`, E3 blocked in `research/input-probes.md`). The
+  header now cites only measured facts (`research/gsc-input-and-pause.md`
+  §1.1/§1.4 handler addresses, the PC E3 edges of `research/input-probes.md`)
+  and names what stays unproven. `bindings()` is unchanged: `aim`/`attack` =
+  up/down, `use`/`melee` = confirm, `frag` = back.
+- `tools/lib/hud_lint.py`: four guards turn "one bit per button, no directional
+  reader" from prose into CI — no mod file may call `buttonpressed` (always 0),
+  the three shared stubs or a `press*` bot-input writer (with a positive control
+  so the regex cannot pass vacuously); every mapped button must be one of the
+  sixteen real `*buttonpressed` reads, derived from both inventories so the count
+  is checked; the table is one bit per button, its event vocabulary equals
+  `_savequit_panel::action()`'s and all four events stay reachable; and the
+  23-element pool must leave at least six of the guest's 31-per-category client
+  copy slots for the stock HUD.
+- Drift closed in `mod/README.md`, `tools/probe/panel/README.md`,
+  `research/saved-games-panel.md` and `research/panel-hud-static-audit.md`: all
+  four still described the pre-rework mapping (`actionslotone`/`actionslotthree`)
+  and a 12/6 or 17-element budget. The binding table is now the single source and
+  the two dated supersession notes carry the 23-pool arithmetic.
+
+Evidence: `panel_tests` + `hud_lint` + `provider_tests` 98 green,
+`tools/test_mod_builtins.py` 35 green, `tools/test_script_budget.py` 10 green,
+`tools/build_mod.sh --compile-gsc` fuses 79 modules / 1068 functions into 6
+compiled scripts with 0 warnings and 0 errors
+(`mod.ff c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`),
+`tools/test_build_mod.sh` PASS, `git diff --check` clean. `tools/test_roundtrip`
+is red on this host for a reason outside this branch: `artifacts/` is absent, so
+the stock-oracle fixtures fail on missing
+`artifacts/.../_zm_craftables.gsc` files (282 errors), and the panel tests do not
+touch that tree.
+
 ## 2026-11-11 — Origins E1-E7 device probe, four v9 tomb fixtures and the phone protocol (merge 0d2c7df)
 
 One `--no-ff` merge into `main` (`e733e41` → `0d2c7df`), no push, no deployment,

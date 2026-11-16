@@ -231,3 +231,34 @@ path. Interruption leaves eight fabricated saves, requiring profile reset.
 PC and Android rendering, physical input, live stock occupancy and VM event
 ordering remain open. The static engine inspection establishes the ceiling and
 disconnect cleanup; offline execution establishes only renderer source behavior.
+
+## Budget supersession (2026-11-14)
+
+Task `t_d410a63a`. The "Budget and lifecycle correction (2026-10-30)" table above
+— 5 + min(rows,7) = 12 for the list, 3 + rows = 6 for the choice — describes the
+renderer of that day and is **superseded**, like the 30-element baseline it
+replaced. The shipped renderer (`mod/_savequit_hud.gsc::build`) keeps one
+retained pool per player:
+
+| Surface | Pooled elements | Drawn at most |
+| --- | --- | --- |
+| list | 23 (shared pool) | 12: backdrop, title, status/message, two prompts, up to seven rows |
+| choice | 23 (same pool) | 9 + inventory when supplied: backdrop, title, "ACTIONS", up to three rows, status, two prompts, inventory heading/text and up to eight perk slots |
+
+Two standalone elements sit outside the pool and are only painted while the panel
+is closed (each is dropped by `confirmation_tick` / `status_set` when
+`is_open(player)`): the boundary notice and the phase banner. Worst case in the
+measurable category is therefore the 23-element pool, not 25; the pool arithmetic
+(23 pooled, ≥ 6 slots left of the 31 ceiling) is asserted by
+`tools/lib/hud_lint.py::test_the_client_element_budget_leaves_room_for_the_stock_hud`
+and the renderer's own count by `tools/lib/panel_tests.py` (`allocations == 23`).
+
+Everything the 2026-10-30 section says about the ceiling itself (31 elements per
+category per client, `HudElem_UpdateClient 0xa2b7b4`, extra eligible elements
+silently omitted from the client copy, disconnect cleanup in
+`HudElem_ClientDisconnect 0xa2b2a0`) is unchanged and still measured on the guest
+image. What remains unmeasured is the stock occupancy N of that category: with 23
+pooled elements, only 8 slots are left for the stock HUD, and nothing offline can
+say whether the zombies HUD needs more. The runbook below is still the experiment
+that answers it — step 3 now also asks for the occupancy count with the pool
+live.

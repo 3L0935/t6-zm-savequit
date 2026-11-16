@@ -11,17 +11,25 @@
 ## Rendering audit, 2026-11-01
 
 This section supersedes the older column and fixed-pool descriptions below.
-The renderer allocates a backdrop, title, status and two prompts, plus up to
-seven composed rows for the list: 5 to 12 elements. The choice allocates a
-backdrop, title and combined status/prompts, plus up to three rows: 3 to 6.
-Inventory adds up to three text elements and eight perk elements (or two text
-lines and eight icons plus eight fallback labels). These counts exclude stock
-HUD occupancy; the shared per-category limit is discussed in
+The renderer allocates **one retained pool of 23 elements** per player, backdrop
+included, on the first open and reuses it in both modes: backdrop 1, title 1,
+heading 1, message 1, seven rows, two prompts, inventory heading 1, inventory
+text 1, eight perk slots. What is *drawn* per mode is smaller — at most 12
+elements in list mode (backdrop, title, status/message, two prompts, up to
+seven rows) and at most 9 in the choice (backdrop, title, "ACTIONS" heading,
+three rows, status, two prompts, plus the inventory when the provider supplies
+it). The eight perk slots are drawn only for the choice surface's loadout and
+are hidden by alpha elsewhere. Those numbers are asserted, not read off prose:
+`tools/lib/panel_tests.py` checks `allocations == 23` and the per-mode counts,
+and `hud_lint` checks the pool arithmetic against the guest copy ceiling. These
+counts exclude stock HUD occupancy; the shared per-category limit is discussed in
 [panel-hud-static-audit.md](panel-hud-static-audit.md). Rows are reallocated
 only when the visible count changes, not on a polling tick. All text written
 by the adapter goes through `text_elem`, which sets alpha to zero for empty
-text and restores the requested alpha otherwise. `release` destroys the pool;
-the death loop invokes it for the owning session.
+text and restores the requested alpha otherwise. `release` does not destroy the
+pool: it clears every text and alpha and leaves the elements allocated, because
+`destroy()` residue on the port is unmeasured; `discard_elem`/`destroy()` is
+still used for the two standalone elements (boundary notice, phase banner).
 
 The list uses a centred title at y=-160, left-anchored rows at x=40 and
  y=-80..100 in steps of 30, a combined status at y=128 and prompts at y=188
@@ -168,28 +176,44 @@ Element field names and calls are copied from PC stock scripts: `_zm.gsc:4588`
 `_zm_gametype.gsc:946/950` (fullscreen `black` shader) and
 `_zm_utility.gsc:313`.
 
-Input goes through one table: `actionslotone` = up, `actionslotthree` = down,
-`use` = confirm, `frag` = back, with press edge, 8-tick delay and 3-tick repeat
-on a frame counter. That counter, not `gettime()`, drives the repeat so a paused
-clock cannot freeze the debounce.
+Input goes through one table, `mod/_savequit_input.gsc::bindings()`, and those
+are the only rows: `aim` = up, `attack` = down, `use` and `melee` = confirm,
+`frag` = back, with press edge, 8-tick delay and 3-tick repeat on a frame
+counter. That counter, not `gettime()`, drives the repeat so a paused clock
+cannot freeze the debounce. The button-to-event mapping is **not** repeated in
+this document or in `mod/README.md`: it drifted before (this section and the
+probe README still named `actionslotone`/`actionslotthree` two revisions after
+the table changed), so the table is the single source and `hud_lint` fails if a
+bound name stops being a real button read.
 
-The four polling methods are **registered on both builds**, checked against the
-extracted tables rather than inferred from stock scripts:
+What grounds the table (`research/gsc-input-and-pause.md` §1.1-§1.5, both
+builds): the input surface is 16 real `*buttonpressed` reads, each testing bits
+of the current *and* previous button word and returning one bool, plus a
+`buttonpressed` hard-wired to `0` (`0x83`; guest `0xa15b3c`, PC `0x857ff0`), three
+shared stubs (`getnormalizedmovement`, `getnormalizedcameramovement`,
+`getcontrollertype`; guest `0x3941cc`, PC `0xa30d90`) and five `press*` writers
+that inject bot input. No name in either binary contains `dpad`, `axis`, `stick`,
+`thumb`, `mouse` or `input`, so a panel can be drawn by GSC but driven only by
+bit reads.
 
-| Method | Guest (Android) | PC |
-| --- | --- | --- |
-| `actionslotonebuttonpressed` | 0x3089380, handler 0xa14590 | 0xc686f8, handler 0x44aa10 |
-| `actionslotthreebuttonpressed` | 0x30893b0, handler 0xa146f0 | 0xc68728, handler 0x537090 |
-| `usebuttonpressed` | `methods__00acc988` | `player_methods` |
-| `fragbuttonpressed` | `methods__00acc988` | `player_methods` |
+`tools/lib/hud_lint.py` enforces that surface, not just registration:
 
-`tools/lib/hud_lint.py` re-checks every engine call in `_savequit_hud.gsc`
-against `research/evidence/{guest,pc}-builtins.json`, so a call that exists on
-only one build fails the offline suite. What stays unproven is the semantic
-part: that these four actions are the d-pad or left stick on the port, and that
-a keyboard can reach them. No directional or axis builtin is registered on
-either build, so replacing `bindings()` is the only change a proven mapping
-needs.
+- no mod file may call `buttonpressed`, the three stubs or a `press*` writer;
+- every button reached by `pressed()` must be one of the 16 real reads, and the
+  set of 16 is *derived* from both inventories (a table that gains or loses a row
+  fails the count instead of moving the mapping silently);
+- the binding table is one bit per button (no button bound twice), its event
+  vocabulary equals the one `_savequit_panel::action()` implements, all four
+  events are reachable, and `pressed()` dispatches every bound name.
+
+Runtime grounding exists for three of the five buttons: E3 on PC
+(`research/input-probes.md`) measured press/release edges for `use`
+(`+activate`/E), `melee` (Q) and `ads` (right mouse) with a hudelem panel on
+screen, including inside `freezecontrols(1)`. `attack` and `frag` are registered
+on both builds but have no observed press, and nothing at all was measured on the
+port, so which physical control each name is there remains open
+(`notes/STATUS.md`, Android E3 blocked).
+
 
 The debounce is seeded at open: `open()` reads the buttons once and passes that
 vector to `input::state(rows, down)`, which marks them held and suppressed
@@ -355,17 +379,23 @@ state. The first phone run answers it.
 - No in-game screenshot or video exists yet: the probe above is built and
   deployed by a script but no run has been made. The panel has never been drawn
   by the engine.
-- Whether `actionslotone`/`actionslotthree` are reachable with a controller and
-  keyboard on PC and on the port, and whether they are the d-pad there; whether
-  `usebuttonpressed()` is consumed by gameplay while the panel is open. The
-  methods themselves are registered on both builds (table above), which is not
-  the same fact. `research/gsc-input-and-pause.md` §5 E3 is the experiment.
+- Whether any button is reachable with a controller and keyboard on PC and on
+  the port, and which physical control each mapped name is there; whether
+  `usebuttonpressed()` is consumed by gameplay while the panel is open. E3 on PC
+  (`research/input-probes.md`) observed `use`, `melee` and `ads` edges under
+  `freezecontrols(1)`; `attack` and `frag` have no observed press and nothing was
+  measured on the port, so the mapping stays provisional (superseded claim: this
+  bullet used to name `actionslotone`/`actionslotthree`).
 - The exact geometry: the anchors, column positions and font scales follow the
   stock pattern, but no screenshot proves TV readability, that a 16-character
   map key and the centred ROUND column do not collide at the real glyph width,
   or that the backdrop alpha is right over a bright scene.
-- Whether the sort values chosen for the text (2 and 3) sit above every stock
-  HUD element drawn at the same time; no stock script was run to compare.
+- Whether the layer sorts (`layer_back/body/front/notice/status` = 1002/1003/
+  1004/1005/1006) sit above every stock HUD element drawn at the same time. The
+  stock literals found in the recovered tree stop at 1001, and the layers are
+  five distinct values; no stock script was run to compare at runtime.
+  (Superseded claim: this bullet used to cite "2 and 3", the pre-2026-11-01
+  layout, which sat inside the gameplay HUD range.)
 - UTC date: the stored `timestamp` is still a schema TODO
   (`TODO:owl:restart-stable wall clock`); the panel treats it as epoch seconds
   and prints `--` for 0.
@@ -511,6 +541,12 @@ against zombie attacks during the panel is established.
 
 ## 2026-11-02: scale and shared retained HUD pool
 
+> Pool size correction (2026-11-14): this section describes the 17-element
+> candidate of that day. The current renderer keeps a **23-element** pool (the
+> eight perk slots of the loadout were added with the choice inventory); the
+> arithmetic is in the rendering audit above and asserted by
+> `tools/lib/panel_tests.py` (`allocations == 23`) and `hud_lint`.
+
 The candidate uses a single 17-element pool per player, backdrop included,
 allocated on first open and reused in both modes. Perks use text only. Text uses
 fontscale at least 1.0; the measured mapping and column anchors remain unchanged
@@ -541,6 +577,9 @@ offline tests nor this procedure establishes the engine cause of residue.
 
 ### 2026-11-02: full-range round and weapon counters
 
+> Pool size correction (2026-11-14): read "17 elements" below as the candidate of
+> that day; the shipped pool is 23.
+
 The choice header reserves space for the complete round before shortening the
 map name, and the resume row uses `ROUND` followed by the complete value.
 Weapon names and counters share a line when they fit; otherwise the counters and
@@ -560,3 +599,96 @@ with the maximum round and three upgraded weapons with maximum counters; reject
 the candidate if any full counter, upgrade marker, equipment label or round is
 missing, clipped or overlaps another line. Capture the scale probe in that same
 run. No device, deployment or game launch was used for this revision.
+
+## 2026-11-14: the mapping is grounded and enforced, the frame is still missing
+
+Task `t_d410a63a` (Panneau Saved Games rendu en GSC). No gameplay, no device: the
+acceptance that matters — a frame drawn by the engine — could not be produced,
+and this section says exactly why and what is left.
+
+### What changed
+
+- **`mod/_savequit_input.gsc`: an unsourced claim removed.** The file stated
+  "Measured on the port with a gamepad: the d-pad reads as actionslotone /
+  actionslotthree but only partially (up and left)". No such run exists: E3 on
+  Android is still blocked (`notes/STATUS.md`, `research/input-probes.md` verdict
+  table), so the sentence presented a measurement nobody made. The header now
+  cites only measured facts (the four address groups of
+  `research/gsc-input-and-pause.md` §1.1/§1.4, the PC E3 edges of
+  `research/input-probes.md`) and lists what is *not* proven: the physical
+  identity of each name on the port, and whether `attack`/`frag` ever report an
+  edge. The binding table itself is unchanged — `aim`/`attack` = up/down,
+  `use`/`melee` = confirm, `frag` = back — so no behaviour moved.
+- **`tools/lib/hud_lint.py`: the one-bit surface is now a test, not a comment.**
+  Four guards: no mod file may call `buttonpressed` (hard-wired to 0), the three
+  shared stubs (`getnormalizedmovement`, `getnormalizedcameramovement`,
+  `getcontrollertype`) or a `press*` bot-input writer; every button reached by
+  `pressed()` must be one of the 16 real reads, derived from both inventories so
+  the count is checked rather than trusted; the binding table is one bit per
+  button with an event vocabulary equal to `_savequit_panel::action()`'s and all
+  four events reachable; and the pool arithmetic (23 pooled, two standalone
+  elements) must stay under the measured 31-per-category copy ceiling with at
+  least six slots left for the stock HUD.
+- **Documentation drift closed.** `mod/README.md`, `tools/probe/panel/README.md`
+  and this file still described the pre-rework mapping
+  (`actionslotone`/`actionslotthree`) and a 12/6 or 17-element budget. The table
+  in `mod/_savequit_input.gsc` is now the single source; the prose points at it.
+
+### What this proves, and what it does not
+
+Proven offline on this host: `panel_tests` + `hud_lint` + `provider_tests`
+execute the real `_savequit_panel`/`_savequit_input`/`_savequit_hud` sources
+against the mocked HUD (23 allocations, per-mode counts, geometry, alpha
+transitions, scroll windows, release, death callback) and pass; `gsc-tool`
+1.6.2.364 fuses the 79 modules (1,068 functions) into 6 compiled scripts with 0
+warnings and 0 errors
+(`mod.ff c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d`), and
+`mod.iwd` is **byte-identical before and after** the input edit
+(`e7741373f5426cebb0c106c9f79864ed269307d36100bfd4a0c2252c4484809b`) — the source
+change was a comment, so no behaviour moved. The in-game probe itself also
+builds from the shipped library on this host — `tools/probe/panel.sh
+--build-only`, 0 warnings, probe `mod.iwd`
+`e7a84fdeab278dfabc6c8baf154038504873215e50e7b1578ba4e63983f38400` — so the only
+missing step is a machine that can run the game and a pair of hands.
+
+Not proven, and unchanged by this task: that the engine draws the panel. No frame
+exists for PC or Android, and the three experiments at the top of this file are
+still the acceptance path.
+
+### Why the frame was not produced here
+
+The environment has neither target:
+
+```
+$ lsblk -o NAME,MOUNTPOINT          # sdb (931.5G) and sdc (931.5G): no mountpoint
+$ ls /home/elo/HDD                  # No such file or directory
+$ find /home/elo/SSD2TB /home/elo/HDD -maxdepth 6 -name t6zm.exe   # nothing
+$ adb devices                       # "List of devices attached" — no device
+```
+
+The Plutonium prefix and its `t6zm.exe` live on an unmounted disk, the extracted
+game tree at `/home/elo/SSD2TB/Games/pluto_t6_full_game` has no executable, there
+is no T6Requiem APK under `/home/elo` (`/tmp/opencode/t6` is gone), and no phone
+is paired. `artifacts/` is absent as well, which is why the full
+`tools/test_roundtrip` is red on this host independently of this task: 282 errors
+come from the stock-oracle fixtures reading missing
+`artifacts/.../_zm_craftables.gsc` files, not from the panel (the panel tests do
+not touch them). Restoring `artifacts/` from a primary checkout is a prerequisite
+for any claim about the whole suite.
+
+### Next three experiments, in order
+
+1. With a disposable Plutonium profile on a host that has the game:
+   `tools/probe/panel.sh` (it rebuilds probe `mod.iwd`
+   `e7a84fdeab278dfabc6c8baf154038504873215e50e7b1578ba4e63983f38400`), then the
+   protocol of `tools/probe/panel/README.md`.
+   Screenshot the seven-row list, the scroll window, and the three-intent choice;
+   record which physical input moved the marker for each of the five bound
+   buttons. `attack` and `frag` are the two that have never been observed.
+2. Same probe build on the port, pad then keyboard, with `adb exec-out screencap
+   -p`; count category occupancy before and during the panel
+   (`HudElem_UpdateClient 0xa2b7b4`, ceiling 31) and check that no stock counter,
+   chrono or get-up bar is dropped once the 23-element pool is live.
+3. Only then replace `bindings()` with the measured mapping — `hud_lint` keeps
+   the replacement honest — and re-run experiment 1 with nine or more saves to
+   force a second scroll window.
