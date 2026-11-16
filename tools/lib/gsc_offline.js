@@ -61,7 +61,12 @@ function translate(name) {
   let {source, names} = modules[name];
   // Dynamic GSC methods retain their receiver. Threads run synchronously in
   // this oracle; event logs distinguish dispatch from actual VM scheduling.
-  source = source.replace(/(self|player|stub|piece|level|who|zone|proxy|table)\s+(thread\s+)?\[\[\s*([^\]]+?)\s*\]\]\(([^\n;]*)\)/g,
+  // GSC dynamic call `recv [[ ptr ]](args)` on any non-keyword receiver (an
+  // entity, an array slot: `crypt[i] [[move]]()`); `return [[ptr]]()` keeps its
+  // own form for the later pass.
+  // The lookbehind anchors the receiver at a token start, so `return [[f]]()`
+  // can not be read as receiver `eturn`.
+  source = source.replace(/(?<![\w.\[\]])(?!(?:return|thread|else|if|while|for|wait|endon|case|default)\b)([A-Za-z_][\w.\[\]]*)\s+(thread\s+)?\[\[\s*([^\]]+?)\s*\]\]\(([^\n;]*)\)/g,
     (_, receiver, threaded, fn, args) => `${threaded ? '__invoke_thread' : '__invoke'}(${receiver}, ${fn}${args.trim() ? ', ' + args : ''})`);
   const imports = [...source.matchAll(/#include scripts\\zm\\(\w+);/g)]
     .map(x => x[1].replace(/^_savequit_/, ''));
@@ -95,6 +100,10 @@ function translate(name) {
   const expressionEnd = i => (/^[A-Za-z_]\w*$/.test(tokens[prev[i]] || '') &&
     !KEYWORDS.has(tokens[prev[i]])) || tokens[prev[i]] === ']' || tokens[prev[i]] === ')';
   let depth = 0, waiting = 0;
+  // The tokenizer reads `]]` as one token, but `e[values[0]][2]` closes two
+  // subscripts with it. Track which opener each closer matches: only the
+  // `]]` closing a `[[` (function pointer) becomes `)`.
+  const brackets = [];
   const chain = tokens.map((t, i) => {
     if (t === '{') depth++;
     if (t === '}') depth--;
@@ -108,8 +117,16 @@ function translate(name) {
     // The DLC5 rows wait for their own map's listener (readback) and space
     // notifies by a frame, like the switch threads they complete.
     if (t === 'wait' && name === 'dlc5' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return 'wait('; }
-    if (t === '[[') return '(';
-    if (t === ']]') return ')';
+    if (t === '[[') { brackets.push('ptr'); return '('; }
+    if (t === ']]') {
+      if (brackets[brackets.length - 1] === 'ptr') { brackets.pop(); return ')'; }
+      // Two subscript closers (`a[b[c]]`, `e[v[0]][2]`).
+      brackets.pop();
+      if (brackets[brackets.length - 1] === 'ptr') throw new Error('ambiguous `]]` in ' + name + ' at token ' + i);
+      brackets.pop();
+      return ']]';
+    }
+    if (t === ']') brackets.pop();
     if (t === 'wait' && tokens[prev[i]] !== '.' && tokens[next[i]] !== '(' && !expressionEnd(i)) { waiting++; return REAL_WAIT.includes(name) ? 'wait(' : '__wait('; }
     if (t === ';' && waiting) { waiting--; return ');'; }
     if (t.includes('::')) {
@@ -140,6 +157,7 @@ function translate(name) {
     if (t === '(' && vector.has(i)) return 'vec(';
     // Every subscript compiles to OP_EvalArray whatever the key (see
     // GUESTINDEX below): route it through the guest index check.
+    if (t === '[') brackets.push('sub');
     if (t === '[' && expressionEnd(i)) return '[__IX][';
     return t;
   }).join('').replace(/\bwait\s+([0-9.]+);/g, (w, n) => {
@@ -192,7 +210,7 @@ const calls = [];
 const gateHeld = Symbol('suspended GSC call');
 // Modules whose `wait` advances the world's real timer instead of suspending.
 const REAL_WAIT = ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines',
-  'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'craft', 'craft_replay', 'prison',
+  'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'tomb_world', 'craft', 'craft_replay', 'prison',
   'prison_craft', 'prison_machines'];
 let exits = [], flushes = [];
 let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
@@ -1542,7 +1560,11 @@ function dlc5World(out, map, cfg, log) {
 //        num_staffpieces_picked_up, init_delay (seconds before the zones set
 //        zone_initialized), no_transition (getfunction finds nothing),
 //        stuck_locked (a zone whose machines the transition leaves locked),
-//        pap_dead (pack_a_punch_think never wakes), recapture_target.
+//        pap_dead (pack_a_punch_think never wakes), recapture_target;
+//        staffs_unreadable, ee_stage, ee_planted, teleporting, take_absent,
+//        records / gramo / discs / door_first (live chamber history),
+//        disc_random, mechz_next / mechz_count / mechz_delay (the chamber
+//        block below documents each).
 const TOMB_NAMES = ['generator_start_bunker', 'generator_tank_trench', 'generator_mid_trench',
   'generator_nml_right', 'generator_nml_left', 'generator_church'];
 // register_elements_powered_by_zone_capture_generators (:330-345).
@@ -1556,7 +1578,12 @@ const TOMB_FLAGS = ['zone_capture_in_progress', 'recapture_event_in_progress', '
   'fire_puzzle_1_complete', 'fire_puzzle_2_complete', 'air_puzzle_1_complete', 'air_puzzle_2_complete',
   'electric_puzzle_1_complete', 'electric_puzzle_2_complete', 'ice_puzzle_1_complete', 'ice_puzzle_2_complete',
   'staff_fire_zm_upgrade_unlocked', 'staff_air_zm_upgrade_unlocked',
-  'staff_lightning_zm_upgrade_unlocked', 'staff_water_zm_upgrade_unlocked'];
+  'staff_lightning_zm_upgrade_unlocked', 'staff_water_zm_upgrade_unlocked',
+  // The chamber half (research/tomb-staffs-s2.md §4): the crypt zone flag a
+  // portal asserts, the four teleporter builds and the disc rotation windows.
+  'activate_zone_crypt', 'activate_zone_chamber', 'disc_rotation_active',
+  'teleporter_building_1', 'teleporter_building_2', 'teleporter_building_3',
+  'teleporter_building_4'];
 function tombWorld(out, cfg, log) {
   const level = out.level;
   level.zombie_team = 'axis';
@@ -1668,6 +1695,9 @@ function tombWorld(out, cfg, log) {
     log.push(['getfunction', file, fn]);
     if (cfg.no_transition) return undefined;
     if (file === 'maps/mp/zm_tomb_capture_zones' && fn === 'set_player_controlled_area') return transition;
+    if (cfg.take_absent && file === 'maps/mp/zombies/_zm_craftables' && fn === 'player_take_piece') return undefined;
+    if (file === 'maps/mp/zombies/_zm_craftables' && fn === 'player_take_piece') return takePiece;
+    if (file === 'maps/mp/zm_tomb_quest_crypt' && fn === 'chamber_disc_move_to_position') return discMove;
     return undefined;
   };
   out.tombField = name => {
@@ -1690,6 +1720,275 @@ function tombWorld(out, cfg, log) {
     }
     elapsed = target;
   };
+  // --- staff registry (read by the R8 gate, never written) -----------------
+  // level.a_elemental_staffs (O/zm_tomb_main_quest.gsc:67-74) and the four
+  // piece stubs of each elemental_staff_<e> craftable (O/zm_tomb_craftables.gsc
+  // :222-234). `staffs_unreadable`: 'struct' | 'pieces' | 'spawn' | 'ledger'
+  // removes one dependency, so the capture names it.
+  const STAFF_ELEMENTS = ['air', 'fire', 'lightning', 'water'];
+  level.a_elemental_staffs = STAFF_ELEMENTS
+    .filter(e => !(cfg.staffs_unreadable === 'struct' && e === 'fire'))
+    .map(e => ({element: e}));
+  const staffCraftables = {};
+  for (const e of STAFF_ELEMENTS) {
+    const stubs = ['gem', 'upper_staff', 'middle_staff', 'lower_staff'].map(p => {
+      const stub = {craftablename: 'elemental_staff_' + e, piecename: p};
+      stub.piecespawn = {piecestub: stub};
+      return stub;
+    });
+    if (cfg.staffs_unreadable === 'pieces' && e === 'air') stubs.pop();
+    if (cfg.staffs_unreadable === 'spawn' && e === 'water') delete stubs[2].piecespawn;
+    staffCraftables['elemental_staff_' + e] = {name: 'elemental_staff_' + e, a_piecestubs: stubs};
+  }
+  if (cfg.staffs_unreadable === 'ledger') delete level.craftables_crafted;
+  // The Easter egg's own progress (O/zm_tomb_ee_main.gsc:70-81): the stage
+  // name and the planted-staff count.
+  level._cur_stage_name = cfg.ee_stage ?? 'step_0';
+  level.n_ee_robot_staffs_planted = cfg.ee_planted ?? 0;
+  // A player inside a teleport (engine field read by the capture refusal).
+  if (cfg.teleporting) out.player.teleporting = 1;
+
+  // --- the chamber: records, door, gramophone, portals, discs --------------
+  // O/ = artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/, the stock
+  // threads reduced to the states the adapter reads and drives:
+  // - the gramophone craftable holds six SHARED pieces, one per world
+  //   clientfield (O/zm_tomb_craftables.gsc:293-317, :358-363). The stock
+  //   `player_take_piece` (OZ/_zm_craftables.gsc) sets the clientfield, marks
+  //   `piecespawn.in_shared_inventory` and notifies `pickup`, on which
+  //   watch_part_pickup fires `gramophone_<piece>_picked_up` and, for an
+  //   element record, quest_state<n> = 1 (craftables:295-298);
+  // - the door position and the four stargates are STRUCTS (getstruct /
+  //   getstructarray, main_quest:189, :333); the door is an entity deleted at
+  //   the end of its sequence (:382);
+  // - the door thread stores its unitrigger stub on the position once the
+  //   player record is picked up (:338-343) and listens only after has_vinyl
+  //   (master record, :227-233, polled every 0.05 s :345-346). A use with no
+  //   model places the gramophone, turns the stub off (trigger_off keeps
+  //   realorigin), 6 s later opens the door, sets the position's script_flag
+  //   (activate_zone_crypt) and the disc randomizer; at 16 s the door entity is
+  //   deleted and the stub is back on (:357-383). A use with the model there
+  //   hands it back and ends the thread, clearing the stub (:392-404). A use
+  //   while the thread is not listening is lost (logged `trigger_lost`);
+  // - each portal's radius stub sits in level._unitriggers.dynamic_stubs from
+  //   load (:262-263); it listens after the player record and its own record
+  //   (:213-226, :264-271). A use places the gramophone, runs
+  //   teleporter_building_<n> for 2 s, then sets the portal's script_flag
+  //   (activate_zone_chamber); a second use hands it back (:275-315);
+  // - the randomizer raises disc_rotation_active, writes the four positions
+  //   and clears it 0.3 s later (quest_crypt:45-46, :222-233, :284-298);
+  //   `disc_random` sets the positions it draws (default [1, 2, 3, 0]).
+  // Live-capture knobs (built by driving the same model, then settling every
+  // timer): `records` [piece names taken], `gramo` 'held' | 'door' |
+  // 'door_held' | 'door_opening' | 'portal<n>' | 'portal<n>_building' |
+  // 'transit', `discs` [4 positions after the door opened].
+  const RECORD_FIELDS = ['piece_record_zm_player', 'piece_record_zm_vinyl_master',
+    'piece_record_zm_vinyl_air', 'piece_record_zm_vinyl_water',
+    'piece_record_zm_vinyl_fire', 'piece_record_zm_vinyl_lightning'];
+  const RECORD_PIECES = ['vinyl_player', 'vinyl_master', 'vinyl_air', 'vinyl_ice',
+    'vinyl_fire', 'vinyl_elec'];
+  const RECORD_QUEST = {vinyl_air: 'quest_state2', vinyl_ice: 'quest_state4',
+    vinyl_fire: 'quest_state1', vinyl_elec: 'quest_state3'};
+  const recordStubs = RECORD_FIELDS.map((field, i) => {
+    const stub = {craftablename: 'gramophone', piecename: RECORD_PIECES[i],
+      client_field_id: field, is_shared: 1};
+    stub.piecespawn = {piecestub: stub, in_shared_inventory: 0};
+    return stub;
+  });
+  if (!cfg.craftables_absent) {
+    level.zombie_include_craftables = Object.assign({}, staffCraftables, cfg.craftables || {},
+      {gramophone: {name: 'gramophone', a_piecestubs: recordStubs}});
+  }
+  // A record clientfield a test sets by hand is a record in the shared
+  // inventory: keep the two in step, as the stock only ever sets both.
+  for (const stub of recordStubs) if (fields[stub.client_field_id]) stub.piecespawn.in_shared_inventory = 1;
+  // The chamber's own event list (the shared call log may be reset per op).
+  const chamberLog = [];
+  const watchers = {};
+  const onLevel = (event, fn) => { (watchers[event] = watchers[event] || []).push(fn); };
+  const levelEvent = event => {
+    log.push(['level_notify', event]);
+    for (const fn of watchers[event] || []) fn();
+  };
+  const takePiece = function (piecespawn) {
+    const stub = piecespawn && piecespawn.piecestub;
+    if (!stub || piecespawn.in_shared_inventory) return;
+    if (stub.client_field_id) setField(stub.client_field_id, 1);
+    log.push(['take_piece', stub.piecename]);
+    chamberLog.push(['take_piece', stub.piecename]);
+    piecespawn.in_shared_inventory = 1;
+    // watch_part_pickup, woken by the `pickup` notify.
+    levelEvent(stub.craftablename + '_' + stub.piecename + '_picked_up');
+    if (RECORD_QUEST[stub.piecename]) setField(RECORD_QUEST[stub.piecename], 1);
+  };
+  const doorPosition = {targetname: 'chamber_entrance_position', origin: [-1000, -2000, 0],
+    angles: [0, 0, 0], script_flag: 'activate_zone_crypt', has_vinyl: 0, gramophone_model: undefined};
+  let chamberDoor = {targetname: 'chamber_entrance', origin: [-1000, -2000, 0]};
+  const cryptDiscs = [1, 2, 3, 4].map(n => ({targetname: 'crypt_puzzle_disc_' + n,
+    script_noteworthy: 'crypt_puzzle_disc', script_int: n, origin: [0, 100 * n, 0],
+    angles: [0, 0, 0], position: 0}));
+  const randomize = () => {
+    flagSet('disc_rotation_active');
+    at(0.3, () => {
+      const drawn = cfg.disc_random || [1, 2, 3, 0];
+      cryptDiscs.forEach((d, i) => { d.position = drawn[i]; });
+      flagClear('disc_rotation_active');
+    });
+  };
+  const trigOff = stub => { stub.realorigin = stub.origin; };
+  const trigOn = stub => { delete stub.realorigin; };
+  const doorStub = {origin: doorPosition.origin, radius: 60};
+  let doorState = 'idle';
+  const doorListen = () => {
+    if (doorState !== 'wait_vinyl') return;
+    at(0.05, () => { if (doorState === 'wait_vinyl') doorState = 'listen'; });
+  };
+  onLevel('gramophone_vinyl_master_picked_up', () => { doorPosition.has_vinyl = 1; doorListen(); });
+  onLevel('gramophone_vinyl_player_picked_up', () => {
+    if (doorState !== 'idle') return;
+    doorPosition.trigger = doorStub;
+    doorState = 'wait_vinyl';
+    if (doorPosition.has_vinyl) doorListen();
+  });
+  doorStub.notify = function (event, player) {
+    if (event !== 'trigger') return;
+    if (doorState !== 'listen') { chamberLog.push(['trigger_lost', 'door', doorState]); return; }
+    log.push(['door_trigger']);
+    if (doorPosition.gramophone_model === undefined) {
+      if (level.flag.gramophone_placed) { log.push(['door_gramophone_elsewhere_hint']); return; }
+      doorPosition.gramophone_model = {model: 'p6_zm_tm_gramophone', origin: doorPosition.origin};
+      flagSet('gramophone_placed');
+      setField('piece_record_zm_player', 0);
+      trigOff(doorStub);
+      doorState = 'busy';
+      log.push(['door_opening']);
+      at(6.0, () => {
+        flagSet('chamber_entrance_opened');
+        flagSet(doorPosition.script_flag);
+        randomize();
+      });
+      at(16.0, () => {
+        chamberDoor = undefined;
+        trigOn(doorStub);
+        doorState = 'listen';
+      });
+    } else {
+      doorPosition.gramophone_model = undefined;
+      flagClear('gramophone_placed');
+      setField('piece_record_zm_player', 1);
+      doorState = 'done';
+      delete doorPosition.trigger;
+      log.push(['door_gramophone_pickup']);
+    }
+  };
+  const gateRecords = {1: 'vinyl_fire', 2: 'vinyl_air', 3: 'vinyl_elec', 4: 'vinyl_ice'};
+  const gates = [1, 2, 3, 4].map(n => ({targetname: 'stargate_gramophone_pos', script_int: n,
+    script_flag: 'activate_zone_chamber', origin: [100 * n, 0, 0], angles: [0, 0, 0],
+    has_vinyl: 0, gramophone_model: undefined}));
+  level._unitriggers = {dynamic_stubs: []};
+  for (const gate of gates) {
+    let state = 'idle';
+    const listen = () => {
+      if (state === 'idle' && gate.player_record && gate.has_vinyl) {
+        state = 'wait';
+        at(0.05, () => { state = 'listen'; });
+      }
+    };
+    onLevel('gramophone_vinyl_player_picked_up', () => { gate.player_record = 1; listen(); });
+    onLevel('gramophone_' + gateRecords[gate.script_int] + '_picked_up', () => { gate.has_vinyl = 1; listen(); });
+    const stub = {origin: gate.origin, radius: 60};
+    stub.notify = function (event, player) {
+      if (event !== 'trigger') return;
+      if (state !== 'listen') { chamberLog.push(['trigger_lost', 'portal' + gate.script_int, state]); return; }
+      log.push(['portal_trigger', gate.script_int]);
+      if (gate.gramophone_model === undefined) {
+        if (level.flag.gramophone_placed) { log.push(['door_gramophone_elsewhere_hint']); return; }
+        gate.gramophone_model = {model: 'p6_zm_tm_gramophone', origin: gate.origin};
+        setField('piece_record_zm_player', 0);
+        flagSet('gramophone_placed');
+        trigOff(stub);
+        state = 'busy';
+        flagSet('teleporter_building_' + gate.script_int);
+        at(2.0, () => {
+          flagClear('teleporter_building_' + gate.script_int);
+          trigOn(stub);
+          state = 'listen';
+          flagSet(gate.script_flag);
+        });
+      } else {
+        gate.gramophone_model = undefined;
+        flagClear('gramophone_placed');
+        setField('piece_record_zm_player', 1);
+        log.push(['portal_gramophone_pickup', gate.script_int]);
+      }
+    };
+    gate.stub = stub;
+    level._unitriggers.dynamic_stubs.push(stub);
+  }
+  // chamber_disc_move_to_position on the disc it is invoked on (self).
+  const discMove = function () {
+    log.push(['disc_move', ctx.self.script_int, ctx.self.position]);
+    chamberLog.push(['disc_move', ctx.self.script_int, ctx.self.position]);
+    // A turn while the randomizer runs is overwritten by its draw (it writes
+    // the positions at the end of its window): recorded, not modelled twice.
+    if (level.flag.disc_rotation_active) chamberLog.push(['disc_move_racing', ctx.self.script_int]);
+  };
+  // Entities (getent / getentarray): the door while it stands, the discs.
+  // Anything else falls through to the shared world (doors, debris).
+  const own = (name, field) => [chamberDoor, ...cryptDiscs].filter(Boolean).filter(e => (field === 'script_noteworthy'
+    ? e.script_noteworthy === name : e.targetname === name));
+  const ownName = name => name === 'chamber_entrance' || name === 'crypt_puzzle_disc' || /^crypt_puzzle_disc_\d$/.test(name);
+  const priorLookup = out.lookup;
+  out.lookup = (name, field) => ownName(name) ? own(name, field)[0]
+    : (priorLookup ? priorLookup(name, field) : out.powerEntities?.[name]);
+  const priorEntarray = out.entarray;
+  out.entarray = (name, field) => ownName(name) ? own(name, field)
+    : (priorEntarray ? priorEntarray(name, field) : undefined);
+  // Structs (common_scripts\utility::getstruct / getstructarray).
+  const structs = [doorPosition, ...gates];
+  out.tombStruct = (name, key) => structs.find(s => s[key || 'targetname'] === name);
+  out.tombStructArray = (name, key) => structs.filter(s => s[key || 'targetname'] === name);
+  // The Panzer tracker publishes next_mechz_round once the run passes round 8
+  // (OZ/_zm_ai_mechz.gsc:326-336); `mechz_delay` models a late publish.
+  if (cfg.mechz_next !== undefined) {
+    const publish = () => { level.next_mechz_round = cfg.mechz_next; level.mechz_round_count = cfg.mechz_count ?? 0; };
+    if (cfg.mechz_delay) at(cfg.mechz_delay, publish); else publish();
+  }
+  // --- live-capture history: drive the model above, then settle ------------
+  const settle = () => {
+    while (timers.length) {
+      const due = timers.slice().sort((a, b) => a.due - b.due)[0];
+      timers = timers.filter(t => t !== due);
+      due.fn();
+    }
+    elapsed = 0;
+  };
+  const pieceOf = name => recordStubs.find(s => s.piecename === name);
+  for (const name of cfg.records || []) {
+    if (!pieceOf(name)) throw new Error('unknown record piece: ' + name);
+    takePiece(pieceOf(name).piecespawn);
+  }
+  if (cfg.records) settle();
+  const gramo = cfg.gramo;
+  if (gramo === 'transit') level.flag.gramophone_placed = 1;
+  else if (gramo && gramo !== 'held') {
+    const portal = /^portal(\d)(_building)?$/.exec(gramo);
+    if (gramo.startsWith('door')) {
+      doorStub.notify('trigger');
+      if (gramo !== 'door_opening') settle();
+      if (gramo === 'door_held') { doorStub.notify('trigger'); settle(); }
+      if (cfg.discs && gramo !== 'door_opening') cryptDiscs.forEach((d, i) => { d.position = cfg.discs[i]; });
+    } else if (portal) {
+      if (cfg.door_first) {
+        doorStub.notify('trigger'); settle(); doorStub.notify('trigger'); settle();
+        if (cfg.discs) cryptDiscs.forEach((d, i) => { d.position = cfg.discs[i]; });
+      }
+      gates[portal[1] - 1].stub.notify('trigger');
+      if (!portal[2]) settle();
+    } else throw new Error('unknown gramo knob: ' + gramo);
+    if (chamberLog.some(l => l[0] === 'trigger_lost')) throw new Error('gramo knob without its records: ' + gramo);
+  }
+  // Only the replay's own events are reported; the history above is setup.
+  chamberLog.length = 0;
   out.tombSummary = () => ({
     held: TOMB_NAMES.filter(n => zones[n] && zones[n].ent_flag && zones[n].ent_flag.player_controlled),
     zones: Object.fromEntries(TOMB_NAMES.filter(n => zones[n]).map(n => [n, {
@@ -1697,10 +1996,28 @@ function tombWorld(out, cfg, log) {
       state: fields['state_' + n], bar: fields[n],
       locked: [...Object.values(zones[n].perk_machines || {}), ...(zones[n].perk_machines_random || []),
                ...(zones[n].mystery_boxes || [])].map(m => m.is_locked)}])),
-    flags: Object.fromEntries(['all_zones_captured', 'power_on', 'generator_lost_to_recapture_zombies']
-      .map(f => [f, level.flag[f]])),
+    flags: Object.fromEntries(['all_zones_captured', 'power_on', 'generator_lost_to_recapture_zombies',
+      'chamber_entrance_opened', 'gramophone_placed', 'activate_zone_chamber', 'activate_zone_crypt',
+      'disc_rotation_active'].map(f => [f, level.flag[f]])),
     packapunch_anim: fields.packapunch_anim,
     total_capture_zones: level.total_capture_zones ?? null,
+    chamber: {
+      door_model: doorPosition.gramophone_model !== undefined,
+      door_entity: chamberDoor !== undefined,
+      door_trigger: doorPosition.trigger !== undefined,
+      door_trigger_off: doorStub.realorigin !== undefined,
+      portal_model: gates.filter(g => g.gramophone_model !== undefined).map(g => g.script_int),
+      records: Object.fromEntries(RECORD_FIELDS.map(f => [f, fields[f]])),
+      inventory: recordStubs.filter(s => s.piecespawn.in_shared_inventory).map(s => s.piecename),
+      quest: [1, 2, 3, 4].map(n => fields['quest_state' + n]),
+      discs: cryptDiscs.map(d => d.position),
+      mechz_next: level.next_mechz_round ?? null,
+      mechz_count: level.mechz_round_count ?? null,
+      takes: chamberLog.filter(l => l[0] === 'take_piece').map(l => l[1]),
+      lost: chamberLog.filter(l => l[0] === 'trigger_lost').map(l => l.slice(1)),
+      moves: chamberLog.filter(l => l[0] === 'disc_move').map(l => l.slice(1)),
+      racing: chamberLog.filter(l => l[0] === 'disc_move_racing').map(l => l[1]),
+    },
   });
 }
 // Mob of the Dead (zm_prison) afterlife and perk power, reduced to what the
@@ -2038,6 +2355,9 @@ function execute(input) {
       calls.push(['flag_set', name]);
       world.tombFlagSet(name);
     };
+    // The chamber's structs (door position, stargates).
+    ctx.common_scripts_utility__getstruct = world.tombStruct;
+    ctx.common_scripts_utility__getstructarray = world.tombStructArray;
   }
   if (world && world.ccubeBridge) {
     // Stock flag_set on the fixture's level.flag; the map's bridge reacts.
@@ -3510,15 +3830,22 @@ function execute(input) {
             delivered, logs};
   }
   if (input.op === 'tomb_format') {
-    // tomb.world v1 through its one declaration (_savequit_tomb_format).
+    // tomb.world through its one declaration (_savequit_tomb_format), v1 and
+    // v2; the v2 builder takes the staff object and the Panzer cadence.
     const parsed = input.node === undefined ? undefined : call('tomb_format', 'parse', tree(input.node));
     let built = null, size = null;
     if (input.build) {
-      const node = call('tomb_format', 'build', input.build.generators, input.build.lost ? 1 : 0);
+      const staffs = call('tomb_format', 'default_staffs');
+      for (const [key, value] of Object.entries(input.build.staffs || {})) staffs[key] = value;
+      const node = call('tomb_format', 'build', input.build.generators, input.build.lost ? 1 : 0,
+        input.build.mechz || [0, 0], staffs);
       built = plain(node);
       size = call('json', 'encode', node).length;
     }
-    result = {parsed: parsed === undefined ? null : {generators: [...parsed.generators], lost: !!parsed.lost},
+    result = {parsed: parsed === undefined ? null : {
+                version: parsed.version, generators: [...parsed.generators], gen: parsed.gen,
+                lost: !!parsed.lost, mechz: [...parsed.mechz], g: [...parsed.g], e: parsed.e.map(r => [...r]),
+                r: parsed.r.map(r => [...r]), i: [...parsed.i]},
               built, size, error: ctx.level.sq_error};
   }
   if (input.op === 'tomb_capture') {
