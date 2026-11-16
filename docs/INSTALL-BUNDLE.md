@@ -24,20 +24,20 @@ game root.
 | `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
 | `scripts/zm/sq_interface.gsc` | 35258 | `2ba8994c5ef6fe4da2079496662fa710efe75e034b10e8a2988b401991228987` |
 | `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
-| `scripts/zm/sq_maps.gsc` | 154351 | `1ac00b745ace9fb175416645e556d8140cbee008c26fe570f1d9e5ac24a7ed41` |
+| `scripts/zm/sq_maps.gsc` | 171227 | `ed8624ec54184d7edf29c1ac316e27e150e05f31726259bde90de70d1235c45c` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 145389 | `87555956de6729f5e9bb1cc7ea10cab2051ae14a911d4d979462f6779bd262b6` |
+| `mod.iwd` | 152347 | `440dfc1a664b89f8b371508bfe35b402066349acfd520ad8566009a215f649cc` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md): `sq_maps`
 holds the stock BO2 extensions (TranZit and its buildables, Nuketown, Die
 Rise), `sq_b2w` the converted third-party packages (waw2bo2 layer and the
 DLC5 adapter, research/dlc5-adapter.md). These values were measured on
-`ef34531`, the tree of `main` `680d675` with the panel change `35a0204` merged
-in (2026-11-14); the two commits land on `main` together. Only `sq_interface`
-and `mod.iwd` moved since the previous measurement: `_savequit_provider.gsc`
-gained the panel's third inventory line, and `mod.iwd` carries the six scripts.
+`main` `d72a0f9`, the merge of the Origins world v2 lane (`245dbfa`,
+2026-11-16). Only `sq_maps` and `mod.iwd` moved since the previous measurement
+(`ef34531`, 2026-11-14): `sq_maps` now fuses `_savequit_tomb_world.gsc`
+(`tomb.world` v2 replay), and `mod.iwd` carries the six scripts.
 The previous layout shipped `sq_transit.gsc` instead of `sq_b2w.gsc`; see §3
 step 2.
 
@@ -51,17 +51,17 @@ this document with the artifacts on disk, failing on drift.
   to `build/mod`): the three container lines first, then the six scripts sorted
   by path. Only the six script paths resolve from the game root, which is what
   `--ignore-missing` skips the containers for. Digest of the manifest file:
-  `a9b4344450133a826e3f5755314b0c6b01a207272994a50bbfea417202e81b03`.
+  `7299b9b6e31eeadba994d3cd6aeed048b57257dc07f689b58e40a93ccaf740f9`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
   `sha256   name   size   0x<crc32>` (three spaces, the CRC as `zipinfo -lv`
   prints it, size uncompressed, sha256 of the extracted bytes) for reading, not
   for `sha256sum -c`; digest:
-  `3e2cf8a3c801e4dcce999cdc5fb25fa8aafe2ca0d809a9504f9210a0f0c9cace`.
+  `265aeda2a1ad58ebe54d84a64d55cf8f2b6b27efd101bb8e94df6167a406f272`.
 
 Convenience wrapper for the transfer, same bytes as `scripts/` plus the
 manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 146363 bytes,
-`a0c13eb3e76cdd1974799847b096823c8551d4e6146de35b23cf6dafff111a45`. The
+`build/mod/t6-savequit-drop-in.zip`, 153364 bytes,
+`26459f035dccd5b909079affcc0ffe3e1f2239ddf319882eb05150c56cbc0857`. The
 manifest, not the ZIP hash, is the authority: it is what covers the files that
 land in the game root, and the archive itself is written with fixed 1980-01-01
 timestamps, so regenerating it on the same tree reproduces the same bytes.
