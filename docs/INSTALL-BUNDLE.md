@@ -30,10 +30,11 @@ game root.
 | `mod.iwd` | 152102 | `ba8a3462b89c440cab97075ea468d04b2a68708b76adb8a1ffe1fb64e2c3b94b` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
-The six files follow the map families (research/family-bundles.md): `sq_maps`
-holds the stock BO2 extensions (TranZit and its buildables, Nuketown, Die
-Rise), `sq_b2w` the converted third-party packages (waw2bo2 layer and the
-DLC5 adapter, research/dlc5-adapter.md). These values were measured on
+The six files follow the map families (research/family-bundles.md,
+`mod/bundles.json`): `sq_maps` holds the stock BO2 extensions (TranZit and its
+buildables, Nuketown, Die Rise, Origins, Mob of the Dead and the shared
+`_zm_craftables` layer), `sq_b2w` the converted third-party packages (waw2bo2
+layer and the DLC5 adapter, research/dlc5-adapter.md). These values were measured on
 `main` after the dead-code removal of the 2026-11-16 hygiene pass (on top of
 `d72a0f9`, the merge of the Origins world v2 lane `245dbfa`). Only
 `sq_runtime`, `sq_interface`, `sq_maps` and `mod.iwd` moved since the previous
@@ -67,6 +68,22 @@ manifest at its root (extract it over the game root, after §2):
 manifest, not the ZIP hash, is the authority: it is what covers the files that
 land in the game root, and the archive itself is written with fixed 1980-01-01
 timestamps, so regenerating it on the same tree reproduces the same bytes.
+
+**What is reproducible, and how far.** The values above have no provenance
+older than this repo: commits cited by earlier versions of this file
+(`0d2c7df` and the handoff's `4b500ef`, `ef45d97`, `6c8cf2e`) are
+not in the squashed history, so only a rebuild can vouch for them.
+
+- The nine per-file fingerprints of the table are the contract: anyone can
+  rebuild `main` and compare (`--check`), and `sha256sum -c MANIFEST.sha256`
+  verifies the six scripts on the device.
+- `MANIFEST.sha256` and `mod.iwd.entries.sha256` are derived from those bytes
+  only (hashes, sizes, CRC-32), so they follow the files.
+- The ZIP hash depends in addition on the deflate output of the Python/zlib
+  that runs `regen_install_bundle.py`. Measured 2026-11-16 on this host: two
+  full rebuilds + regenerations gave the same `mod.iwd`, entries digest and ZIP
+  bytes. **Unverified** on another host or zlib version: treat the ZIP hash as
+  a transfer check for a given build, never as the install's proof.
 
 ## 2. Upgrade from an installer-managed install (do this first)
 

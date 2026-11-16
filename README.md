@@ -22,8 +22,9 @@ Save, at the inter-round boundary, then restore on load:
 
 Load = resume the same map at the **start of the round that was saved**.
 
-Slots: **one save per map** (modded maps included), listed in a diegetic
-`Saved Games` menu in the Zombies frontend. Launching a map that already has a
+Slots: **one save per map** (modded maps included), listed in a `Saved Games`
+panel drawn **in game from GSC** (`mod/_savequit_panel.gsc`; the phone loads no
+frontend Lua, `docs/SPEC-v1.md` §3.1/§3.5). Launching a map that already has a
 save asks three ways: resume it, start fresh and replace it at the end of
 round 1, or start fresh without saving.
 
