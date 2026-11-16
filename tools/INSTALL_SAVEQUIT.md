@@ -1,5 +1,13 @@
 # Loose-script installer
 
+**Role:** fallback route. The default route is the drop-in of
+`docs/INSTALL-BUNDLE.md` §0 (no Python, no config edit), which is in the build
+but not yet run on a device (`research/install-seamless.md`); until the device
+probe passes, this installer is the only proven way to write the declarations. It stays the fallback afterwards, for
+a device where the one-time `exec t6sq_declare` does not work. Both routes write
+the same `install_declarations()` set, and a profile this installer prepared
+holds `sq_ready "1"`, so the drop-in route never re-declares over it.
+
 Python 3 standard library only. Close the game before **every** operation.
 This installs scripts alongside DLC5; it never selects or replaces the active
 mod. The installed scripts chain the lifecycle hooks, provide the HUD provider

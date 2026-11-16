@@ -68,7 +68,15 @@ install()
     rt.trace = [];
     level.sq_runtime = rt;
     level.sq_error = "";
+    return evaluate( rt );
+}
 
+// The availability verdict and what depends on it (schema, store, map, intent).
+// install() runs it once per level; refresh() runs it again for the drop-in
+// declaration (_savequit_declare.gsc), which flips sq_ready to "1" after
+// install() may already have cached "not declared".
+evaluate( rt )
+{
     // The installer marker is checked first: without it nothing else runs, so
     // an uninstalled copy costs no schema hash and touches no store key.
     rt.available = ready_key();
@@ -138,6 +146,20 @@ ready_key()
 available()
 {
     rt = install();
+    return rt.available;
+}
+
+// Re-evaluate availability once sq_ready changed during the level (the R3
+// first-launch declaration, research/install-seamless.md §5). A runtime that is
+// already available is kept as it is: refresh never downgrades a live session.
+// Called by the declare thread right after the flip, before the round gate.
+refresh()
+{
+    if (!isdefined( level.sq_runtime )) return available();
+    rt = level.sq_runtime;
+    if (rt.available) return 1;
+    evaluate( rt );
+    note( "refresh: available=" + rt.available );
     return rt.available;
 }
 

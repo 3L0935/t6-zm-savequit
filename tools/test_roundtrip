@@ -472,6 +472,8 @@ from prison_afterlife_tests import (PrisonGhostTests, PrisonPromptTests, PrisonL
                                     PrisonWorldTests, PrisonMutationTests)
 from craft_tests import (CraftFormatTests, CraftRowsTests, CraftCaptureTests, CraftRestoreTests,
                          CraftReplayTests, MobCraftTests, CraftMutationTests)
+from install_declare_tests import (DeclareCfgRoundTripTests, DeclareSourceTests, DeclareRunTests,
+                                   DeclareMutationTests)
 
 
 class StockOracleRegenTests(unittest.TestCase):

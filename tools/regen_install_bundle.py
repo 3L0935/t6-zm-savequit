@@ -7,16 +7,17 @@ artifacts next to them and a table of nine fingerprints. This tool is the
 missing step, and it never touches `mod/`:
 
 - `build/mod/MANIFEST.sha256` — plain `sha256sum` format, the three containers
-  first then the six release scripts, all relative to `build/mod` (the six
-  script paths are the ones that resolve from the game root; the containers are
-  what `--ignore-missing` skips). 769 bytes.
+  first then the drop-in files (`players/t6sq_declare.cfg` and the six release
+  scripts) in path order, all relative to `build/mod` (the drop-in paths are the
+  ones that resolve from the game root; the containers are what
+  `--ignore-missing` skips). 860 bytes.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
   `sha256   name   size   0x<crc32>` (three spaces, CRC-32 as `zipinfo -lv`
   prints it, `0x`-prefixed), read from the archive itself; the size is the
   uncompressed one, the sha256 is of the extracted bytes and must equal the disk
   file. 680 bytes.
-- `build/mod/t6-savequit-drop-in.zip` — the same bytes as `scripts/` plus
-  `MANIFEST.sha256` at its root, deflated, with fixed 1980-01-01 timestamps so
+- `build/mod/t6-savequit-drop-in.zip` — the same bytes as `players/` and
+  `scripts/` plus `MANIFEST.sha256` at its root, deflated, with fixed 1980-01-01 timestamps so
   that two runs on one tree produce the same archive.
 
     python3 tools/regen_install_bundle.py           # after a build
@@ -30,10 +31,17 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+
+import render_declare_cfg  # noqa: E402
+
 BUILD = ROOT / 'build' / 'mod'
 DOC = ROOT / 'docs' / 'INSTALL-BUNDLE.md'
 CONTAINERS = ('mod.ff', 'mod.iwd', 'mod.json')
 SCRIPTS = tuple(sorted(p.name for p in (BUILD / 'scripts' / 'zm').glob('sq_*.gsc')))
+# The R3 declaration file (research/install-seamless.md §2): it lands in the
+# game root's players/ folder, next to the player's own config.
+DECLARE = render_declare_cfg.RELATIVE
 ZIP_NAME = 't6-savequit-drop-in.zip'
 MANIFEST = 'MANIFEST.sha256'
 ENTRIES = 'mod.iwd.entries.sha256'
@@ -53,12 +61,17 @@ def script_paths():
     return ['scripts/zm/' + name for name in SCRIPTS]
 
 
+def dropin_paths():
+    """Every file that goes into the game root, in path order."""
+    return sorted([DECLARE] + script_paths())
+
+
 def manifest_lines():
-    """Containers first, then the scripts, both already in path order."""
+    """Containers first, then the drop-in files, both already in path order."""
     lines = []
     for name in CONTAINERS:
         lines.append('%s  %s' % (digest((BUILD / name).read_bytes()), name))
-    for path in script_paths():
+    for path in dropin_paths():
         lines.append('%s  %s' % (digest((BUILD / path).read_bytes()), path))
     return lines
 
@@ -96,7 +109,7 @@ def write_entries():
 def write_zip():
     target = BUILD / ZIP_NAME
     members = [(MANIFEST, (BUILD / MANIFEST).read_bytes())]
-    members += [(path, (BUILD / path).read_bytes()) for path in script_paths()]
+    members += [(path, (BUILD / path).read_bytes()) for path in dropin_paths()]
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name, data in members:
             info = zipfile.ZipInfo(name, FIXED_TIME)
@@ -109,6 +122,9 @@ def write_zip():
 def regenerate():
     for name in CONTAINERS:
         require((BUILD / name).is_file(), 'missing build output: ' + name)
+    require((BUILD / DECLARE).is_file(), 'missing build output: ' + DECLARE)
+    require((BUILD / DECLARE).read_bytes() == render_declare_cfg.render(),
+            DECLARE + ' differs from the contract rendering; rebuild')
     manifest = write_manifest()
     entries = write_entries()
     package = write_zip()
@@ -158,7 +174,8 @@ def check():
         match = ROW.match(line)
         if match:
             rows.append(match.groups())
-    compare('table rows', len(rows), 9)
+    expected = list(CONTAINERS) + dropin_paths()
+    compare('table rows', len(rows), len(expected))
     seen = set()
     for path, size, sha in rows:
         target = BUILD / path
@@ -170,11 +187,14 @@ def check():
         compare(path + ' bytes', int(size), len(data))
         compare(path + ' sha256', sha, digest(data))
         seen.add(path)
-    compare('table covers the package', sorted(seen),
-            sorted(list(CONTAINERS) + script_paths()))
+    compare('table covers the package', sorted(seen), sorted(expected))
+    declare = BUILD / DECLARE
+    compare(DECLARE + ' is the contract rendering', digest(render_declare_cfg.render()),
+            digest(declare.read_bytes()) if declare.is_file() else None)
 
     lines = (BUILD / MANIFEST).read_text().splitlines()
-    compare('manifest lines', len(lines), 9)
+    compare('manifest lines', len(lines), len(expected))
+    compare('manifest paths', [line.split('  ', 1)[-1] for line in lines], expected)
     for line in lines:
         sha, path = line.split('  ', 1)
         checks += 1
@@ -220,7 +240,7 @@ def check():
     compare('zip sha256', size.group(2) if size else None, digest(package.read_bytes()))
     with zipfile.ZipFile(package) as archive:
         names = archive.namelist()
-        compare('zip members', names, [MANIFEST] + script_paths())
+        compare('zip members', names, [MANIFEST] + dropin_paths())
         for name in names:
             checks += 1
             if archive.read(name) != (BUILD / name).read_bytes():

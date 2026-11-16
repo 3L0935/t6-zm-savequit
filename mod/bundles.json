@@ -6,6 +6,7 @@
       "_savequit_main.gsc",
       "_savequit_stock_yield.gsc",
       "_savequit_integration.gsc",
+      "_savequit_declare.gsc",
       "_savequit_session.gsc",
       "_savequit_latency.gsc",
       "_savequit_diag.gsc",

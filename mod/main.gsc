@@ -13,6 +13,14 @@ main()
 
 init()
 {
+    // Drop-in first launch (research/install-seamless.md §5): the save keys
+    // are declared by one exec before anything arms. An installed profile
+    // (sq_ready "1") never takes this branch and arms in this frame as before.
+    if (scripts\zm\_savequit_declare::declare_pending())
+    {
+        level thread sq_declare_then_init();
+        return;
+    }
     if (!scripts\zm\_savequit_main::arm()) return;
     level thread sq_rechain_after_init();
     if (scripts\zm\_savequit_main::sq_boundary_auto())
@@ -26,6 +34,17 @@ init()
     // Origins device probe (research/tomb-device-probe.md): returns at once
     // off zm_tomb; read-only logprint journal otherwise.
     level thread scripts\zm\_savequit_tomb_probe::tp_start();
+}
+
+// The declaration runs in its own thread (it waits for the exec). Once
+// sq_ready is "1" init() is entered again and arms; declare_pending() is then
+// false, so this cannot recurse. A timeout leaves the level inert. A "d" left by
+// an earlier launch flips without waiting, so it still arms in this frame.
+sq_declare_then_init()
+{
+    scripts\zm\_savequit_declare::declare_run();
+    if (scripts\zm\_savequit_declare::declare_pending()) return;
+    init();
 }
 
 // Every custom init() of the frame runs after ours (DLC5's zzz_protoround

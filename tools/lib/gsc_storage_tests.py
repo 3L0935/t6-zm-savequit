@@ -650,7 +650,11 @@ class GSCStorageTests(GSCRunner):
                             if p.name != '_savequit_latency.gsc')
         self.assertNotIn('println(',sources.lower())
         # +1: the position probe's one diagnostic line (POSITION_DIAG_KEY).
-        self.assertEqual(sources.count('setdvar('), 3 + len(PROFILE_KEYS) + 1)
+        # +1: the drop-in declaration's readiness flip (sq_ready "d" -> "1").
+        self.assertEqual(sources.count('setdvar('), 3 + len(PROFILE_KEYS) + 1 + 1)
+        declare = (ROOT / 'mod/_savequit_declare.gsc').read_text()
+        self.assertEqual(declare.count('setdvar('), 1)
+        self.assertIn('setdvar( "sq_ready", "1" )', declare)
         position = (ROOT / 'mod/_savequit_position.gsc').read_text()
         self.assertEqual(position.count('setdvar('), 1)
         self.assertIn('setdvar("sq_diag_position",', position)
@@ -658,7 +662,9 @@ class GSCStorageTests(GSCRunner):
         for key in PROFILE_KEYS:
             self.assertIn(f'setdvar("{key}",', profile)
         self.assertIn('setdvar( "sq_intent", key )', (ROOT/'mod/_savequit_provider.gsc').read_text())
-        self.assertEqual(sources.count('cmdexec('),1)
+        # The PC flush, plus the drop-in declaration's one `exec t6sq_declare`.
+        self.assertEqual(sources.count('cmdexec('),2)
+        self.assertIn('cmdexec( "exec t6sq_declare" )', declare)
         runtime = (ROOT/'mod/_savequit_main.gsc').read_text()
         self.assertIn('setdvar( "sq_intent", "" )',runtime)
         self.assertIn('cmdexec( "writeconfig" )',runtime)
@@ -730,11 +736,15 @@ class GSCStorageTests(GSCRunner):
         self.assertNotIn('println(', (ROOT / 'mod/_savequit_latency.gsc').read_text().lower())
         from savequit_contract import PROFILE_KEYS
         # +1: the declared position diagnostic (savequit_contract.POSITION_DIAG_KEY).
-        self.assertEqual(storage.count('setdvar('), 3 + len(PROFILE_KEYS) + 1)
+        # +1: the drop-in declaration's readiness flip (_savequit_declare.gsc).
+        self.assertEqual(storage.count('setdvar('), 3 + len(PROFILE_KEYS) + 1 + 1)
         self.assertIn('setdvar( "sq_intent", key )', (ROOT / 'mod/_savequit_provider.gsc').read_text())
         wiring = (ROOT / 'mod/_savequit_main.gsc').read_text()
         self.assertEqual(wiring.count('setdvar('), 1)
-        self.assertEqual(storage.count('cmdexec('), 1)
+        # Two console command sites: the PC flush, and the drop-in declaration's
+        # one `exec t6sq_declare` (pinned by install_declare_tests).
+        self.assertEqual(storage.count('cmdexec('), 2)
+        self.assertEqual((ROOT / 'mod/_savequit_declare.gsc').read_text().count('cmdexec('), 1)
         self.assertEqual(wiring.count('cmdexec('), 1)
         self.assertIn('cmdexec( "writeconfig" )', wiring)
         entry = (ROOT / 'mod/main.gsc').read_text()
@@ -743,8 +753,12 @@ class GSCStorageTests(GSCRunner):
         # Five watchers (prompt and diagnostic are exclusive) plus the one-shot
         # gate re-chain after the init frame (research/script-cap-fusion.md §2.4),
         # plus the Origins device probe, which returns before its first wait off
-        # zm_tomb (research/tomb-device-probe.md; pinned by tomb_probe_tests).
-        self.assertEqual(entry.count('level thread '), 7)
+        # zm_tomb (research/tomb-device-probe.md; pinned by tomb_probe_tests),
+        # plus the drop-in declaration thread of a first launch, which arms
+        # through init() once done (research/install-seamless.md §5; pinned by
+        # install_declare_tests).
+        self.assertEqual(entry.count('level thread '), 8)
+        self.assertEqual(entry.count('level thread sq_declare_then_init();'), 1)
         self.assertEqual(entry.count('level thread scripts\\zm\\_savequit_tomb_probe::tp_start();'), 1)
         self.assertIn('if (getdvar("sq_skip_write") == "1" || getdvar("sq_diag_keys") == "-1")\n        level thread sq_watch_diag_round();', entry)
 
