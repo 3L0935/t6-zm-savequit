@@ -19,8 +19,11 @@ Options:
   --name NAME        Value written to generated mod.json (default: T6 Save & Quit)
   --author NAME      Value written to generated mod.json (default: t6-zm-savequit)
   --version VERSION  Value written to generated mod.json (default: 0.1.0-dev)
-  --compile-gsc      Ship compiled bytecode instead of source (required by the
-                     Android port; gsc-tool -m comp -g t6 -s pc)
+  --source-gsc       Ship GSC source instead of compiled bytecode. That is the
+                     Plutonium PC route (Plutonium loads raw source); it is not
+                     usable on the Android port.
+  --compile-gsc      Ship compiled bytecode (the default). Accepted so existing
+                     commands keep their meaning; gsc-tool -m comp -g t6 -s pc.
   --keep-work        Keep the temporary staging directory and print its path
   -h, --help         Show this help
 
@@ -35,8 +38,15 @@ Source layout:
 Output: mod.ff, mod.iwd, mod.json, and scripts/ (the packaged scripts tree as
 it goes into the game root, the drop-in folder).
 
-The FF contains only a project-owned build marker. GSC source is deliberately
-kept in the IWD because Plutonium T6 loads source scripts from raw.
+Compiled bytecode is the default because the Android port loads compiled scripts
+only: a plain-text .gsc on the phone is silently ignored (research/RECON.md
+§2.7, research/android-port.md). A compiled build fails closed when a packaged
+script is not T6 bytecode, when two packaged scripts share a basename (gsc-tool
+flattens its output to compiled/t6/<basename>), or when an #include target is
+not shipped in the same package. Use --source-gsc for the Plutonium PC route.
+
+The FF contains only a project-owned build marker. GSC is deliberately kept in
+the IWD rather than in the fastfile.
 EOF
 }
 
@@ -48,7 +58,8 @@ mod_name='T6 Save & Quit'
 mod_author='t6-zm-savequit'
 mod_version='0.1.0-dev'
 keep_work=0
-compile_gsc=0
+# Compiled bytecode is the default: it is the only format the Android port loads.
+compile_gsc=1
 
 while (($#)); do
   case "$1" in
@@ -59,6 +70,7 @@ while (($#)); do
     --name) mod_name=${2:?missing value for --name}; shift 2 ;;
     --author) mod_author=${2:?missing value for --author}; shift 2 ;;
     --version) mod_version=${2:?missing value for --version}; shift 2 ;;
+    --source-gsc) compile_gsc=0; shift ;;
     --compile-gsc) compile_gsc=1; shift ;;
     --keep-work) keep_work=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -137,15 +149,98 @@ while IFS= read -r -d '' script; do
   "$gsc_tool" -m parse -g t6 -s pc -w "$work_dir/iwd" -y "$script"
 done < <(find "$work_dir/iwd" -type f -name '*.gsc' -print0 | sort -z)
 
-# The Android port only loads compiled bytecode (gsc-tool `-s pc` format), so a
-# mobile build must ship the compiled form of every packaged script.
+# Fail closed unless every packaged script really is T6 compiled bytecode. The
+# header is "GSC" + version word 0d0a0006, byte-identical to the compiled scripts
+# of the mobile DLC5 package (research/android-port.md §"Compiled format
+# confirmed locally", research/RECON.md §2.7). Source text that reaches the phone
+# is silently ignored, so a half-compiled package must never be published.
+verify_compiled_tree() {
+  python3 - "$1" <<'PY'
+import pathlib
+import sys
+
+magic = bytes.fromhex("804753430d0a0006")
+root = pathlib.Path(sys.argv[1])
+scripts = sorted(root.rglob("*.gsc"))
+bad = [(path, path.read_bytes()[:8]) for path in scripts if path.read_bytes()[:8] != magic]
+for path, head in bad:
+    sys.stderr.write(
+        "error: not T6 bytecode: %s (head %s, expected 804753430d0a0006)\n"
+        % (path.relative_to(root).as_posix(), head.hex() or "empty")
+    )
+if bad:
+    sys.exit(1)
+print("verified %d packaged script(s) as T6 bytecode" % len(scripts))
+PY
+}
+
+# Compiled bytecode records its #include targets as paths the engine links at
+# load, so every included module has to ship in the same package. The scan skips
+# comments: a fused release keeps `// ... #include scripts\zm\x;` in prose
+# (tools/lib/release_fusion.py) without meaning it.
+check_package_includes() {
+  python3 - "$1" <<'PY'
+import pathlib
+import re
+import sys
+
+root = pathlib.Path(sys.argv[1])
+scripts = sorted(root.rglob("*.gsc"))
+shipped = {path.name.lower() for path in scripts}
+directive = re.compile(r"^[ \t]*#include[ \t]+([^;\s]+)\s*;", re.M)
+block = re.compile(r"/\*.*?\*/", re.S)
+missing = []
+for path in scripts:
+    text = block.sub("", path.read_text(encoding="utf-8", errors="replace"))
+    text = re.sub(r"//[^\n]*", "", text)
+    for target in directive.findall(text):
+        name = pathlib.PureWindowsPath(target).name
+        if not name.lower().endswith(".gsc"):
+            name += ".gsc"
+        if name.lower() in shipped:
+            continue
+        missing.append((path.relative_to(root).as_posix(), target))
+for owner, target in missing:
+    sys.stderr.write(
+        "error: %s includes %s, which this package does not ship; add the module, "
+        "a compiled include cannot be linked from the fastfiles\n" % (owner, target)
+    )
+if missing:
+    sys.exit(1)
+PY
+}
+
+# The Android port only loads compiled bytecode (gsc-tool `-s pc` format), so the
+# shipped form of every packaged script is the compiled one by default.
 if ((compile_gsc)); then
+  # gsc-tool writes <cwd>/compiled/t6/<basename> whatever the source path was:
+  # two packaged scripts sharing a basename would silently share one bytecode.
+  declare -A basename_owner=()
+  packaged=()
   while IFS= read -r -d '' script; do
-    ( cd "$work_dir/gsc" && "$gsc_tool" -m comp -g t6 -s pc "$script" >/dev/null )
-    compiled="$work_dir/gsc/compiled/t6/$(basename "$script")"
-    [[ -f "$compiled" ]] || { printf 'error: gsc-tool did not produce %s\n' "$compiled" >&2; exit 1; }
-    cp -- "$compiled" "$script"
+    packaged+=("$script")
+    base=$(basename "$script")
+    if [[ -n ${basename_owner[$base]:-} ]]; then
+      printf 'error: gsc-tool flattens compiled output to the basename; two packaged scripts are both %s:\n  %s\n  %s\n' \
+        "$base" "${basename_owner[$base]}" "$script" >&2
+      exit 1
+    fi
+    basename_owner[$base]=$script
   done < <(find "$work_dir/iwd" -type f -name '*.gsc' -print0 | sort -z)
+
+  check_package_includes "$work_dir/iwd"
+
+  for script in "${packaged[@]}"; do
+    base=$(basename "$script")
+    compiled="$work_dir/gsc/compiled/t6/$base"
+    # Never let a stale output from another script be copied as this one's.
+    rm -f -- "$compiled"
+    ( cd "$work_dir/gsc" && "$gsc_tool" -m comp -g t6 -s pc -w "$work_dir/iwd" "$script" >/dev/null )
+    [[ -f "$compiled" ]] || { printf 'error: gsc-tool did not produce compiled/t6/%s for %s\n' "$base" "$script" >&2; exit 1; }
+    cp -- "$compiled" "$script"
+  done
+
+  verify_compiled_tree "$work_dir/iwd"
 fi
 
 cp -- "$work_dir/zone_out/mod.ff" "$work_dir/artifacts/mod.ff"
@@ -195,5 +290,14 @@ done
 rm -rf -- "$output_dir/scripts"
 cp -a -- "$work_dir/iwd/scripts" "$output_dir/scripts"
 chmod -R u=rwX,go=rX -- "$output_dir/scripts"
+if ((compile_gsc)); then
+  # The drop-in scripts/ tree is the Android deliverable: loose compiled scripts
+  # pasted under the game root. Verify the bytes that were actually published,
+  # not only the staged ones.
+  printf 'scripts format: compiled T6 bytecode (gsc-tool -s pc)\n'
+  verify_compiled_tree "$output_dir/scripts"
+else
+  printf 'scripts format: GSC source (--source-gsc); the Android port ignores source\n'
+fi
 sha256sum "$output_dir/mod.ff" "$output_dir/mod.iwd" "$output_dir/mod.json"
 find "$output_dir/scripts" -type f -name '*.gsc' -print0 | sort -z | xargs -0 sha256sum

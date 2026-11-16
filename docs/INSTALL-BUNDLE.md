@@ -1,9 +1,11 @@
 # Installing the fused bundle (six `sq_*.gsc`)
 
 This is the install procedure for the package produced by
-`bash tools/build_mod.sh --compile-gsc` from `mod/bundles.json`: six compiled
-scripts under `scripts/zm/` plus the `mod.ff` / `mod.iwd` / `mod.json`
-containers. It supersedes `research/script-cap-fusion.md` §5 for the **upgrade
+`bash tools/build_mod.sh` from `mod/bundles.json`: six compiled scripts under
+`scripts/zm/` plus the `mod.ff` / `mod.iwd` / `mod.json` containers. Compiled
+bytecode is the build default (`--compile-gsc` still names it explicitly); the
+build verifies every packaged script carries the T6 bytecode header before it
+publishes. It supersedes `research/script-cap-fusion.md` §5 for the **upgrade
 path** (finding M1: a live installer manifest cannot be overwritten by hand).
 
 Android (BO2 root, `/sdcard/Emu/pluto_t6_full_game`) is the acceptance target;

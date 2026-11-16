@@ -11,10 +11,12 @@ The installed declarations are the 304 storage keys plus one readiness marker,
 `sq_ready "1"`. The runtime stays inert without that marker, because `getdvar`
 cannot tell an undeclared key from a declared empty one.
 
-Build and install on PC (ROOT is Plutonium `storage/t6`):
+Build and install on PC (ROOT is Plutonium `storage/t6`). The installer accepts
+compiled bytecode only and refuses a source package, so build with the default
+format (`--source-gsc` would be rejected):
 
 ```sh
-bash tools/build_mod.sh --compile-gsc
+bash tools/build_mod.sh
 python3 tools/install_savequit.py install --target pc --root /path/to/storage/t6
 python3 tools/install_savequit.py verify --target pc --root /path/to/storage/t6
 python3 tools/install_savequit.py uninstall --target pc --root /path/to/storage/t6
