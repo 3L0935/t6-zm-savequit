@@ -15,6 +15,7 @@ log it replaces (2026-10-29 → 2026-11-14 entries) is in git history:
 | `startRound` gap | Measured and closed: the shipped late-round restore sets `level.round_number` and the saved scalars before the spawner; no v1 tolerance | `research/startround-gap.md`, `tools/startround_gap.py` |
 | Save format | Schema **v9**, bank layout 2, one declaration (`_savequit_schema.gsc`); v6-v8 replayable | `docs/SPEC-v1.md` §4-§5, round-trip tests offline |
 | Build | Six fused `sq_*.gsc`, **compiled bytecode by default**, fails closed on a non-bytecode output | `tools/build_mod.sh`, `tools/test_build_mod.sh`, `docs/INSTALL-BUNDLE.md` |
+| Install route | R3 in the build: drop-in `players/t6sq_declare.cfg` (320 `seta`, rendered from the contract) + one `exec` on first launch when `sq_ready` ∉ {1, d}. Offline-green, **not run on a device**; the installer stays the fallback | `docs/INSTALL-BUNDLE.md` §0, `research/install-seamless.md`, `tools/lib/install_declare_tests.py` |
 | Saved Games panel | In-game GSC panel, 23-element pool, one-bit button mapping, offline-green. **No engine frame ever captured** on PC or phone | `research/saved-games-panel.md`, `research/panel-text-scale.md` |
 | Voluntary end vs game over | Discriminated by `level.host_ended_game` (`final_death()`) | `research/voluntary-end-paths.md` |
 
@@ -29,8 +30,8 @@ with this build.
 | TranZit | `transit` | power, buildable tables, carried parts, placed turbine | `buildable-table:*` |
 | Nuketown | `nuketown` | `nuketown.world`: perk machine arrivals (landed, location) | `nuketown-*` |
 | Die Rise | `highrise` | `highrise.world` (power, machine layout, sliquifier), `highrise.player` | `die-rise-*`, `power-*` |
-| Mob of the Dead | `prison` | `prison.world` v1: afterlife lives, perk power, craftables | `refuse:prison-*`, `prison:*`, `prison-craft:*` |
-| Origins | `tomb` | `tomb.world` v2: generators, Panzer schedule, staffs | `tomb-*` (capture refusals before any row) |
+| Mob of the Dead | `prison` | `prison.world` v2 `{perk, craft, quest}`: afterlife lives, perk power, craftables, quest (generator, soul catchers, gondola, Brutus schedule; `research/prison-quest.md`) | `refuse:prison-*`, `prison:*`, `prison-craft:*`, `prison-quest:*` |
+| Origins | `tomb` | `tomb.world` v2: generators, Panzer schedule, staffs (parts, gems, craft, upgrade steps, charger; `research/tomb-save-points.md`) | `tomb-*` (capture refusals before any row) |
 | `zm_ccube_u_waw` | `ccube` | `ccube.power` | `ccube-*` |
 | DLC5 ×9 | `dlc5` | power and tail flags (only `zm_factory` measured) | `dlc5-*` |
 | `zm_buried`, Grief, Turned, other usermaps | none | generic core only | `map-extension-absent`, `map-private-state-unobserved` |
@@ -40,11 +41,11 @@ v2 labels listed in `notes/HANDOFF.md`).
 
 ## Offline baseline (2026-11-16, this host)
 
-- `python3 tools/test_roundtrip`: 1086 tests OK, 0 skipped once
+- `python3 tools/test_roundtrip`: 1181 tests OK, 0 skipped once
   `python3 tools/regen_stock_oracle.py` has built the two stock oracle trees
   (27 skipped without them, and the run prints that command).
 - `bash tools/build_mod.sh --compile-gsc`: exit 0, 0 warnings;
-  `python3 tools/regen_install_bundle.py --check`: 49 checks, 0 failure.
+  `python3 tools/regen_install_bundle.py --check`: 55 checks, 0 failure.
 - Mutation kill scripts (scratch copy, `SQ_OFFLINE_MUTATION=1`): emulated perks
   20 mutants and Mob afterlife 43 mutants, 0 survivors.
 
@@ -56,6 +57,7 @@ v2 labels listed in `notes/HANDOFF.md`).
 2. Phone: panel frames (`research/panel-text-scale.md` §5) and HUD occupancy.
 3. Device runs per extension: Nuketown, Die Rise, Mob, Origins, ccube, DLC5.
 4. PC reference runs once `/home/elo/HDD` (Plutonium exe) is mounted.
-5. Lanes not yet in `main`: Mob quest (`t_ec683509`, `prison.world` v2),
-   install seamless (`t_b860fa01`, `t_e00204c2`).
+5. R3 install route on a device: probe `tools/probe/install-seamless/`
+   (card `t_f46a6f32`). No lane is outside `main` since integration 4
+   (`f92af80`, `2c766b7`, `c3d5275`).
 6. Deferred work is in `notes/BACKLOG.md` (co-op, Grief, mid-round, `zm_buried`).

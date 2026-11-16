@@ -12,18 +12,21 @@ history (`git show 330bdb6:notes/HANDOFF.md`). The commits it cited
 - Repo `/home/elo/github/t6-zm-savequit`, remote `origin`
   (`github.com:3L0935/t6-zm-savequit`). `main` = `680d675` + the three
   2026-11-16 integration passes (up to `d72a0f9`/`0258581`) + this hygiene
-  pass. **Nothing of it is pushed.**
+  pass (`b80e5ea`) + integration 4: Origins staffs `f92af80`, R3 seamless
+  install `2c766b7`, Mob quest `c3d5275`. **Nothing of it is pushed.**
 - Save schema **v9** (`mod/_savequit_schema.gsc:4`); v6-v8 stay replayable
   (`replayable()`), v1-v5 readable for inspection only.
-- `mod/`: `main.gsc` + 79 `_savequit_*` modules, fused by `tools/build_mod.sh`
+- `mod/`: `main.gsc` + 86 `_savequit_*` modules, fused by `tools/build_mod.sh`
   into **six** release scripts (`mod/bundles.json`): `sq_runtime`,
   `sq_storage`, `sq_interface`, `sq_restore`, `sq_maps`, `sq_b2w`.
 - The build ships **compiled T6 bytecode by default** (`--compile-gsc`
   accepted, `--source-gsc` = Plutonium-only route). Install procedure and the
-  nine per-file fingerprints: `docs/INSTALL-BUNDLE.md`.
+  ten per-file fingerprints: `docs/INSTALL-BUNDLE.md`. Default install route
+  R3 (drop-in `players/t6sq_declare.cfg` + one `exec` on first launch) is in
+  the build but **not run on a device**; the installer stays the fallback.
 - Map extensions (registry `mod/_savequit_registry.gsc`, 18 rows): `transit`
   (TranZit + buildables/turbine), `nuketown`, `highrise` (Die Rise), `prison`
-  (Mob: afterlife, perk power, craftables, `prison.world` v1), `tomb` (Origins:
+  (Mob: afterlife, perk power, craftables, quest, `prison.world` v2), `tomb` (Origins:
   generators, Panzer schedule, staffs, `tomb.world` v2), `ccube`
   (`zm_ccube_u_waw`), `dlc5` ×9 (only `zm_factory`'s tuple measured). No row for
   `zm_buried`, Grief or Turned: generic core only.
@@ -32,13 +35,15 @@ history (`git show 330bdb6:notes/HANDOFF.md`). The commits it cited
   panel. Exhaustive list: `research/AUDIT-2026-11-16.md` §3.4; Origins v2 adds
   `tomb-portal-building`, `tomb-disc-rotating`, `tomb-player-teleporting`,
   `tomb-chamber-door-opening`, `tomb-gramophone-placement`,
-  `tomb-record-respawn`, `tomb-staffs-unreadable`, `tomb-mechz-schedule-unread`.
+  `tomb-record-respawn`, `tomb-staffs-unreadable`, `tomb-mechz-schedule-unread`;
+  the staffs add the `tomb-staff-*` labels of `research/tomb-save-points.md`
+  §4-§5, the Mob quest those of `research/prison-quest.md` §5.2-§5.3.
 
 ## Verify without the game
 
 ```sh
 python3 tools/regen_stock_oracle.py      # once: the two stock oracle trees
-python3 tools/test_roundtrip             # 1086 tests OK, 0 skipped (~4 min)
+python3 tools/test_roundtrip             # 1181 tests OK, 0 skipped (~4 min)
 bash tools/build_mod.sh --compile-gsc    # 0 warnings, six sq_*.gsc
 python3 tools/regen_install_bundle.py && python3 tools/regen_install_bundle.py --check
 python3 tools/check_resume_seam.py       # VERDICT: PASS on the pinned _zm.gsc
@@ -61,9 +66,9 @@ is the instrument that settles it.
 
 ## Open lanes (branches not in `main`)
 
-- `t_ec683509` Mob quest part, `prison.world` v2; `t_b860fa01`, `t_e00204c2`
-  install seamless (route R3). `mod/_savequit_tomb*.gsc` and
-  `mod/_savequit_prison*.gsc` belong to running lanes: do not edit elsewhere.
+- None. Mob quest (`t_ec683509`), R3 install (`t_b860fa01`, `t_e00204c2`) and
+  Origins staffs (`t_e05f45cf`) are merged (integration 4). The R3 device probe
+  is `tools/probe/install-seamless/` (card `t_f46a6f32`).
 
 ## Environment traps
 
