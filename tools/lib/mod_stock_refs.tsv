@@ -56,3 +56,4 @@ maps\mp\zombies\_zm_unitrigger	unregister_unitrigger	Stock unitrigger removal: a
 maps\mp\zombies\_zm_unitrigger	run_visibility_function_for_all_triggers	Stock prompt refresh on an opened Mob key door stub, as master_key_door_trigger_thread does (P/zm_alcatraz_sq.gsc:517) (_savequit_prison_craft.gsc open_key_doors()).
 maps\mp\zombies\_zm_equipment	equipment_buy	Stock equipment grant of the craftable serve loop (_zm_craftables.gsc:2173-2210) for a held crafted shield (_savequit_craft_replay.gsc grant()).
 common_scripts\utility	getstruct	Stock struct lookup of the Mob key door trigger structs (P/zm_alcatraz_sq.gsc:472-488) (_savequit_prison_craft.gsc key_stub()).
+common_scripts\utility	getstructarray	Stock struct array lookup (common_scripts/utility.gsc:1234) of the Origins stargate structs (O/zm_tomb_main_quest.gsc:189-190) (_savequit_tomb.gsc stargates()).

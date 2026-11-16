@@ -8,14 +8,20 @@
 //   - capture_power writes `tomb.world` (_savequit_tomb_format, v2) into the
 //     existing `power` envelope instead of the generic switch, after the named
 //     capture refusals R1-R10 (design §3.2) and the world refusals below;
-//   - plan_world refuses a save that predates the generators (R11) or carries a
-//     staff in its loadout (R8, restore side; the staff lane replays them and
-//     stays its own card), checks the live map is fresh (design §4.1) and
-//     installs the replay in the core power slot;
-//   - restore_power (_savequit_tomb_power) is the replay itself. Declaring it
-//     is also what keeps the generic switch capability off Origins
-//     (_savequit_power::plan): a saved generic.switch "on" can never reach the
-//     stock power primitive here (design §7 defect 1).
+//   - plan_world refuses a save that predates the generators (R11) and every
+//     staff state the replay cannot rebuild (_savequit_tomb_staffs_replay::
+//     plan_error), checks the live map is fresh (design §4.1), takes the staff
+//     slots out of the core's raw weapon replay and installs the replay in the
+//     core power slot;
+//   - restore_power (_savequit_tomb_power) is the replay itself: staff parts,
+//     gems and crafts, generators, chamber world, then staff milestones,
+//     charger and held staff (_savequit_tomb_staffs_replay, _charger).
+//     Declaring it is also what keeps the generic switch capability off
+//     Origins (_savequit_power::plan): a saved generic.switch "on" can never
+//     reach the stock power primitive here (design §7 defect 1).
+// The staff state itself is read by _savequit_tomb_staffs (one classifier for
+// the capture and the replay readback); the map of what is saved and what is
+// refused is research/tomb-save-points.md (task t_e05f45cf).
 // Validation, restore, rollback, doors, debris and position are the core's.
 //
 // Stock references go through getfunction (string paths), never a qualified
@@ -41,9 +47,9 @@ register()
     a.plan_world = scripts\zm\_savequit_tomb::plan_world;
     a.capture_power = scripts\zm\_savequit_tomb::capture_power;
     a.restore_power = scripts\zm\_savequit_tomb_power::restore_power;
-    // Staff progress, the tank, the robots and the Easter egg past its
-    // automatic steps stay refused (design §12); wonder_quest is retained
-    // like the core does.
+    // The tank, the robots and the Easter egg past its automatic steps stay
+    // refused or named (research/tomb-save-points.md); wonder_quest is
+    // retained like the core does.
     a.core_only = 1;
     scripts\zm\_savequit_adapters::register_adapter(a);
     scripts\zm\_savequit_core::snapshot_debris();
@@ -184,55 +190,6 @@ staffs_error()
             if (!isdefined(pieces[j].piecespawn)) return "spawn:" + e[i] + "." + j;
     }
     if (!isdefined(level.craftables_crafted)) return "ledger";
-    return "";
-}
-
-// "" when every staff is pristine (design §5.2 of tomb-generators-staffs.md),
-// else the first element that is not. Live channels only: craft ledger, piece
-// clientfields, piece count, quest_state, puzzle and unlock flags, held
-// weapons, owner clientfield.
-staff_progress(player)
-{
-    e = staff_elements();
-    p = puzzles();
-    parts = [];
-    parts[0] = "gem";
-    parts[1] = "ustaff";
-    parts[2] = "mstaff";
-    parts[3] = "lstaff";
-    for (i = 0; i < e.size; i++)
-    {
-        craftable = "elemental_staff_" + e[i];
-        if (isdefined(level.craftables_crafted[craftable]) && level.craftables_crafted[craftable]) return e[i];
-        for (j = 0; j < parts.size; j++)
-            if (field("piece_staff_zm_" + parts[j] + "_" + e[i]) != 0) return e[i];
-        if (isdefined(level.num_staffpieces_picked_up[craftable]) && level.num_staffpieces_picked_up[craftable] > 0) return e[i];
-        // quest_state<n> is 1 once the element's record is picked up
-        // (watch_part_pickup, O/zm_tomb_craftables.gsc:295-298 and its body),
-        // 2 once its gem is (:319-322), higher with the staff itself: a taken
-        // record alone is world state, not staff progress.
-        quest = field("quest_state" + (i + 1));
-        if (quest > 1 || (quest == 1 && field("piece_record_zm_vinyl_" + e[i]) == 0)) return e[i];
-        if (flag_on(p[i] + "_puzzle_1_complete") || flag_on(p[i] + "_puzzle_2_complete")) return e[i];
-        if (flag_on("staff_" + e[i] + "_zm_upgrade_unlocked")) return e[i];
-    }
-    if (isdefined(player))
-    {
-        held = player getweaponslist();
-        for (i = 0; i < held.size; i++)
-        {
-            element = staff_element(held[i]);
-            if (element.size) return element;
-        }
-    }
-    // Owner clientfield of the solo player (entity 0): the element enum
-    // (O/zm_tomb_craftables.gsc:674, :1339).
-    owner = field("staff_player1");
-    if (owner != 0)
-    {
-        if (owner >= 1 && owner <= 4) return e[owner - 1];
-        return "player1";
-    }
     return "";
 }
 
@@ -380,13 +337,14 @@ refusal(player)
             if (isdefined(ai[i].is_mechz) && ai[i].is_mechz && isalive(ai[i])) return "tomb-mechz-alive";
     }
     if (isdefined(level.mechz_left_to_spawn) && level.mechz_left_to_spawn > 0) return "tomb-mechz-pending";
-    // R8: staff progress belongs to the staff lane (design §12 of
-    // tomb-staffs-s2.md), which replays it; until then it is refused, not
-    // captured. The registry gate first: the predicate reads it.
+    // R8 is gone: staff progress is captured and replayed
+    // (_savequit_tomb_staffs, research/tomb-save-points.md). What remains
+    // refused are the staff states no stock channel rebuilds. The registry
+    // gate first: the classifier reads it.
     detail = staffs_error();
     if (detail.size) return "tomb-staffs-unreadable:" + detail;
-    element = staff_progress(player);
-    if (element.size) return "tomb-staff-progress:" + element;
+    label = scripts\zm\_savequit_tomb_staffs::refusal(player);
+    if (label.size) return label;
     // The gramophone, the chamber and the crypt discs are world state now:
     // only their transients are refused (design §4, §12).
     if (door_opening()) return "tomb-chamber-door-opening";
@@ -418,9 +376,9 @@ ee_progress()
 // --- capture ---------------------------------------------------------------
 
 // The world object of the live map: g (door, gramophone, records, chamber
-// zone, discs) and the Panzer cadence. staffs stays at its pristine default:
-// R8 refuses any staff progress before this runs.
-world_state()
+// zone, discs), the four staff rows e, the water dig odds i, and the Panzer
+// cadence. r stays []: a revealed part is refused at capture.
+world_state(player)
 {
     g = scripts\zm\_savequit_tomb_format::default_g();
     g[0] = on_of(flag_on("chamber_entrance_opened"));
@@ -448,9 +406,9 @@ world_state()
     }
     out = spawnstruct();
     out.g = g;
-    out.e = scripts\zm\_savequit_tomb_format::default_e();
+    out.e = scripts\zm\_savequit_tomb_staffs::capture_staffs(player);
     out.r = [];
-    out.i = scripts\zm\_savequit_tomb_format::default_i();
+    out.i = scripts\zm\_savequit_tomb_staffs::misses();
     return out;
 }
 
@@ -480,7 +438,7 @@ capture_world(player)
     held = [];
     for (i = 0; i < names.size; i++)
         if (ent_on(zone(names[i]), "player_controlled")) held[held.size] = names[i];
-    world = world_state();
+    world = world_state(player);
     if (!isdefined(world)) return undefined;
     // Only consumer of `lost`: the all_zones_captured_none_lost achievement
     // notify (O/zm_tomb_capture_zones.gsc:316-317).
@@ -569,29 +527,14 @@ fresh_error()
     if (flag_on("gramophone_placed") || flag_on("chamber_entrance_opened")) return "chamber";
     if (stargates().size != 4) return "stargate";
     if (discs().size != 4) return "discs";
-    return "";
-}
-
-// A staff in the saved loadout (design §7 defect 2 of tomb-generators-staffs.md):
-// the core would give it back as a raw weapon. Refused under R8 until the
-// staff lane (research/tomb-staffs-s2.md) replays owner, accessories and the
-// craft through the stock pickup bodies.
-saved_staff(plan)
-{
-    for (i = 0; i < plan.weapons.size; i++)
-    {
-        weapon = plan.weapons[i];
-        if (!isdefined(weapon)) continue;
-        element = staff_element(weapon.id);
-        if (element.size) return element;
-    }
-    element = staff_element(plan.melee);
-    if (element.size) return element;
-    for (i = 0; i < plan.equipment.size; i++)
-    {
-        element = staff_element(plan.equipment[i]);
-        if (element.size) return element;
-    }
+    // The staff registry the replay walks (plinth heights, the biplane home,
+    // the dig index; set by their threads at load, main_quest:551-565,
+    // :696-704, :888-903), and no staff progress on the live map.
+    detail = scripts\zm\_savequit_tomb_staffs::registry_error();
+    if (detail.size) return "staffs-" + detail;
+    if (!scripts\zm\_savequit_tomb_staffs_replay::ice_ready()) return "ice_staff_pieces";
+    detail = scripts\zm\_savequit_tomb_staffs_replay::fresh_error();
+    if (detail.size) return detail;
     return "";
 }
 
@@ -612,13 +555,19 @@ plan_world(plan, state, player, adapter)
         return scripts\zm\_savequit_restore::restore_fail("origins: tomb-save-predates-generators");
     world = scripts\zm\_savequit_tomb_format::parse(power);
     if (!isdefined(world)) return undefined;
-    element = saved_staff(plan);
-    if (element.size)
-        return scripts\zm\_savequit_restore::restore_fail("origins: tomb-staff-progress:" + element);
+    // Staffs (research/tomb-save-points.md): every refusal is decided here,
+    // before the first mutation; then the staff slots leave the core's raw
+    // weapon replay and come back through the stock pickups.
+    label = scripts\zm\_savequit_tomb_staffs_replay::plan_error(world, plan);
+    if (label.size)
+        return scripts\zm\_savequit_restore::restore_fail("origins: " + label);
     miss = fresh_error();
     if (miss.size)
         return scripts\zm\_savequit_restore::restore_fail("origins: tomb-replay-world-not-fresh:" + miss);
+    scripts\zm\_savequit_tomb_staffs_replay::strip(plan);
     unsupported(plan, "map-private-state-unobserved:" + asset);
+    residual = scripts\zm\_savequit_tomb_staffs_replay::residuals(world);
+    for (i = 0; i < residual.size; i++) unsupported(plan, residual[i]);
     // Named residuals.
     // The recapture round is a thread local (O/zm_tomb_capture_zones.gsc:2141)
     // and its successor is a random 3-6 rounds (:2156): unreadable and not
