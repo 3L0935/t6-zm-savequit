@@ -2468,3 +2468,27 @@ Replayable offline: `tools/startround_gap.py` (+ `--check`),
   `_zm_gametype.gsc:1646-1652`) is an engine builtin with no GSC body; whether
   it notifies `end_game` is unknown, so the save may survive a menu restart.
 - The Android port and modded maps were not probed.
+
+## 2026-11-16 — Seamless install: `setdvar` cannot declare, one `exec` can (card t_b860fa01)
+
+Guest 2.3 (`t6zm_guest.elf` `ea0004e4…`, from the public `T6Requiem.apk`
+v2.3.0-beta, sha256 `a434d2f6…`). Full matrix: [install-seamless.md](install-seamless.md);
+bodies: `evidence/install-seamless/guest23-exec-path.asm`.
+
+- **PROVED (static): `setdvar` on an unknown name never archives it.**
+  `GScr_SetDvar 0x79dc98` registers it with `_Dvar_RegisterString(…, 0x4000, …)`
+  (`0x79decc`) and ORs `0x400` (`0x79df10`); flag 1 is never set. Matches the
+  2026-10-29 `t6sq_ghost` run. A mod cannot declare its own save keys this way.
+- **PROVED (static): the port execs no user-providable cfg at boot.** Entry
+  `nx_guest_start` → `CL_Main` → `CL_ComInit_ExecStartupConfigs 0x100b204`:
+  `default_mp.cfg`, controls, `binds bindings_zm.bdg`, `config_zm.cfg`; later
+  `default_zm_gamesettings.cfg`. All but `config_zm.cfg` are rawfiles of
+  `code_pre_gfx_zm.ff`, and `Cmd_Exec_f 0x655548` serves the fastfile before
+  the disk. No `autoexec.cfg` string in the guest.
+- **PROVED (static): a loose `players/<name>.cfg` is reachable by `exec`.**
+  `Cmd_ExecFromDisk 0x655900` → `FS_ReadFile`; `FS_Startup` adds `players`
+  (`0x8e5ff4`). `cmdexec` → `Cbuf_AddText` (`0x910ac8`). Retained route R3:
+  drop-in file `players/t6sq_declare.cfg` + one `cmdexec("exec t6sq_declare")`.
+- **Not run on a device.** Probe ready: `tools/probe/install-seamless/`.
+- PC is not zero-config today either: `sq_ready` gates both targets
+  (`mod/_savequit_integration.gsc:130-136`).

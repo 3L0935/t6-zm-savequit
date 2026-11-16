@@ -1,0 +1,23 @@
+== zone/all/code_pre_gfx_zm.ff sha256 c499e62dfdb553391c8d25814fc0a13b1a58ffd804ea314cdcf171fdc265c14f
+rawfile, configure.cfg
+rawfile, buttons_default.cfg
+rawfile, default_mp.cfg
+rawfile, default_mp_gamesettings.cfg
+rawfile, default_mp_gametypes.cfg
+rawfile, default_statversion.cfg
+rawfile, ragdoll.cfg
+rawfile, safemode_mp.cfg
+rawfile, server_map.cfg
+rawfile, thumbstick_default.cfg
+rawfile, default_mp_controls.cfg
+rawfile, default_mp_controls_english.cfg
+rawfile, default_mp_controls_french.cfg
+rawfile, default_mp_controls_italian.cfg
+rawfile, default_mp_controls_german.cfg
+rawfile, default_mp_controls_spanish.cfg
+rawfile, default_mp_controls_japanese.cfg
+rawfile, default_mp_controls_polish.cfg
+rawfile, default_mp_controls_russian.cfg
+rawfile, default_zm_gamesettings.cfg
+== zone/all/common_zm.ff sha256 b0663e765b50a17e3e7a53e2675ca18a1eeca186e0356df74e9b2c615f09ce9e
+== zone/all/code_post_gfx_zm.ff sha256 dc44f775074e010e37f3fbdf60fc21af1de2582634432cd6057d6eecd0099942
