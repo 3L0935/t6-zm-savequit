@@ -12,6 +12,32 @@ Android (BO2 root, `/sdcard/Emu/pluto_t6_full_game`) is the acceptance target;
 PC (`storage/t6`, `raw/scripts/zm/`) is the development target. The same six
 files are used on every map: the registry picks the map extension at runtime.
 
+## 0. Default route: drop-in only (seamless) — not shipped yet
+
+Target procedure, decided in `research/install-seamless.md` (route R3):
+
+1. Close the game and extract the drop-in ZIP into the BO2 folder. It adds the
+   six `scripts/zm/sq_*.gsc` **and** `players/t6sq_declare.cfg`, a new file; it
+   replaces no file of the player.
+2. Launch a solo Zombies game. On the first launch the mod runs
+   `exec t6sq_declare` once and declares its 320 save keys itself.
+3. Play; each round boundary saves.
+
+No Python, no edit of `players/config_zm.cfg`. Why the extra file is needed:
+`setdvar` on an unknown dvar never sets the archive bit (guest 2.3
+`GScr_SetDvar 0x79dc98`), so the keys must come from a `seta` line, and the port
+execs no extra config at boot (research file §3).
+
+**Status (2026-11-16):** the static chain is complete in the 2.3 binary, but
+the route is **not run on a device** and **not in the build**. Until the
+production card lands, the package below does not contain
+`players/t6sq_declare.cfg` and the mod does not issue the `exec`; a drop-in of
+the six scripts alone leaves the mod inert (no `sq_ready`). Until then the
+declarations still come from the installer (§2) — that is the fallback route,
+and it stays the fallback for a device where the probe
+`tools/probe/install-seamless/` fails. The same holds on PC: the runtime gate
+reads `sq_ready` on both targets.
+
 ## 1. The package
 
 Artifact directory: `build/mod/` (gitignored, rebuilt by `tools/build_mod.sh`).
@@ -91,6 +117,10 @@ Then choose one route:
 
 A profile that never ran the installer has no manifest: go straight to §3. The
 declarations it would write are unchanged by this package.
+
+Until §0 ships, a profile with no manifest also has no declarations: the six
+files of §3 load but stay inert until `sq_ready "1"` and the save keys exist in
+the config. Today only the installer writes them.
 
 ## 3. Drop-in route (Android)
 
