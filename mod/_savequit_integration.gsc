@@ -141,12 +141,6 @@ available()
     return rt.available;
 }
 
-intent()
-{
-    rt = install();
-    return rt.intent;
-}
-
 // Launch intent read from the dvar the panel writes before a launch:
 //   "resume"       restore the committed save
 //   "new_replace"  new run, replace the save at the end of round 1

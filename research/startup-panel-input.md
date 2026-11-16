@@ -14,6 +14,9 @@ Android aarch64 VM scheduling or PC x86 runtime behaviour:
 - `mod/_savequit_main.gsc:54` (`sq_map_start_hold`) chains the previous callback,
   calls `resume_if_saved`, then `integration::map_start`. It does not call the
   legacy `resume::sq_initial_wait` or ask the player synchronously.
+  **Correction (2026-11-16, audit §2.4/§3.3):** no longer true. The hold calls
+  `provider::hold_choice()` / `loading_decided()` then `integration::map_start`;
+  `resume_if_saved` had no caller in `mod/` and was deleted as dead code.
 - `mod/_savequit_integration.gsc:386-394` sets `rt.restored = 1` only after
   `adapters::apply_restore` returns successfully. `rt.entered` alone, set at
   entry, is not a restoration-complete indicator.

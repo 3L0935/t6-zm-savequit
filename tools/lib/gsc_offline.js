@@ -2758,7 +2758,7 @@ function execute(input) {
     };
     const order = [];
     const orderOriginals = {};
-    for (const [name, label] of [['main__arm','arm'], ['provider__resume_if_saved','resume_if_saved'], ['integration__map_start','map_start'], ['provider__startup_tick','startup_tick'], ['provider__provider_open_choice','choice']]) {
+    for (const [name, label] of [['main__arm','arm'], ['integration__map_start','map_start'], ['provider__startup_tick','startup_tick'], ['provider__provider_open_choice','choice']]) {
       const original = ctx[name];
       orderOriginals[name] = original;
       ctx[name] = (...args) => { order.push(label); return original(...args); };

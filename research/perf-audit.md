@@ -120,8 +120,9 @@ Facts behind the table:
 - `hud::confirmation_tick` calls `settext` with the same text on **every** tick
   while the notice is live (2.5 s window, `_savequit_panel.gsc::confirmation`):
   ~50 identical `settext` per save.
-- `provider::resume_if_saved()` has no caller in `mod/` (grep), so
-  `startup_tick` always returns at its first test.
+- `provider::resume_if_saved()` had no caller in `mod/` (grep) and was deleted
+  (2026-11-16); nothing sets `startup_pending`, so `startup_tick` always
+  returns at its first test.
 
 Verdict: not a hotspot. Two cosmetic proposals exist (T1, T2 in §7); neither is
 worth a device session on its own.

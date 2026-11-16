@@ -9,6 +9,9 @@ deployment, phone access or runtime acceptance. This note owns this follow-up;
 These are shared GSC source findings, not Android aarch64 or PC x86 engine
 findings. The supplied incident summaries are not locally inspected log files.
 
+- **Correction (2026-11-16, audit §3.3):** `resume_if_saved()` had no caller in
+  `mod/` and was deleted as dead code; nothing sets `startup_pending = 1` now.
+  The bullet below is the state at the time of this note.
 - `_savequit_provider.gsc:101-112`: only `resume_if_saved()` sets
   `startup_pending`. It requires availability, no disabled/failed flag, intent
   `none`, an undecided gate and a committed row. Explicit launch intent `resume`

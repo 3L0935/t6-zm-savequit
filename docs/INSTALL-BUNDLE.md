@@ -20,24 +20,26 @@ game root.
 
 | file | bytes | sha256 |
 |---|---|---|
-| `scripts/zm/sq_runtime.gsc` | 37574 | `08bd2d0c85b7fce3ae57c63ada7df5748ec3a0baa4a3e9fd7cdb3c7da2b59c28` |
+| `scripts/zm/sq_runtime.gsc` | 37522 | `e907bb6e92435c7a43a257945a4fe14e115b7fe7c554ad440bbb683545b23bce` |
 | `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
-| `scripts/zm/sq_interface.gsc` | 35258 | `2ba8994c5ef6fe4da2079496662fa710efe75e034b10e8a2988b401991228987` |
+| `scripts/zm/sq_interface.gsc` | 34774 | `12d8ee46311212f7cd7fae586cb6459d27f7eaac13be00bd0ac4859cd6e387d1` |
 | `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
-| `scripts/zm/sq_maps.gsc` | 171227 | `ed8624ec54184d7edf29c1ac316e27e150e05f31726259bde90de70d1235c45c` |
+| `scripts/zm/sq_maps.gsc` | 171151 | `bdf443d07d05d3dc82c40c0b29b521911ac92fb90c9259e9fa4ed3280c1ae01e` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 152347 | `440dfc1a664b89f8b371508bfe35b402066349acfd520ad8566009a215f649cc` |
+| `mod.iwd` | 152102 | `ba8a3462b89c440cab97075ea468d04b2a68708b76adb8a1ffe1fb64e2c3b94b` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md): `sq_maps`
 holds the stock BO2 extensions (TranZit and its buildables, Nuketown, Die
 Rise), `sq_b2w` the converted third-party packages (waw2bo2 layer and the
 DLC5 adapter, research/dlc5-adapter.md). These values were measured on
-`main` `d72a0f9`, the merge of the Origins world v2 lane (`245dbfa`,
-2026-11-16). Only `sq_maps` and `mod.iwd` moved since the previous measurement
-(`ef34531`, 2026-11-14): `sq_maps` now fuses `_savequit_tomb_world.gsc`
-(`tomb.world` v2 replay), and `mod.iwd` carries the six scripts.
+`main` after the dead-code removal of the 2026-11-16 hygiene pass (on top of
+`d72a0f9`, the merge of the Origins world v2 lane `245dbfa`). Only
+`sq_runtime`, `sq_interface`, `sq_maps` and `mod.iwd` moved since the previous
+measurement on `d72a0f9`: four unreferenced functions were deleted
+(`provider::resume_if_saved`, `integration::intent`, `panel::columns`,
+`craft::flag_on`).
 The previous layout shipped `sq_transit.gsc` instead of `sq_b2w.gsc`; see §3
 step 2.
 
@@ -51,17 +53,17 @@ this document with the artifacts on disk, failing on drift.
   to `build/mod`): the three container lines first, then the six scripts sorted
   by path. Only the six script paths resolve from the game root, which is what
   `--ignore-missing` skips the containers for. Digest of the manifest file:
-  `7299b9b6e31eeadba994d3cd6aeed048b57257dc07f689b58e40a93ccaf740f9`.
+  `293870eeb3fb4736ddc2c16edec8a90486e971fac7e600a55a419d185c1cf6b2`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
   `sha256   name   size   0x<crc32>` (three spaces, the CRC as `zipinfo -lv`
   prints it, size uncompressed, sha256 of the extracted bytes) for reading, not
   for `sha256sum -c`; digest:
-  `265aeda2a1ad58ebe54d84a64d55cf8f2b6b27efd101bb8e94df6167a406f272`.
+  `5a5ec7b31869e9fcb2ba0044fe26658ba03e832f998305890644ed8db5c73efd`.
 
 Convenience wrapper for the transfer, same bytes as `scripts/` plus the
 manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 153364 bytes,
-`26459f035dccd5b909079affcc0ffe3e1f2239ddf319882eb05150c56cbc0857`. The
+`build/mod/t6-savequit-drop-in.zip`, 153112 bytes,
+`dc0e09d87af4d8b9b4241c2a0069bd666ebdd256d834b5e28957f9a8cf5fa2bf`. The
 manifest, not the ZIP hash, is the authority: it is what covers the files that
 land in the game root, and the archive itself is written with fixed 1980-01-01
 timestamps, so regenerating it on the same tree reproduces the same bytes.

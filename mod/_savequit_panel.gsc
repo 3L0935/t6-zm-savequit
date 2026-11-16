@@ -148,22 +148,6 @@ title(m)
     return "SAVED GAMES";
 }
 
-columns(m)
-{
-    out = [];
-    if (m.mode == "choice")
-    {
-        out[0] = "";
-        out[1] = "";
-        out[2] = "";
-        return out;
-    }
-    out[0] = "MAP";
-    out[1] = "ROUND";
-    out[2] = "DATE";
-    return out;
-}
-
 // One visible cell. position is the on-screen row (0..visible-1).
 //
 // The map column is truncated to MAP_WIDTH characters: modded map keys are in

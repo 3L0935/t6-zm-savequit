@@ -508,6 +508,15 @@ Ranked options for the pilot:
 
 This investigation predates the deferred implementation below.
 
+> **Correction (2026-11-16, audit §2.4/§3.3).** The next paragraph and the
+> first paragraph of "deferred in-world choice" describe a call chain that no
+> longer exists. `sq_map_start_hold`
+> (`mod/_savequit_main.gsc`) calls `_savequit_provider::hold_choice()` /
+> `loading_decided()` and then `_savequit_integration::map_start()`;
+> `resume_if_saved` had no caller anywhere in `mod/` and was deleted as dead
+> code. Nothing in `mod/` sets `startup_pending = 1` any more, so
+> `provider::startup_tick` returns at its first test.
+
 The current `mod/_savequit_main.gsc::sq_map_start_hold` calls
 `_savequit_provider::resume_if_saved` and then `_savequit_integration::map_start`
 synchronously. The latter sets `rt.entered` before restoring; `set_intent`

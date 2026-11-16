@@ -90,11 +90,6 @@ point_less(a, b)
     return 0;
 }
 
-flag_on(name)
-{
-    return isdefined(level.flag) && isdefined(level.flag[name]) && level.flag[name];
-}
-
 on(value)
 {
     return isdefined(value) && value;

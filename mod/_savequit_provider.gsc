@@ -101,24 +101,6 @@ provider_panel( open )
     return provider_open_list( player );
 }
 
-// Called from the round driver's synchronous start callback: answers without
-// waiting. A committed save for this map resumes; with nothing to resume the
-// intent stays "none" and the run writes its first boundary save.
-resume_if_saved()
-{
-    rt = scripts\zm\_savequit_integration::install();
-    if (!rt.available || rt.disabled || rt.restore_failed) return 0;
-    if (rt.intent != "none") return 0;
-    if (!scripts\zm\_savequit_integration::intent_decidable()) return 0;
-    row = save_row( scripts\zm\_savequit_integration::slot_key() );
-    if (!isdefined( row )) return 0;
-    scripts\zm\_savequit_integration::set_intent( "resume" );
-    p = provider_state();
-    p.startup_pending = 1;
-    note( "provider: auto resume for " + rt.map );
-    return 1;
-}
-
 // Retry until a real choice panel is open. A failed attempt remains pending.
 startup_tick()
 {
