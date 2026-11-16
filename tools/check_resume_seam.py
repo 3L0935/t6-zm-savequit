@@ -14,12 +14,16 @@ game install when the tree is already on disk.
     tools/check_resume_seam.py [--tree DIR] [--report]
     T6SQ_STOCK_TREE=DIR tools/check_resume_seam.py
 
+Tree lookup order: `--tree`, then `T6SQ_STOCK_TREE`, then the default
+extraction paths (`python3 tools/regen_stock_oracle.py` builds the first one).
+
 Exit codes: 0 every invariant holds, 1 an invariant failed, 77 the tree is
 absent (or has another digest), i.e. the claim was not tested here.
 """
 
 import argparse
 import hashlib
+import os
 import re
 import sys
 from pathlib import Path
@@ -98,6 +102,8 @@ def main():
     args = parser.parse_args()
 
     tree = args.tree
+    if tree is None and os.environ.get('T6SQ_STOCK_TREE'):
+        tree = Path(os.environ['T6SQ_STOCK_TREE'])
     if tree is None:
         for candidate in DEFAULT_TREES:
             if (ROOT / candidate).is_dir():
