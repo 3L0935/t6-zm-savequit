@@ -382,9 +382,12 @@ waiting one cycle.
 Loose script, no includes, no `PrintLine` (it crashes the port, per
 `tools/probe/panel/README.md`). Everything is drawn.
 
-The listing below was compiled by hand-editing it out of this document into a
-scratch directory and running the project compiler on it — the only check this
-task could run without a game:
+The listing below ships verbatim at
+`tools/probe/panel-scale/zzz_sq_scale.gsc` (materialised 2026-11-14, task
+`t_fcd495cd`; the probe directory's `README.md` carries the build identity, the
+page table and the operator protocol). The document and the file hash to the
+same value, and the project pipeline reproduces both hashes below — this
+supersedes the scratch-directory compile originally recorded here:
 
 ```
 gsc-tool -m comp -g t6 -s pc -w . zzz_sq_scale.gsc
@@ -393,8 +396,19 @@ gsc-tool -m comp -g t6 -s pc -w . zzz_sq_scale.gsc
   bytecode sha256 c183504dac070ae3d1918573b9d1b5fe57fc4ba918cdb74c4114af81cd84fe9d
 ```
 
-That proves syntax and the builtin names it calls, not that the port loads it or
-that any page draws.
+`tools/build_mod.sh --source tools/probe/panel-scale --output build/probe-panel-scale
+--compile-gsc` builds with 0 warnings / 0 errors, ships one IWD member
+(`scripts/zm/zzz_sq_scale.gsc`, 7 658 bytes, exactly the bytecode hash above),
+and that bytecode decompiles back to the six pages. Invariant for any later edit
+on either side — these two hashes must stay equal:
+
+```sh
+awk '/^```c$/{f=1;next} /^```$/{f=0} f' research/panel-text-scale.md | sha256sum
+sha256sum tools/probe/panel-scale/zzz_sq_scale.gsc
+```
+
+That proves syntax, the builtin names it calls and the shipped bytes, not that
+the port loads it or that any page draws.
 
 ```c
 // HUD text scale / anchor / destroy probe. Spec: research/panel-text-scale.md.
@@ -689,10 +703,11 @@ shows which scale it *is*, which is what the rejected frames could not do.
 
 ### 5.3 Deploy and capture — Android
 
-The listing is the deliverable of the next task: it goes to
-`tools/probe/panel-scale/zzz_sq_scale.gsc` (one file is enough,
-`tools/build_mod.sh` compiles every top-level `*.gsc` of `--source`; the
-`tools/probe/android-cap/` probe is a one-file precedent).
+The listing ships at `tools/probe/panel-scale/zzz_sq_scale.gsc`, with its build
+identity and this protocol repeated in `tools/probe/panel-scale/README.md`. One
+file is enough: `tools/build_mod.sh` compiles every top-level `*.gsc` of
+`--source`, and the `tools/probe/android-cap/` probe is a one-file precedent.
+Not run on a device yet — the run below needs the operator.
 
 ```sh
 # 0. the frame set and the surface size land here
@@ -713,7 +728,8 @@ adb shell wm size > artifacts/panel-text-scale/wm-size.txt
 
 # 4. launch, then Zombies > Solo > Green Run > Town > Survival > Start Match
 adb shell am start -n com.t6requiem.bo2arm/org.wiiucoop.bo2android.MenuActivity
-# navigation coordinates (2448x1848), from research/round-gate-android.md §4:
+# navigation coordinates (2448x1848), from research/round-gate-android.md
+# "Reproduction and safety":
 #   Zombies (1810,850)  Solo Play (960,770)  Green Run (1224,850)
 #   Town (1290,690)     Survival heading (1660,575)  Start Match (260,250)
 
@@ -784,4 +800,6 @@ reference for the rework, and they replace nothing that exists today.
 Next three experiments, in order: (1) PC run of the probe, same six pages, to
 have the reference column; (2) the Android run above, six pages, frames kept
 under `artifacts/panel-text-scale/`; (3) if P4 shows `GEN1` surviving, re-extract
-the guest ELF and read `HECmd_Destroy` at `0x7abc9c` before touching `mod/`.
+the guest ELF and read `HECmd_Destroy` at `0x7abc9c` before touching `mod/`. Both
+runs are executable as written: the probe ships compiled, and its two hashes and
+the page table are in `tools/probe/panel-scale/README.md`.

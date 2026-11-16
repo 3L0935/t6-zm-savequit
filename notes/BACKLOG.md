@@ -187,7 +187,10 @@ as facts, no plan attached.
   (≈ 1.53 x cap, `research/panel-text-scale.md` §1.2) and the cap is measured
   (≈ 7.8 units per fontscale unit); the glyph advance is not — the `gettextwidth`
   ladder (P5, same document §5.5) has never run. Reopen after that page, then
-  re-budget the column instead of tightening the numbers by eye.
+  re-budget the column instead of tightening the numbers by eye. The probe that
+  would measure both is `tools/probe/panel-scale/zzz_sq_scale.gsc` (pages P1/P5):
+  it compiles and its bytecode is fixed as of 2026-11-14 (card `t_fcd495cd`), but
+  it has not run — no frame exists, so the variant stays closed.
 - `tools/gsc_sources.py:175` does not save the manifest immediately if an export
   is malformed and raises, so the failure path can lose the manifest while the
   doc claims it is preserved. Raised by the review of the GSC sources task, kept
