@@ -200,8 +200,14 @@ plan(plan, power)
             scripts\zm\_savequit_prison_format::power_unobservable_label()) + " (live " + live + ")");
     if (parsed.iteration >= 2) scripts\zm\_savequit_generic::add_unsupported(plan, "prison:intro-powerup-restore-not-replayed");
     if (parsed.iteration >= 4) scripts\zm\_savequit_generic::add_unsupported(plan, "refuse:prison-quest:quest_completed_thrice");
+    // On a v2 world the gondola's two boxes are the quest part's
+    // (_savequit_prison_transport), replayed or named there.
+    quest = scripts\zm\_savequit_prison_world::has_quest(power);
     for (i = 0; i < parsed.others.size; i++)
+    {
+        if (quest && scripts\zm\_savequit_prison_transport::is_gondola_box(parsed.others[i])) continue;
         scripts\zm\_savequit_generic::add_unsupported(plan, "prison:shockbox-unreplayed:" + parsed.others[i]);
+    }
     plan.prison_power = parsed;
     return plan;
 }

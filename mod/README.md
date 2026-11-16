@@ -1138,14 +1138,15 @@ refusal reachable and naming itself, one mutant per guard each shown to bite.
 It does not establish device acceptance: experiments E1 and E2 of the design
 remain to be run. Build with `timeout 600 tools/build_mod.sh --compile-gsc`.
 
-## zm_prison: afterlife, perk power and craftables (schema v9, prison.world v1, offline only)
+## zm_prison: afterlife, perk power, craftables and quest part (schema v9, prison.world v2, offline only)
 
 Mob of the Dead, solo classic mode (`zm_prison`), registry row `prison /
 zm_prison / zclassic / prison` (one row, location measured at
 `zm_prison.gsc:78-79`). The contract (the `afterlife` row, the `prison.world`
-v1 `{perk, craft}` power payload, every refusal and named omission) is
+v2 `{perk, craft, quest}` power payload, every refusal and named omission) is
 [SPEC §5.5](../docs/SPEC-v1.md); the afterlife design and stock evidence are
-[prison-afterlife.md](../research/prison-afterlife.md).
+[prison-afterlife.md](../research/prison-afterlife.md), the quest part's
+[prison-quest.md](../research/prison-quest.md).
 
 - A ghost is never saved. `_savequit_prison_afterlife::capture_refusal` (C9,
   then G) runs from the core capture before any row is read, on any level with
@@ -1155,17 +1156,18 @@ v1 `{perk, craft}` power payload, every refusal and named omission) is
   `ROUND N NOT SAVED: IN AFTERLIFE`. Every capture refusal of the design
   extends that notice with its own sentence (`_savequit_prison_format::sentence`).
 - `_savequit_prison.gsc` is the one Mob adapter: `capture_refusal` (C5, then
-  C7, C8, C10 from `_savequit_prison_machines.gsc`), `capture_power` (`perk`,
-  then the craft capture, into `prison.world`), `validate` (awaits the
+  C7, C8, C10 from `_savequit_prison_machines.gsc`, then the quest refusals
+  of `_savequit_prison_quest.gsc`), `capture_power` (`perk`, then the craft
+  capture, then the quest part, into `prison.world` v2), `validate` (awaits the
   craftables), `plan_world` (V2, V3, V1, V5, #11, the envelope, V6, the craft
-  refusals, every omission before the first mutation) and the two core hooks
-  it installs: `plan.extension_power` (the one power slot: the box replay,
-  readback T-M named through `plan.extension_failure`, then the craft replay;
-  the first failure stops the slot) and
+  refusals, the quest refusals, every omission before the first mutation) and
+  the two core hooks it installs: `plan.extension_power` (the one power slot:
+  the box replay, readback T-M named through `plan.extension_failure`, then
+  the craft replay, then the quest replay; the first failure stops the slot) and
   `plan.extension_resync` (after the core's last `restore_solo_counters`:
   `player_lives` clientfield, drain counters, readback T-L).
 - `_savequit_prison_format.gsc` is the one declaration of the `afterlife` row,
-  the `perk` part, the labels and HUD sentences;
+  the `perk` and `quest` parts, the labels and HUD sentences;
   `_savequit_prison_world.gsc` the one declaration of the envelope.
 
 Offline proof: `tools/lib/prison_afterlife_tests.py` (68 tests in
@@ -1189,7 +1191,7 @@ Mob hooks).
 | `_savequit_craft.gsc` | live readers, capture rules 1-4, readiness, the plan (refusals #5-#10 before mutation, named omissions) |
 | `_savequit_craft_replay.gsc` | gates, guarded take, R0 crafts then holds, completion tail, serve-loop grant, terminal readback |
 | `_savequit_prison_craft.gsc` | Mob hooks: key doors, plane away, fuel before reset, final quest, implications, Mob readback |
-| `_savequit_prison_world.gsc` | the `prison.world` v1 envelope, `data` = `{perk, craft}` (also reads the pre-merge `{craft}`) |
+| `_savequit_prison_world.gsc` | the `prison.world` envelope: writes v2 `data` = `{perk, craft, quest}`, reads v1 `{perk, craft}` and the pre-merge `{craft}` |
 
 All seven files ship in `sq_maps` (no script slot added). No `_zm_craftables::`
 or `zm_alcatraz_*` qualified reference exists in `mod/`: every stock entry is a
@@ -1226,6 +1228,25 @@ per guard (the trip reward, the step 9 readback common and Mob, every
 unknown-state refusal, the named omissions, the envelope version), each shown
 red (research/evidence/craft-layer/mutants.txt). Not
 device acceptance: research/craftables-shared.md §9 lists the experiments.
+
+### Quest part files
+
+Design: [prison-quest.md](../research/prison-quest.md) (§4 the savable /
+not savable table, §6 what Mob still does not save).
+
+| File | Concern |
+|---|---|
+| `_savequit_prison_quest.gsc` | the part: generator overload and soul catchers (read, capture refusals, plan, replay, readback); orders the gondola and Brutus files |
+| `_savequit_prison_transport.gsc` | the gondola: power through the roof box only, docks named |
+| `_savequit_prison_brutus.gsc` | the Brutus round schedule and health scaling ints; a live Brutus refuses the capture |
+
+All three ship in `sq_maps`; no `getfunction`, no qualified Mob reference.
+Capture `refuse:prison-quest-unobservable`, `refuse:prison-brutus-alive`,
+`refuse:prison-quest-in-motion`; restore `refuse:prison-quest-bad-shape`,
+`refuse:prison-quest-live-not-fresh`; terminal `restore: prison quest
+readback (<detail>)`. Offline proof: `tools/lib/prison_quest_tests.py`
+(`QuestMutationTests` holds the guard mutants). Not device acceptance:
+research/prison-quest.md §8 lists the experiments.
 
 ## Inter-round save window
 

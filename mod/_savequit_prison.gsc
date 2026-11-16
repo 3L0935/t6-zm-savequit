@@ -1,30 +1,35 @@
-// Mob of the Dead (zm_prison) extension: afterlife, perk power and the
-// craftables. The ONE Mob adapter.
+// Mob of the Dead (zm_prison) extension: afterlife, perk power, the
+// craftables and the quest part. The ONE Mob adapter.
 //
 // Designs (read in place, not restated): research/prison-afterlife.md
 // (revision a4682f7: afterlife, perk shockboxes, bridge), research/
 // craftables-shared.md (the shared layer, _savequit_craft*) and research/
 // prison-craftables.md (the Mob craft rows, hooks and refusals; §9.1 the
-// shared power model). The adapter is the mandatory core with Mob hooks:
+// shared power model) and research/prison-quest.md (generator, soul
+// catchers, gondola, Brutus schedule; §6 what Mob still does not save). The
+// adapter is the mandatory core with Mob hooks:
 //   - capture_refusal: C5 (_savequit_prison_afterlife), then C7, C8, C10
-//     (_savequit_prison_machines), run by the core capture right after its own
-//     C9 and G, before any row is read (design §6 order: C9, G, C5, C7, C8,
-//     C10, then the generic rows);
-//   - capture_power writes `prison.world` v1 (_savequit_prison_world) into the
-//     existing `power` envelope: `perk` (_savequit_prison_machines) and `craft`
-//     (_savequit_craft, after the craft capture refusals);
+//     (_savequit_prison_machines), then Q (_savequit_prison_quest), run by
+//     the core capture right after its own C9 and G, before any row is read
+//     (order: C9, G, C5, C7, C8, C10, Q, then the generic rows);
+//   - capture_power writes `prison.world` v2 (_savequit_prison_world) into the
+//     existing `power` envelope: `perk` (_savequit_prison_machines), `craft`
+//     (_savequit_craft, after the craft capture refusals) and `quest`
+//     (_savequit_prison_quest);
 //   - validate waits for the craftables to be ready (bounded), then plans;
 //   - plan_world decides V2, V3, V1, V5, #11, the envelope, V6, the craft
-//     refusals and every named omission before the first mutation, and
-//     installs two core hooks: the Mob replay in the power slot
-//     (plan.extension_power: the perk boxes, then the craftables) and
+//     refusals, the quest refusals and every named omission before the first
+//     mutation, and installs two core hooks: the Mob replay in the power slot
+//     (plan.extension_power: the perk boxes, the craftables, then the quest
+//     part) and
 //     prison_lives_resync after the last core write of player.lives
 //     (plan.extension_resync, AL §4.2 steps 5-6);
 //   - restore_power is declared so the generic switch capability stays off
 //     Mob (_savequit_power::plan); the replay itself runs from the slot.
 // Validation, restore, rollback, doors, debris and position are the core's.
-// Every other Mob refusal of research/map-compatibility.md (quest, special
-// gate, flight, transport) is outside these designs: the map private state
+// What Mob still does not save (research/prison-quest.md §6: the docks
+// gates, the dryer cycle, the nixie and final quests, the Blundergat
+// macguffins, the spoon/spork, the Retriever upgrade, the pulley reveal)
 // stays named `map-private-state-unobserved:zm_prison`.
 #include scripts\zm\_savequit_players;
 
@@ -63,7 +68,9 @@ capture_refusal(player)
 {
     if (scripts\zm\_savequit_prison_afterlife::final_flight())
         return scripts\zm\_savequit_prison_format::final_flight_label();
-    return scripts\zm\_savequit_prison_machines::capture_refusal(player);
+    refusal = scripts\zm\_savequit_prison_machines::capture_refusal(player);
+    if (refusal.size) return refusal;
+    return scripts\zm\_savequit_prison_quest::capture_refusal();
 }
 
 // The core capture's power slot (_savequit_capture::power_flags). It cannot
@@ -78,7 +85,13 @@ capture_power()
     perk = scripts\zm\_savequit_prison_machines::capture_perk();
     if (!isdefined(perk)) return scripts\zm\_savequit_json::obj();
     craft = scripts\zm\_savequit_craft::capture(header(), sq_solo_player(), scripts\zm\_savequit_prison_craft::hooks());
-    if (isdefined(craft)) return scripts\zm\_savequit_prison_world::build(perk, craft);
+    if (!isdefined(craft))
+    {
+        rt.prison_refusal = level.sq_error;
+        return scripts\zm\_savequit_json::obj();
+    }
+    quest = scripts\zm\_savequit_prison_quest::capture();
+    if (isdefined(quest)) return scripts\zm\_savequit_prison_world::build(perk, craft, quest);
     rt.prison_refusal = level.sq_error;
     return scripts\zm\_savequit_json::obj();
 }
@@ -132,7 +145,8 @@ plan_world(plan, state, player, adapter)
     // prison.world {perk, craft}, the afterlife lane's own perk model included.
     if (!scripts\zm\_savequit_prison_world::has_craft(power))
         return scripts\zm\_savequit_restore::restore_fail("prison: refuse:craft-save-predates-craftables");
-    // The envelope: {perk, craft}, or the pre-merge {craft}.
+    // The envelope: v2 {perk, craft, quest}, v1 {perk, craft}, or the
+    // pre-merge {craft}.
     node = scripts\zm\_savequit_prison_world::craft_of(power);
     if (!isdefined(node)) return undefined;
     // V6 and the perk power omissions.
@@ -140,6 +154,8 @@ plan_world(plan, state, player, adapter)
     // The craft refusals #5-#10 and omissions.
     craft = scripts\zm\_savequit_craft::plan(plan, node, header(), player, scripts\zm\_savequit_prison_craft::hooks());
     if (!isdefined(craft)) return undefined;
+    // The quest part: generator, soul catchers, gondola, Brutus schedule.
+    if (!isdefined(scripts\zm\_savequit_prison_quest::plan(plan, power))) return undefined;
     scripts\zm\_savequit_generic::add_unsupported(plan, "map-private-state-unobserved:" + asset);
     if (!isdefined(scripts\zm\_savequit_generic::plan_payloads(plan, state))) return undefined;
     // The replay rides the core power slot (_savequit_power::apply), before
@@ -158,13 +174,17 @@ plan_world(plan, state, player, adapter)
 // before the world and the key doors: 1. the perk boxes and the quest
 // iteration (AL §4.2 step 3, readback T-M, named through
 // plan.extension_failure), 2. the craftables (craft §6.3: key doors, crafts,
-// holds, grant, readback). Returns 1 after both readbacks; otherwise names the
+// holds, grant, readback), 3. the quest part (prison-quest.md §5.3:
+// generator, soul catchers, gondola, Brutus; readback named through
+// plan.extension_failure). Returns 1 after every readback; otherwise names the
 // failure in the skipped list, which the core restore turns into a terminal
 // failure (_savequit_generic::restore). The first failure stops the slot.
 apply(plan)
 {
     if (!replay_boxes(plan)) return 0;
-    return replay_craft(plan);
+    if (!replay_craft(plan)) return 0;
+    if (!isdefined(plan.prison_quest)) return 1;
+    return scripts\zm\_savequit_prison_quest::apply(plan);
 }
 
 replay_boxes(plan)

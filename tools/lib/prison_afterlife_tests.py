@@ -27,9 +27,10 @@ tools/prison_afterlife_mutants.py prints the red count of each mutant):
   (PrisonRefusalTests);
 - schema v9 keeps v1-v8 readable and v6-v8 Mob saves through the load gate;
   the Mob adapter then refuses them by #11 (no craft part), and the one Mob
-  power model is `prison.world` v1 {perk, craft} (research/prison-craftables.md
-  §9.1), whose slot replays the boxes before the craftables (PrisonSchemaTests,
-  PrisonWorldTests).
+  power model is `prison.world` (v2 {perk, craft, quest} written, v1 {perk,
+  craft} read; research/prison-craftables.md §9.1, research/prison-quest.md
+  §5), whose slot replays the boxes before the craftables (PrisonSchemaTests,
+  PrisonWorldTests; the quest part: tools/lib/prison_quest_tests.py).
 
 Every Mob world here is the combined one (gsc_offline.js makeWorld): the
 afterlife fixture `prison` plus a fresh craftables fixture `craftables`
@@ -141,10 +142,20 @@ def perk(iteration=1, on=(), others=()):
     return {'iteration': iteration, 'boxes': {p: int(p in on) for p in PERKS}, 'others': list(others)}
 
 
-def power(iteration=1, on=(), others=(), craft=None):
-    """The Mob power envelope, prison.world v1 {perk, craft}."""
+def power(iteration=1, on=(), others=(), craft=None, quest=None):
+    """The Mob power envelope: prison.world v1 {perk, craft}, or v2 {perk,
+    craft, quest} when `quest` is given (research/prison-quest.md §5)."""
+    if quest is not None:
+        return {'model': 'prison.world', 'version': 2,
+                'data': {'perk': perk(iteration, on, others), 'craft': dict(craft or FRESH_CRAFT),
+                         'quest': dict(quest)}}
     return {'model': 'prison.world', 'version': 1,
             'data': {'perk': perk(iteration, on, others), 'craft': dict(craft or FRESH_CRAFT)}}
+
+
+# The quest part a fresh Mob world captures (research/prison-quest.md §5.1):
+# no panel, no soul, gondola unpowered, the Brutus tracker's fixture draw.
+FRESH_QUEST = {'generator': 0, 'wolves': '000', 'gondola': 0, 'brutus': [0, 0, 5]}
 
 
 def craft_cfg(cfg, captured):
@@ -502,10 +513,11 @@ class PrisonLivesTests(PrisonCase):
 class PrisonMachineTests(PrisonCase):
     def test_non_perk_lit_box_named_never_notified(self):
         # cable_puzzle_gate_afterlife is the dock panel: the only box read
-        # through the docks_panel targetname, not afterlife_interact.
-        lit = ['cable_puzzle_gate_afterlife', 'gondola_powered_on_roof', 'tower_trap_upgraded']
+        # through the docks_panel targetname, not afterlife_interact. (The
+        # gondola boxes are the quest part's on a v2 world: prison_quest_tests.)
+        lit = ['cable_puzzle_gate_afterlife', 'laundry_power_switch_afterlife', 'tower_trap_upgraded']
         state = self.check_captured(self.capture({'boxes': {'sleight_on': 'on'}, 'others_lit': lit}))
-        self.assertEqual(state['power'], power(1, ['sleight_on'], lit))
+        self.assertEqual(state['power'], power(1, ['sleight_on'], lit, quest=FRESH_QUEST))
         out = self.transaction(state)
         self.check_resumed(out)
         for box in lit:
@@ -707,7 +719,9 @@ class PrisonRefusalTests(PrisonCase):
         # The envelope and its data keys belong to _savequit_prison_world,
         # which names them before the perk part is read. (An extra envelope
         # key never gets this far: the codec's map_state row refuses it.)
-        cases = {'version 2': (dict(power(1), version=2), 'version'),
+        cases = {'version 3': (dict(power(1), version=3), 'version'),
+                 # v2 is {perk, craft, quest}: a v1 data object under v2 is short.
+                 'v2 without quest': (dict(power(1), version=2), 'data keys'),
                  'third data key': (dict(power(1), data=dict(power(1)['data'], ghost=1)), 'data keys'),
                  # Two keys, but not {perk, craft}: only the member loop names it.
                  'craft and a stranger': (dict(power(1), data={'craft': dict(FRESH_CRAFT), 'ghost': 1}), 'data keys')}
@@ -842,14 +856,16 @@ class PrisonWorldTests(PrisonCase):
     def test_capture_writes_one_world_model_perk_then_craft(self):
         state = self.check_captured(self.capture({'boxes': {'sleight_on': 'on'}}))
         node = state['power']
-        self.assertEqual((node['model'], node['version']), ('prison.world', 1))
-        self.assertEqual(list(node['data']), ['perk', 'craft'])
+        self.assertEqual((node['model'], node['version']), ('prison.world', 2))
+        self.assertEqual(list(node['data']), ['perk', 'craft', 'quest'])
         self.assertEqual(node['data']['perk'], perk(1, ['sleight_on']))
         self.assertEqual(node['data']['craft'], FRESH_CRAFT)
+        self.assertEqual(node['data']['quest'], FRESH_QUEST)
         out = self.transaction(state)
         self.check_resumed(out)
         self.assertIn('power', out['report']['restored'])
         self.assertIn('craftables', out['report']['restored'])
+        self.assertIn('quest', out['report']['restored'])
 
     def test_slot_replays_boxes_before_craft(self):
         # Elo's order for the one plan.extension_power: power before the world
@@ -1098,8 +1114,8 @@ class PrisonMutationTests(PrisonCase):
                                 'test_capture_writes_one_world_model_perk_then_craft'),
         # The afterlife lane's old flat envelope, perk data at the top.
         'flat_perk_envelope': (ADAPTER,
-                               '    if (isdefined(craft)) return scripts\\zm\\_savequit_prison_world::build(perk, craft);\n',
-                               '    if (isdefined(craft))\n    {\n'
+                               '    if (isdefined(quest)) return scripts\\zm\\_savequit_prison_world::build(perk, craft, quest);\n',
+                               '    if (isdefined(quest))\n    {\n'
                                '        out = scripts\\zm\\_savequit_json::obj();\n'
                                '        scripts\\zm\\_savequit_json::put(out, "model", scripts\\zm\\_savequit_json::str("prison.perk_shockbox"));\n'
                                '        scripts\\zm\\_savequit_json::put(out, "version", scripts\\zm\\_savequit_json::num(1));\n'
@@ -1109,9 +1125,12 @@ class PrisonMutationTests(PrisonCase):
         # The craftables lane's old one-key world: `perk` never written.
         'perk_not_written': (WORLD, '    scripts\\zm\\_savequit_json::put(data, "perk", perk);\n', '',
                              'test_capture_writes_one_world_model_perk_then_craft'),
+        # The quest lane's part never written (a v1 data object under v2).
+        'quest_not_written': (WORLD, '    scripts\\zm\\_savequit_json::put(data, "quest", quest);\n', '',
+                              'test_capture_writes_one_world_model_perk_then_craft'),
         # The craft replay before the boxes in the one slot.
-        'craft_before_boxes': (ADAPTER, '    if (!replay_boxes(plan)) return 0;\n    return replay_craft(plan);\n',
-                               '    if (!replay_craft(plan)) return 0;\n    return replay_boxes(plan);\n',
+        'craft_before_boxes': (ADAPTER, '    if (!replay_boxes(plan)) return 0;\n    if (!replay_craft(plan)) return 0;\n',
+                               '    if (!replay_craft(plan)) return 0;\n    if (!replay_boxes(plan)) return 0;\n',
                                'test_slot_replays_boxes_before_craft'),
     }
 
