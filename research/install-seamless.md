@@ -165,7 +165,10 @@ launch finishes it (the key is then `"d"` or still empty, and no save exists
 yet, so nothing can be lost). Upgrading from an older loose-script set keeps
 the cleanup step of `docs/INSTALL-BUNDLE.md` §3.
 
-Production changes this implies (code card, not done here):
+Production changes this implies (shipped by card `t_e00204c2`, 2026-11-16:
+`tools/render_declare_cfg.py`, `mod/_savequit_declare.gsc` fused into
+`sq_runtime.gsc`, `_savequit_integration::refresh()`, tests in
+`tools/lib/install_declare_tests.py`; still not run on a device):
 
 - Build: render `players/t6sq_declare.cfg` from
   `savequit_contract.install_declarations()` (320 keys: the 304-key pool,

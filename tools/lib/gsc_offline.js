@@ -193,7 +193,7 @@ const gateHeld = Symbol('suspended GSC call');
 // Modules whose `wait` advances the world's real timer instead of suspending.
 const REAL_WAIT = ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines',
   'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'craft', 'craft_replay', 'prison',
-  'prison_craft', 'prison_machines'];
+  'prison_craft', 'prison_machines', 'declare'];
 let exits = [], flushes = [];
 let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
 let undefinedKeys = new Set();
@@ -3770,6 +3770,41 @@ function execute(input) {
                 warning: ctx.level.sq_restore_warning ?? null, offhand: restored, award};
     }
     ctx.offhand__write_field = writeField;
+  }
+  if (input.op === 'declare') {
+    // Route R3 first launch (_savequit_declare.gsc). `exec` models what the
+    // engine does with the one command: "apply" runs the rendered cfg
+    // (`input.cfg`, the bytes the build ships) line by line into the dvars,
+    // "drop" loses it. Any other command, or a second exec, is recorded so a
+    // test can refuse it.
+    const baseCmdexec = ctx.cmdexec;
+    const baseStatus = ctx.hud__status;
+    const baseClear = ctx.hud__status_clear;
+    const hud = [];
+    ctx.cmdexec = cmd => {
+      flushes.push(cmd);
+      if (input.exec !== 'apply' || cmd !== 'exec t6sq_declare') return;
+      for (const line of String(input.cfg || '').split('\n')) {
+        if (!line) continue;
+        const m = /^seta ([A-Za-z0-9_]+) "([^"]*)"$/.exec(line);
+        if (!m) throw new Error('cfg line the engine would not read as one seta: ' + line);
+        keys[m[1]] = m[2];
+      }
+    };
+    ctx.hud__status = (player, text, ...rest) => { hud.push(['status', text]); return baseStatus(player, text, ...rest); };
+    ctx.hud__status_clear = player => { hud.push(['clear']); return baseClear(player); };
+    try {
+      if (input.preinstall) call('integration', 'install');
+      const before = ctx.level.sq_runtime ? ctx.level.sq_runtime.available : null;
+      const value = call('declare', 'declare_run');
+      result = {value, before, pending: call('declare', 'declare_pending') ? 1 : 0,
+                available: ctx.level.sq_runtime ? ctx.level.sq_runtime.available : null,
+                flushes: [...flushes], logs: [...logs], hud, keys, writes};
+    } finally {
+      ctx.cmdexec = baseCmdexec;
+      ctx.hud__status = baseStatus;
+      ctx.hud__status_clear = baseClear;
+    }
   }
   if (input.op === 'seams') {
     // Synthetic adapter fixtures use zm_test; the launch gate now compares the

@@ -36,7 +36,9 @@ Source layout:
   mod.json           Used verbatim instead of generating metadata
 
 Output: mod.ff, mod.iwd, mod.json, and scripts/ (the packaged scripts tree as
-it goes into the game root, the drop-in folder).
+it goes into the game root, the drop-in folder). A source tree that carries
+_savequit_declare.gsc also gets players/t6sq_declare.cfg, the drop-in save-key
+declarations (tools/render_declare_cfg.py, research/install-seamless.md).
 
 Compiled bytecode is the default because the Android port loads compiled scripts
 only: a plain-text .gsc on the phone is silently ignored (research/RECON.md
@@ -290,6 +292,15 @@ done
 rm -rf -- "$output_dir/scripts"
 cp -a -- "$work_dir/iwd/scripts" "$output_dir/scripts"
 chmod -R u=rwX,go=rX -- "$output_dir/scripts"
+# The drop-in declaration file (route R3, research/install-seamless.md §2):
+# players/t6sq_declare.cfg, rendered from the storage contract, ships with any
+# source tree that carries the module issuing its one `exec`. Replaced as a
+# whole like scripts/, so a tree without that module leaves no stale file.
+rm -rf -- "$output_dir/players"
+if [[ -f "$source_dir/_savequit_declare.gsc" ]]; then
+  python3 "$script_dir/render_declare_cfg.py" --output "$output_dir"
+  chmod -R u=rwX,go=rX -- "$output_dir/players"
+fi
 if ((compile_gsc)); then
   # The drop-in scripts/ tree is the Android deliverable: loose compiled scripts
   # pasted under the game root. Verify the bytes that were actually published,
@@ -301,3 +312,6 @@ else
 fi
 sha256sum "$output_dir/mod.ff" "$output_dir/mod.iwd" "$output_dir/mod.json"
 find "$output_dir/scripts" -type f -name '*.gsc' -print0 | sort -z | xargs -0 sha256sum
+if [[ -d "$output_dir/players" ]]; then
+  find "$output_dir/players" -type f -print0 | sort -z | xargs -0 sha256sum
+fi

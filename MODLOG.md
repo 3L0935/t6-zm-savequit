@@ -1,3 +1,33 @@
+## 2026-11-16 — Seamless install R3 in the build: drop-in cfg + one exec on first launch (t_e00204c2)
+
+Implements the route decided in `research/install-seamless.md` §2/§5. No game
+launch, no device: the runtime is proven offline only; the device run is card
+`t_f46a6f32` (probe `tools/probe/install-seamless/`).
+
+- `tools/render_declare_cfg.py`: renders `players/t6sq_declare.cfg` from
+  `savequit_contract.install_declarations()` — 320 `seta <key> "<value>"` lines,
+  contract order, `sq_ready "d"` last, no comment, no `;` (6913 bytes,
+  sha256 `2f8156a0…7a`). `tools/build_mod.sh` writes it into `build/mod/players/`
+  when the source tree carries `_savequit_declare.gsc`.
+- `tools/regen_install_bundle.py`: the cfg is in `MANIFEST.sha256` (10 lines,
+  containers then drop-in paths), in the ZIP, and `--check` verifies it is the
+  contract rendering (55 checks).
+- `mod/_savequit_declare.gsc` (fused into `sq_runtime.gsc`, no new autoexec
+  slot): `sq_ready` `"1"` → nothing; `"d"` → `setdvar("sq_ready","1")`; else ONE
+  `cmdexec("exec t6sq_declare")`, poll 0.05 s × 200 for `"d"`, flip, then
+  `_savequit_integration::refresh()`. Timeout: inert level, 20 s HUD line
+  `SAVE SETUP NOT FINISHED / RELAUNCH THE GAME ONCE`, `sq_declare|timeout|<ms>`.
+  A refused session (online, co-op) never declares.
+- `mod/main.gsc`: `init()` threads `sq_declare_then_init()` when the declaration
+  is pending and returns; that thread re-enters `init()` once `sq_ready` is
+  `"1"`. A profile with `"1"` (Python installer) arms in the same frame as before.
+- `mod/_savequit_integration.gsc`: availability evaluation extracted into
+  `evaluate(rt)`; `refresh()` re-runs it for a runtime cached as unavailable.
+- Tests: `tools/lib/install_declare_tests.py` (20, in `test_roundtrip`):
+  round-trip cfg ↔ contract, single literal exec, offline `declare_run()` per
+  readiness value with the real cfg applied or dropped, two mutations proving
+  the `"1"`/`"d"` guards stop the exec.
+
 ## 2026-11-14 — Saved Games panel: mapping grounded and enforced, no frame yet (t_d410a63a)
 
 No deployment, no game launch, no device. This host has neither target:

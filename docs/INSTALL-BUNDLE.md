@@ -12,9 +12,9 @@ Android (BO2 root, `/sdcard/Emu/pluto_t6_full_game`) is the acceptance target;
 PC (`storage/t6`, `raw/scripts/zm/`) is the development target. The same six
 files are used on every map: the registry picks the map extension at runtime.
 
-## 0. Default route: drop-in only (seamless) — not shipped yet
+## 0. Default route: drop-in only (seamless) — in the build, not proven on a device
 
-Target procedure, decided in `research/install-seamless.md` (route R3):
+Procedure, decided in `research/install-seamless.md` (route R3):
 
 1. Close the game and extract the drop-in ZIP into the BO2 folder. It adds the
    six `scripts/zm/sq_*.gsc` **and** `players/t6sq_declare.cfg`, a new file; it
@@ -28,32 +28,48 @@ No Python, no edit of `players/config_zm.cfg`. Why the extra file is needed:
 `GScr_SetDvar 0x79dc98`), so the keys must come from a `seta` line, and the port
 execs no extra config at boot (research file §3).
 
-**Status (2026-11-16):** the static chain is complete in the 2.3 binary, but
-the route is **not run on a device** and **not in the build**. Until the
-production card lands, the package below does not contain
-`players/t6sq_declare.cfg` and the mod does not issue the `exec`; a drop-in of
-the six scripts alone leaves the mod inert (no `sq_ready`). Until then the
-declarations still come from the installer (§2) — that is the fallback route,
-and it stays the fallback for a device where the probe
-`tools/probe/install-seamless/` fails. The same holds on PC: the runtime gate
-reads `sq_ready` on both targets.
+**Status (2026-11-16):** shipped in the build, **not yet run on a device**.
+`tools/build_mod.sh` renders `players/t6sq_declare.cfg` from the storage
+contract (`tools/render_declare_cfg.py`: one `seta` per key of
+`install_declarations()`, `seta sq_ready "d"` last, no comment, no `;`), and the
+ZIP and `MANIFEST.sha256` carry it. At runtime `_savequit_declare.gsc` (fused
+into `sq_runtime.gsc`) reads `sq_ready` before anything arms: `"1"` → nothing;
+`"d"` → flip to `"1"`; anything else → exactly one `exec t6sq_declare`, a poll
+every 0.05 s for up to 10 s for `"d"`, then the flip and a re-evaluation of
+availability, then the normal arming. The file is never executed when
+`sq_ready` is `"1"` or `"d"`, so it can never overwrite a save (every store
+write needs `"1"`). If the poll times out, the level stays inert, the HUD shows
+`SAVE SETUP NOT FINISHED / RELAUNCH THE GAME ONCE` for 20 s, and
+`games_mp.log` gets `sq_declare|timeout|<ms>`; the next launch retries. A
+successful first launch logs `sq_declare|applied|<ms>` then
+`sq_declare|ready|exec`.
+
+What is proven is offline only (`tools/lib/install_declare_tests.py`: the
+rendered file round-trips to the contract, the single literal `exec`, no exec
+path for `"1"`/`"d"`, the timeout path). The runtime link with a doubt — one
+`exec` from GSC reaching the engine and reading `players/` — is the device
+probe `tools/probe/install-seamless/` (card `t_f46a6f32`). Until it passes, the
+installer (§2) stays the proven fallback, and it is unaffected: it writes
+`sq_ready "1"`, so the declaration never runs on its profiles. On PC the
+search path of `exec` under Plutonium is unverified.
 
 ## 1. The package
 
 Artifact directory: `build/mod/` (gitignored, rebuilt by `tools/build_mod.sh`).
-The drop-in folder is `build/mod/scripts/`; that is the tree that goes into the
-game root.
+The drop-in trees are `build/mod/scripts/` and `build/mod/players/`; those go
+into the game root.
 
 | file | bytes | sha256 |
 |---|---|---|
-| `scripts/zm/sq_runtime.gsc` | 37574 | `08bd2d0c85b7fce3ae57c63ada7df5748ec3a0baa4a3e9fd7cdb3c7da2b59c28` |
+| `scripts/zm/sq_runtime.gsc` | 39106 | `b6f18c49611a7cc07e21d5470d9feff50f0549874b6bc914a83cc0df4980399d` |
 | `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
 | `scripts/zm/sq_interface.gsc` | 35258 | `2ba8994c5ef6fe4da2079496662fa710efe75e034b10e8a2988b401991228987` |
 | `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
 | `scripts/zm/sq_maps.gsc` | 154351 | `1ac00b745ace9fb175416645e556d8140cbee008c26fe570f1d9e5ac24a7ed41` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
+| `players/t6sq_declare.cfg` | 6913 | `2f8156a04b79cd09788c0e5d978d9035f5fe4f948b10d5d468d9a36af7ddfa7a` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 145389 | `87555956de6729f5e9bb1cc7ea10cab2051ae14a911d4d979462f6779bd262b6` |
+| `mod.iwd` | 146107 | `f6ba7360a8ec94519fae1b6068b3370edc5ebcb50597f70a52d625a561acf12d` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md): `sq_maps`
@@ -65,7 +81,11 @@ in (2026-11-14); the two commits land on `main` together. Only `sq_interface`
 and `mod.iwd` moved since the previous measurement: `_savequit_provider.gsc`
 gained the panel's third inventory line, and `mod.iwd` carries the six scripts.
 The previous layout shipped `sq_transit.gsc` instead of `sq_b2w.gsc`; see §3
-step 2.
+step 2. Remeasured on 2026-11-16 for the R3 drop-in (§0): `sq_runtime` gained
+`_savequit_declare.gsc` and the `init()` branch that runs it, `mod.iwd` carries
+the new `sq_runtime`, and `players/t6sq_declare.cfg` is new (320 `seta` lines,
+rendered from the contract, not a script). The five other scripts, `mod.ff` and
+`mod.json` did not move.
 
 Two manifests ship next to them, so the install is verifiable byte for byte
 without a rebuild. Both are derived from `build/mod/`, so they are written after
@@ -74,20 +94,21 @@ two manifests and the ZIP below, and `--check` compares every value stated in
 this document with the artifacts on disk, failing on drift.
 
 - `build/mod/MANIFEST.sha256` — plain `sha256sum` format (hash + path relative
-  to `build/mod`): the three container lines first, then the six scripts sorted
-  by path. Only the six script paths resolve from the game root, which is what
+  to `build/mod`): the three container lines first, then the seven drop-in
+  files sorted by path (`players/t6sq_declare.cfg`, then the six scripts). Only
+  the seven drop-in paths resolve from the game root, which is what
   `--ignore-missing` skips the containers for. Digest of the manifest file:
-  `a9b4344450133a826e3f5755314b0c6b01a207272994a50bbfea417202e81b03`.
+  `4cd93895dcda5548a4950c9b361e1e4ac6f8a2fe3eaa76db612e91524233da70`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
   `sha256   name   size   0x<crc32>` (three spaces, the CRC as `zipinfo -lv`
   prints it, size uncompressed, sha256 of the extracted bytes) for reading, not
   for `sha256sum -c`; digest:
-  `3e2cf8a3c801e4dcce999cdc5fb25fa8aafe2ca0d809a9504f9210a0f0c9cace`.
+  `9b69dfaccc408871ad3858c069c13a0f9a1d446ab7f512d7c404ba2c2243474a`.
 
-Convenience wrapper for the transfer, same bytes as `scripts/` plus the
-manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 146363 bytes,
-`a0c13eb3e76cdd1974799847b096823c8551d4e6146de35b23cf6dafff111a45`. The
+Convenience wrapper for the transfer, same bytes as `players/` and `scripts/`
+plus the manifest at its root (extract it over the game root, after §2):
+`build/mod/t6-savequit-drop-in.zip`, 148087 bytes,
+`ea207ab4dd198e75932f3e2f1cb8327b6e6b66d500db465960f5ec2dcf843e7d`. The
 manifest, not the ZIP hash, is the authority: it is what covers the files that
 land in the game root, and the archive itself is written with fixed 1980-01-01
 timestamps, so regenerating it on the same tree reproduces the same bytes.
@@ -118,9 +139,9 @@ Then choose one route:
 A profile that never ran the installer has no manifest: go straight to §3. The
 declarations it would write are unchanged by this package.
 
-Until §0 ships, a profile with no manifest also has no declarations: the six
-files of §3 load but stay inert until `sq_ready "1"` and the save keys exist in
-the config. Today only the installer writes them.
+A profile with no manifest and no declarations gets them from §0 on its first
+launch, through `players/t6sq_declare.cfg`; until the device probe passes, the
+installer is the proven way to write them.
 
 ## 3. Drop-in route (Android)
 
@@ -131,8 +152,10 @@ the config. Today only the installer writes them.
    Touch nothing else —
    `scripts/zm/reviveIconFIX.gsc`, `scripts/zm/zm_*/`, `mods/` and `usermaps/`
    are third party.
-3. Copy the six files of `build/mod/scripts/zm/` into `<BO2>/scripts/zm/`.
-   Nothing goes into a map subfolder: one folder serves stock and custom maps.
+3. Copy the six files of `build/mod/scripts/zm/` into `<BO2>/scripts/zm/`,
+   and `build/mod/players/t6sq_declare.cfg` into `<BO2>/players/` (a new file
+   next to `config_zm.cfg`, which is never touched). Nothing goes into a map
+   subfolder: one folder serves stock and custom maps.
 4. Verify the bytes before launching, from the game root so the manifest's
    relative paths resolve:
 
@@ -140,8 +163,8 @@ the config. Today only the installer writes them.
    cd /path/to/BO2 && sha256sum -c /path/to/MANIFEST.sha256 --ignore-missing
    ```
 
-   Six `OK`, no `FAILED`. `--ignore-missing` skips the three PC container
-   lines. Measured on a copy of the package: six passes clean, and appending
+   Seven `OK` (the cfg and the six scripts), no `FAILED`. `--ignore-missing`
+   skips the three PC container lines. Measured on a copy of the package: six passes clean, and appending
    one byte to `sq_maps.gsc` turns that line into `FAILED`.
 
 Keep `.savequit-install/` if it exists: uninstall and verify need that snapshot.
@@ -179,6 +202,10 @@ in-game proof that the round gate is back on top of the round wait chain.
 
 ## 6. Reverting
 
-Restore the old loose files from your backup and delete the six `sq_*.gsc`, or
-re-run `install_savequit.py install` with the previous package after an
-`uninstall`. No game file outside `scripts/zm/` is touched by this package.
+Restore the old loose files from your backup and delete the six `sq_*.gsc` and
+`players/t6sq_declare.cfg`, or re-run `install_savequit.py install` with the
+previous package after an `uninstall`. The package adds files under
+`scripts/zm/` and `players/` and overwrites none. The engine itself, not the
+package, appends the declared `sq_*` keys to `players/config_zm.cfg` once the
+first launch declared them (§0); they stay there after a revert and are inert
+without the scripts.
