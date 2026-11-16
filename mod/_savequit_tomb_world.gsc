@@ -8,23 +8,27 @@
 //
 // Every mutation goes through a stock channel:
 //   - a record is a shared `_zm_craftables` piece: `player_take_piece` runs its
-//     pickup callback, sets its clientfield and fires
-//     `gramophone_<vinyl>_picked_up`, which is exactly what the door and portal
-//     threads wait for (O/zm_tomb_main_quest.gsc:209-233, :265-269, :340-345);
-//   - the chamber door is opened by notifying the trigger the door thread
-//     stored on `chamber_entrance_position` (:337-345): the thread runs the
-//     stock 6 s sequence, the blocker, the crypt zone flag and the disc
-//     randomizer (:367-381, O/zm_tomb_quest_crypt.gsc:36-46);
-//   - the gramophone is placed by notifying the same trigger (door) or the
-//     portal's own unitrigger stub (:275-300), which plays the stock placement
-//     and starts `teleporter_building_<n>`; a gramophone the player carries is
-//     handed back by notifying the door trigger a second time (:392-399);
-//   - a disc turns with its own `chamber_disc_move_to_position`
-//     (O/zm_tomb_quest_crypt.gsc:206-216);
+//     pickup callback, sets its clientfield and notifies `pickup` on the
+//     piece, on which watch_part_pickup fires `gramophone_<vinyl>_picked_up`
+//     (and quest_state<n> = 1 for an element record), exactly what the door
+//     and portal threads wait for (O/zm_tomb_craftables.gsc:293-298 and
+//     watch_part_pickup; O/zm_tomb_main_quest.gsc:208-234, :262-271, :338-346);
+//   - the chamber door is opened by notifying the unitrigger stub the door
+//     thread stored on the `chamber_entrance_position` struct (:333, :343):
+//     the thread runs the stock 6 s sequence, the blocker, the crypt zone flag
+//     and the disc randomizer (:357-383, O/zm_tomb_quest_crypt.gsc:36-46);
+//   - the gramophone is placed by the door sequence or by notifying the
+//     portal's own unitrigger stub (:275-299), which plays the stock placement
+//     and starts `teleporter_building_<n>`; a gramophone the player carries
+//     after the door opened is handed back by notifying the door stub a
+//     second time once the door entity is gone (:379-399);
+//   - a disc gets `.position` like the stock randomizer writes it
+//     (quest_crypt:284-296) and turns with its own
+//     `chamber_disc_move_to_position` (O/zm_tomb_quest_crypt.gsc:206-216);
 //   - the Panzer cadence is written into `level.next_mechz_round` /
 //     `level.mechz_round_count`, the two fields the stock tracker reads
 //     (OZ/_zm_ai_mechz.gsc:346-384).
-// No field of a piece, the door or a disc is written by hand.
+// No field of a piece or of the door is written by hand.
 //
 // Stock references are resolved with getfunction (see _savequit_tomb.gsc).
 
@@ -96,17 +100,19 @@ records_replay(world, player)
     for (i = 0; i < all.size; i++)
     {
         if (!scripts\zm\_savequit_tomb_format::bit_on(mask, i)) continue;
-        // Already in a player's hands (a stock re-take would double the stat).
-        if (codegetworldclientfield(all[i]) != 0) continue;
         piece = record_piece(all[i]);
         if (!isdefined(piece) || !isdefined(piece.piecespawn))
         {
             level.sq_error = "origins: tomb-replay-readback:record " + all[i];
             return 0;
         }
+        // Already taken (a stock re-take would double the stat): the shared
+        // inventory mark player_take_piece leaves (OZ/_zm_craftables.gsc
+        // player_take_piece, `in_shared_inventory = 1`).
+        if (isdefined(piece.piecespawn.in_shared_inventory) && piece.piecespawn.in_shared_inventory) continue;
         player [[take]](piece.piecespawn);
         wait 0.05;
-        if (codegetworldclientfield(all[i]) == 0)
+        if (!scripts\zm\_savequit_tomb::record_taken(i))
         {
             level.sq_error = "origins: tomb-replay-readback:record " + all[i];
             return 0;
@@ -117,22 +123,37 @@ records_replay(world, player)
 
 // --- chamber door ----------------------------------------------------------
 
-// Step 2: the stock sequence, driven by the trigger the door thread stored.
-// The thread needs both the player record and the master record in hand
-// (`trig_position.has_vinyl`, :340-345), which records_replay took.
+// Step 2: the stock sequence, driven by the unitrigger stub the door thread
+// stored on its position struct once the player record was picked up
+// (main_quest:338-343); the thread then needs the master record too
+// (`trig_position.has_vinyl`, watch_gramophone_vinyl_pickup :208-234), which
+// records_replay took. Tomb stubs receive `trigger` from tomb_unitrigger_think
+// (zm_tomb_utility.gsc:863-864), so a notify on the stub is the player's use.
 door_replay(world, player)
 {
     if (world.g[0] != 1) return 1;
     if (on("chamber_entrance_opened")) return 1;
-    door = scripts\zm\_savequit_tomb::chamber_door();
-    if (!isdefined(door) || !isdefined(door.trigger))
+    // The pickup notifies reach the thread a frame after the takes, and the
+    // thread polls has_vinyl every 0.05 s before it listens (:345-346): wait
+    // for both, then one poll period, so the use is not sent into the void.
+    t = undefined;
+    for (attempt = 0; attempt < 40; attempt++)
     {
-        level.sq_error = "origins: tomb-replay-readback:chamber_entrance";
+        position = scripts\zm\_savequit_tomb::door_position();
+        t = scripts\zm\_savequit_tomb::door_trigger();
+        if (isdefined(t) && isdefined(position.has_vinyl) && position.has_vinyl) break;
+        t = undefined;
+        wait 0.05;
+    }
+    if (!isdefined(t))
+    {
+        level.sq_error = "origins: tomb-replay-readback:chamber_entrance_position";
         return 0;
     }
+    wait 0.1;
     // The door thread places the gramophone, plays 6 s, moves the blocker and
-    // sets its flag (:367-381). Bounded: a door that does not open is terminal.
-    door.trigger notify("trigger", player);
+    // sets its flag (:357-376). Bounded: a door that does not open is terminal.
+    t notify("trigger", player);
     for (attempt = 0; attempt < 400; attempt++)
     {
         if (on("chamber_entrance_opened")) return 1;
@@ -177,65 +198,87 @@ portal_index(code)
     return code - 2;
 }
 
-// Step 3. `world` and `held` need nothing: the door sequence places it and a
-// held one is already in the player's hands (records_replay took the piece).
-// A door placement with the door closed is the stock thread's own doing; a
-// portal placement has to be driven, because its thread waits for a use.
+// Step 3. `world` needs nothing; `door` is where the door sequence left it.
+// A gramophone carried after the door opened is picked back up from the door;
+// a portal placement is driven through the portal's own stub, after the
+// gramophone left the door when the door sequence put it there.
 gramophone_replay(world, player)
 {
-    n = portal_index(world.g[1]);
-    if (n)
+    if (world.g[0] == 1 && world.g[1] != 2 && scripts\zm\_savequit_tomb::gramophone_code() == 2)
     {
-        gate = portal_gate(n);
-        if (!isdefined(gate))
+        if (!door_pickup(player))
         {
-            level.sq_error = "origins: tomb-replay-readback:stargate " + n;
+            level.sq_error = "origins: tomb-replay-readback:gramophone held";
             return 0;
         }
-        stub = portal_stub(gate.origin);
-        if (!isdefined(stub))
-        {
-            level.sq_error = "origins: tomb-replay-readback:portal trigger " + n;
-            return 0;
-        }
-        // The portal thread places the model, starts the song and enables the
-        // teleporter (:275-300), then waits for the build to finish (:293-295).
-        stub notify("trigger", player);
-        for (attempt = 0; attempt < 400; attempt++)
-        {
-            if (on("teleporter_building_" + n)) break;
-            wait 0.05;
-        }
-        for (attempt = 0; attempt < 400; attempt++)
-        {
-            if (on("teleporter_building_" + n) == 0) break;
-            wait 0.05;
-        }
-        if (!isdefined(gate.gramophone_model))
-        {
-            level.sq_error = "origins: tomb-replay-readback:portal " + n;
-            return 0;
-        }
-        return 1;
     }
-    // Carried by the player while the chamber door is open: the door thread
-    // picks its own model back up on a second trigger (:392-399).
-    if (world.g[1] == 1 && world.g[0] == 1)
+    n = portal_index(world.g[1]);
+    if (!n) return 1;
+    gate = portal_gate(n);
+    if (!isdefined(gate))
     {
-        door = scripts\zm\_savequit_tomb::chamber_door();
-        if (isdefined(door) && isdefined(door.trigger))
-        {
-            door.trigger notify("trigger", player);
-            for (attempt = 0; attempt < 100; attempt++)
-            {
-                if (codegetworldclientfield("piece_record_zm_player") != 0) return 1;
-                wait 0.05;
-            }
-        }
-        level.sq_error = "origins: tomb-replay-readback:gramophone held";
+        level.sq_error = "origins: tomb-replay-readback:stargate " + n;
+        return 0;
+    }
+    // The portal thread listens once the player record was picked up and its
+    // own record set has_vinyl (:262-271); bounded, then one poll period.
+    stub = undefined;
+    for (attempt = 0; attempt < 40; attempt++)
+    {
+        stub = portal_stub(gate.origin);
+        if (isdefined(stub) && isdefined(gate.has_vinyl) && gate.has_vinyl) break;
+        stub = undefined;
+        wait 0.05;
+    }
+    if (!isdefined(stub))
+    {
+        level.sq_error = "origins: tomb-replay-readback:portal trigger " + n;
+        return 0;
+    }
+    wait 0.1;
+    // The portal thread places the model, starts the song and enables the
+    // teleporter (:275-299), then waits for the build to finish (:291-292).
+    stub notify("trigger", player);
+    for (attempt = 0; attempt < 400; attempt++)
+    {
+        if (on("teleporter_building_" + n)) break;
+        wait 0.05;
+    }
+    for (attempt = 0; attempt < 400; attempt++)
+    {
+        if (on("teleporter_building_" + n) == 0) break;
+        wait 0.05;
+    }
+    if (!isdefined(gate.gramophone_model))
+    {
+        level.sq_error = "origins: tomb-replay-readback:portal " + n;
         return 0;
     }
     return 1;
+}
+
+// The door thread hands its gramophone back on a use once the door entity is
+// gone and its stub is back on (:379-383, pick-up branch :392-399). A use sent
+// during the 6 s + 10 s sequence is lost (the thread is not listening), so
+// wait for the deletion first, bounded.
+door_pickup(player)
+{
+    for (attempt = 0; attempt < 400; attempt++)
+    {
+        t = scripts\zm\_savequit_tomb::door_trigger();
+        if (!isdefined(scripts\zm\_savequit_tomb::chamber_door()) && isdefined(t) && !isdefined(t.realorigin)) break;
+        wait 0.05;
+    }
+    t = scripts\zm\_savequit_tomb::door_trigger();
+    if (!isdefined(t)) return 0;
+    wait 0.1;
+    t notify("trigger", player);
+    for (attempt = 0; attempt < 100; attempt++)
+    {
+        if (codegetworldclientfield("piece_record_zm_player") != 0) return 1;
+        wait 0.05;
+    }
+    return 0;
 }
 
 // Step 4: the crypt zone is the portal's `script_flag` (:298-299). Written only
@@ -270,7 +313,15 @@ discs_replay(world)
         level.sq_error = "origins: tomb-replay-readback:chamber_disc_move_to_position";
         return 0;
     }
-    // The randomizer turns every disc when the door opens; wait it out.
+    // The randomizer turns every disc once the door flag is set (flag_wait,
+    // then chamber_discs_move_all_to_position under disc_rotation_active,
+    // quest_crypt:45-46, :222-233, :284-298). It may not have started in the
+    // frame the door opened: wait for it to start (bounded), then to end.
+    for (attempt = 0; attempt < 20; attempt++)
+    {
+        if (on("disc_rotation_active")) break;
+        wait 0.05;
+    }
     for (attempt = 0; attempt < 200; attempt++)
     {
         if (!on("disc_rotation_active")) break;
@@ -330,7 +381,7 @@ world_readback(world)
     for (i = 0; i < all.size; i++)
     {
         want = scripts\zm\_savequit_tomb_format::bit_on(mask, i);
-        if (on_of(codegetworldclientfield(all[i])) != want) return "record " + all[i];
+        if (scripts\zm\_savequit_tomb::record_taken(i) != want) return "record " + all[i];
     }
     if (on_of(scripts\zm\_savequit_tomb::flag_on("chamber_entrance_opened")) != world.g[0]) return "door";
     code = scripts\zm\_savequit_tomb::gramophone_code();

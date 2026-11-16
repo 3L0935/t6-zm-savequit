@@ -445,7 +445,40 @@ consistent(world)
         level.sq_error = "origins: invalid tomb.world two gems held";
         return 0;
     }
+    return g_consistent(world.g);
+}
+
+// The chamber slots against each other, only what the stock threads can reach
+// (O/zm_tomb_main_quest.gsc): the gramophone leaves the world only with the
+// player record (:262-271, :338-346); the door opens only with the player and
+// master records (watch_gramophone_vinyl_pickup default case :227-233); the
+// gramophone stands at the door only once the door sequence put it there
+// (:357-365); portal n needs its own record (:213-226); the discs move only
+// after the door opened (quest_crypt:45-46).
+g_consistent(g)
+{
+    if (g[1] != 0 && !bit_on(g[2], 0)) return g_bad("gramophone record");
+    if (g[0] == 1 && (!bit_on(g[2], 0) || !bit_on(g[2], 1))) return g_bad("door records");
+    if (g[1] == 2 && g[0] != 1) return g_bad("gramophone door");
+    if (g[1] >= 3 && !bit_on(g[2], portal_record_bit(g[1] - 2))) return g_bad("portal record");
+    if (g[0] == 0 && (g[4] != 0 || g[5] != 0 || g[6] != 0 || g[7] != 0)) return g_bad("discs");
     return 1;
+}
+
+// Bit in records() of the record portal n waits for: 1 fire, 2 air, 3 elec,
+// 4 ice (main_quest:213-226).
+portal_record_bit(n)
+{
+    if (n == 1) return 4;
+    if (n == 2) return 2;
+    if (n == 3) return 5;
+    return 3;
+}
+
+g_bad(rule)
+{
+    level.sq_error = "origins: invalid tomb.world staffs.g " + rule;
+    return 0;
 }
 
 // Integer slot of an array node, -1 when it is not one integer in range.

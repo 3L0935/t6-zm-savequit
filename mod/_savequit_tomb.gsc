@@ -207,7 +207,12 @@ staff_progress(player)
         for (j = 0; j < parts.size; j++)
             if (field("piece_staff_zm_" + parts[j] + "_" + e[i]) != 0) return e[i];
         if (isdefined(level.num_staffpieces_picked_up[craftable]) && level.num_staffpieces_picked_up[craftable] > 0) return e[i];
-        if (field("quest_state" + (i + 1)) != 0) return e[i];
+        // quest_state<n> is 1 once the element's record is picked up
+        // (watch_part_pickup, O/zm_tomb_craftables.gsc:295-298 and its body),
+        // 2 once its gem is (:319-322), higher with the staff itself: a taken
+        // record alone is world state, not staff progress.
+        quest = field("quest_state" + (i + 1));
+        if (quest > 1 || (quest == 1 && field("piece_record_zm_vinyl_" + e[i]) == 0)) return e[i];
         if (flag_on(p[i] + "_puzzle_1_complete") || flag_on(p[i] + "_puzzle_2_complete")) return e[i];
         if (flag_on("staff_" + e[i] + "_zm_upgrade_unlocked")) return e[i];
     }
@@ -233,16 +238,38 @@ staff_progress(player)
 
 // --- gramophone, chamber, records, discs (read-only) ------------------------
 
-// The chamber door position struct: it owns the gramophone model and the door
-// trigger (O/zm_tomb_main_quest.gsc:337-345).
-door_position() { return getent("chamber_entrance_position", "targetname"); }
+// The chamber door position: a script STRUCT (getstruct, main_quest:333), not
+// an entity. It owns the gramophone model and, once the player record has been
+// picked up, the door's unitrigger stub (`trig_position.trigger = t_door`,
+// :339-343; cleared again when the thread ends, :403-404).
+door_position() { return common_scripts\utility::getstruct("chamber_entrance_position", "targetname"); }
 
-// The door entity itself: its thread drives the six second opening sequence
-// (:330-405) and its `trigger` is the stub the player uses.
+// The door entity itself (getentarray "chamber_entrance", main_quest:191): its
+// thread drives the opening sequence and deletes it once open (:371-382).
 chamber_door() { return getent("chamber_entrance", "targetname"); }
 
-// The four stargate structs, in entity order (chambers_init :187-190).
-stargates() { return getentarray("stargate_gramophone_pos", "targetname"); }
+// The door's unitrigger stub, undefined before the player record is taken and
+// after the gramophone was picked back up from the door (:343, :392-404).
+door_trigger()
+{
+    position = door_position();
+    if (!isdefined(position)) return undefined;
+    return position.trigger;
+}
+
+// The four stargate STRUCTS (getstructarray, chambers_init :189-190).
+stargates() { return common_scripts\utility::getstructarray("stargate_gramophone_pos", "targetname"); }
+
+// 1 when the record of bit `i` (records() order) has been taken. The player
+// record's clientfield drops to 0 while the gramophone stands on the door or
+// a portal (main_quest:285, :364) although the piece stays taken, so its bit
+// is "the gramophone left the world", not the clientfield.
+record_taken(i)
+{
+    all = records();
+    if (i == 0 && gramophone_code() != 0) return 1;
+    return on_of(field(all[i]));
+}
 
 // 0 world, 1 held, 2 at the chamber door, 3..6 portal 1..4, -1 transient.
 // A placed gramophone is a live model on the struct that owns the thread; the
@@ -276,9 +303,9 @@ door_opening()
     if (flag_on("chamber_entrance_opened")) return 0;
     position = door_position();
     if (!isdefined(position) || !isdefined(position.gramophone_model)) return 0;
-    door = chamber_door();
-    if (!isdefined(door) || !isdefined(door.trigger)) return 0;
-    return isdefined(door.trigger.realorigin);
+    t = door_trigger();
+    if (!isdefined(t)) return 0;
+    return isdefined(t.realorigin);
 }
 
 // The portal index of a teleporter that is mid-build, 0 when none is
@@ -401,7 +428,7 @@ world_state()
     mask = 0;
     all = records();
     for (i = 0; i < all.size; i++)
-        if (field(all[i]) != 0) mask += 1 << i;
+        if (record_taken(i)) mask += 1 << i;
     g[2] = mask;
     g[3] = on_of(flag_on("activate_zone_chamber"));
     crypt = discs();
@@ -515,7 +542,7 @@ wait_fresh()
 // "" when the live map is the fresh load the replay expects (design §4.1):
 // six zones, init done, every zone zombie-held at progress 0 and state 0, no
 // capture or recapture running, the stock capture transition resolvable and
-// the chamber threads that own the door trigger in place.
+// the chamber structs and discs in place, nothing placed or opened yet.
 fresh_error()
 {
     if (zones_error().size) return "zones";
@@ -534,11 +561,12 @@ fresh_error()
         if (field("state_" + names[i]) != 0) return names[i];
     }
     if (!isdefined(scripts\zm\_savequit_tomb_power::stock_capture())) return "set_player_controlled_area";
-    // The chamber threads store their trigger on the position struct before
-    // they wait for it (main_quest:343-345); without it the door cannot be
-    // driven and the gramophone/records replay has no channel.
+    // The door position struct exists from load (main_quest:333); its trigger
+    // does not: the door thread stores it only after the player record is
+    // picked up (:338-343), so the replay waits for it after the records.
     position = door_position();
-    if (!isdefined(position) || !isdefined(position.trigger)) return "chamber_entrance_position";
+    if (!isdefined(position)) return "chamber_entrance_position";
+    if (flag_on("gramophone_placed") || flag_on("chamber_entrance_opened")) return "chamber";
     if (stargates().size != 4) return "stargate";
     if (discs().size != 4) return "discs";
     return "";
@@ -600,9 +628,9 @@ plan_world(plan, state, player, adapter)
     // holds; the cadence is restored afterwards, and only when one was
     // observed (round >= 8 at capture time).
     if (plan.round >= 8 && (!world.mechz.size || world.mechz[0] <= 0)) unsupported(plan, "tomb-mechz-schedule-unread");
-    // An untaken record may stand at one of its alternate positions: the stock
-    // re-rolls which struct holds it at load (O/zm_tomb_craftables.gsc:17-35).
-    if (world.g.size == 8 && world.g[2] == 0) unsupported(plan, "tomb-record-respawn");
+    // An untaken record may stand at another of its alternate positions: the
+    // stock re-rolls all six at load (O/zm_tomb_craftables.gsc:17-35).
+    if (world.g.size == 8 && world.g[2] != 63) unsupported(plan, "tomb-record-respawn");
     if (!isdefined(scripts\zm\_savequit_generic::plan_payloads(plan, state))) return undefined;
     // The replay rides the core power slot (_savequit_power::apply), before
     // doors and debris; replay_power stays 0 so no other route reaches

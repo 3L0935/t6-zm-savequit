@@ -2381,3 +2381,74 @@ merge of `wt/t_add09149` (db690dd, unmodified) then the port. Offline only.
   (PC §5.1 "fuel NNNNN iff the perk part's iteration is 1; iteration >= 2
   implies plane CCCCC") are not wired: `ext_shape` still passes no iteration.
   The capture enforces both against the live iteration.
+
+## Origins world v2: records, chamber, discs, Panzer cadence (2026-11-16, t_c850ac89 / t_2007d793)
+
+Code: `mod/_savequit_tomb.gsc` (capture, refusals), `_savequit_tomb_format.gsc`
+(`tomb.world` v2, the one declaration), `_savequit_tomb_world.gsc` (replay,
+fused into `sq_maps`). Design: [tomb-staffs-s2.md](tomb-staffs-s2.md) §4, §7,
+§11, §12. O/ = `artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/`
+(PC x86 decompiled stock; the same scripts ship in the device FF, see the
+craftables section above). Facts read in O/:
+
+- The chamber door position and the four stargates are script **structs**
+  (`getstruct("chamber_entrance_position")` `main_quest:333`,
+  `getstructarray("stargate_gramophone_pos")` `:189`); only the door
+  (`chamber_entrance`, `:191`) and the crypt discs are entities. The WIP read
+  both structs with `getent`/`getentarray`, which would have made every Origins
+  resume refuse `tomb-replay-world-not-fresh` on a device; fixed, and pinned by
+  `TombDefectTests.test_chamber_structs_are_read_as_structs`.
+- The door unitrigger stub lives on the position struct (`trig_position.trigger`,
+  `:343`) and exists only after the player record pickup notify (`:338-343`);
+  it is cleared when the gramophone is taken back from the door (`:392-404`).
+  The thread listens only once `has_vinyl` is set by the master record
+  (`:227-233`, polled `:345-346`), and not during its 6 s + 10 s sequence
+  (`:371-383`): a `trigger` notify sent then is lost.
+- The player record clientfield drops to 0 while the gramophone stands on the
+  door or a portal (`:285`, `:364`) although the piece stays taken, so the
+  payload's bit 0 is "gramophone left the world", not the clientfield.
+- `player_take_piece` (OZ/_zm_craftables.gsc) sets the clientfield of a shared
+  piece, notifies `pickup`, then marks `piecespawn.in_shared_inventory`; the
+  level notify `gramophone_<piece>_picked_up` and `quest_state<n> = 1` for an
+  element record come from `watch_part_pickup` (`zm_tomb_craftables.gsc:295-298`
+  and its body). A gem pickup writes `quest_state<n> = 2` (`:319-322`).
+- The crypt randomizer runs on `chamber_entrance_opened` (`quest_crypt:45-46`),
+  sets `disc.position` then turns each disc under `disc_rotation_active`
+  (`:222-233`, `:284-298`); a disc turn costs ~1 s (`:206-216`).
+- `level._cur_stage_name` is `step_0` from `sidequest_logic` and the planted
+  staff count `level.n_ee_robot_staffs_planted` (O/zm_tomb_ee_main.gsc:70-81,
+  `zm_tomb_ee_main_step_2.gsc:141`).
+- All six records re-roll their spawn struct at load
+  (`zm_tomb_craftables.gsc:17-35`).
+
+Format (measured offline with the real builder, `json::encode` length): a v2
+payload with pristine staffs is 223-225 B whatever the generators; the largest
+world payload (six generators, lost, six records, portal 4, chamber, discs,
+five-digit cadence) is 233 B (`tomb_tests.MEASURED`). The parser refuses the
+chamber combinations no stock thread can reach (`g_consistent`). v1 saves
+still parse as pristine defaults.
+
+Offline harness: `tools/lib/gsc_offline.js` failed to load since the WIP
+(`SyntaxError` in the translated `tomb_format`). Cause: the tokenizer reads
+`]]` as one token and the translator mapped every `]]` to `)` (closing a
+`[[ptr]]`), so `e[values[0]][2]` became `e[values[0)[2]`. The translator now
+tracks bracket openers and only turns the `]]` that closes a `[[` into `)`;
+the dynamic-call receiver regex is anchored on a token start so
+`return [[f]]()` cannot read `eturn` as a receiver. Results on this branch:
+`tools/test_roundtrip` 1056 tests OK (27 skipped: extracted stock oracle trees
+absent from this worktree's `artifacts/`), `tomb_tests` + `tomb_probe_tests`
+91 OK, `build_mod.sh --compile-gsc` 80 modules, 0 warning, 0 error,
+`sq_maps.gsc` 171 227 bytes.
+
+### Unverified
+
+- Every chamber replay step on a device (PC or T6Requiem): stub `trigger`
+  notifies reaching the door/portal threads, the door pickup after the 16 s
+  sequence, the disc randomizer timing (fixture: 0.3 s; stock: ~1 s per disc),
+  `player_take_piece` called outside its pickup trigger.
+- That portal stubs are found in `level._unitriggers.dynamic_stubs` by origin
+  (design §4 step 3; not re-read in `_zm_unitrigger.gsc` here).
+- That the device `getentarray("crypt_puzzle_disc", "script_noteworthy")`
+  returns exactly four discs in a stable order.
+- `player.teleporting` as the engine signal of a player inside a teleport.
+- `sq_maps.gsc` at 171 227 bytes loading on T6Requiem (largest proven 38 KB).

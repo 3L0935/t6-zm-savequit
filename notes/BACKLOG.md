@@ -300,6 +300,35 @@ as facts, no plan attached.
   `tomb-recapture-schedule-reset`, `tomb-mechz-schedule-reset`), device runs
   E1/E2.
 
+## Origins world v2 (2026-11-16, tasks t_c850ac89 / t_2007d793)
+
+- **R9 `tomb-gramophone-progress`** — removed. Records, chamber door,
+  gramophone location (held / door / portal 1-4), crypt zone and the four
+  crypt discs are captured into `tomb.world` v2 `staffs.g` and replayed
+  through stock channels (`_savequit_tomb_world.gsc`, RECON "Origins world v2").
+  Only the transients stay refused: `tomb-chamber-door-opening`,
+  `tomb-portal-building:<n>`, `tomb-player-teleporting`,
+  `tomb-gramophone-placement`, `tomb-disc-rotating`.
+- **R10 `tomb-ee-progress`** — corrected: refused only past the automatic
+  prefix (`level._cur_stage_name` beyond `step_2`, or a staff planted,
+  O/zm_tomb_ee_main.gsc:70-81). `n_ee_step` / `ee_all_staffs_crafted` alone are
+  no longer a refusal.
+- **`tomb-mechz-schedule-reset`** — replaced: the cadence
+  `[next_mechz_round, mechz_round_count]` is captured and written back over
+  the stock restart once the tracker has published. Residual renamed
+  `tomb-mechz-schedule-unread`, named only when the save holds no cadence
+  (round >= 8, tracker never published, or a v1 save). Open: a tracker that
+  publishes more than 2 s after the gate keeps the stock value (bounded wait).
+- **R8 refinement** — `quest_state<n> == 1` with its element record held is a
+  taken record, not staff progress (watch_part_pickup); any higher value stays
+  `tomb-staff-progress:<element>`. The staff lane itself (R8) is still its own
+  card.
+- `tomb-record-respawn` is now named whenever one of the six records is still
+  untaken (all six re-roll at load), not only when none is.
+- Still open: device runs of the chamber replay (door, portal, discs, Panzer
+  cadence) on PC and T6Requiem; the `Unverified` list of RECON "Origins world
+  v2".
+
 - Mob: emit `prison:brutus-lock:<table>` through the afterlife capture notes
   (`_savequit_prison_afterlife::capture_notes`), now that both lanes are one
   adapter (SPEC §5.5 Deferred). And wire the perk iteration into the craft
