@@ -1,0 +1,176 @@
+# Stock seam evidence — resume injection point (task t_8565ac16)
+
+Generated 2026-11-14T02:36:50Z on the host.
+git: 680d675
+No game launched, no install or profile written. PC x86 bytecode only.
+
+## Tools
+fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23  /home/elo/.local/share/t6-savequit/tools/oat/Unlinker
+  OpenAssetTools Unlinker v0.34.0
+0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2  /home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool
+  GSC Tool 1.6.2.364 created by xensik
+
+## Stock artifact identity
+f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff
+  tree: artifacts/gsc-sources
+eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce  artifacts/gsc-sources/source/patch_zm/maps/mp/zombies/_zm.gsc
+ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf  artifacts/gsc-sources/raw/patch_zm/maps/mp/zombies/_zm.gsc
+ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f  artifacts/gsc-sources/assembly/patch_zm/maps/mp/zombies/_zm.gscasm
+  scripts in manifest: 199
+  manifest  "errors": []}
+
+## Invariants (tools/check_resume_seam.py --report)
+Resume injection point — stock seam check
+tree: /home/elo/github/t6-zm-savequit/.worktrees/t_8565ac16/artifacts/gsc-sources/source/patch_zm
+_zm.gsc sha256: eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce
+extracted bytecode sha256: ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf
+_zm.gscasm sha256: ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f
+
+== I1 one reader of level.initial_round_wait_func
+PASS  the field has one definition test and one call site
+      hits: 2, call sites: 1
+      3399|    {
+      3400|        if ( isdefined( level.initial_round_wait_func ) )
+      3401|            [[ level.initial_round_wait_func ]]();
+
+== I2 synchronous, inside round_think, skipped on restart
+PASS  the call site is in round_think()
+      enclosing: round_think (line 3388)
+PASS  the call is synchronous (no `thread` keyword)
+      statement: [[ level.initial_round_wait_func ]]();
+PASS  the call sits under `if ( !( isdefined( restart ) && restart ) )`
+      guard line: 3398
+
+== I3 spawner threaded after the callback, start_of_round after the spawner
+PASS  exactly one round-spawner thread in _zm.gsc
+      lines: [3459]
+PASS  exactly one start_of_round notification
+      lines: [3460]
+PASS  order is callback -> spawner thread -> notification
+      callback 3401, spawner 3459, notify 3460
+      3401|            [[ level.initial_round_wait_func ]]();
+      3459|        level thread [[ level.round_spawn_func ]]();
+      3460|        level notify( "start_of_round" );
+
+== I4 no stock assignment to the field
+PASS  the extracted tree never assigns the field
+      assignments: 0
+
+== I5 the startup flag does not gate the spawner
+PASS  flag_init( "start_zombie_round_logic" ) appears once
+      line: [1130]
+PASS  the flag has waiters
+      lines: [554, 933, 1242, 1661, 5185, 5319]
+      waiters by enclosing function: {'post_all_players_connected': [554], 'init_player_levelvars': [933], 'zombie_intro_screen': [1242], 'player_monitor_time_played': [1661], 'register_sidequest': [5185], 'setup_player_navcard_hud': [5319]}
+PASS  the wait at 933 is in init_player_levelvars (player level vars, not a hold)
+      init_player_levelvars: [933]
+PASS  no round-driver function waits on that flag
+      driver waiters: []
+PASS  round_spawning() never mentions that flag
+      lines inside round_spawning: []
+      producers in the tree: maps/mp/zombies/_zm.gsc:349, maps/mp/zombies/_zm.gsc:513, maps/mp/zombies/_zm.gsc:1130
+
+== I6 disassembly agrees (synchronous pointer call, threaded spawner)
+PASS  OP_ScriptFunctionCallPointer (not the Thread variant) at the seam load
+      field loads: [11963, 11968], synchronous call: [11969]
+PASS  OP_ScriptMethodThreadCallPointer (the spawner) comes after it
+      spawner thread call: 12161
+PASS  OP_GetString "start_of_round" + OP_Notify comes after the spawner
+      notify: [12164]
+      disassembly, callback site:
+      11963|		OP_EvalFieldVariable initial_round_wait_func
+      11964|		OP_IsDefined
+      11965|		OP_JumpOnFalse loc_ED6B
+      11966|		OP_PreScriptCall
+      11967|		OP_GetLevelObject
+      11968|		OP_EvalFieldVariable initial_round_wait_func
+      11969|		OP_ScriptFunctionCallPointer 0
+      11970|		OP_DecTop
+      disassembly, spawner site:
+      12156|	loc_EEF0
+      12157|		OP_PreScriptCall
+      12158|		OP_GetLevel
+      12159|		OP_GetLevelObject
+      12160|		OP_EvalFieldVariable round_spawn_func
+      12161|		OP_ScriptMethodThreadCallPointer 0
+      12162|		OP_DecTop
+      12163|		OP_VoidCodePos
+      12164|		OP_GetString "start_of_round"
+      12165|		OP_GetLevel
+      12166|		OP_Notify
+      12167|		OP_PreScriptCall
+      12168|		OP_ScriptFunctionCall "" recordzombieroundstart 0 2
+      12169|		OP_DecTop
+
+== I7 other round_think entries
+      restart entries: ['maps/mp/zombies/_zm_game_module.gsc:248  level thread maps\\mp\\zombies\\_zm::round_think( 1 );']
+      both skip the callback by design (I2 guard): a restart never restores.
+
+VERDICT: PASS (all invariants hold on artifacts/gsc-sources/source/patch_zm/maps/mp/zombies/_zm.gsc)
+check_resume_seam exit: 0
+
+## Mod binding (the code that occupies the seam)
+76f6a1c5d43eb51178df8f8b0a725b37edee4551086c8bbf237513bcaf868c87  mod/_savequit_main.gsc
+a6ce8534b0872fe6cefeda271a1e3c3ed6f174b5893cd68e96c59d91874d920b  mod/_savequit_integration.gsc
+50ec8577076c35df522dcd999fd6df35c75ba254ca2d4c4a102b2f7197231f64  tools/check_resume_seam.py
+ba8d3d50c89cdfbb0e91e79e6d35875f260c80153edcc4ad8a04db32efdb22aa  tools/lib/gate_rechain_tests.py
+a0931bb0ec61e6f17c42c9ebbd266ca08d887597cc5c470941fb01ee8f1303aa  tools/lib/provider_tests.py
+eed38c8137c218d3714264f674f1ef9e69c00a60bcdb3d0034c691d4f16017c7  tools/lib/gsc_offline.js
+
+```
+    // Chain, never replace: the map's own wait callback still runs, then the
+    // restore seam, before the round driver resumes. The question is asked
+    // before that callback so the intro blackscreen is not dead time in front of
+    // it (see sq_map_start_hold).
+    level.sq_previous_round_wait = level.initial_round_wait_func;
+    level.initial_round_wait_func = scripts\zm\_savequit_main::sq_map_start_hold;
+
+    previous = level.sq_previous_round_wait;
+    if (isdefined( previous )) [[previous]]();
+    result = scripts\zm\_savequit_integration::map_start();
+    scripts\zm\_savequit_latency::restore_end();
+```
+
+## Offline acceptance of the binding (gate re-chain + provider)
+----------------------------------------------------------------------
+Ran 60 tests in 4.524s
+
+OK
+
+## Compiled build
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  mod.ff
+e7741373f5426cebb0c106c9f79864ed269307d36100bfd4a0c2252c4484809b  mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  mod.json
+be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb  sq_b2w.gsc
+165d077ffb13059feaedaac1ec537851f322835621625dd27da0080dd6dd9639  sq_interface.gsc
+1ac00b745ace9fb175416645e556d8140cbee008c26fe570f1d9e5ac24a7ed41  sq_maps.gsc
+81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3  sq_restore.gsc
+08bd2d0c85b7fce3ae57c63ada7df5748ec3a0baa4a3e9fd7cdb3c7da2b59c28  sq_runtime.gsc
+fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646  sq_storage.gsc
+sources parsed by gsc-tool: 6
+build_mod.sh --compile-gsc exit: 0
+
+## Existing Android runtime observation (research/evidence/android-gate)
+21b6f09068062d8a469b5a10a79fd3aff32ef3f130d9336146d8a48578919ba7  research/evidence/android-gate/markers.log
+```
+  0:00 SQGATE installed t=0
+  0:02 SQGATE HOLD round=1 setting=1 t=2050
+  0:03 SQGATE startup flag reached t=3850
+  0:27 SQGATE held round=1 actors=0
+  0:27 SQGATE RELEASE round=10 t=27450
+  0:35 SQGATE START round=10 health=1045 t=35700
+  0:40 SQGATE actors=3 health=1045
+  0:40 SQGATE actor health=1045
+  0:00 SQGATE installed t=0
+  0:02 SQGATE HOLD round=1 setting=1 t=2050
+  0:03 SQGATE startup flag reached t=3850
+  0:27 SQGATE held round=1 actors=0
+  0:27 SQGATE RELEASE round=10 speed=1 delay=2 t=27450
+  0:35 SQGATE START round=10 health=1045 t=35700
+  0:35 SQGATE BUDGET remaining=32 speed=1 delay=2
+  0:40 SQGATE actors=3 health=1045
+  0:40 SQGATE actor health=1045
+```
+
+That probe used a bare custom callback, not this mod: it proves the seam
+holds the spawner on the port, not the mod's restore.

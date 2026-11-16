@@ -697,6 +697,12 @@ Evidence, scope, reproduction and next experiments:
 This proves a Town callback hold, not interception of the startup flag producer
 or exact/full Android resume acceptance.
 
+The seam itself — the only stock point before the round spawner — is now proven
+statically at bytecode level and re-checkable offline:
+[resume-injection-point.md](resume-injection-point.md) with
+`tools/check_resume_seam.py` (seven invariants, pinned `_zm.gsc` digest). The
+`_zm.gsc:933` wait and the `:1130` flag_init are not holds on the spawner.
+
 ## 17. Loose-script installer packaging (2026-10-29)
 
 [installer-packaging.md](installer-packaging.md) owns filesystem-only evidence

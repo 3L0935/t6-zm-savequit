@@ -22,6 +22,15 @@ before the config flush would lose the save, which matters most on mobile.
 
 ## Resume: two real limits found in `_zm.gsc`
 
+> **Closed for the injection point (2026-11-14, task `t_8565ac16`).** The seam is
+> `level.initial_round_wait_func`, a synchronous call inside `round_think`
+> (`_zm.gsc:3400-3401`) before the spawner thread (`:3459`); the wait at 933 is
+> in `init_player_levelvars` and the line 1130 is `flag_init`, neither of which
+> holds the spawner. Proof and the executable invariant check:
+> [research/resume-injection-point.md](../research/resume-injection-point.md),
+> `tools/check_resume_seam.py`. The two bullets below stay as the original
+> 2026-10-29 reading.
+
 - The `start_zombie_round_logic` gate is initialised at line 1130 and lifted by
   two alternate producers; the wait at 933 lives in `init_player_levelvars`.
 - **`start_of_round` fires *after* the spawner has launched.** So a hook on that
@@ -56,7 +65,12 @@ documented script hashes byte for byte. Evidence: `tools/test_build_mod.sh`
 
 1. Prove one persistence route end to end (cmdexec→seta→writeconfig, or a
    pre-declared saved dvar), on the phone, including survival after a relaunch.
-2. Prove the resume injection point: before the spawner, not on `start_of_round`.
+2. ~~Prove the resume injection point: before the spawner, not on `start_of_round`.~~
+   **Done 2026-11-14** (`t_8565ac16`): `level.initial_round_wait_func`,
+   statically proven at bytecode level and checked by
+   `tools/check_resume_seam.py`; see
+   [research/resume-injection-point.md](../research/resume-injection-point.md).
+   What is left of it is the mod's gate *observed* at runtime, listed there §6.
 3. Quantify the `startRound` gap (delay/speed) and decide if it is acceptable.
 4. ~~Ship compiled bytecode in the build.~~ Done 2026-11-14: compiled output is
    the build default (see “Packaging correction” above).
