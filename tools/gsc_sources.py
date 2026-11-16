@@ -2,6 +2,7 @@
 """Extract and decompile owned T6 PC fastfiles; never writes beside inputs."""
 
 import argparse
+import atexit
 import hashlib
 import json
 import os
@@ -136,7 +137,14 @@ def main():
         run([tool, "--version"], output, logs / f"{name}.version.txt", args.timeout)
 
     def save_manifest():
-        (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        # Replacement, not truncation: an interrupted write must never leave a
+        # half manifest where the epilog promises a retained one.
+        staged = output / "manifest.json.staged"
+        staged.write_text(json.dumps(manifest, indent=2) + "\n")
+        os.replace(staged, output / "manifest.json")
+
+    # Every exit path, an unexpected raise included, flushes what was learned.
+    atexit.register(save_manifest)
 
     # List ALL requested zones before extracting any of them.
     for ff in fastfiles:
@@ -185,7 +193,14 @@ def main():
             if data[:8] != MAGIC:
                 manifest["errors"].append(f"not T6 v6 bytecode: {asset}")
                 continue
-            record["exports"] = exports(data)
+            try:
+                record["exports"] = exports(data)
+            except ValueError as error:
+                # A buffer can carry the v6 magic and still have an unusable
+                # export table. That is zone data, not a harness fault: record
+                # it and keep going, so one asset cannot cost the manifest of
+                # everything already extracted (the epilog promises it is kept).
+                manifest["errors"].append(f"malformed export table: {asset}: {error}")
             instance = "client" if asset.suffix == ".csc" else "server"
             # gsc-tool writes below cwd and drops parent directories for a file
             # input; isolate every invocation then restore the exact asset path.
@@ -218,7 +233,8 @@ def main():
                     record[key + "_sha256"] = digest(dest)
                     if mode == "disasm":
                         names = re.findall(r"^sub:(\w+) ", dest.read_text(), re.M)
-                        if names != [e["name"] for e in record["exports"]]:
+                        if "exports" in record and names != [
+                                e["name"] for e in record["exports"]]:
                             manifest["errors"].append(f"export order mismatch: {asset}")
         zone["sha256_after"] = digest(ff)
         if zone["sha256_after"] != zone["sha256"]:

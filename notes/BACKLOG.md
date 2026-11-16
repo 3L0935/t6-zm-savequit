@@ -182,6 +182,16 @@ as facts, no plan attached.
   is malformed and raises, so the failure path can lose the manifest while the
   doc claims it is preserved. Raised by the review of the GSC sources task, kept
   as minor debt.
+  **Resolved (2026-11-14, task t_657b5acd).** The raising call was `exports()`
+  at what is now line 196: a v6 header with an unusable export table escaped
+  `main()` as a `ValueError`, and the manifest on disk was still the one written
+  after the listing phase. A malformed export table is now recorded as an
+  `errors` entry and the run continues (raw bytes and digest kept, decompilers
+  still attempted); the manifest is written by `os.replace` and flushed from
+  `atexit`, so any other escaping exception also leaves it on disk.
+  `tools/test_gsc_sources.py` (3 cases, fake Unlinker/gsc-tool, no game data)
+  red before the fix, green after; a real `common_zm.ff` run is unchanged
+  (10 scripts, 0 errors, exit 0). Documented in `research/gsc-sources.md`.
 - Whether T6 zombies has a voluntary end-of-match path at all (exfill-style).
   If it does, it counts as a game over.
 - **Blind disable at the end of a mod protection window: resolved (2026-11-11,

@@ -40,6 +40,15 @@ command has a timeout (60 seconds by default). The shared repository output
 guard rejects the game install, Plutonium prefix and storage, including paths
 through symlinks. Existing outputs are refused rather than overwritten.
 
+`manifest.json` is written by replacement (`manifest.json.staged`, then
+`os.replace`) after the listing phase and after each zone, and once more at
+interpreter exit, so an unexpected exception still leaves the manifest on disk.
+A buffer that carries the v6 magic but has an unusable export table is recorded
+as a `malformed export table:` error and does not abort the run: its raw bytes
+and SHA-256 stay in the manifest, the decompilers still get a chance at it, and
+the zone's other assets keep their records. `tools/test_gsc_sources.py` covers
+the clean run, two malformed tables and the exit-time flush without game data.
+
 For another zone, pass explicit FF paths after the options. There is no need
 to extract DLCs to obtain the core driver. Map-specific overrides remain a
 separate experiment below.
