@@ -1,3 +1,13 @@
+> **Superseded (2026-11-14, card `t_b26aceda`).** The route this probe tests —
+> `cmdexec` → `seta` → `writeconfig` — is not the port's route: `cmdexec`
+> applied once per run at best, dropped the second pair and rejected `;`
+> batches, and `writeconfig` does not exist there (`research/android-port.md`
+> §"Persistence on the port"). Use `tools/probe/android-persist/` instead: it
+> tests the route the port and the production mod actually use (`setdvar` on a
+> pre-declared archived key, flushed by the engine) and turns the two launches
+> into a `PASS`/`FAIL` verdict. This folder is kept for the PC restart run and
+> for the history it records.
+
 # Android multi-probe — one install, two launches
 
 Answers every open persistence question on the port in a single session pair.
