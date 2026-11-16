@@ -471,5 +471,21 @@ from craft_tests import (CraftFormatTests, CraftRowsTests, CraftCaptureTests, Cr
                          CraftReplayTests, MobCraftTests, CraftMutationTests)
 
 
+class StockOracleRegenTests(unittest.TestCase):
+    def test_regen_script_builds_exactly_the_trees_the_skips_name(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import regen_stock_oracle
+        from gsc_testkit import STOCK_ORACLE_TREES, STOCK_ORACLE_COMMAND
+        self.assertEqual(tuple(f'{o}/source/{z}' for z, o in regen_stock_oracle.ORACLES),
+                         STOCK_ORACLE_TREES)
+        self.assertEqual(regen_stock_oracle.COMMAND, STOCK_ORACLE_COMMAND)
+
+
 if __name__ == '__main__':
+    from gsc_testkit import stock_oracle_missing
+    _absent = stock_oracle_missing()
+    if _absent:
+        # Said once up front, not only in each skip line: the stock oracle
+        # tests do not run until the trees are rebuilt.
+        print('WARNING: ' + _absent, file=sys.stderr, flush=True)
     unittest.main(verbosity=2)

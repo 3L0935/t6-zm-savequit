@@ -45,6 +45,8 @@ STOCK_ORACLE_OPS = frozenset({'transit_stock', 'transit_runtime'})
 # the primary checkout, so a fresh git worktree has neither tree.
 STOCK_ORACLE_TREES = ('artifacts/pc-round-source-recovered/source/patch_zm',
                       'artifacts/deployed-replay-transit/source/zm_transit_patch')
+# One-step rebuild of both trees (tools/regen_stock_oracle.py ORACLES).
+STOCK_ORACLE_COMMAND = 'python3 tools/regen_stock_oracle.py'
 
 
 def stock_oracle_missing():
@@ -58,8 +60,9 @@ def stock_oracle_missing():
     if not missing:
         return None
     return ('extracted stock oracle tree absent: ' + ', '.join(missing) +
-            '; artifacts/ is gitignored, restore it from the primary checkout '
-            'with `ln -s ../../artifacts artifacts`')
+            '; rebuild both from the game fastfiles with `' + STOCK_ORACLE_COMMAND +
+            '` (in a git worktree, `ln -s ../../artifacts artifacts` reuses the '
+            "primary checkout's trees instead)")
 
 
 class GSCRunner(unittest.TestCase):
