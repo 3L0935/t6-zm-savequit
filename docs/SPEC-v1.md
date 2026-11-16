@@ -713,7 +713,7 @@ or Easter-egg progress). Restore refuses an Origins save without this payload
 Design: research/tomb-generators-staffs.md; evidence: research/RECON.md
 "Origins generators implemented".
 
-### 5.5 Mob of the Dead: afterlife, perk power and craftables (schema v9, `prison.world` v1)
+### 5.5 Mob of the Dead: afterlife, perk power, craftables and quest part (schema v9, `prison.world` v2)
 
 Designs: research/prison-afterlife.md (revision a4682f7, the afterlife and
 the perk shockboxes), research/craftables-shared.md (the shared
@@ -747,20 +747,22 @@ v6, v7, v8 and v9 pass the load gate; v1-v8 fingerprints are frozen (the codec
 accepts revision 8 with the v8 fingerprint), a v9 payload under the v8
 fingerprint is refused.
 
-**One power model: `prison.world` v1.** The `power` row (no change to its
+**One power model: `prison.world` v2.** The `power` row (no change to its
 schema text) carries one envelope, declared once in
 `mod/_savequit_prison_world.gsc`:
 
-    {"model": "prison.world", "version": 1,
-     "data": {"perk": <perk part>, "craft": <craft part>}}
+    {"model": "prison.world", "version": 2,
+     "data": {"perk": <perk part>, "craft": <craft part>, "quest": <quest part>}}
 
-`data` has exactly these two keys, both written by every capture. The craft
-parser also reads the one older shape of this model, `{craft}` alone (the
+`data` has exactly these three keys, all written by every capture. The parser
+also reads the two older shapes of this model: v1 `{perk, craft}` (every Mob
+save before the quest part; it resumes without the part and names
+`prison-quest:save-predates-quest`) and the v1 `{craft}` alone (the
 craftables lane's writer before the two lanes became one adapter): its craft
 part replays and its boxes are named `prison:machines-unobserved`. No key,
-`perk` alone, or a third key never replays: a save without
+`perk` alone, or a third v1 key never replays: a save without
 `prison.world.craft` is refused by name, `craft-save-predates-craftables`
-(below), and a third key is `craft-bad-shape:prison.world data keys`.
+(below), and any other key set is `craft-bad-shape:prison.world data keys`.
 
 - `perk` (`mod/_savequit_prison_format.gsc`, AL §5 data, unchanged):
   `{"iteration":n>=1,"boxes":{"sleight_on","electric_cherry_on","deadshot_on","doubletap_on","juggernog_on": 0|1},"others":[sorted ids]}`.
@@ -776,6 +778,14 @@ part replays and its boxes are named `prison:machines-unobserved`. No key,
   per open row (shield, acid kit): the index of its open table in origin order,
   or `-`. `keydoors` has bit n-1 set when key door n is open. The table is
   `mod/_savequit_craft_rows.gsc`.
+- `quest` (`mod/_savequit_prison_format.gsc`, research/prison-quest.md §5):
+  `{"generator": 0..3, "wolves": <3 digits 0-6>, "gondola": 0|1|2,
+  "brutus": [round_count, last_spawn_round, next_round]}`: the generator
+  panels overloaded, the souls of each soul catcher in `level.soul_catchers`
+  order, the gondola unpowered / powered at the roof / powered at the docks,
+  and the Brutus tracker's three ints (`count == 0` iff `last == 0`,
+  `last <= round`, `next >= 1`). On a v2 world the two gondola ids of
+  `others` belong to this part and are not named by the perk planner.
 
 Size: the craft part is 58 bytes at worst, the whole envelope 459 bytes with
 the worst perk part (iteration 4, five boxes, eight `others`); a late Mob save
@@ -800,7 +810,14 @@ and debris. Power comes before the world and the key doors:
    each saved key door (door 5 before the steering pickup). Every craft is
    replayed before any hold (rule R0), so no held piece is consumed. Stats and
    voice are gated off and restored. A miss after the first mutation is
-   terminal (`prison: craft-readback:<detail>`).
+   terminal (`prison: craft-readback:<detail>`);
+3. the quest part (prison-quest.md §5.3): the first `generator` panels through
+   `notify("damage", 1, level)` 0.1 s apart (the stock panel and main threads
+   count them and set `generator_challenge_completed`); each fed wolf's
+   `souls_received` and its stock `first_zombie_killed_in_zone` notify (the
+   stock polls charge it and set `soul_catchers_charged`); a powered gondola
+   through its roof box only; the three Brutus ints written. Every part is
+   read back; a miss is terminal (`restore: prison quest readback (<detail>)`).
 
 The solo carry needs nothing more: the stock already shares every Mob row piece
 in solo (`is_shared = 1`, the plane through `is_forever_solo_game`), so several
@@ -829,17 +846,23 @@ envelope, V6, then the craft refusals #5-#10.
 | `prison: refuse:craft-crafting:<craftable>` | capture | a 3 s hold in progress |
 | `prison: refuse:craft-incoherent:<craftable>` | capture | letters, ledger, tables or the Mob implications disagree |
 | `prison: refuse:prison-plane-away`, `prison-fuel-before-reset`, `prison-final-quest` | capture | plane boarded or away; fuel stub not matching iteration >= 2; a final-quest flag |
+| `refuse:prison-quest-unobservable` | capture | generator, soul catchers, gondola or Brutus tracker unreadable |
+| `refuse:prison-brutus-alive` | capture | `level.brutus_count > 0` |
+| `refuse:prison-quest-in-motion` | capture | generator flag behind its count; a wolf eating or a charge/flag poll pending; gondola riding or powering up |
 | `refuse:prison-afterlife-legacy-ghost` (V2) | restore | a saved `lightning_hands_zm`, or three null weapon slots on a v6-v8 save |
 | `refuse:prison-afterlife-bad-shape` (V3) | restore | `afterlife` `{}`, a missing or extra key, `solo_lives` above the cap, `round_offset >= round`, negative `deaths` |
 | `refuse:prison-afterlife-cap-mismatch` (V1) | restore | saved `forever_solo` differs from the live game |
 | `refuse:prison-afterlife-live-not-settled` (V5) | restore | G on the live player |
 | `prison: refuse:craft-save-predates-craftables` (#11) | restore | no `prison.world.craft`: every v6-v8 Mob save (`generic.switch` or `{}`), a `prison.world` with no key or `perk` alone, any other power model, including the afterlife lane's own pre-port `prison.perk_shockbox` saves. A full run and an empty one are indistinguishable |
-| `prison: refuse:craft-bad-shape:prison.world <rule>` | restore | the envelope: version not the number 1, data not `{perk, craft}` or `{craft}` |
+| `prison: refuse:craft-bad-shape:prison.world <rule>` | restore | the envelope: version not the number 1 or 2, data not v2 `{perk, craft, quest}`, v1 `{perk, craft}` or v1 `{craft}` |
+| `refuse:prison-quest-bad-shape` | restore | malformed `quest` part (keys, ranges, Brutus implications) |
+| `refuse:prison-quest-live-not-fresh` | restore | live generator, soul catchers, gondola or Brutus already moved, or the Brutus tracker not running |
 | `refuse:prison-machines-inconsistent` (V6) | restore | malformed `perk` part, a box at 0 with iteration >= 2, an unknown or unsorted `others` id |
 | `prison: refuse:craft-bad-shape:<rule>`, `craft-live-not-fresh:<detail>`, `craft-live-mismatch:<detail>`, `craft-entry-unresolved:<fn>`, `craft-callback-unknown:<craftable>.<piece>`, `craft-world-not-ready` (#5-#10) | restore | the craft part or the live craftables world |
 | `restore: prison perk power readback` (T-M) | terminal | iteration, a box or a machine does not read back |
 | `prison: craft-readback:<detail>` | terminal | a craft replay step or the craft readback misses |
 | `restore: prison lives readback` (T-L) | terminal | HUD, lives or drain counters do not read back |
+| `restore: prison quest readback` | terminal | a generator, wolf, gondola or Brutus value does not read back |
 
 **Named omissions** (load continues): `afterlife:grace-not-replayed` (save
 taken in the 2 s REVIVED grace), `afterlife:round-deaths-unknown` (a v8
@@ -853,8 +876,14 @@ pre-merge `{craft}` save; every other v6-v8 Mob save is #11),
 the guest (design §11 measurement 2), `craft:floor-spawn-rerolled:<craftable>`,
 `craft:reveal-not-replayed:<craftable>.<piece>`, `craft:shield-damage-reset`,
 `craft:story-vo-may-play`, `prison-craft:fuel-cycle-projected`,
-`prison-craft:dryer-rerun-hazard`, `prison-craft:key-pulley-not-replayed`.
-Everything else Mob keeps (quest, special gates, flight, transport) stays
+`prison-craft:dryer-rerun-hazard`, `prison-craft:key-pulley-not-replayed`,
+`prison-quest:save-predates-quest` (a v1 world), `prison-quest:generator-panel-order`
+(1-2 panels: the first n are lit), `prison-quest:tomahawk-pickup-again` (all
+wolves charged: the room reopens, the tomahawk is picked up again),
+`prison:gondola-docks-resumed-at-roof`, `prison:brutus-round-deferred` (a
+Brutus round drawn for the saved round spawns one round later). Everything
+else Mob keeps (docks gates, dryer, nixie and final quests, Blundergat
+macguffins, spoon, Redeemer, cells; research/prison-quest.md §6) stays
 `map-private-state-unobserved:zm_prison`.
 
 Deferred: `prison:brutus-lock:<table>` (PC §5.2, craftables-shared §5.1: a
@@ -867,11 +896,13 @@ it is, a locked table comes back unlocked, lock and unlock cost dropped,
 without the name. Origins rows arrive with the staff lane (S2); Origins keeps
 R8.
 
-Offline proof: `tools/lib/prison_afterlife_tests.py` and
-`tools/lib/craft_tests.py` (in `tools/test_roundtrip`), the kill check
-`tools/prison_afterlife_mutants.py` and `CraftMutationTests`. Not device
-acceptance: measurements 1-4 of prison-afterlife.md §11 and the experiments of
-craftables-shared.md §9 remain. Evidence: research/RECON.md "Mob afterlife
+Offline proof: `tools/lib/prison_afterlife_tests.py`,
+`tools/lib/craft_tests.py` and `tools/lib/prison_quest_tests.py` (in
+`tools/test_roundtrip`), the kill check
+`tools/prison_afterlife_mutants.py`, `CraftMutationTests` and
+`QuestMutationTests`. Not device
+acceptance: measurements 1-4 of prison-afterlife.md §11, the experiments of
+craftables-shared.md §9 and prison-quest.md §8 remain. Evidence: research/RECON.md "Mob afterlife
 implemented", "Mob craftables implemented", "Mob prison.world {perk, craft}".
 
 ## 6. Non-goals for v1

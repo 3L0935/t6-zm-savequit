@@ -65,11 +65,11 @@ into the game root.
 | `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
 | `scripts/zm/sq_interface.gsc` | 34774 | `12d8ee46311212f7cd7fae586cb6459d27f7eaac13be00bd0ac4859cd6e387d1` |
 | `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
-| `scripts/zm/sq_maps.gsc` | 189879 | `8d316ee5d3bdfa01f465cdc43f30e287f3cc810d6d2c92cb4ca8b4164ec313b0` |
+| `scripts/zm/sq_maps.gsc` | 201831 | `7da2559d8224d6975682961276f52331e641c97f8ed8d7db02ff42f1ac7289b1` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
 | `players/t6sq_declare.cfg` | 6913 | `2f8156a04b79cd09788c0e5d978d9035f5fe4f948b10d5d468d9a36af7ddfa7a` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 160467 | `33470a7be9448f0b7577bb4165b3129bd52172f9dc97beb2b149381bd788f3da` |
+| `mod.iwd` | 164973 | `3b0d34168472e582c089a8c6fa008659a6720786dfa1d4a0f08e90eee8313118` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md,
@@ -77,14 +77,17 @@ The six files follow the map families (research/family-bundles.md,
 buildables, Nuketown, Die Rise, Origins, Mob of the Dead and the shared
 `_zm_craftables` layer), `sq_b2w` the converted third-party packages (waw2bo2
 layer and the DLC5 adapter, research/dlc5-adapter.md). These values were measured on
-the `main` merge of the R3 install lane (`76a2b1c`, 2026-11-16), on top of the
-merge of the Origins staffs lane (`97c5f7f`). Only `sq_runtime` and `mod.iwd`
-moved since the previous measurement (the staffs merge), and
-`players/t6sq_declare.cfg` is new: `sq_runtime` gained
-`_savequit_declare.gsc` and the `init()` branch that runs it, `mod.iwd` carries
-the new `sq_runtime`, and the cfg holds 320 `seta` lines rendered from the
-contract (not a script). The staffs merge before it moved `sq_runtime`,
-`sq_maps` and `mod.iwd`: `sq_maps` fuses `_savequit_tomb_staffs.gsc`,
+the `main` merge of the Mob quest lane (`f842971`, 2026-11-16), the last of
+three lane merges on top of `b80e5ea` (the hygiene pass). Only `sq_maps` and
+`mod.iwd` moved since the previous measurement (the R3 merge): `sq_maps` fuses
+`_savequit_prison_quest.gsc`, `_savequit_prison_transport.gsc` and
+`_savequit_prison_brutus.gsc` (`prison.world` v2, research/prison-quest.md),
+and `mod.iwd` carries the new `sq_maps`. The R3 merge (`76a2b1c`) before it
+moved `sq_runtime` and `mod.iwd` and added `players/t6sq_declare.cfg`:
+`sq_runtime` gained `_savequit_declare.gsc` and the `init()` branch that runs
+it, and the cfg holds 320 `seta` lines rendered from the contract (not a
+script). The staffs merge (`97c5f7f`) moved `sq_runtime`, `sq_maps` and
+`mod.iwd`: `sq_maps` fuses `_savequit_tomb_staffs.gsc`,
 `_savequit_tomb_staffs_replay.gsc` and `_savequit_tomb_staffs_charger.gsc`
 (staff capture and replay in `tomb.world` v2), and `sq_runtime` moved with no
 source change because the fusion renamed one cross-bundle call target
@@ -104,17 +107,17 @@ this document with the artifacts on disk, failing on drift.
   files sorted by path (`players/t6sq_declare.cfg`, then the six scripts). Only
   the seven drop-in paths resolve from the game root, which is what
   `--ignore-missing` skips the containers for. Digest of the manifest file:
-  `2273418cfe9a87811f76d2bfcb3e6079a7e4dc3505eac0bf76fb72e808dcfff9`.
+  `7563c7f5158988eebc74dc60f7d59a8d90d7d1b1eaaca3afaf7127692f6165e1`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
   `sha256   name   size   0x<crc32>` (three spaces, the CRC as `zipinfo -lv`
   prints it, size uncompressed, sha256 of the extracted bytes) for reading, not
   for `sha256sum -c`; digest:
-  `6102698cfdd9b648a95f506b1eaccd76f9dacd02aa6d14e4e523098b3ab3d55e`.
+  `e63b29dc7c67c6a647d48e9dcb26a7f5c9f7e7472324f47b430540dce995e38e`.
 
 Convenience wrapper for the transfer, same bytes as `players/` and `scripts/`
 plus the manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 162542 bytes,
-`d510491bfc71fa7d7be6d3c61ff13b382995faabcc7eed47c5e3cd058223d5a9`. The
+`build/mod/t6-savequit-drop-in.zip`, 167061 bytes,
+`0e873e483eb3c2836df6c579fbf41182b9353d875c321336fc2f6e5182a53f98`. The
 manifest, not the ZIP hash, is the authority: it is what covers the files that
 land in the game root, and the archive itself is written with fixed 1980-01-01
 timestamps, so regenerating it on the same tree reproduces the same bytes.

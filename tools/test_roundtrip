@@ -474,6 +474,8 @@ from craft_tests import (CraftFormatTests, CraftRowsTests, CraftCaptureTests, Cr
                          CraftReplayTests, MobCraftTests, CraftMutationTests)
 from install_declare_tests import (DeclareCfgRoundTripTests, DeclareSourceTests, DeclareRunTests,
                                    DeclareMutationTests)
+from prison_quest_tests import (QuestFormatTests, QuestRoundTripTests, QuestCaptureRefusalTests,
+                                QuestRestoreRefusalTests, QuestCompatibilityTests, QuestMutationTests)
 
 
 class StockOracleRegenTests(unittest.TestCase):

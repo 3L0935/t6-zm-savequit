@@ -118,12 +118,20 @@ PERK = {'iteration': 1, 'boxes': {p: 0 for p in ('sleight_on', 'electric_cherry_
                                                  'doubletap_on', 'juggernog_on')}, 'others': []}
 
 
-def world_node(pieces=FRESH, tables='--', keydoors=0, extra=None, perk=None):
+def world_node(pieces=FRESH, tables='--', keydoors=0, extra=None, perk=None, quest=None):
+    """prison.world v1 {perk, craft}; v2 {perk, craft, quest} when `quest` is
+    given (research/prison-quest.md §5). The capture writes v2."""
     data = {'perk': json.loads(json.dumps(perk or PERK)),
             'craft': {'pieces': pieces, 'tables': tables, 'keydoors': keydoors}}
+    if quest is not None:
+        data['quest'] = dict(quest)
     if extra:
         data.update(extra)
-    return {'model': 'prison.world', 'version': 1, 'data': data}
+    return {'model': 'prison.world', 'version': 2 if quest is not None else 1, 'data': data}
+
+
+# The quest part the craft fixture's Mob world captures: nothing played.
+CAPTURED_QUEST = {'generator': 0, 'wolves': '000', 'gondola': 0, 'brutus': [0, 0, 5]}
 
 
 def saved_state(power=None, **changes):
@@ -414,9 +422,9 @@ class CraftFormatTests(CraftCase):
                 self.assertEqual(out['error'], 'prison: refuse:craft-bad-shape:prison.world data keys')
         self.check_untouched(self.transaction(saved_state(power=cases['third key'])),
                              'refuse:craft-bad-shape:prison.world')
-        # Only version 1 (a number) is this envelope: a later, zero or textual
-        # version is a shape error, never read as v1.
-        for version in (2, 0, '1'):
+        # Only versions 1 and 2 (numbers) are this envelope: a later, zero or
+        # textual version is a shape error, never read as v1 or v2.
+        for version in (3, 0, '1'):
             with self.subTest(version=version):
                 self.check_version(version)
         # The `power` row text is the v8 one: no row or codec change for this
@@ -477,10 +485,10 @@ class CraftCaptureTests(CraftCase):
         # §4: every piece held at once is one shared inventory; the stock
         # already allows it (is_shared 1), the mod writes the letters.
         out = self.played(CARRY)
-        self.assertEqual(out['state']['power'], world_node('CCCHHFHFHFHFNNNNN', '1-', 16))
+        self.assertEqual(out['state']['power'], world_node('CCCHHFHFHFHFNNNNN', '1-', 16, quest=CAPTURED_QUEST))
         out = self.played(ACID_PLANE)
-        self.assertEqual(out['state']['power'], world_node('FFFCCCHHCFCFNNNNN', '-0', 16))
-        self.assertEqual(self.played([])['state']['power'], world_node())
+        self.assertEqual(out['state']['power'], world_node('FFFCCCHHCFCFNNNNN', '-0', 16, quest=CAPTURED_QUEST))
+        self.assertEqual(self.played([])['state']['power'], world_node(quest=CAPTURED_QUEST))
 
     def test_craft_capture_table_uses_realorigin(self):
         play = SHIELD + [['craft', 'alcatraz_shield_zm', 1]]
@@ -612,13 +620,20 @@ class CraftRestoreTests(CraftCase):
                                      'refuse:craft-save-predates-craftables')
 
     def test_craft_world_perk_and_craft_accepted(self):
-        # The two shapes the parser reads both replay the craft part: the
-        # capture's {perk, craft}, and the pre-merge {craft} with its boxes
+        # The three shapes the parser reads all replay the craft part: the
+        # capture's v2 {perk, craft, quest}, v1 {perk, craft} with the quest
+        # part named absent, and the pre-merge v1 {craft} with its boxes
         # named instead of replayed.
         captured = self.played(CARRY)
-        self.assertEqual(sorted(captured['state']['power']['data']), ['craft', 'perk'])
+        self.assertEqual(sorted(captured['state']['power']['data']), ['craft', 'perk', 'quest'])
         self.check_replayed(self.transaction(captured['state']), captured)
-        pre_merge = json.loads(json.dumps(captured['state']))
+        v1 = json.loads(json.dumps(captured['state']))
+        v1['power']['version'] = 1
+        del v1['power']['data']['quest']
+        out = self.transaction(v1)
+        self.check_replayed(out, captured)
+        self.assertIn('prison-quest:save-predates-quest', out['report']['unsupported'])
+        pre_merge = json.loads(json.dumps(v1))
         del pre_merge['power']['data']['perk']
         out = self.transaction(pre_merge)
         self.check_replayed(out, captured)
@@ -957,7 +972,9 @@ class CraftMutationTests(CraftCase):
         'om_pulley': (MOB, 'scripts\\zm\\_savequit_generic::add_unsupported(plan, "prison-craft:key-pulley-not-replayed");', ';',
                       lambda s: s.check_played('acid_plane')),
         # F6: the prison.world envelope version.
-        'world_version': (WORLD, 'revision.value != "1") return', '0) return', lambda s: s.check_version(2)),
+        'world_version': (WORLD, 'if (revision.value == "2") return 2;',
+                          'if (revision.value == "2" || revision.value == "3") return 2;',
+                          lambda s: s.check_version(3)),
     }
 
     def test_each_guard_bites(self):

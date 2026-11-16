@@ -212,7 +212,8 @@ const gateHeld = Symbol('suspended GSC call');
 const REAL_WAIT = ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines',
   'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'tomb_world', 'tomb_staffs',
   'tomb_staffs_replay', 'tomb_staffs_charger', 'craft', 'craft_replay', 'prison',
-  'prison_craft', 'prison_machines', 'declare'];
+  'prison_craft', 'prison_machines', 'prison_quest', 'prison_transport', 'prison_brutus',
+  'declare'];
 let exits = [], flushes = [];
 let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
 let undefinedKeys = new Set();
@@ -2196,6 +2197,168 @@ function prisonWorld(out, cfg, log) {
     afterlife: player.afterlife ?? null,
     afterliferound: player.afterliferound ?? null,
     afterlifedeaths: player.afterlifedeaths ?? null,
+    quest: questSummary(),
+  });
+  const questSummary = prisonQuestWorld(out, cfg.quest || {}, cfg, boxes, log);
+}
+// The quest part of a Mob world (research/prison-quest.md §3-§5), reduced to
+// what _savequit_prison_quest/_transport/_brutus read and the stock threads
+// their replay drives (P/ = artifacts/map-compatibility/source/
+// zm_prison_patch/maps/mp/):
+// - generator: three panels `generator_panel_<n>` whose shockbox think
+//   notifies `generator_panel_<n>_afterlife` on a level hit (afterlife:
+//   1773-1781); the stock panel thread counts it and sets the model
+//   (sq:1002-1008); the main thread sets the flag on its next 0.1 s poll
+//   (sq:969-977);
+// - soul catchers: level.soul_catchers, three structs; a count of 6 is
+//   charged by the 0.05 s check (weap_quest:370-378) and the level flag
+//   follows on the 1 s poll (weap_quest:398-406); `first_zombie_killed_in_zone`
+//   is logged (the wolf's intro, weap_quest:103);
+// - gondola: level.e_gondola at the roof, unpowered; a level hit on the roof
+//   box lights the docks box (travel:100-112) and sets gondola_initialized
+//   after the ~1 s door move (travel:83-94); a hit on the docks box starts the
+//   ride (travel:88-91) and flips the location 11 s later (travel:403-433);
+// - Brutus: the tracker's three ints and the live count (_zm_ai_brutus:76-78,
+//   752-759).
+//   cfg (prison.quest): generator {n, done, missing, stuck}, wolves {souls
+//   [3], charged [3], eating index, counter, flag, size, unset, stuck},
+//   gondola {powered, location, moving, in_motion, stuck}, brutus
+//   {round_count, last, next, alive, enabled, unset, stuck}. `stuck`: the
+//   stock reaction (or the engine write) never happens.
+function prisonQuestWorld(out, q, cfg, boxes, log) {
+  const level = out.level;
+  let elapsed = 0;
+  const timers = [];
+  const after = (seconds, fn) => timers.push({at: elapsed + seconds, fn});
+  const priorAdvance = out.advance;
+  out.advance = seconds => {
+    if (priorAdvance) priorAdvance(seconds);
+    const end = elapsed + seconds;
+    // Poll threads run at every step of the wait, timers when they are due.
+    for (;;) {
+      timers.sort((a, b) => a.at - b.at);
+      if (!timers.length || timers[0].at > end) break;
+      const t = timers.shift();
+      elapsed = Math.max(elapsed, t.at);
+      t.fn();
+    }
+    elapsed = end;
+    wolfPoll();
+  };
+  const flag = level.flag;
+  // Generator (sq:956-1012).
+  const g = q.generator || {};
+  level.n_generator_panels_active = g.n ?? 0;
+  flag.generator_challenge_completed = g.done ?? ((g.n ?? 0) === 3 ? 1 : 0);
+  const panels = [1, 2, 3].map(i => {
+    const panel = {targetname: 'generator_panel_' + i, script_string: 'generator_panel_' + i + '_afterlife',
+                   model: (g.n ?? 0) >= i ? 'p6_zm_al_power_station_panels_03' : 'p6_zm_al_power_station_panels'};
+    let done = (g.n ?? 0) >= i;
+    panel.notify = (event, amount, attacker) => {
+      log.push(['generator_damage', i, attacker === level ? 'level' : 'other']);
+      if (event !== 'damage' || attacker !== level || g.stuck || done) return;
+      done = true;
+      log.push(['level_notify', panel.script_string]);
+      level.n_generator_panels_active++;
+      panel.model = 'p6_zm_al_power_station_panels_03';
+      if (level.n_generator_panels_active === 3) after(0.1, () => { flag.generator_challenge_completed = 1; });
+    };
+    return panel;
+  });
+  if (g.missing) panels.splice(g.missing - 1, 1);
+  // Soul catchers (weap_quest:17-56).
+  const w = q.wolves || {};
+  const souls = w.souls || [0, 0, 0];
+  const size = w.size ?? 3;
+  level.soul_catchers = Array.from({length: size}, (_, i) => {
+    const c = {script_noteworthy: 'rune_' + (i + 1), souls_received: souls[i] ?? 0,
+               is_eating: w.eating === i ? 1 : 0};
+    c.is_charged = w.charged ? w.charged[i] : (c.souls_received >= 6 ? 1 : 0);
+    c.notify = event => log.push(['wolf_notify', i, event]);
+    return c;
+  });
+  for (const f of w.unset || []) for (const c of level.soul_catchers) delete c[f];
+  level.soul_catchers_charged = w.counter ?? level.soul_catchers.filter(c => c.is_charged).length;
+  flag.soul_catchers_charged = w.flag ?? (level.soul_catchers_charged >= 3 ? 1 : 0);
+  let allChargedAt = flag.soul_catchers_charged ? -Infinity : undefined;
+  const wolfPoll = () => {
+    if (w.stuck) return;
+    for (const c of level.soul_catchers) {
+      if (c.souls_received >= 6 && !c.is_charged) {
+        c.is_charged = 1;
+        level.soul_catchers_charged++;
+        log.push(['wolf_charged', c.script_noteworthy, elapsed]);
+      }
+    }
+    if (level.soul_catchers_charged >= level.soul_catchers.length && allChargedAt === undefined) allChargedAt = elapsed;
+    if (allChargedAt !== undefined && elapsed - allChargedAt >= 1 && !flag.soul_catchers_charged) {
+      flag.soul_catchers_charged = 1;
+      log.push(['flag', 'soul_catchers_charged', elapsed]);
+    }
+  };
+  // Gondola (travel:13-98). Powered by default when the fixture lit one of
+  // its boxes (an afterlife fixture's `others_lit`).
+  const gq = q.gondola || {};
+  const lit = cfg.others_lit || [];
+  const powered = gq.powered ?? ((lit.includes('gondola_powered_on_roof') || lit.includes('gondola_powered_on_docks')) ? 1 : 0);
+  level.e_gondola = {location: gq.location || 'roof', is_moving: gq.moving ? 1 : 0};
+  flag.gondola_initialized = powered ? 1 : 0;
+  flag.gondola_in_motion = gq.in_motion ? 1 : 0;
+  const gbox = id => boxes.find(b => b.script_string === id);
+  if (powered) for (const id of ['gondola_powered_on_roof', 'gondola_powered_on_docks']) {
+    gbox(id).model = SHOCK_ON; gbox(id).done = 1;
+  }
+  for (const [id, other] of [['gondola_powered_on_roof', 'gondola_powered_on_docks'],
+                             ['gondola_powered_on_docks', 'gondola_powered_on_roof']]) {
+    const box = gbox(id);
+    const notify = box.notify;
+    box.notify = (event, amount, attacker) => {
+      const first = !box.done && event === 'damage' && attacker === level;
+      notify(event, amount, attacker);
+      if (!first || flag.gondola_initialized || gq.stuck) return;
+      // waittill_any_array_return fires once (travel:81).
+      if (level.e_gondola.powering) return;
+      level.e_gondola.powering = 1;
+      gbox(other).notify('damage', 1, level);
+      if (id === 'gondola_powered_on_roof') after(1.0, () => { flag.gondola_initialized = 1; });
+      else {
+        flag.gondola_in_motion = 1; level.e_gondola.is_moving = 1;
+        after(10, () => { flag.gondola_in_motion = 0; });
+        after(11.5, () => { level.e_gondola.location = 'docks'; level.e_gondola.is_moving = 0; flag.gondola_initialized = 1; });
+      }
+    };
+  }
+  // Brutus (_zm_ai_brutus:73-115, 750-759).
+  const b = q.brutus || {};
+  if (b.enabled !== 0) level.brutus_rounds_enabled = 1;
+  level.brutus_round_count = b.round_count ?? 0;
+  level.brutus_last_spawn_round = b.last ?? 0;
+  level.next_brutus_round = b.next ?? 5;
+  level.brutus_count = b.alive ? 1 : 0;
+  for (const f of b.unset || []) delete level[f];
+  // `stuck`: a write the engine drops (the readback must see it).
+  if (b.stuck) {
+    const kept = level.brutus_round_count;
+    Object.defineProperty(level, 'brutus_round_count', {get: () => kept, set: () => {}, configurable: true});
+  }
+  const priorLookup = out.lookup;
+  out.lookup = (name, field) => {
+    if (field === 'targetname') {
+      const panel = panels.find(p => p.targetname === name);
+      if (panel) return panel;
+    }
+    return priorLookup ? priorLookup(name, field) : out.powerEntities?.[name];
+  };
+  return () => ({
+    generator: level.n_generator_panels_active ?? null,
+    generator_done: flag.generator_challenge_completed,
+    wolves: level.soul_catchers.map(c => c.souls_received ?? null),
+    wolves_charged: level.soul_catchers.map(c => c.is_charged ?? null),
+    wolves_counter: level.soul_catchers_charged,
+    wolves_flag: flag.soul_catchers_charged,
+    gondola: flag.gondola_initialized, gondola_location: level.e_gondola.location,
+    brutus: [level.brutus_round_count ?? null, level.brutus_last_spawn_round ?? null,
+             level.next_brutus_round ?? null],
   });
 }
 function choice_rows(labels) { return (labels || []).map(x => ({key: x.key, label: x.label})); }
@@ -3959,6 +4122,24 @@ function execute(input) {
     }
     result = {parsed: parsed === undefined ? null : {pieces: parsed.pieces, tables: parsed.tables, ext: parsed.ext},
               built, size, world: world_, error: ctx.level.sq_error};
+  }
+  if (input.op === 'prison_quest_format') {
+    // The `quest` part of prison.world v2 through its one declaration
+    // (_savequit_prison_format::build_quest / parse_quest).
+    ctx.level.sq_error = '';
+    const parsed = input.node === undefined ? undefined
+      : call('prison_format', 'parse_quest', tree(input.node), input.round ?? 20);
+    let built = null;
+    if (input.build) {
+      const b = input.build;
+      const brutus = Object.assign(ctx.spawnstruct(), {round_count: b.brutus[0], last_round: b.brutus[1],
+                                                        next_round: b.brutus[2]});
+      built = plain(call('prison_format', 'build_quest', b.generator, b.wolves, b.gondola, brutus));
+    }
+    result = {parsed: parsed === undefined ? null : {
+                generator: parsed.generator, wolves: [...parsed.wolves], gondola: parsed.gondola,
+                brutus: [parsed.brutus.round_count, parsed.brutus.last_round, parsed.brutus.next_round]},
+              built, error: ctx.level.sq_error};
   }
   if (input.op === 'craft_capture') {
     // The selected adapter's own capture, after the real arming path.

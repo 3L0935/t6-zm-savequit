@@ -1,6 +1,7 @@
 // Mob of the Dead (zm_prison): the ONE declaration of the afterlife row, the
-// `perk` part of the `prison.world` power model, and the names and player
-// sentences of every Mob afterlife refusal.
+// `perk` and `quest` parts of the `prison.world` power model, and the names
+// and player sentences of every Mob afterlife and quest refusal (the quest
+// part is at the end of this file, research/prison-quest.md §5).
 //
 // Design (read in place, not restated): research/prison-afterlife.md (revision
 // a4682f7, task t_7837a3b6), §5.2 (power data), §6 (names and sentences), §8
@@ -56,7 +57,7 @@ sentence(label)
     if (label == machines_label()) return "RESUME REFUSED: PERK POWER DATA INVALID";
     if (label == lives_readback_label()) return "RESUME FAILED: AFTERLIFE COUNT NOT RESTORED";
     if (label == power_readback_label()) return "RESUME FAILED: PERK POWER NOT RESTORED";
-    return "";
+    return quest_sentence(label);
 }
 
 // "<name>: <sentence>": what level.sq_error carries for a restore refusal or a
@@ -234,5 +235,140 @@ parse_afterlife(node, round)
 bad_afterlife(rule)
 {
     level.sq_error = named(bad_shape_label()) + " (" + rule + ")";
+    return undefined;
+}
+
+// --- quest part (research/prison-quest.md §5) --------------------------------
+//
+//   `quest` part of prison.world v2 (_savequit_prison_world declares the
+//   envelope and its data keys {perk, craft, quest}):
+//     { "generator": 0..3,
+//       "wolves": "<three digits 0-6, level.soul_catchers index order>",
+//       "gondola": 0 | 1 | 2,
+//       "brutus": [ round_count, last_spawn_round, next_round ] }
+//
+// generator: level.n_generator_panels_active (P/zm_alcatraz_sq.gsc:956,1007).
+// wolves: souls_received of each soul catcher (P/zm_alcatraz_weap_quest.gsc:
+// 42,311), 6 = charged. gondola: 0 not powered, 1 powered and at the roof,
+// 2 powered and at the docks (P/zm_alcatraz_travel.gsc:24,81-94,431-440).
+// brutus: level.brutus_round_count, level.brutus_last_spawn_round,
+// level.next_brutus_round (P/zombies/_zm_ai_brutus.gsc:76-77,478-488,759-785).
+
+quest_unobservable_label() { return "refuse:prison-quest-unobservable"; }
+quest_in_motion_label() { return "refuse:prison-quest-in-motion"; }
+brutus_alive_label() { return "refuse:prison-brutus-alive"; }
+quest_bad_shape_label() { return "refuse:prison-quest-bad-shape"; }
+quest_not_fresh_label() { return "refuse:prison-quest-live-not-fresh"; }
+quest_readback_label() { return "restore: prison quest readback"; }
+
+quest_sentence(label)
+{
+    if (label == quest_unobservable_label()) return "QUEST STATE UNREADABLE";
+    if (label == quest_in_motion_label()) return "QUEST STEP IN PROGRESS";
+    if (label == brutus_alive_label()) return "BRUTUS STILL ALIVE";
+    if (label == quest_bad_shape_label()) return "RESUME REFUSED: QUEST DATA INVALID";
+    if (label == quest_not_fresh_label()) return "RESUME REFUSED: MAP QUEST ALREADY STARTED";
+    if (label == quest_readback_label()) return "RESUME FAILED: QUEST STATE NOT RESTORED";
+    return "";
+}
+
+quest_keys()
+{
+    out = [];
+    out[0] = "generator";
+    out[1] = "wolves";
+    out[2] = "gondola";
+    out[3] = "brutus";
+    return out;
+}
+
+generator_panels() { return 3; }
+wolf_count() { return 3; }
+wolf_charged() { return 6; }
+gondola_off() { return 0; }
+gondola_roof() { return 1; }
+gondola_docks() { return 2; }
+
+// "roof" or "docks" for a powered gondola value, undefined otherwise.
+gondola_location(value)
+{
+    if (value == gondola_roof()) return "roof";
+    if (value == gondola_docks()) return "docks";
+    return undefined;
+}
+
+// Builder. wolves: three ints 0-6 in level.soul_catchers order; brutus: a
+// struct { round_count, last_round, next_round }.
+build_quest(generator, wolves, gondola, brutus)
+{
+    digits = "";
+    for (i = 0; i < wolves.size; i++) digits = digits + wolves[i];
+    b = scripts\zm\_savequit_json::arr();
+    scripts\zm\_savequit_json::push(b, scripts\zm\_savequit_json::num(brutus.round_count));
+    scripts\zm\_savequit_json::push(b, scripts\zm\_savequit_json::num(brutus.last_round));
+    scripts\zm\_savequit_json::push(b, scripts\zm\_savequit_json::num(brutus.next_round));
+    out = scripts\zm\_savequit_json::obj();
+    scripts\zm\_savequit_json::put(out, "generator", scripts\zm\_savequit_json::num(generator));
+    scripts\zm\_savequit_json::put(out, "wolves", scripts\zm\_savequit_json::str(digits));
+    scripts\zm\_savequit_json::put(out, "gondola", scripts\zm\_savequit_json::num(gondola));
+    scripts\zm\_savequit_json::put(out, "brutus", b);
+    return out;
+}
+
+// Strict parser of the `quest` node of a v2 world. `round` is the saved
+// round. Returns { generator, wolves (three ints), gondola, brutus
+// { round_count, last_round, next_round } } or undefined with level.sq_error =
+// the bad-shape name and the broken rule. Read-only.
+parse_quest(node, round)
+{
+    if (!isdefined(node) || node.kind != "object") return bad_quest("not an object");
+    want = quest_keys();
+    if (node.keys.size != want.size) return bad_quest("keys");
+    for (i = 0; i < want.size; i++)
+        if (!isdefined(scripts\zm\_savequit_json::at(node, want[i]))) return bad_quest("keys");
+    g = scripts\zm\_savequit_json::at(node, "generator");
+    if (!scripts\zm\_savequit_codec::natural(g) || int(g.value) > generator_panels()) return bad_quest("generator");
+    w = scripts\zm\_savequit_json::at(node, "wolves");
+    if (w.kind != "string" || w.value.size != wolf_count()) return bad_quest("wolves");
+    wolves = [];
+    for (i = 0; i < wolf_count(); i++)
+    {
+        c = getsubstr(w.value, i, i + 1);
+        v = index_in(wolf_digits(), c);
+        if (v < 0) return bad_quest("wolves");
+        wolves[i] = v;
+    }
+    gondola = scripts\zm\_savequit_json::at(node, "gondola");
+    if (!scripts\zm\_savequit_codec::natural(gondola) || int(gondola.value) > gondola_docks()) return bad_quest("gondola");
+    b = scripts\zm\_savequit_json::at(node, "brutus");
+    if (b.kind != "array" || b.items.size != 3) return bad_quest("brutus");
+    for (i = 0; i < 3; i++)
+        if (!scripts\zm\_savequit_codec::natural(b.items[i])) return bad_quest("brutus");
+    brutus = spawnstruct();
+    brutus.round_count = int(b.items[0].value);
+    brutus.last_round = int(b.items[1].value);
+    brutus.next_round = int(b.items[2].value);
+    // _zm_ai_brutus.gsc:478-488: the count and the last round move together.
+    if ((brutus.round_count == 0) != (brutus.last_round == 0)) return bad_quest("brutus count");
+    if (brutus.last_round > round) return bad_quest("brutus last round");
+    if (brutus.next_round < 1) return bad_quest("brutus next round");
+    out = spawnstruct();
+    out.generator = int(g.value);
+    out.wolves = wolves;
+    out.gondola = int(gondola.value);
+    out.brutus = brutus;
+    return out;
+}
+
+wolf_digits()
+{
+    out = [];
+    for (i = 0; i <= wolf_charged(); i++) out[i] = "" + i;
+    return out;
+}
+
+bad_quest(rule)
+{
+    level.sq_error = named(quest_bad_shape_label()) + " (" + rule + ")";
     return undefined;
 }
