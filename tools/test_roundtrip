@@ -462,7 +462,10 @@ from bank_layout_tests import BankLayoutTests, BankLayoutMutationTests
 from startround_tests import (StartRoundModelTests, StartRoundWiringTests,
                               StartRoundWiringMutationTests)
 from tomb_tests import (TombFormatTests, TombGeneratorTests, TombRefusalTests, TombReplayTests,
-                        TombDefectTests, TombMutationTests)
+                        TombDefectTests, TombMutationTests, TombWorldCaptureTests,
+                        TombWorldReplayTests)
+from tomb_staffs_tests import (TombStaffRoundTripTests, TombStaffRefusalTests, TombStaffFormatTests,
+                               TombStaffReplayRefusalTests, TombStaffMutationTests)
 from tomb_probe_tests import TombProbeLintTests, TombFixtureTests
 from prison_afterlife_tests import (PrisonGhostTests, PrisonPromptTests, PrisonLivesTests,
                                     PrisonMachineTests, PrisonRefusalTests, PrisonSchemaTests,

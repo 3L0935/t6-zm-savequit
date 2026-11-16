@@ -69,13 +69,32 @@ def g_of(door=0, gramo=0, records=(), chamber=0, discs=(0, 0, 0, 0)):
     return [door, gramo, mask_of(records, PIECES), chamber, *discs]
 
 
-def payload(generators=(), lost=False, mechz=(0, 0), g=None):
-    """tomb.world v2 as _savequit_tomb_format::build writes it, staffs pristine
-    except the world slots `g`."""
+def payload(generators=(), lost=False, mechz=(0, 0), g=None, e=None, i=None, r=None):
+    """tomb.world v2 as _savequit_tomb_format::build writes it; staffs default
+    to the builder's own default (all-zero rows, the shape the first v2
+    captures wrote) except the world slots `g`."""
     return {'model': 'tomb.world', 'version': 2,
             'data': {'gen': mask_of(generators, NAMES), 'lost': lost, 'mechz': list(mechz),
                      'staffs': {'g': list(g) if g is not None else [0] * 8,
-                                'e': [[0] * 10 for _ in range(4)], 'r': [], 'i': [0, 0, 0]}}}
+                                'e': [list(row) for row in e] if e is not None else [[0] * 10 for _ in range(4)],
+                                'r': [list(row) for row in r] if r is not None else [],
+                                'i': list(i) if i is not None else [0, 0, 0]}}}
+
+
+# A fresh map as the staff capture reads it (mod/_savequit_tomb_staffs.gsc):
+# no progress, base ammo bookkeeping inherited from the water upgraded staff
+# 9/90 (O/zm_tomb_main_quest.gsc:126-138), each upgraded staff its own clip/max
+# (W/ dump, research/tomb-staffs-s2.md §8), and the village water part's dig
+# odds starting at 2 misses (:902).
+PRISTINE_E = [[0, 0, 0, 0, 0, 0, 9, 90, 12, 120], [0, 0, 0, 0, 0, 0, 9, 90, 6, 60],
+              [0, 0, 0, 0, 0, 0, 9, 90, 18, 180], [0, 0, 0, 0, 0, 0, 9, 90, 9, 90]]
+PRISTINE_I = [0, 0, 2]
+
+
+def captured(generators=(), lost=False, mechz=(0, 0), g=None, e=None, i=None):
+    """The payload a capture writes on a map without staff progress."""
+    return payload(generators, lost, mechz, g, e if e is not None else PRISTINE_E,
+                   i if i is not None else PRISTINE_I)
 
 
 def payload_v1(generators=(), lost=False):
@@ -135,7 +154,7 @@ class TombCase(GSCRunner):
     def check_captured(self, out, generators, lost=False, mechz=(0, 0), g=None):
         self.assertEqual(out['error'], '', out)
         self.assertEqual(out['extension_id'], 'tomb')
-        self.assertEqual(out['state']['power'], payload(generators, lost, mechz, g), out['state']['power'])
+        self.assertEqual(out['state']['power'], captured(generators, lost, mechz, g), out['state']['power'])
 
     # A capture refused with exactly this label, nothing written.
     def check_refused(self, out, label):
@@ -471,28 +490,10 @@ class TombRefusalTests(TombCase):
     def test_r7_mechz_pending(self):
         self.check_refused(self.capture(mechz_left_to_spawn=1), 'tomb-mechz-pending')
 
-    def test_r8_staff_progress_names_its_element(self):
-        for e in ELEMENTS:
-            n = ELEMENTS.index(e) + 1
-            cases = {'crafted': dict(craftables_crafted={'elemental_staff_' + e: 1}),
-                     'picked': dict(num_staffpieces_picked_up={'elemental_staff_' + e: 1}),
-                     'quest without record': dict(fields={f'quest_state{n}': 1}),
-                     'gem quest': dict(fields={f'quest_state{n}': 2, f'piece_record_zm_vinyl_{e}': 1}),
-                     'puzzle 1': dict(flags={PUZZLES[e] + '_puzzle_1_complete': 1}),
-                     'puzzle 2': dict(flags={PUZZLES[e] + '_puzzle_2_complete': 1}),
-                     'unlocked': dict(flags={f'staff_{e}_zm_upgrade_unlocked': 1}),
-                     'owner': dict(fields={'staff_player1': n}),
-                     'held': dict(player={'primaries': [f'staff_{e}_zm'], 'ammo': {f'staff_{e}_zm': [9, 90]}}),
-                     'upgraded': dict(player={'primaries': [f'staff_{e}_upgraded_zm'],
-                                              'ammo': {f'staff_{e}_upgraded_zm': [12, 120]}}),
-                     'melee': dict(player={'held': ['knife_zm', f'staff_{e}_melee_zm']})}
-            for part in ('gem', 'ustaff', 'mstaff', 'lstaff'):
-                cases['piece ' + part] = dict(fields={f'piece_staff_zm_{part}_{e}': 1})
-            for label, cfg in cases.items():
-                with self.subTest(element=e, signal=label):
-                    self.check_refused(self.capture(**cfg), 'tomb-staff-progress:' + e)
+    # R8 (any staff progress refused) is gone: the staff states and the
+    # refusals that remain are tools/lib/tomb_staffs_tests.py.
 
-    def test_r8_a_taken_record_alone_is_not_staff_progress(self):
+    def test_a_taken_record_alone_is_world_state(self):
         # watch_part_pickup writes quest_state<n> = 1 with the element record
         # (O/zm_tomb_craftables.gsc:295-298): world state, captured.
         for piece in ('vinyl_fire', 'vinyl_air', 'vinyl_elec', 'vinyl_ice'):
@@ -690,9 +691,10 @@ class TombWorldReplayTests(TombCase):
         self.assertIn('origins: tomb-replay-readback:player_take_piece', out['trace'])
 
     def test_a_staff_in_the_loadout_is_refused_before_any_record_is_taken(self):
+        # A staff slot the world rows do not put in the player's hands.
         saved = saved_state(power=payload(g=g_of(0, 1, ['vinyl_player'])))
         saved['weapons'][1] = {'id': 'staff_air_zm', 'clip': 9, 'reserve': 90, 'upgrade': 0}
-        self.check_untouched(self.transaction(saved), 'tomb-staff-progress:air')
+        self.check_untouched(self.transaction(saved), 'tomb-staff-loadout-mismatch:staff_air_zm')
 
 
 class TombReplayTests(TombCase):
@@ -749,7 +751,7 @@ class TombReplayTests(TombCase):
         self.assertEqual(len(opened), 2, out['calls'])
         # The next boundary captures exactly what was replayed.
         boundary = dict(out['steps'])['readback']
-        self.assertEqual(boundary['power'], payload(NAMES))
+        self.assertEqual(boundary['power'], captured(NAMES))
         self.assertIn(SAVED_DOOR, boundary['doors'])
         self.assertEqual(boundary['doors'], out['after']['doors'])
 
@@ -757,7 +759,7 @@ class TombReplayTests(TombCase):
         for label, g in (('portal 4 after the door', g_of(1, 6, DOOR + ['vinyl_ice'], 1, (3, 0, 1, 2))),
                          ('at the door', g_of(1, 2, DOOR, 0, (2, 3, 0, 1)))):
             with self.subTest(label):
-                power = payload(['generator_church'], mechz=(0, 0), g=g)
+                power = captured(['generator_church'], mechz=(0, 0), g=g)
                 out = self.transaction(saved_state(power=power), publish=True)
                 self.check_replayed(out, ['generator_church'])
                 self.assertEqual(dict(out['steps'])['readback']['power'], power)
@@ -838,17 +840,20 @@ class TombDefectTests(TombCase):
         self.check_untouched(out, 'tomb-save-predates-generators')
         self.assertEqual(named(out, 'generic_power_on'), [])
 
-    def test_a_saved_staff_is_refused_not_given_back_as_a_weapon(self):
+    def test_a_saved_staff_the_world_does_not_hold_is_refused_not_given_back(self):
+        # Defect 2 closed by the staff lane: a staff slot is replayed only
+        # through the stock pickups, so a staff the payload does not put in
+        # the player's hands is a save this lane did not write.
         for e in ELEMENTS:
             for weapon in (f'staff_{e}_zm', f'staff_{e}_upgraded_zm'):
                 with self.subTest(weapon=weapon):
                     saved = saved_state(['generator_church'])
                     saved['weapons'][1] = {'id': weapon, 'clip': 9, 'reserve': 90, 'upgrade': 0}
                     out = self.transaction(saved)
-                    self.check_untouched(out, 'tomb-staff-progress:' + e)
+                    self.check_untouched(out, 'tomb-staff-loadout-mismatch:' + weapon)
                     self.assertNotIn(['giveweapon', weapon], out['calls'])
         saved = saved_state(['generator_church'], melee='staff_air_melee_zm')
-        self.check_untouched(self.transaction(saved), 'tomb-staff-progress:air')
+        self.check_untouched(self.transaction(saved), 'tomb-staff-loadout-mismatch:staff_air_melee_zm')
 
     def test_the_raw_weapon_route_is_what_the_refusal_replaces(self):
         # Control: the same save on a map without the extension (generic core)
@@ -923,14 +928,6 @@ class TombMutationTests(TombCase):
         'r5': dict(flags={'pack_machine_in_use': 1}),
         'r6': dict(ai=[{'is_mechz': 1}]),
         'r7': dict(mechz_left_to_spawn=1),
-        'r8_crafted': dict(craftables_crafted={'elemental_staff_fire': 1}),
-        'r8_piece': dict(fields={'piece_staff_zm_gem_air': 1}),
-        'r8_picked': dict(num_staffpieces_picked_up={'elemental_staff_water': 1}),
-        'r8_quest': dict(fields={'quest_state3': 1}),
-        'r8_puzzle': dict(flags={'ice_puzzle_1_complete': 1}),
-        'r8_unlock': dict(flags={'staff_fire_zm_upgrade_unlocked': 1}),
-        'r8_weapon': dict(player={'primaries': ['staff_air_zm'], 'ammo': {'staff_air_zm': [9, 90]}}),
-        'r8_owner': dict(fields={'staff_player1': 2}),
         # The world transients that replaced R9 (design §12).
         'r9_door_opening': dict(records=DOOR, gramo='door_opening'),
         'r9_portal_building': dict(records=['vinyl_player', 'vinyl_fire'], gramo='portal1_building'),
@@ -948,10 +945,6 @@ class TombMutationTests(TombCase):
         'r3_held': 'tomb-generator-midstate:generator_church', 'r3_off': 'tomb-generator-midstate:generator_church',
         'r4': 'tomb-zones-unreadable', 'r4_name': 'tomb-zones-unreadable', 'r5': 'tomb-pap-in-use', 'r6': 'tomb-mechz-alive',
         'r7': 'tomb-mechz-pending',
-        'r8_crafted': 'tomb-staff-progress:fire', 'r8_piece': 'tomb-staff-progress:air',
-        'r8_picked': 'tomb-staff-progress:water', 'r8_quest': 'tomb-staff-progress:lightning',
-        'r8_puzzle': 'tomb-staff-progress:water', 'r8_unlock': 'tomb-staff-progress:fire',
-        'r8_weapon': 'tomb-staff-progress:air', 'r8_owner': 'tomb-staff-progress:air',
         'r9_door_opening': 'tomb-chamber-door-opening', 'r9_portal_building': 'tomb-portal-building:1',
         'r9_teleporting': 'tomb-player-teleporting', 'r9_transit': 'tomb-gramophone-placement',
         'r9_discs': 'tomb-disc-rotating',
@@ -977,18 +970,6 @@ class TombMutationTests(TombCase):
         'r6': (ADAPTER, 'if (isdefined(ai[i].is_mechz) && ai[i].is_mechz && isalive(ai[i])) return "tomb-mechz-alive";',
                'if (0) return "tomb-mechz-alive";'),
         'r7': (ADAPTER, '    if (isdefined(level.mechz_left_to_spawn) && level.mechz_left_to_spawn > 0) return "tomb-mechz-pending";\n', ''),
-        'r8_crafted': (ADAPTER, '        if (isdefined(level.craftables_crafted[craftable]) && level.craftables_crafted[craftable]) return e[i];',
-                       '        if (0) return e[i];'),
-        'r8_piece': (ADAPTER, '            if (field("piece_staff_zm_" + parts[j] + "_" + e[i]) != 0) return e[i];',
-                     '            if (0) return e[i];'),
-        'r8_picked': (ADAPTER, '        if (isdefined(level.num_staffpieces_picked_up[craftable]) && level.num_staffpieces_picked_up[craftable] > 0) return e[i];',
-                      '        if (0) return e[i];'),
-        'r8_quest': (ADAPTER, '        if (quest > 1 || (quest == 1 && field("piece_record_zm_vinyl_" + e[i]) == 0)) return e[i];\n', ''),
-        'r8_puzzle': (ADAPTER, '        if (flag_on(p[i] + "_puzzle_1_complete") || flag_on(p[i] + "_puzzle_2_complete")) return e[i];\n', ''),
-        'r8_unlock': (ADAPTER, '        if (flag_on("staff_" + e[i] + "_zm_upgrade_unlocked")) return e[i];\n', ''),
-        'r8_weapon': (ADAPTER, '            if (element.size) return element;\n        }\n    }\n    // Owner clientfield',
-                      '        }\n    }\n    // Owner clientfield'),
-        'r8_owner': (ADAPTER, '    if (owner != 0)\n', '    if (0)\n'),
         'r9_door_opening': (ADAPTER, '    if (door_opening()) return "tomb-chamber-door-opening";\n', ''),
         'r9_portal_building': (ADAPTER, '    if (n) return "tomb-portal-building:" + n;\n', ''),
         'r9_teleporting': (ADAPTER, '    if (player_teleporting(player)) return "tomb-player-teleporting";\n', ''),
@@ -1050,15 +1031,15 @@ class TombMutationTests(TombCase):
         self.assertEqual(len(named(out, 'generic_power_on')), 1)
 
     def test_saved_staff_guard_bites(self):
-        # Defect 2: without the restore-side R8 the staff is given back raw.
-        old = '    element = saved_staff(plan);\n    if (element.size)\n'
+        # Defect 2: without the loadout check a staff the world does not hold
+        # is given back raw.
+        old = '    miss = loadout_error(world, plan);\n    if (miss.size) return miss;\n'
         saved = saved_state(['generator_church'])
         saved['weapons'][1] = {'id': 'staff_fire_zm', 'clip': 9, 'reserve': 90, 'upgrade': 0}
-        out = self.mutated(ADAPTER, old, '    element = saved_staff(plan);\n    if (0)\n',
+        out = self.mutated('_savequit_tomb_staffs_replay.gsc', old, '',
                            lambda: self.transaction(saved))
-        self.assertIn(['giveweapon', 'staff_fire_zm'], out['calls'])
         with self.assertRaises(AssertionError):
-            self.check_untouched(out, 'tomb-staff-progress:fire')
+            self.check_untouched(out, 'tomb-staff-loadout-mismatch:staff_fire_zm')
 
     def test_lost_first_guard_bites(self):
         # Applying `lost` after the generators lets the PaP grant the

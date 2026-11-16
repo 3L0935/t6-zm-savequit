@@ -407,6 +407,7 @@ revealed_rows(staffs, e)
 consistent(world)
 {
     held_gems = 0;
+    held_staffs = 0;
     charged = 0;
     for (i = 0; i < world.e.size; i++)
     {
@@ -437,12 +438,47 @@ consistent(world)
             level.sq_error = "origins: invalid tomb.world staffs.e " + i + " charges";
             return 0;
         }
+        // An upgraded staff that left the player's hands carries the revive
+        // bookkeeping its respawn loop wrote (craftables:1281-1285); the
+        // capture refuses the window before it (tomb-staff-in-transit).
+        if ((stage == 6 || stage == 7) && row.size != 12)
+        {
+            level.sq_error = "origins: invalid tomb.world staffs.e " + i + " revive";
+            return 0;
+        }
+        // Before the upgrade nothing writes it (only the upgraded loop does).
+        if (stage < 4 && row.size != 10)
+        {
+            level.sq_error = "origins: invalid tomb.world staffs.e " + i + " revive";
+            return 0;
+        }
+        // A gem is pickable only once its plinth rose (main_quest:567-576),
+        // and is consumed only by the craft (OZ/_zm_craftables.gsc:1286-1315).
+        if (row[3] >= 1 && row[4] != 1)
+        {
+            level.sq_error = "origins: invalid tomb.world staffs.e " + i + " teleport";
+            return 0;
+        }
+        if (stage == 0 && row[3] == 2)
+        {
+            level.sq_error = "origins: invalid tomb.world staffs.e " + i + " gem";
+            return 0;
+        }
         if (row[3] == 1) held_gems++;
         if (stage >= 4) charged++;
+        if (stage == 2 || stage == 5) held_staffs++;
     }
     if (held_gems > 1)
     {
         level.sq_error = "origins: invalid tomb.world two gems held";
+        return 0;
+    }
+    // One staff in hand at most: a pickup takes the staff the player holds
+    // (can_pickup_staff and its callers, main_quest:463-499,
+    // craftables:1117-1127).
+    if (held_staffs > 1)
+    {
+        level.sq_error = "origins: invalid tomb.world two staffs held";
         return 0;
     }
     return g_consistent(world.g);

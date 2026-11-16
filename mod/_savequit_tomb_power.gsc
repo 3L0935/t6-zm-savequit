@@ -33,6 +33,9 @@ apply(plan)
 {
     if (restore_power(undefined, plan.power))
     {
+        // The staff slots the plan lent to the stock pickups are back, so the
+        // core's final readback checks them with their ammo.
+        scripts\zm\_savequit_tomb_staffs_replay::unstrip(plan);
         scripts\zm\_savequit_restore::report_entry(plan.report, "power");
         scripts\zm\_savequit_diag::note("origins: generators replayed (" + plan.tomb_world.generators.size + ")");
         return 1;
@@ -57,6 +60,10 @@ restore_power(player, power)
     }
     rt = scripts\zm\_savequit_integration::install();
     rt.restore_irreversible = 1;
+    // Staff parts, gems and crafts first: the church part's one-shot thread
+    // must be defused before a replayed church capture reaches it
+    // (_savequit_tomb_staffs_replay, design §9 step 3 of tomb-staffs-s2.md).
+    if (!scripts\zm\_savequit_tomb_staffs_replay::build(world, player)) return 0;
     if (world.lost)
     {
         common_scripts\utility::flag_set("generator_lost_to_recapture_zombies");
@@ -78,6 +85,16 @@ restore_power(player, power)
     // placement, crypt zone, discs and the Panzer cadence (_savequit_tomb_world,
     // design §4 and §7). Same slot, before the core doors and debris.
     if (!scripts\zm\_savequit_tomb_world::apply_world_state(world, player)) return 0;
+    // Milestones, charger, upgraded and held staff, after the discs settled
+    // (_savequit_tomb_staffs_charger), then one readback of every staff row
+    // through the capture's own classifier.
+    if (!scripts\zm\_savequit_tomb_staffs_charger::upgrade(world, player)) return 0;
+    detail = scripts\zm\_savequit_tomb_staffs_replay::readback(world, player);
+    if (detail.size)
+    {
+        level.sq_error = "origins: tomb-staff-readback:" + detail;
+        return 0;
+    }
     return 1;
 }
 

@@ -14,7 +14,7 @@ const modules = {};
 // the JS mock's method form.
 const entityBuiltins = new Set(['getweaponslistprimaries', 'getweaponammoclip',
   'getweaponammostock', 'hasweapon', 'getweaponslist', 'getperks', 'setperk', 'takeallweapons', 'giveweapon',
-  'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate',
+  'setweaponammoclip', 'setweaponammostock', 'switchtoweaponimmediate', 'takeweapon', 'ghost', 'setmodel',
   'setorigin', 'setplayerangles', 'notify', 'trigger_off', 'playsound', 'showpart', 'hidepart', 'show', 'delete', 'notsolid', 'connectpaths', 'rotateto', 'moveto']);
 // Modules whose VM loops (threads, button polling) cannot run here. They are
 // compiled by gsc-tool; their source text is still loaded for that check.
@@ -210,7 +210,8 @@ const calls = [];
 const gateHeld = Symbol('suspended GSC call');
 // Modules whose `wait` advances the world's real timer instead of suspending.
 const REAL_WAIT = ['restore', 'transit', 'transit_power', 'highrise_power', 'highrise_machines',
-  'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'tomb_world', 'craft', 'craft_replay', 'prison',
+  'nuketown_machines', 'nuketown_schedule', 'tomb', 'tomb_power', 'tomb_world', 'tomb_staffs',
+  'tomb_staffs_replay', 'tomb_staffs_charger', 'craft', 'craft_replay', 'prison',
   'prison_craft', 'prison_machines'];
 let exits = [], flushes = [];
 let spawned = [], deleted = 0, buttons = [], players = [], previousCalls = 0;
@@ -240,6 +241,10 @@ const ctx = {
   spawn: (name, origin) => {
     const ent = {classname: name, origin, deleted: false,
                  delete: () => { deleted++; ent.deleted = true; },
+                 // A script_model's own model and visibility (the Origins
+                 // biplane sentinel, _savequit_tomb_staffs_replay::sentinel).
+                 setmodel: model => { ent.model = model; },
+                 ghost: () => { ent.ghosted = true; },
                  // A point entity: touching means inside the volume box.
                  istouching: vol => (world?.positionTouch ? world.positionTouch(origin, false, vol) : 0)};
     spawned.push(ent);
@@ -307,6 +312,13 @@ const defaultInvokeThread = ctx.__invoke_thread;
 ctx.cos = deg => Math.cos(deg * Math.PI / 180);
 ctx.sin = deg => Math.sin(deg * Math.PI / 180);
 ctx.issubstr = (s, sub) => String(s).includes(sub);
+// Array builtins (guest common_functions 0x94a, 0x951): remove every element
+// equal to the value in place, and membership.
+ctx.arrayremovevalue = (array, value) => {
+  for (let i = array.length - 1; i >= 0; i--) if (array[i] === value) array.splice(i, 1);
+  return array;
+};
+ctx.isinarray = (array, value) => (Array.isArray(array) && array.includes(value) ? 1 : 0);
 // Deterministic draws: the low end by default, the high end on request.
 let randomPick = 'low';
 ctx.randomintrange = (a, b) => (randomPick === 'high' ? b - 1 : a);
@@ -592,7 +604,11 @@ function makeWorld(input) {
     set: (value) => { scoreValue = value; log.push(['score', value]); },
   });
   const out = {level: Object.assign({}, w.level || {}), players: [player], player,
-               time: w.time};
+               time: w.time,
+               // The live weapon records of the player mock, for a map world
+               // that models its own grants and takes (tomb_staffs_fixture.js).
+               held: () => (w.player.held ||= []), primaries: () => (w.player.primaries ||= []),
+               ammo: () => (w.player.ammo ||= {})};
   // Moon's offhand give hook (zm_moon.gsc:1150-1173): a level function pointer,
   // so a JSON world can only ask for it.
   if (w.offhand_override)
@@ -1586,6 +1602,8 @@ const TOMB_FLAGS = ['zone_capture_in_progress', 'recapture_event_in_progress', '
   'teleporter_building_4'];
 function tombWorld(out, cfg, log) {
   const level = out.level;
+  // The staff half (tools/lib/tomb_staffs_fixture.js), built after the chamber.
+  let staffWorld = null;
   level.zombie_team = 'axis';
   level.flag = Object.assign({}, level.flag || {});
   for (const f of TOMB_FLAGS) if (level.flag[f] === undefined) level.flag[f] = 0;
@@ -1612,6 +1630,7 @@ function tombWorld(out, cfg, log) {
     for (const perk of TOMB_PERKS[name]) perks[perk] = {targetname: 'vending_' + perk, is_locked: lock};
     const spec = (cfg.zones || {})[name] || {};
     const z = {script_noteworthy: name, script_int: i + 1,
+      str_zone: name === 'generator_church' ? 'zone_church' : 'zone_' + name,
       n_current_progress: held ? 100 : 0, n_last_progress: held ? 100 : 0,
       ent_flag: {attacked_by_recapture_zombies: 0, current_recapture_target_zone: 0,
                  player_controlled: held ? 1 : 0, zone_contested: 0, zone_initialized: cfg.init_delay ? 0 : 1},
@@ -1657,12 +1676,16 @@ function tombWorld(out, cfg, log) {
   };
   // A tomb flag the map never initialised is a fixture error; door script
   // flags (zombie_door script_flag) are the shared fixture's own.
+  // flagHooks: the stock threads that wait for a flag (the staff charger,
+  // tomb_staffs_fixture.js), run once when it rises.
+  const flagHooks = {};
   const flagSet = name => {
     if (level.flag[name] === undefined && TOMB_FLAGS.includes(name)) throw new Error('flag_set before flag_init: ' + name);
     const was = level.flag[name];
     level.flag[name] = 1;
     // pack_a_punch_think: flag_wait wakes on the next frame.
     if (name === 'all_zones_captured' && !was && !cfg.pap_dead) at(0.05, papEnable);
+    if (!was && flagHooks[name]) for (const fn of flagHooks[name]) fn();
   };
   const flagClear = name => { level.flag[name] = 0; };
   const papEnable = () => {
@@ -1688,7 +1711,9 @@ function tombWorld(out, cfg, log) {
     for (const m of Object.values(z.perk_machines)) if (!stuck) m.is_locked = 0;
     for (const m of z.perk_machines_random) if (!stuck) m.is_locked = 0;
     for (const m of z.mystery_boxes) if (!stuck) m.is_locked = 0;
-    log.push(['level_notify', 'zone_captured_by_player']);
+    // capture_zones:1425, with the zone's own name: the church staff
+    // thread listens for it (tomb_staffs_fixture.js).
+    levelEvent('zone_captured_by_player', z.str_zone);
     setField('packapunch_anim', count());
   };
   out.tombGetfunction = (file, fn) => {
@@ -1698,6 +1723,8 @@ function tombWorld(out, cfg, log) {
     if (cfg.take_absent && file === 'maps/mp/zombies/_zm_craftables' && fn === 'player_take_piece') return undefined;
     if (file === 'maps/mp/zombies/_zm_craftables' && fn === 'player_take_piece') return takePiece;
     if (file === 'maps/mp/zm_tomb_quest_crypt' && fn === 'chamber_disc_move_to_position') return discMove;
+    const staffFn = staffWorld ? staffWorld.lookupFunction(file, fn) : undefined;
+    if (staffFn) return staffFn;
     return undefined;
   };
   out.tombField = name => {
@@ -1805,11 +1832,12 @@ function tombWorld(out, cfg, log) {
   const chamberLog = [];
   const watchers = {};
   const onLevel = (event, fn) => { (watchers[event] = watchers[event] || []).push(fn); };
-  const levelEvent = event => {
+  const levelEvent = (event, ...args) => {
     log.push(['level_notify', event]);
-    for (const fn of watchers[event] || []) fn();
+    for (const fn of watchers[event] || []) fn(...args);
   };
   const takePiece = function (piecespawn) {
+    if (staffWorld && staffWorld.isStaffPiece(piecespawn)) return staffWorld.takeStaffPiece(ctx.self, piecespawn, false);
     const stub = piecespawn && piecespawn.piecestub;
     if (!stub || piecespawn.in_shared_inventory) return;
     if (stub.client_field_id) setField(stub.client_field_id, 1);
@@ -1989,6 +2017,10 @@ function tombWorld(out, cfg, log) {
   }
   // Only the replay's own events are reported; the history above is setup.
   chamberLog.length = 0;
+  // The staff half: built last, on the chamber's event bus and flag hooks.
+  level.notify = (event, ...args) => levelEvent(event, ...args);
+  staffWorld = require('./tomb_staffs_fixture').world(out, cfg, log,
+    {ctx, fields, setField, flagSet, flagClear, at, onLevel, levelEvent, flagHooks});
   out.tombSummary = () => ({
     held: TOMB_NAMES.filter(n => zones[n] && zones[n].ent_flag && zones[n].ent_flag.player_controlled),
     zones: Object.fromEntries(TOMB_NAMES.filter(n => zones[n]).map(n => [n, {
@@ -2018,6 +2050,7 @@ function tombWorld(out, cfg, log) {
       moves: chamberLog.filter(l => l[0] === 'disc_move').map(l => l.slice(1)),
       racing: chamberLog.filter(l => l[0] === 'disc_move_racing').map(l => l[1]),
     },
+    staffs: staffWorld.summary(),
   });
 }
 // Mob of the Dead (zm_prison) afterlife and perk power, reduced to what the
