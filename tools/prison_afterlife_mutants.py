@@ -5,15 +5,30 @@ Design: research/prison-afterlife.md §9. Applies each mutant fragment to mod/
 for real, runs the non-mutation prison suites (tools/lib/prison_afterlife_tests.py)
 against it, prints how many tests turn red and which, then restores the file.
 The first row, `none`, is the unmutated source: it must be 0 red. A mutant
-with 0 red is a guard no test notices. Run from the repo root:
+with 0 red is a guard no test notices. Run from the repo root.
 
-    python3 tools/prison_afterlife_mutants.py
+It rewrites mod/*.gsc IN PLACE (restored in a finally, but a kill -9 leaves a
+mutant behind), so it refuses to run unless SQ_OFFLINE_MUTATION=1 is set. Run
+it in a scratch copy of the repo, never in a checkout you commit from:
+
+    S="$TMPDIR/sq-mut"; mkdir -p "$S" && cp -a mod tools "$S"/ && \\
+        ln -s "$PWD/artifacts" "$S"/artifacts && cd "$S" && \\
+        SQ_OFFLINE_MUTATION=1 python3 tools/prison_afterlife_mutants.py
 """
 import io
+import os
 from pathlib import Path
 import sys
 import unittest
 
+if os.environ.get('SQ_OFFLINE_MUTATION') != '1':
+    sys.exit('refused: this script rewrites mod/*.gsc in place. Copy the repo to a '
+             'scratch directory (copy mod/ and tools/, symlink artifacts/; see the '
+             'docstring) and run it there with '
+             'SQ_OFFLINE_MUTATION=1.')
+# The same variable carries a JSON fragment to tools/lib/gsc_offline.js; the
+# suites set it per call, so the gate value must not leak into their children.
+del os.environ['SQ_OFFLINE_MUTATION']
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/lib'))
 import prison_afterlife_tests as m  # noqa: E402

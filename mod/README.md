@@ -1185,8 +1185,10 @@ v1 `{perk, craft}` power payload, every refusal and named omission) is
 Offline proof: `tools/lib/prison_afterlife_tests.py` (68 tests in
 `tools/test_roundtrip`, every Mob world combined with the craftables fixture)
 and `python3 tools/prison_afterlife_mutants.py`, which applies each guard
-mutant to `mod/` and prints the red tests (43 mutants including the pre-port
-model and slot order, 0 survivors).
+mutant to `mod/` in place and prints the red tests (43 mutants including the
+pre-port model and slot order, 0 survivors). Because it rewrites `mod/`, it
+refuses to run without `SQ_OFFLINE_MUTATION=1`: run it in a scratch copy of
+the repo (same for `tools/emulated_perks_mutants.py`).
 Device measurements 1-4 of the design §11 are still open, as is the load of
 `sq_maps.gsc` (141 211 bytes compiled) on the phone.
 
