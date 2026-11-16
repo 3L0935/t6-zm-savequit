@@ -36,6 +36,21 @@ def perk_label_max():
     return int(match.group(1))
 
 
+def provider_limit(name):
+    """A numeric line budget of the real provider, never a copy of it.
+
+    The inventory band is decided in `_savequit_provider.gsc`: three weapon
+    lines normally, two when a perk has to be drawn as text. The tests read the
+    value instead of restating it, so a change to the budget cannot silently
+    pass here.
+    """
+    source = (ROOT / 'mod/_savequit_provider.gsc').read_text()
+    match = re.search(rf'\n{name}\(\) \{{ return (\d+); \}}', source)
+    if not match:
+        raise AssertionError(f'{name}() not found in _savequit_provider.gsc')
+    return int(match.group(1))
+
+
 def hud_number(name):
     """A numeric layout constant of the real HUD, never a copy of it."""
     source = (ROOT / 'mod/_savequit_hud.gsc').read_text()
@@ -515,6 +530,66 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('RAY GUN  3/9', texts)
         self.assertIn('FRAG GRENADE', texts)
 
+    # --- the text fallback owns the third inventory line -------------------
+
+    def weapon_column(self, opened):
+        """The inventory text element: the block that starts with a weapon."""
+        inventory = [e for e in opened['elements'] if 'AK74U' in (e.get('text') or '')]
+        self.assertEqual(len(inventory), 1, [e.get('text') for e in opened['elements']])
+        return inventory[0]
+
+    def test_text_fallback_owns_the_third_weapon_line(self):
+        # TranZit holds the Juggernog icon but not Mule Kick's, so the perk is a
+        # label: the panel keeps two weapon lines and drops the equipment line.
+        # The saved third weapon is the documented cost of that trade
+        # (notes/BACKLOG.md, "Panel: third weapon under a text fallback").
+        three = [{'id': 'ak74u_zm', 'clip': 20, 'reserve': 120, 'upgrade': 0},
+                 {'id': 'galil_zm', 'clip': 30, 'reserve': 150, 'upgrade': 1},
+                 {'id': 'ray_gun_zm', 'clip': 3, 'reserve': 9, 'upgrade': 0}]
+        opened = self.provider(self.seeded('zm_transit', weapons=three,
+                                           equipment=['frag_grenade_zm'],
+                                           perks=['specialty_armorvest',
+                                                  'specialty_additionalprimaryweapon']),
+                               ['arm', 'open'], map_key='zm_transit')['steps'][-1]
+        lines = '\n'.join(opened['texts']).split('\n')
+        # one perk still has its icon; the other one is the text that owns the line
+        self.assertIn('specialty_juggernaut_zombies', opened['materials'])
+        self.assertIn('MULE KICK', lines)
+        inventory = self.weapon_column(opened)
+        self.assertEqual(len(inventory['text'].split('\n')), provider_limit('fallback_weapon_max'))
+        self.assertEqual(inventory['text'], 'AK74U  20/120\nGALIL  30/150  UP')
+        self.assertNotIn('RAY GUN  3/9', inventory['text'])
+        self.assertNotIn('FRAG GRENADE', lines)
+
+    def test_icon_perks_keep_three_weapons_and_the_equipment_line(self):
+        # The control case: zm_tomb precaches Mule Kick's material, so every
+        # perk is an icon and the extra line stays a weapon's.
+        three = [{'id': 'ak74u_zm', 'clip': 20, 'reserve': 120, 'upgrade': 0},
+                 {'id': 'galil_zm', 'clip': 30, 'reserve': 150, 'upgrade': 1},
+                 {'id': 'ray_gun_zm', 'clip': 3, 'reserve': 9, 'upgrade': 0}]
+        opened = self.provider(self.seeded('zm_tomb', weapons=three,
+                                           equipment=['frag_grenade_zm'],
+                                           perks=['specialty_additionalprimaryweapon']),
+                               ['arm', 'open'], map_key='zm_tomb')['steps'][-1]
+        self.assertEqual([m for m in opened['materials'] if m != 'black'],
+                         ['specialty_additionalprimaryweapon_zombies'])
+        inventory = self.weapon_column(opened)
+        self.assertEqual(len(inventory['text'].split('\n')), provider_limit('weapon_max'))
+        self.assertIn('RAY GUN  3/9', inventory['text'])
+        self.assertIn('FRAG GRENADE', '\n'.join(opened['texts']))
+
+    def test_a_save_without_perks_keeps_the_full_inventory(self):
+        # No perk, so nothing is drawn as text and no line is reserved.
+        three = [{'id': 'ak74u_zm', 'clip': 20, 'reserve': 120, 'upgrade': 0},
+                 {'id': 'galil_zm', 'clip': 30, 'reserve': 150, 'upgrade': 0},
+                 {'id': 'ray_gun_zm', 'clip': 3, 'reserve': 9, 'upgrade': 0}]
+        opened = self.provider(self.seeded('zm_modded_map', weapons=three,
+                                           equipment=['frag_grenade_zm'], perks=[]),
+                               ['arm', 'open'], map_key='zm_modded_map')['steps'][-1]
+        inventory = self.weapon_column(opened)
+        self.assertEqual(len(inventory['text'].split('\n')), provider_limit('weapon_max'))
+        self.assertIn('FRAG GRENADE', '\n'.join(opened['texts']))
+
     def test_long_multi_word_key_is_cut_on_a_word_boundary(self):
         # A modded map named with words must lose whole words, never half of one.
         key = 'zm_alpha_bravo_charlie_delta_echo'
@@ -569,8 +644,12 @@ class ProviderTests(unittest.TestCase):
         texts = opened['texts']
         for label in (perk_table()[perk] for perk in perks):
             self.assertTrue(label_shown(label, texts), label)
-        self.assertTrue(any('RAY GUN' in text for text in texts))
-        self.assertTrue(any('FRAG GRENADE' in text for text in texts))
+        # Eight text labels: the third weapon line and the equipment line are
+        # the text block's, as recorded by test_text_fallback_owns_the_third_weapon_line.
+        joined = '\n'.join(texts)
+        self.assertTrue(any('GALIL' in text for text in texts))
+        self.assertNotIn('RAY GUN', joined)
+        self.assertNotIn('FRAG GRENADE', joined)
         self.assertTrue(all(e.get('alpha') == 0 for e in opened['elements'] if e.get('text') == ''))
 
     def test_startup_choice_uses_centered_bounded_columns(self):
@@ -639,9 +718,12 @@ class ProviderTests(unittest.TestCase):
         lines = '\n'.join(opened['texts']).split('\n')
         self.assertIn('ROUND 2147483647', lines)
         self.assertTrue(any(line.endswith(' - ROUND 2147483647') for line in lines))
-        self.assertEqual(lines.count('RAY GUN'), 3)
-        self.assertEqual(lines.count('2147483647/2147483647 UP'), 3)
-        self.assertIn('FRAG GRENADE', lines)
+        # A modded map has no proven perk material, so the text fallback keeps
+        # two weapon lines and no equipment line (provider_limit below).
+        limit = provider_limit('fallback_weapon_max')
+        self.assertEqual(lines.count('RAY GUN'), limit)
+        self.assertEqual(lines.count('2147483647/2147483647 UP'), limit)
+        self.assertNotIn('FRAG GRENADE', lines)
         inventory = next(e for e in opened['elements'] if '2147483647/2147483647 UP' in (e.get('text') or ''))
         self.assertTrue(all(len(line) * GLYPH_ADVANCE <= 210 for line in inventory['text'].split('\n')))
         self.assertLessEqual(inventory['y'] + (len(inventory['text'].split('\n')) - 0.5) * LINE_HEIGHT,
