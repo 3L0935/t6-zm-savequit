@@ -1,0 +1,63 @@
+# usermaps/zm_theater/zm_theater.ff pulled from the phone 2026-11-23, sha256 95ae9bacc7e8d32fb3f57228d4cd527a7ed0b796146b0d5cd90bd15e47a02612
+# decompressed with research/evidence/dlc5-extraction/unpack.py (OAT v0.34.0 key), zone sha256 55dc33430440e742cab1ce9d03f2dcf358a4149a387612b2eb702f30ad483320
+# every zm_perk_machine struct in the zone, verbatim:
+{
+"angles" "0 270 0"
+"targetname" "zm_perk_machine"
+"origin" "531 -1261.5 79"
+"model" "zombie_vending_revive"
+"classname" "script_struct"
+"script_string" "zclassic_perks_default zclassic_perks_theater"
+"script_noteworthy" "specialty_quickrevive"
+"guid" "F338C03C"
+}
+{
+"angles" "0 180 0"
+"script_string" "zclassic_perks_default zclassic_perks_theater"
+"targetname" "zm_perk_machine"
+"origin" "1268.5 141 -16.34"
+"model" "zombie_vending_sleight"
+"classname" "script_struct"
+"script_noteworthy" "specialty_fastreload"
+"guid" "450A964F"
+}
+{
+"angles" "0 90 0"
+"targetname" "zm_perk_machine"
+"origin" "-1732 -378.5 0"
+"model" "zombie_vending_doubletap"
+"classname" "script_struct"
+"script_string" "zclassic_perks_default zclassic_perks_theater"
+"script_noteworthy" "specialty_rof"
+"guid" "5069942D"
+}
+{
+"angles" "0 180 0"
+"targetname" "zm_perk_machine"
+"origin" "-328.5 -492 5.5"
+"model" "zombie_vending_jugg"
+"classname" "script_struct"
+"script_string" "zclassic_perks_default zclassic_perks_theater"
+"script_noteworthy" "specialty_armorvest"
+"guid" "9B83733F"
+}
+{
+"angles" "0 90 0"
+"targetname" "zm_perk_machine"
+"origin" "1174.9 -364.74 320.12"
+"model" "zombie_vending_three_gun"
+"classname" "script_struct"
+"script_string" "zclassic_perks_default zclassic_perks_theater"
+"script_noteworthy" "specialty_additionalprimaryweapon"
+"guid" "5069942D"
+}
+{
+"targetname" "zm_perk_machine"
+"script_noteworthy" "specialty_weapupgrade"
+"angles" "0 180 0"
+"classname" "script_struct"
+"model" "zombie_vending_packapunch"
+"origin" "6.26 -488.09 320.42"
+"target" "pf30_auto3"
+"guid" "095656BE"
+}
