@@ -11,10 +11,11 @@ module rewrites them into the release files declared in `mod/bundles.json`:
 - a reference into the same release file becomes a local call `f(` or a local
   pointer `::f`; a reference into another one becomes
   `scripts\\zm\\<release>::f`;
-- a function name defined by two modules of one release file, or called as a
-  builtin by another module of that file, is renamed `<module>_<name>` together
-  with all of its references (GSC names are unique and case-insensitive per
-  file); `main` and `init` are never renamed;
+- a function name defined by two modules of one release file, called as a
+  builtin by another module of that file, or equal to a global engine builtin
+  (a bare call to it links to the builtin on the port), is renamed
+  `<module>_<name>` together with all of its references (GSC names are unique
+  and case-insensitive per file); `main` and `init` are never renamed;
 - each definition is preceded by `// sq-origin: <module>::<name>`.
 
 `verify()` then re-reads the release files on their own (markers, local
@@ -61,13 +62,17 @@ BUILTIN_TABLES = (Path(__file__).resolve().parents[2] / 'research' / 'evidence'
                   / 'guest-server-builtins.tsv',)
 
 
-def engine_builtins():
-    """Global and method builtin names of the Android guest server VM (lowercase)."""
+def engine_builtins(methods=True):
+    """Builtin names of the Android guest server VM (lowercase).
+
+    methods=False keeps the global tables only (`functions`, `common_functions`,
+    ...), the ones a bare `name(...)` call can reach.
+    """
     names = set()
     for table in BUILTIN_TABLES:
         for line in table.read_text().splitlines()[1:]:
             columns = line.split('\t')
-            if len(columns) >= 3:
+            if len(columns) >= 3 and (methods or not columns[0].startswith('methods')):
                 names.add(columns[2].lower())
     return names
 
@@ -178,9 +183,17 @@ def load_plan(source_dir):
 class Fusion:
     """Resolution and renaming over one source tree and one plan."""
 
-    def __init__(self, source_dir, plan=None, engine_names=None):
+    def __init__(self, source_dir, plan=None, engine_names=None, engine_globals=None):
         self.source_dir = Path(source_dir)
         self.engine_names = engine_builtins() if engine_names is None else set(engine_names)
+        # Global builtins (not methods). Device-measured on T6Requiem 2.4
+        # (artifacts/device-2026-11-23, research/fusion-builtin-shadowing.md): a
+        # bare call to a name that is also a global builtin links to the
+        # builtin even when the calling file defines that name, so the fused
+        # `line(m, pos)` ran GScr_line and the choice rows came out empty.
+        if engine_globals is None:
+            engine_globals = engine_builtins(methods=False) if engine_names is None else ()
+        self.engine_globals = set(engine_globals)
         self.plan = plan if plan is not None else load_plan(self.source_dir)
         self.modules = {}
         self.bundle_of = {}
@@ -282,7 +295,7 @@ class Fusion:
                         builtins.add(target)
             taken = set(owners)
             for key, files_defining in sorted(owners.items()):
-                if len(files_defining) == 1 and key not in builtins:
+                if len(files_defining) == 1 and key not in builtins and key not in self.engine_globals:
                     continue
                 if key in ENTRY_POINTS:
                     raise BundleError(f'{bundle}: entry point {key} would need a rename '

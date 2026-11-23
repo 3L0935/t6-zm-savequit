@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools' / 'lib'))
 from cap_model import CAP, collect, parse_listing, replace_ours  # noqa: E402
 from mod_builtins import check_repository, definitions  # noqa: E402
-from release_fusion import (BundleError, Fusion, load_plan, release_symbols,  # noqa: E402
+from release_fusion import (BundleError, Fusion, engine_builtins, load_plan, release_symbols,  # noqa: E402
                             source_symbols, verify)
 
 MOD = ROOT / 'mod'
@@ -129,6 +129,21 @@ class ReleaseFusionTests(unittest.TestCase):
         report = check_repository(files=self.files)
         self.assertTrue(report.ok, '\n'.join(report.failures))
         self.assertGreater(report.calls, 400)
+
+    def test_no_release_function_shadows_a_global_builtin(self):
+        # Device run 2026-11-23 (T6Requiem 2.4): the fused panel::line() was
+        # linked to GScr_line, so the choice rows rendered empty
+        # (research/fusion-builtin-shadowing.md). Any release definition named
+        # after a global builtin is the same bug on another surface.
+        globals_ = engine_builtins(methods=False)
+        self.assertIn('line', globals_)
+        for name, text in self.files.items():
+            defined = {d.lower() for d in definitions(text)}
+            with self.subTest(file=name):
+                self.assertEqual(sorted(defined & globals_), [])
+        self.assertIn('\npanel_line(', self.files['sq_interface.gsc'])
+        self.assertIn('text = panel_line( m, pos )'.replace(' ', ''),
+                      self.files['sq_interface.gsc'].replace(' ', ''))
 
     @unittest.skipUnless(Path(GSC_TOOL).is_file(), 'gsc-tool not installed')
     def test_every_release_file_compiles(self):
