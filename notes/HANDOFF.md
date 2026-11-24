@@ -14,9 +14,9 @@ history (`git show 330bdb6:notes/HANDOFF.md`). The commits it cited
   (`github.com:3L0935/t6-zm-savequit`). `main` = `680d675` + the three
   2026-11-16 integration passes (up to `d72a0f9`/`0258581`) + this hygiene
   pass (`b80e5ea`) + integration 4: Origins staffs `f92af80`, R3 seamless
-  install `2c766b7`, Mob quest `c3d5275`. **Pushed on 2026-11-23:** the remote
-  tip is `419b593` (T6Requiem Beta 2.4 research), i.e. 43 commits on top of
-  `680d675`; local `main` is in phase with `origin/main` and the tree is clean.
+  install `2c766b7`, Mob quest `c3d5275`. **Pushed on 2026-11-23:** `origin/main`
+  carries 43 commits on top of `680d675` (through `419b593`, T6Requiem Beta 2.4
+  research); local `main` is in phase with the remote and the tree is clean.
 - Save schema **v9** (`mod/_savequit_schema.gsc:4`); v6-v8 stay replayable
   (`replayable()`), v1-v5 readable for inspection only.
 - `mod/`: `main.gsc` + 86 `_savequit_*` modules, fused by `tools/build_mod.sh`
