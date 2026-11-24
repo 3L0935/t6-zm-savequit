@@ -5,7 +5,8 @@ One page to restart the project. Read this, then `notes/STATUS.md`,
 (hygiene card `t_9e74d04d`); the previous diary-style version is in git
 history (`git show 330bdb6:notes/HANDOFF.md`). The commits it cited
 (`4b500ef`, `ef45d97`, `6c8cf2e`) no longer exist: history was squashed into
-`680d675`.
+`680d675`. The `main` line below was re-checked against `origin` on
+2026-11-24.
 
 ## Where `main` is
 
@@ -13,7 +14,9 @@ history (`git show 330bdb6:notes/HANDOFF.md`). The commits it cited
   (`github.com:3L0935/t6-zm-savequit`). `main` = `680d675` + the three
   2026-11-16 integration passes (up to `d72a0f9`/`0258581`) + this hygiene
   pass (`b80e5ea`) + integration 4: Origins staffs `f92af80`, R3 seamless
-  install `2c766b7`, Mob quest `c3d5275`. **Nothing of it is pushed.**
+  install `2c766b7`, Mob quest `c3d5275`. **Pushed on 2026-11-23:** the remote
+  tip is `419b593` (T6Requiem Beta 2.4 research), i.e. 43 commits on top of
+  `680d675`; local `main` is in phase with `origin/main` and the tree is clean.
 - Save schema **v9** (`mod/_savequit_schema.gsc:4`); v6-v8 stay replayable
   (`replayable()`), v1-v5 readable for inspection only.
 - `mod/`: `main.gsc` + 86 `_savequit_*` modules, fused by `tools/build_mod.sh`
@@ -96,5 +99,6 @@ generic core + per-map adapter.
    (needs elo + phone).
 2. One save → quit → relaunch → resume on TranZit on the phone with this build,
    then the panel-scale frames of `research/panel-text-scale.md` §5.
-3. Push `main` on elo's go, then device runs per extension (Nuketown, Die Rise,
-   Mob, Origins, ccube, DLC5 `zm_factory`).
+3. Device runs per extension (Nuketown, Die Rise, Mob, Origins, ccube, DLC5
+   `zm_factory`). `main` is already pushed (`419b593`), so every run starts
+   from `origin/main`.
