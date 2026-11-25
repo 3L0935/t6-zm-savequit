@@ -1,0 +1,25 @@
+# rebuild_guest_image.py on t6zm_guest.elf 2.4.1 sha256 7c1eabc905e68e1f66cf8613609de40ff96351b93ebcb06447816597f50df50a
+copy records applied: 46357, fixups applied: 36724
+openfile: 3 string(s), 2 builtin row(s)
+  row 0x38d3e08 id 0x4ac args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+  row 0x3958f00 id 0x4ac args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+closefile: 3 string(s), 2 builtin row(s)
+  row 0x38d3e20 id 0xd8 args 1..1 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+  row 0x3958f18 id 0xd8 args 1..1 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+fprintln: 3 string(s), 2 builtin row(s)
+  row 0x38d3e38 id 0x1ba args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+  row 0x3958f30 id 0x1ba args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+fprintfields: 3 string(s), 2 builtin row(s)
+  row 0x38d3e50 id 0x1b9 args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+  row 0x3958f48 id 0x1b9 args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+freadln: 3 string(s), 2 builtin row(s)
+  row 0x38d3e68 id 0x1bc args 1..1 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+  row 0x3958f60 id 0x1bc args 1..1 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+fgetarg: 3 string(s), 2 builtin row(s)
+  row 0x38d3e80 id 0x189 args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+  row 0x3958f78 id 0x189 args 2..2 handler 0x2999c0 _Z19Recorder_GotoTime_fv
+setdvar: 6 string(s), 2 builtin row(s)
+  row 0x38d3700 id 0x604 args 2..2 handler 0x4bdf44 _Z12GScr_SetDvarv
+  row 0x3958ea0 id 0x604 args 2..2 handler 0x42e200 _Z12CScr_SetDvarv
+# Recorder_GotoTime_f body:
+  2999c0: d65f03c0     	ret

@@ -1,5 +1,9 @@
 # T6Requiem Beta 2.4: what changed for the mod
 
+Partly superseded by `research/t6requiem-2.4.1-delta.md` (2026-11-25): finding
+5 is read there (the fixed 64-slot loader table is gone since 2.4; the real
+script limit is not measured).
+
 Owner: session 2026-11-23. Static read of the APK pulled from elo's phone, plus
 the first device log produced by 2.4. Scope: only what touches Save & Quit.
 The 2.3 inventory (`research/t6requiem-2.3-apk-inventory.md`) is the baseline;
