@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Count the custom GSC scripts T6Requiem 2.3 collects for one map (64 cap).
+"""Count the custom GSC scripts T6Requiem collects for one map.
 
 Reads a game-root listing (see tools/lib/cap_model.py), optionally replaces
-our files by a release tree, and prints the per pass x root demand, the slot
-order, the refusals and the margin left under the 64-script cap.
+our files by a release tree, and prints the per pass x root demand and the
+slot order. With `--port 2.3` (default, the 64-slot loader) it also predicts
+the refusals and the margin. With `--port 2.4` (any port since 2.4) no loader
+cap binds and the real limit is the engine's, which a listing cannot predict:
+the report says so, and whether the scripts loaded is read from the device
+log with tools/load_audit.py.
 
 Reproduce the 2026-11-10 inventory (device listing, DLC5 active):
 
@@ -25,7 +29,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
-from cap_model import CAP, collect, parse_listing, replace_ours, table  # noqa: E402
+from cap_model import PORTS, TABLE_2_4, collect, parse_listing, replace_ours, table  # noqa: E402
 
 # Files of this project in the game root: the bundled release (`sq_*.gsc`), the
 # pre-bundle release (`main.gsc` + `_savequit_*.gsc`) and the device probes
@@ -52,9 +56,15 @@ def report(budget, title):
     for pass_dir, root, mine, theirs in table(budget, ours):
         lines.append(f'{pass_dir:<24}{root:<10}{mine:>6}{theirs:>7}')
     mine = budget.count(lambda e: ours(e.path))
-    lines.append(f'demanded {budget.demanded} (ours {mine}, third party {budget.demanded - mine}), '
-                 f'cap {CAP}, loaded {len(budget.loaded)}, refused {len(budget.refused)}, '
-                 f'margin {budget.margin}')
+    if budget.cap is None:
+        lines.append(f'demanded {budget.demanded} (ours {mine}, third party {budget.demanded - mine}), '
+                     f'port {budget.port}: no loader cap binds (growable table, {TABLE_2_4} entries)')
+        lines.append('real limit: engine (script variables, strings, memory), not predictable from a '
+                     'listing; check the device log: tools/load_audit.py <t6requiem_log.txt>')
+    else:
+        lines.append(f'demanded {budget.demanded} (ours {mine}, third party {budget.demanded - mine}), '
+                     f'port {budget.port} cap {budget.cap}, loaded {len(budget.loaded)}, '
+                     f'refused {len(budget.refused)}, margin {budget.margin}')
     if not budget.zone_scripts:
         lines.append('zone scripts: none counted (invisible in a listing; see --zone)')
     for entry in budget.refused:
@@ -73,6 +83,8 @@ def main(argv=None):
     parser.add_argument('--zone', action='append', default=[], metavar='PASS=N',
                         help='add N zone scripts to a pass, e.g. scripts/zm/=2')
     parser.add_argument('--order', action='store_true', help='print the slot order')
+    parser.add_argument('--port', choices=sorted(PORTS), default='2.3',
+                        help='loader version: 2.3 (64-slot cap) or 2.4 (any port since 2.4)')
     args = parser.parse_args(argv)
 
     paths = parse_listing(Path(args.listing).read_text())
@@ -86,7 +98,7 @@ def main(argv=None):
         zones[key] = int(value)
     worst = 0
     for mapname in args.map:
-        budget = collect(paths, mapname, args.fs_game, zones)
+        budget = collect(paths, mapname, args.fs_game, zones, port=args.port)
         print(report(budget, title))
         if args.order:
             for index, entry in enumerate(budget.loaded, 1):

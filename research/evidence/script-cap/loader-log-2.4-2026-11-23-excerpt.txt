@@ -1,0 +1,60 @@
+# Excerpt of artifacts/device-2026-11-23/t6requiem_log.txt (T6Requiem Beta 2.4, host built Nov 18 2026), SM-F971B.
+# Kept: the [mods] loader lines, the 2.4-only loader lines and the first ten 'script error in sq_' lines. sha256 of the full log:
+# 891273774c7c3ddd18541d495400a7540b709eabc9059c7b070bfc951a77f8fe
+[   36.455] I tid 19197 | guest: [mods] 7 autoexec script(s) found for zm / zm_transit
+[   36.456] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\reviveIconFIX.gsc as scripts/zm/reviveiconfix (main no, init yes)
+[   36.488] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_b2w.gsc as scripts/zm/sq_b2w (main no, init no)
+[   36.488] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_interface.gsc as scripts/zm/sq_interface (main no, init no)
+[   36.489] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_maps.gsc as scripts/zm/sq_maps (main no, init no)
+[   36.489] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_restore.gsc as scripts/zm/sq_restore (main no, init no)
+[   36.490] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_runtime.gsc as scripts/zm/sq_runtime (main yes, init yes)
+[   36.490] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_storage.gsc as scripts/zm/sq_storage (main no, init no)
+[   36.490] I tid 19197 | guest: [mods] 7 of 7 script(s) loaded
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::draw +313: type int is not a vector
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +43: size cannot be applied to undefined
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +44: pair '0' and 'undefined' has unmatching types 'int' and 'undefined'
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +45: cannot cast undefined to bool
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +60: cannot cast undefined to string
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +73: pair 'undefined' and '
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +74: cannot cast undefined to bool
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +93: pair '' and 'undefined' has unmatching types 'string' and 'undefined'
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +43: size cannot be applied to undefined
+[   39.217] I tid 19235 | guest: WARNING: server script error in sq_interface::bounded +44: pair '1' and 'undefined' has unmatching types 'int' and 'undefined'
+[   75.504] I tid 19197 | guest: [mods] script file cache: 0 object(s) freed, 0 still linked and kept
+[  113.107] I tid 19197 | guest: [mods] maps/mp/gametypes_zm/zstandard.gsc: in no zone, loose file or search path; using Requiem's shared Survival (base-game zstandard)
+[  113.205] I tid 19197 | guest: [mods] 27 autoexec script(s) found for zm / zm_theater
+[  113.206] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\reviveIconFIX.gsc as scripts/zm/reviveiconfix (main no, init yes)
+[  113.243] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_b2w.gsc as scripts/zm/sq_b2w (main no, init no)
+[  113.243] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_interface.gsc as scripts/zm/sq_interface (main no, init no)
+[  113.244] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_maps.gsc as scripts/zm/sq_maps (main no, init no)
+[  113.244] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_restore.gsc as scripts/zm/sq_restore (main no, init no)
+[  113.244] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_runtime.gsc as scripts/zm/sq_runtime (main yes, init yes)
+[  113.244] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\sq_storage.gsc as scripts/zm/sq_storage (main no, init no)
+[  113.246] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_aifixes.gsc as scripts/zm/zzz_dlc5_aifixes (main yes, init yes)
+[  113.248] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_bo1vox.gsc as scripts/zm/zzz_dlc5_bo1vox (main yes, init yes)
+[  113.248] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_deathfall.gsc as scripts/zm/zzz_dlc5_deathfall (main yes, init yes)
+[  113.249] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_extras.gsc as scripts/zm/zzz_dlc5_extras (main yes, init yes)
+[  113.250] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_permaperks.gsc as scripts/zm/zzz_dlc5_permaperks (main yes, init yes)
+[  113.251] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_wunderwaffe.gsc as scripts/zm/zzz_dlc5_wunderwaffe (main yes, init yes)
+[  113.252] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_nmlendless.gsc as scripts/zm/zzz_nmlendless (main yes, init yes)
+[  113.255] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_nmlperks.gsc as scripts/zm/zzz_nmlperks (main yes, init yes)
+[  113.255] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_nmlwallbuys.gsc as scripts/zm/zzz_nmlwallbuys (main yes, init yes)
+[  113.256] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_protoround.gsc as scripts/zm/zzz_protoround (main yes, init yes)
+[  113.256] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_temple_specials.gsc as scripts/zm/zzz_temple_specials (main yes, init yes)
+[  113.257] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moona51power.gsc as scripts/zm/zzz_zm_moona51power (main yes, init yes)
+[  113.257] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonalarm.gsc as scripts/zm/zzz_zm_moonalarm (main yes, init yes)
+[  113.257] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonearth.gsc as scripts/zm/zzz_zm_moonearth (main yes, init yes)
+[  113.257] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moongate.gsc as scripts/zm/zzz_zm_moongate (main yes, init yes)
+[  113.258] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonmusic.gsc as scripts/zm/zzz_zm_moonmusic (main yes, init yes)
+[  113.258] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonnml.gsc as scripts/zm/zzz_zm_moonnml (main yes, init yes)
+[  113.258] I tid 19197 | guest: [mods] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_roundfix.gsc as scripts/zm/zzz_zm_roundfix (main yes, init yes)
+[  113.258] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\zm_theater\zzz_protoround.gsc as scripts/zm/zm_theater/zzz_protoround (main yes, init yes)
+[  113.259] I tid 19197 | guest: [mods] loaded C:\t6zm\scripts\zm\zm_theater\zzz_zm_roundfix.gsc as scripts/zm/zm_theater/zzz_zm_roundfix (main yes, init yes)
+[  113.259] I tid 19197 | guest: [mods] 27 of 27 script(s) loaded
+[  114.260] I tid 19197 | guest: [mods] clientscripts/mp/gametypes/zstandard.csc: in no zone, loose file or search path; using Requiem's shared Survival (base-game zstandard)
+[  114.320] I tid 19197 | guest: [mods/csc] 4 autoexec script(s) found for zm / zm_theater
+[  114.320] I tid 19197 | guest: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_dlc5_permaperks.csc as scripts/zm/zzz_dlc5_permaperks (main yes, init yes)
+[  114.320] I tid 19197 | guest: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_kinoreviveicon.csc as scripts/zm/zzz_kinoreviveicon (main yes, init yes)
+[  114.321] I tid 19197 | guest: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonalarm.csc as scripts/zm/zzz_zm_moonalarm (main yes, init yes)
+[  114.321] I tid 19197 | guest: [mods/csc] loaded C:\t6zm\mods\DLC5\scripts\zm\zzz_zm_moonearth.csc as scripts/zm/zzz_zm_moonearth (main yes, init yes)
+[  114.321] I tid 19197 | guest: [mods/csc] 4 of 4 script(s) loaded

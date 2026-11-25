@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The 64-script budget model must reproduce the measured loader logs.
+"""The script budget model and the loader-log reader must reproduce the measured logs.
 
 `tools/lib/cap_model.py` is only trusted because it reproduces, on the
 2026-11-10 device listing, what T6Requiem 2.3 logged on that device:
@@ -12,8 +12,16 @@
 
 The release checks then use the same model on the bundled tree.
 
+Since 2.4 the loader has no binding cap (research/t6requiem-2.4.1-delta.md §2):
+the model keeps the collection order, checked here against the 2026-11-23 2.4
+log (excerpt research/evidence/script-cap/loader-log-2.4-2026-11-23-excerpt.txt),
+and the device log becomes the measurement (tools/lib/loader_log.py,
+tools/load_audit.py), tested on both excerpts.
+
     tools/test_script_budget.py [-v]
 """
+import contextlib
+import io
 from pathlib import Path
 import re
 import sys
@@ -22,10 +30,12 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools' / 'lib'))
 from cap_model import CAP, collect, parse_listing, replace_ours  # noqa: E402
+import loader_log  # noqa: E402
 
 EVIDENCE = ROOT / 'research' / 'evidence' / 'script-cap'
 LISTING = EVIDENCE / 'device-gsc-sha256-2026-11-10.txt'
 LOG = EVIDENCE / 'loader-log-1255-excerpt.txt'
+LOG_24 = EVIDENCE / 'loader-log-2.4-2026-11-23-excerpt.txt'
 
 import importlib.util  # noqa: E402
 
@@ -33,6 +43,9 @@ import importlib.util  # noqa: E402
 _spec = importlib.util.spec_from_file_location('script_budget_cli', ROOT / 'tools' / 'script_budget.py')
 cli = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cli)
+_audit_spec = importlib.util.spec_from_file_location('load_audit_cli', ROOT / 'tools' / 'load_audit.py')
+audit = importlib.util.module_from_spec(_audit_spec)
+_audit_spec.loader.exec_module(audit)
 
 DLC5_MAPS = ('zm_prototype', 'zm_asylum', 'zm_sumpf', 'zm_factory', 'zm_theater',
              'zm_cosmodrome', 'zm_pentagon', 'zm_temple', 'zm_moon')
@@ -127,6 +140,108 @@ class ModelTests(unittest.TestCase):
         budget = collect(['scripts/zm/a.gsc', 'scripts/zm/zm_x/b.gsc'], 'zm_x',
                          zone_scripts={'scripts/zm/': 2})
         self.assertEqual([e.root for e in budget.loaded], ['game', 'zone', 'zone', 'game'])
+
+
+class Port24ModelTests(unittest.TestCase):
+    def test_no_loader_cap_binds(self):
+        paths = [f'scripts/zm/f{i:02d}.gsc' for i in range(90)]
+        budget = collect(paths, 'zm_x', port='2.4')
+        self.assertEqual((len(budget.loaded), budget.refused, budget.margin, budget.cap), (90, [], None, None))
+        self.assertEqual(len(collect(paths, 'zm_x').refused), 90 - CAP)
+
+    def test_unknown_port_is_refused(self):
+        with self.assertRaises(ValueError):
+            collect([], 'zm_x', port='9.9')
+
+    def test_theater_load_order_is_the_logged_one(self):
+        # The 2.4 log loaded 27 files for zm_theater + mods/DLC5: the model,
+        # run on exactly those files, reproduces the logged order (game root
+        # before mods/, scripts/zm/ before scripts/zm/<map>/).
+        log = loader_log.parse(LOG_24.read_text())
+        theater = [s for s in log.sessions if s.map == 'zm_theater' and s.vm == 'server'][0]
+        logged = [e.path for e in theater.loaded]
+        budget = collect(logged, 'zm_theater', 'mods/DLC5', port='2.4')
+        self.assertEqual([e.path for e in budget.loaded], logged)
+        self.assertEqual(budget.skipped, [])
+
+
+class LoaderLogTests(unittest.TestCase):
+    def test_23_excerpt(self):
+        log = loader_log.parse(LOG.read_text())
+        self.assertEqual(log.port, '2.3')
+        server = [s for s in log.sessions if s.vm == 'server']
+        self.assertEqual(len(server), 1)
+        transit = server[0]
+        self.assertEqual((transit.map, transit.found, transit.cap, transit.summary), ('zm_transit', 64, 64, (63, 64)))
+        capped = [path for path, reason in transit.refused if reason == 'more than 64 scripts']
+        model = collect(parse_listing(LISTING.read_text()), 'zm_transit', 'mods/DLC5')
+        self.assertEqual(capped, [e.path for e in model.refused])
+        unresolved = [r for p, r in transit.refused if p.endswith('zzz_sq_replacefunc.gsc')]
+        self.assertEqual(len(unresolved), 1)
+        self.assertTrue(unresolved[0].startswith('NOT loaded: unresolved'))
+        self.assertEqual([s.found for s in log.sessions if s.vm == 'client'], [4])
+
+    def test_24_excerpt(self):
+        log = loader_log.parse(LOG_24.read_text())
+        self.assertEqual(log.port, '2.4')
+        self.assertEqual([(s.vm, s.map, s.found, len(s.loaded), s.summary) for s in log.sessions],
+                         [('server', 'zm_transit', 7, 7, (7, 7)), ('server', 'zm_theater', 27, 27, (27, 27)),
+                          ('client', 'zm_theater', 4, 4, (4, 4))])
+        self.assertTrue(all(not s.refused and s.cap is None for s in log.sessions))
+        self.assertEqual(len(log.errors), 10)
+        first = log.errors[0]
+        self.assertEqual((first.vm, first.file, first.function, first.offset), ('server', 'sq_interface', 'draw', 313))
+
+
+class LoadAuditTests(unittest.TestCase):
+    NAMES = audit.release_names()
+
+    def run_audit(self, text):
+        log = loader_log.parse(text)
+        return audit.report(log, self.NAMES)
+
+    def block(self, runtime='main yes, init yes', skip=None):
+        lines = [f'[mods] {len(self.NAMES)} autoexec script(s) found for zm / zm_transit']
+        for name in self.NAMES:
+            if name == skip:
+                continue
+            flags = runtime if name == 'sq_runtime' else 'main no, init no'
+            lines.append(f'[mods] loaded C:\\t6zm\\scripts\\zm\\{name}.gsc as scripts/zm/{name} ({flags})')
+        lines.append(f'[mods] {len(lines) - 1} of {len(self.NAMES)} script(s) loaded')
+        return '\n'.join(lines)
+
+    def test_release_names_are_the_six_bundles(self):
+        self.assertEqual(self.NAMES, ['sq_b2w', 'sq_interface', 'sq_maps', 'sq_restore', 'sq_runtime', 'sq_storage'])
+
+    def test_clean_launch_passes(self):
+        text, failed, any_session = self.run_audit(self.block())
+        self.assertEqual((failed, any_session), (False, True), text)
+
+    def test_missing_release_file_fails(self):
+        text, failed, _ = self.run_audit(self.block(skip='sq_maps'))
+        self.assertTrue(failed)
+        self.assertIn('OURS: sq_maps: not loaded', text)
+
+    def test_runtime_without_init_fails(self):
+        text, failed, _ = self.run_audit(self.block(runtime='main yes, init no'))
+        self.assertTrue(failed)
+        self.assertIn('sq_runtime: main yes, init no', text)
+
+    def test_runtime_errors_fail_the_measured_24_excerpt(self):
+        text, failed, _ = self.run_audit(LOG_24.read_text())
+        self.assertTrue(failed)
+        self.assertIn('sq_interface::draw +313: type int is not a vector', text)
+        self.assertEqual(text.count('ours: 6/6 loaded'), 2)
+
+    def test_no_block_is_exit_2(self):
+        path = ROOT / 'build' / 'load_audit_empty.txt'
+        path.parent.mkdir(exist_ok=True)
+        path.write_text('nothing here\n')
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(audit.main([str(path)]), 2)
+        finally:
+            path.unlink()
 
 
 if __name__ == '__main__':

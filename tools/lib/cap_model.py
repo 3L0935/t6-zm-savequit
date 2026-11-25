@@ -1,4 +1,4 @@
-"""Static model of the T6Requiem 2.3 custom-script collection (64-slot cap).
+"""Static model of the T6Requiem custom-script collection, per port version.
 
 The model is the loader order read from the 2.3 guest ELF and host library
 (research/t6requiem-2.3-opportunities.md §2.3, LOADER §1.1, §4.2):
@@ -7,9 +7,19 @@ The model is the loader order read from the 2.3 guest ELF and host library
 - root, inner loop: game root, ``raw/``, ``mods/<fs_game>/``, ``usermaps/<map>/``;
 - inside one directory: file names sorted case-insensitively, ``strcmp``
   tie-break (host comparator ``libt6host.so`` ``0x1d93e8`` / ``0x1ded50``);
-- one shared counter per VM: entry 65 and later are refused
+- 2.3: one shared counter per VM, entry 65 and later are refused
   (``cmp w0,#0x3f`` at guest ``0x90e518``, message
   ``more than 64 scripts; ignoring``).
+
+Since 2.4 the slot table grows by blocks of 64 up to 16384 entries
+(research/t6requiem-2.4.1-delta.md §2): that table does not bind at any real
+install's size, but the loader can still refuse on a failed allocation, and
+the engine limits the script count further (script variables, script strings,
+memory) in a way no listing can predict. ``PORTS`` holds the loader cap the
+model enforces, ``None`` when it does not bind. The collection order is the
+same on 2.4 (checked against the 2026-11-23 2.4 log by
+tools/test_script_budget.py); the 2.4 answer to "did it load" is the device
+log itself (tools/load_audit.py).
 
 A later root that provides an already collected canonical name is skipped
 (``skipped, already loaded``, guest ``0x1216a48``). Whether such a skip spends
@@ -25,8 +35,13 @@ by ``find scripts raw mods usermaps -iname '*.gsc'`` run from that root (a
 leading ``./`` and a leading sha256 column are accepted).
 """
 from dataclasses import dataclass, field
+from typing import Optional
 
-CAP = 64
+# Loader cap per port version: the 2.3 fixed table, then none that binds.
+PORTS = {'2.3': 64, '2.4': None}
+CAP = PORTS['2.3']
+# Size of the 2.4+ growable table (256 blocks of 64), informative only.
+TABLE_2_4 = 16384
 PASSES = ('scripts/', 'scripts/zm/', 'scripts/zm/{map}/')
 
 
@@ -46,6 +61,8 @@ class Budget:
     refused: list = field(default_factory=list)   # Entry beyond the cap
     skipped: list = field(default_factory=list)   # (Entry, Entry already loaded)
     zone_scripts: dict = field(default_factory=dict)
+    port: str = '2.3'
+    cap: Optional[int] = CAP                      # None: no loader cap binds
 
     @property
     def demanded(self):
@@ -53,7 +70,8 @@ class Budget:
 
     @property
     def margin(self):
-        return CAP - self.demanded
+        """Slots left under the loader cap, None when no loader cap binds."""
+        return None if self.cap is None else self.cap - self.demanded
 
     def count(self, predicate):
         return sum(1 for e in self.loaded + self.refused if predicate(e))
@@ -87,9 +105,15 @@ def sort_key(name):
     return (name.lower(), name.encode())
 
 
-def collect(paths, mapname, fs_game='', zone_scripts=None):
-    """Run the collection over a listing and return a Budget."""
-    budget = Budget(map=mapname, fs_game=fs_game, zone_scripts=dict(zone_scripts or {}))
+def collect(paths, mapname, fs_game='', zone_scripts=None, port='2.3'):
+    """Run the collection over a listing and return a Budget.
+
+    `port` picks the loader cap (PORTS); the collection order is the same."""
+    if port not in PORTS:
+        raise ValueError(f'unknown port {port!r}; known: {sorted(PORTS)}')
+    cap = PORTS[port]
+    budget = Budget(map=mapname, fs_game=fs_game, zone_scripts=dict(zone_scripts or {}),
+                    port=port, cap=cap)
     present = set(paths)
     seen = {}
     taken = 0
@@ -106,7 +130,7 @@ def collect(paths, mapname, fs_game='', zone_scripts=None):
                 if entry.canonical in seen:
                     budget.skipped.append((entry, seen[entry.canonical]))
                     continue
-                if taken >= CAP:
+                if cap is not None and taken >= cap:
                     budget.refused.append(entry)
                     continue
                 seen[entry.canonical] = entry
@@ -115,7 +139,7 @@ def collect(paths, mapname, fs_game='', zone_scripts=None):
         for index in range(budget.zone_scripts.get(pass_dir, 0)):
             entry = Entry(f'<zone script {index + 1} of {pass_dir}>', 'zone', pass_dir,
                           f'{pass_dir}<zone {index + 1}>')
-            if taken >= CAP:
+            if cap is not None and taken >= cap:
                 budget.refused.append(entry)
             else:
                 budget.loaded.append(entry)
