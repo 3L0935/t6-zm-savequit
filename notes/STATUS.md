@@ -1,6 +1,7 @@
-# Status — 2026-11-16
+# Status — 2026-11-25
 
-One page, rewritten from the tree by the hygiene card `t_9e74d04d`. The dated
+One page, rewritten from the tree by the hygiene card `t_9e74d04d` (2026-11-16),
+updated 2026-11-25 for T6Requiem 2.4.1, the loader audit and the Mob V1 rules. The dated
 log it replaces (2026-10-29 → 2026-11-14 entries) is in git history:
 `git show 330bdb6:notes/STATUS.md`. Each line says where its proof lives;
 "offline" means `tools/test_roundtrip`, which never launches the game.
@@ -9,7 +10,7 @@ log it replaces (2026-10-29 → 2026-11-14 entries) is in git history:
 
 | Area | State | Evidence |
 |---|---|---|
-| Persistence route | **Settled statically, write half measured on the phone**: declared archived key + `setdvar` + the engine's own config flush. No `cmdexec`, no `writeconfig`, no per-command cap; script file IO is a stub on both targets. A fresh process logging its own read-back on the phone is **not** measured. | `research/android-persist-proof.md` §1-§2, `research/android-port.md`, `mod/_savequit_store.gsc` |
+| Persistence route | **Settled statically, write half measured on the phone**: declared archived key + `setdvar` + the engine's own config flush. No `cmdexec`, no `writeconfig`, no per-command cap; script file IO is a stub on both targets, still on 2.4.1 (six builtins → a bare `ret`). A fresh process logging its own read-back on the phone is **not** measured. | `research/android-persist-proof.md` §1-§2, `research/android-port.md`, `research/t6requiem-2.4.1-delta.md` §2b, `mod/_savequit_store.gsc` |
 | PC persistence | Proven across a full process restart (2026-10-29, `cmdexec`/`writeconfig` probe) | `research/plutonium-gsc-api.md` |
 | Resume injection point | Proven statically: `level.initial_round_wait_func`, synchronous inside `round_think` before the spawner thread | `research/resume-injection-point.md`, `tools/check_resume_seam.py` (PASS) |
 | `startRound` gap | Measured and closed: the shipped late-round restore sets `level.round_number` and the saved scalars before the spawner; no v1 tolerance | `research/startround-gap.md`, `tools/startround_gap.py` |
@@ -17,6 +18,8 @@ log it replaces (2026-10-29 → 2026-11-14 entries) is in git history:
 | Build | Six fused `sq_*.gsc`, **compiled bytecode by default**, fails closed on a non-bytecode output | `tools/build_mod.sh`, `tools/test_build_mod.sh`, `docs/INSTALL-BUNDLE.md` |
 | Install route | R3 in the build: drop-in `players/t6sq_declare.cfg` (320 `seta`, rendered from the contract) + one `exec` on first launch when `sq_ready` ∉ {1, d}. Offline-green, **not run on a device**; the installer stays the fallback | `docs/INSTALL-BUNDLE.md` §0, `research/install-seamless.md`, `tools/lib/install_declare_tests.py` |
 | Saved Games panel | In-game GSC panel, 23-element pool, one-bit button mapping, offline-green. **No engine frame ever captured** on PC or phone | `research/saved-games-panel.md`, `research/panel-text-scale.md` |
+| Port version | T6Requiem **Beta 2.4.1** (2026-11-23). 2.4 → 2.4.1: 8 APK members changed, native host libs identical, no script-facing change. Full local decompilation (both guests, `libt6*`, launcher Java): `artifacts/t6requiem-2.4.1/` | `research/t6requiem-2.4.1-delta.md`, `tools/requiem_dump/README.md` |
+| Script loading on the phone | Since 2.4 no 64-script loader cap (growable table); the real limit (engine) is unmeasured. 2026-11-23 device logs: our six files loaded on TranZit and Kino, `sq_runtime` main+init; the first run's 32 `sq_interface` runtime errors (builtin shadowing) are gone in run2 | `tools/load_audit.py`, `research/evidence/script-cap/loader-log-2.4-2026-11-23-excerpt.txt`, `research/fusion-builtin-shadowing.md` |
 | Voluntary end vs game over | Discriminated by `level.host_ended_game` (`final_death()`) | `research/voluntary-end-paths.md` |
 
 ## Map coverage on `main`
@@ -30,10 +33,10 @@ with this build.
 | TranZit | `transit` | power, buildable tables, carried parts, placed turbine | `buildable-table:*` |
 | Nuketown | `nuketown` | `nuketown.world`: perk machine arrivals (landed, location) | `nuketown-*` |
 | Die Rise | `highrise` | `highrise.world` (power, machine layout, sliquifier), `highrise.player` | `die-rise-*`, `power-*` |
-| Mob of the Dead | `prison` | `prison.world` v2 `{perk, craft, quest}`: afterlife lives, perk power, craftables, quest (generator, soul catchers, gondola, Brutus schedule; `research/prison-quest.md`) | `refuse:prison-*`, `prison:*`, `prison-craft:*`, `prison-quest:*` |
+| Mob of the Dead | `prison` | `prison.world` v2 `{perk, craft, quest}`: afterlife lives, perk power, craftables (V1 bound to the saved iteration since 2026-11-25), quest (generator, soul catchers, gondola, Brutus schedule; `research/prison-quest.md`) | `refuse:prison-*`, `prison:*`, `prison-craft:*`, `prison-quest:*` |
 | Origins | `tomb` | `tomb.world` v2: generators, Panzer schedule, staffs (parts, gems, craft, upgrade steps, charger; `research/tomb-save-points.md`) | `tomb-*` (capture refusals before any row) |
 | `zm_ccube_u_waw` | `ccube` | `ccube.power` | `ccube-*` |
-| DLC5 ×9 | `dlc5` | power and tail flags (only `zm_factory` measured) | `dlc5-*` |
+| DLC5 ×9 | `dlc5` | power and tail flags (only `zm_factory` measured). **Inactive on 2.4+**: the port launches DLC5 in `zstandard`, the rows are `zclassic` (`research/t6requiem-2.4-delta.md` §3) | `dlc5-*` |
 | `zm_buried`, Grief, Turned, other usermaps | none | generic core only | `map-extension-absent`, `map-private-state-unobserved` |
 
 Exhaustive refusal list: `research/AUDIT-2026-11-16.md` §3.4 (plus the Origins

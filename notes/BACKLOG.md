@@ -375,7 +375,33 @@ as facts, no plan attached.
   cadence) on PC and T6Requiem; the `Unverified` list of RECON "Origins world
   v2".
 
-- Mob: emit `prison:brutus-lock:<table>` through the afterlife capture notes
+- ~~Mob: emit `prison:brutus-lock:<table>` through the afterlife capture notes
   (`_savequit_prison_afterlife::capture_notes`), now that both lanes are one
   adapter (SPEC §5.5 Deferred). And wire the perk iteration into the craft
-  plan's V1 implications (`_savequit_prison_craft::ext_shape`, PC §5.1).
+  plan's V1 implications (`_savequit_prison_craft::ext_shape`, PC §5.1).~~
+  **Treated.** The Brutus lock note was already emitted
+  (`_savequit_prison_afterlife::brutus_note`, test
+  `test_brutus_lock_noted_at_capture_and_named_on_resume`). The V1 iteration
+  rules are wired 2026-11-25: `_savequit_prison::plan_world` sets the perk
+  part's iteration on the craft hooks, `ext_shape` refuses fuel spawned at
+  iteration 1, no fuel at iteration ≥ 2 (`refuelable_plane`) and an uncrafted
+  plane at iteration ≥ 2 (`plane`); a pre-merge `{craft}` save keeps the
+  iteration-free rules (`craft_tests.test_saved_iteration_bounds_the_fuel_and_the_plane`).
+
+## T6Requiem 2.4.1 and Project Kennel (2026-11-25)
+
+Facts and evidence: `research/t6requiem-2.4.1-delta.md`.
+
+- **Project Kennel save & quit**: Kennel is an MP gametype (`k9`, 4 players,
+  launcher-installed, own Lua HUD), run by the MP guest; our `scripts/zm`
+  bundle never loads there. A save would be a separate MP-side mod built on
+  `level.surv` and the `surv_wave_end` boundary (`k9.gsc:1604`). Not planned.
+- **DLC5 under `zstandard`**: the nine `dlc5` rows are `zclassic` only and 2.4+
+  launches DLC5 in `zstandard`, so the extension never engages and a 2.3-era
+  DLC5 save no longer matches its launch tuple. Adding `zstandard` rows waits on
+  the map sources (not on this host) and the measured location (delta note,
+  Next experiments 1).
+- **`tools/lib/cap_model.py` and the 2.4+ loader**: treated 2026-11-25. The
+  model takes the port (`PORTS`: 2.3 cap 64, 2.4 none binds); the measurement
+  for ≥ 2.4 is the device log, read by `tools/load_audit.py`. Open: the real
+  script limit on ≥ 2.4 (engine variables, strings, memory), unmeasured.
