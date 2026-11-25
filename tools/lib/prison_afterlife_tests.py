@@ -128,6 +128,10 @@ GHOST_ROWS = {
 
 # The craft part of a fresh Mob world (craft_tests.FRESH): no piece taken.
 FRESH_CRAFT = {'pieces': 'FFFFFFFFFFFFNNNNN', 'tables': '--', 'keydoors': 0}
+# The craft part a save at iteration >= 2 must hold (V1, prison-craftables.md
+# §5.2): the plane crafted (key held, door 5 open for the steering) and the
+# fuel stub spawned at the first post-flight reset, cans on the floor.
+FLOWN_CRAFT = {'pieces': 'FFFFFFHCCCCCFFFFF', 'tables': '--', 'keydoors': 16}
 # A played craftables history that a capture at iteration >= 2 needs: the
 # fuel stub spawns at the first post-flight reset and a flight needs the plane
 # crafted (_savequit_prison_craft::ext_check C7 and implications).
@@ -144,7 +148,10 @@ def perk(iteration=1, on=(), others=()):
 
 def power(iteration=1, on=(), others=(), craft=None, quest=None):
     """The Mob power envelope: prison.world v1 {perk, craft}, or v2 {perk,
-    craft, quest} when `quest` is given (research/prison-quest.md §5)."""
+    craft, quest} when `quest` is given (research/prison-quest.md §5). The
+    default craft part is the one coherent with the iteration (V1)."""
+    if craft is None and isinstance(iteration, (int, float)) and iteration >= 2:
+        craft = FLOWN_CRAFT
     if quest is not None:
         return {'model': 'prison.world', 'version': 2,
                 'data': {'perk': perk(iteration, on, others), 'craft': dict(craft or FRESH_CRAFT),

@@ -65,11 +65,11 @@ into the game root.
 | `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
 | `scripts/zm/sq_interface.gsc` | 34782 | `90778ca72d124272070b26f55ed06f06a5655e0a4331e89ac15459e894267ca2` |
 | `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
-| `scripts/zm/sq_maps.gsc` | 201851 | `ac96c1bfd02e49c586b44ed7dda650c9196ff5eab029556b1b47d7884376ec1d` |
+| `scripts/zm/sq_maps.gsc` | 202039 | `46a0fc00693f21fd5b04ae4c4ea32faacf56de5d52ebc0c826345ac24e5a9f22` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
 | `players/t6sq_declare.cfg` | 6913 | `2f8156a04b79cd09788c0e5d978d9035f5fe4f948b10d5d468d9a36af7ddfa7a` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 164996 | `8a21901932daa5adc801a6f532112f79e1045d9ed479b30c84717868d1dd7f35` |
+| `mod.iwd` | 165116 | `40e82ba0a7229e7bb1e36b5dd28a87c5e19087e84cfcf75b89700b3862ff5adb` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
 The six files follow the map families (research/family-bundles.md,
@@ -107,17 +107,17 @@ this document with the artifacts on disk, failing on drift.
   files sorted by path (`players/t6sq_declare.cfg`, then the six scripts). Only
   the seven drop-in paths resolve from the game root, which is what
   `--ignore-missing` skips the containers for. Digest of the manifest file:
-  `05eafddd136facd89bce7e463e2dfbdf1e832304d2aa49330b289de681e42c17`.
+  `14dce47be680273c7deed2cf4e47edd00143091876744e0d0a32344a439f26da`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
   `sha256   name   size   0x<crc32>` (three spaces, the CRC as `zipinfo -lv`
   prints it, size uncompressed, sha256 of the extracted bytes) for reading, not
   for `sha256sum -c`; digest:
-  `77d53da9c84142c7e157f707c6afa55f03fb1bddbc8ee11cbfb07dcf5714424e`.
+  `060f500d1889a8b8c2f1741340fdcbb009dcb55c6b3754139219feae43c3085a`.
 
 Convenience wrapper for the transfer, same bytes as `players/` and `scripts/`
 plus the manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 167065 bytes,
-`a9e87baeedfd8b469026c13b82f12b6cb5ca47cfadbfef67023b51b9ce39bed1`. The
+`build/mod/t6-savequit-drop-in.zip`, 167203 bytes,
+`572c754a7271633f952cc5b67e47ebbcb0e4655c1f9d00ac019e50c13edfb5d6`. The
 manifest, not the ZIP hash, is the authority: it is what covers the files that
 land in the game root, and the archive itself is written with fixed 1980-01-01
 timestamps, so regenerating it on the same tree reproduces the same bytes.

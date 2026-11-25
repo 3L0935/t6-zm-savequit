@@ -6,7 +6,9 @@
 // `hooks` struct of function pointers (all optional):
 //   ext_capture()            the header's extension integer;
 //   ext_check(data, rows)    "" or a full refusal label (map capture checks);
-//   ext_shape(data, rows)    "" or a bad-shape rule (map implications);
+//   ext_shape(data, rows, h) "" or a bad-shape rule (map implications;
+//                            h is this hooks struct, for map facts the plan
+//                            set on it, e.g. the Mob saved iteration);
 //   fresh()                  "" or what of the map's own world is not fresh;
 //   ready()                  1 when the map's own readiness holds;
 //   resolve(plan)            "" or the name of a map stock function that does
@@ -482,7 +484,7 @@ plan(plan, node, header, player, hooks)
     if (!isdefined(data)) return undefined;
     if (isdefined(hooks.ext_shape))
     {
-        rule = [[hooks.ext_shape]](data, rows);
+        rule = [[hooks.ext_shape]](data, rows, hooks);
         if (rule.size) return fail(header, "craft-bad-shape:" + rule);
     }
     craft = spawnstruct();

@@ -2386,10 +2386,13 @@ merge of `wt/t_add09149` (db690dd, unmodified) then the port. Offline only.
 ### Unverified
 
 - `sq_maps.gsc` at 141 211 bytes loading on T6Requiem 2.3 (largest proven 38 KB).
-- The craft part's V1 cross-checks that read the perk iteration at restore
+- ~~The craft part's V1 cross-checks that read the perk iteration at restore
   (PC §5.1 "fuel NNNNN iff the perk part's iteration is 1; iteration >= 2
   implies plane CCCCC") are not wired: `ext_shape` still passes no iteration.
-  The capture enforces both against the live iteration.
+  The capture enforces both against the live iteration.~~ Wired 2026-11-25
+  (offline): `_savequit_prison::plan_world` hands the perk part's iteration to
+  `_savequit_prison_craft::ext_shape` through the craft hooks
+  (`craft_tests.test_saved_iteration_bounds_the_fuel_and_the_plane`).
 
 ## 2026-11-14 — `startRound` gap measured, v1 keeps the late-round route (task t_c7f4c02e)
 

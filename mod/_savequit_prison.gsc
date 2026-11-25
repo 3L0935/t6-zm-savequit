@@ -151,8 +151,11 @@ plan_world(plan, state, player, adapter)
     if (!isdefined(node)) return undefined;
     // V6 and the perk power omissions.
     if (!isdefined(scripts\zm\_savequit_prison_machines::plan(plan, power))) return undefined;
-    // The craft refusals #5-#10 and omissions.
-    craft = scripts\zm\_savequit_craft::plan(plan, node, header(), player, scripts\zm\_savequit_prison_craft::hooks());
+    // The craft refusals #5-#10 and omissions. V1 reads the perk part's
+    // iteration (prison-craftables.md §5.2 V1, §7), parsed just above.
+    hooks = scripts\zm\_savequit_prison_craft::hooks();
+    if (isdefined(plan.prison_power)) hooks.saved_iteration = plan.prison_power.iteration;
+    craft = scripts\zm\_savequit_craft::plan(plan, node, header(), player, hooks);
     if (!isdefined(craft)) return undefined;
     // The quest part: generator, soul catchers, gondola, Brutus schedule.
     if (!isdefined(scripts\zm\_savequit_prison_quest::plan(plan, power))) return undefined;

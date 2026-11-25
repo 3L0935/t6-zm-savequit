@@ -400,6 +400,31 @@ class CraftFormatTests(CraftCase):
         out = self.transaction(saved_state(equipment=['alcatraz_shield_zm']))
         self.check_untouched(out, 'refuse:craft-bad-shape:equipment alcatraz_shield_zm')
 
+    def test_saved_iteration_bounds_the_fuel_and_the_plane(self):
+        # PC §5.2 V1: fuel NNNNN iff the perk part's iteration is 1, and
+        # iteration >= 2 implies the plane crafted. The craft part never stores
+        # the iteration (§7): the plan reads the perk part's.
+        lit = dict.fromkeys(PERK['boxes'], 1)
+        flown = world_node('FFFFFFHCCCCCFFFFF', '--', 16)  # perk part: iteration 1
+        cases = {
+            'fuel spawned at iteration 1': (flown, 'refuelable_plane'),
+            'no fuel at iteration 2': (world_node('FFFFFFHCCCCCNNNNN', '--', 16,
+                                                  perk={'iteration': 2, 'boxes': lit, 'others': []}), 'refuelable_plane'),
+            'plane not crafted at iteration 3': (world_node('FFFFFFHCCCCHNNNNN', '--', 16,
+                                                            perk={'iteration': 3, 'boxes': lit, 'others': []}), 'plane'),
+        }
+        for name, (power, rule) in cases.items():
+            with self.subTest(name):
+                out = self.transaction(saved_state(power=power))
+                self.check_untouched(out, 'refuse:craft-bad-shape:' + rule)
+        # A pre-merge {craft} save holds no perk part: its iteration is
+        # unknown and only the iteration-free rules apply.
+        pre_merge = json.loads(json.dumps(flown))
+        del pre_merge['data']['perk']
+        out = self.transaction(saved_state(power=pre_merge))
+        self.assertNotIn('craft-bad-shape', out.get('failure_error') or '', out)
+        self.assertIn('prison:machines-unobserved', out['report']['unsupported'])
+
     def test_craft_world_models_keep_power_row(self):
         craft = {'pieces': FRESH, 'tables': '--', 'keydoors': 0}
         # prison.world v1 is exactly {perk, craft}; the craft parser also
@@ -797,7 +822,10 @@ class MobCraftTests(CraftCase):
         self.assertLess(ev.index(['take', 'quest_key1.p6_zm_al_key']), ev.index(['key_door', 5]))
 
     def test_t19_p2_projection_names_fuel_and_keeps_count(self):
-        power = world_node('FFFFFFHCCCCCHHFFF', '--', 31)
+        # P2 means iteration >= 2 (V1: fuel spawned iff the perk part's
+        # iteration is not 1); at n >= 2 every box is saved lit.
+        flown = {'iteration': 2, 'boxes': dict.fromkeys(PERK['boxes'], 1), 'others': []}
+        power = world_node('FFFFFFHCCCCCHHFFF', '--', 31, perk=flown)
         out = self.transaction(saved_state(power=power))
         self.assertEqual(out['steps'][0], ['map_start', 1], out.get('failure_error'))
         self.assertIn('prison-craft:fuel-cycle-projected', out['report']['unsupported'])

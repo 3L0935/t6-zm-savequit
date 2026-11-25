@@ -112,7 +112,10 @@ ext_check(data, rows)
 // PC C5/V1 implications: "" or the craftable that breaks one. The key is
 // never consumed (P/zm_alcatraz_sq.gsc:516 only reads it), so an open key door
 // implies the key held; the steering piece is only reachable once key door 5
-// raised it (:589-604); a flight (iteration >= 2) needs the plane crafted.
+// raised it (:589-604); a flight (iteration >= 2) needs the plane crafted, and
+// the fuel stub exists from the first post-flight reset only (:1368), so its
+// letters are all N exactly when the iteration is 1. `iteration` undefined:
+// unknown (a pre-merge {craft} save holds no perk part), rules on it skipped.
 implications(data, rows, doors, iteration)
 {
     key = row_letters(data, rows, "quest_key1");
@@ -124,15 +127,21 @@ implications(data, rows, doors, iteration)
     // The fuel row spawns at the first post-flight reset only (:1368), and a
     // flight needs the plane crafted: fuel letters without CCCCC are a lie.
     fuel = row_letters(data, rows, "refuelable_plane");
-    if (scripts\zm\_savequit_craft_format::count(fuel, "N") != fuel.size && plane != "CCCCC") return "plane";
+    unspawned = scripts\zm\_savequit_craft_format::count(fuel, "N") == fuel.size;
+    if (!unspawned && plane != "CCCCC") return "plane";
+    if (isdefined(iteration) && unspawned != (iteration == 1)) return "refuelable_plane";
     return "";
 }
 
-// Plan: the same implications on the saved payload (no iteration: the craft
-// object never stores a copy, PC §7).
-ext_shape(data, rows)
+// Plan: the same implications on the saved payload. The craft object never
+// stores the iteration (PC §7): it is the perk part's, which the prison plan
+// parsed first and set on the hooks (_savequit_prison::plan_world);
+// undefined on a pre-merge {craft} save.
+ext_shape(data, rows, hooks)
 {
-    return implications(data, rows, data.ext, undefined);
+    iteration = undefined;
+    if (isdefined(hooks) && isdefined(hooks.saved_iteration)) iteration = hooks.saved_iteration;
+    return implications(data, rows, data.ext, iteration);
 }
 
 // Restore #6, Mob part: "" or what of the fresh world is already used.
