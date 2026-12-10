@@ -1,6 +1,6 @@
 # Status — 2026-12-10
 
-One page, rewritten from the tree by the hygiene card `t_9e74d04d` (2026-11-16),
+One page, rewritten from the tree by the hygiene (2026-11-16),
 updated 2026-11-25 for T6Requiem 2.4.1, the loader audit and the Mob V1 rules, and
 2026-12-10 for schema v10 (`pacing`) and the DLC5 `zstandard` rows. The dated
 log it replaces (2026-10-29 → 2026-11-14 entries) is in git history:
@@ -40,10 +40,13 @@ with this build.
 | DLC5 ×9 | `dlc5` | power and tail flags (only `zm_factory` measured). 18 rows since 2026-12-10: `zclassic` plus `zstandard` with the location open, because 2.4+ launches DLC5 in `zstandard` (`research/t6requiem-port.md` §B.3). The updated DLC5 package runs there (owner report, not measured); the `zstandard` side is offline-tested only | `dlc5-*` |
 | `zm_buried`, Grief, Turned, other usermaps | none | generic core only | `map-extension-absent`, `map-private-state-unobserved` |
 
-Exhaustive refusal list: `research/AUDIT-2026-11-16.md` §3.4 (plus the Origins
-v2 labels listed in `notes/HANDOFF.md`).
+Exhaustive refusal list: `research/AUDIT-2026-11-16.md` §3.4, plus the Origins
+v2 labels `tomb-portal-building`, `tomb-disc-rotating`,
+`tomb-player-teleporting`, `tomb-chamber-door-opening`,
+`tomb-gramophone-placement`, `tomb-record-respawn`, `tomb-staffs-unreadable`,
+`tomb-mechz-schedule-unread`, and the `tomb-staff-*` labels of `research/tomb.md`.
 
-## Offline baseline (2026-12-10, this host)
+## Offline baseline (2026-12-10, the development host)
 
 - `python3 tools/test_roundtrip`: 1196 tests OK, 0 skipped once
   `python3 tools/regen_stock_oracle.py` has built the two stock oracle trees
@@ -57,12 +60,12 @@ v2 labels listed in `notes/HANDOFF.md`).
 ## Open, in order
 
 1. Phone: two-launch persistence probe (`tools/probe/android-persist/`), then
-   one real save → quit → relaunch → resume on TranZit. Needs elo + phone; the
+   one real save → quit → relaunch → resume on TranZit. Needs the maintainer + phone; the
    host's adb key is no longer trusted (re-pair by hand).
 2. Phone: panel frames (`research/panel.md` §C.5) and HUD occupancy.
 3. Device runs per extension: Nuketown, Die Rise, Mob, Origins, ccube, DLC5.
 4. PC reference runs once `<PLUTONIUM_DISK>` (Plutonium exe) is mounted.
 5. R3 install route on a device: probe `tools/probe/install-seamless/`
-   (card `t_f46a6f32`). No lane is outside `main` since integration 4
+. No lane is outside `main` since integration 4
    (`f92af80`, `2c766b7`, `c3d5275`).
 6. Deferred work is in `notes/BACKLOG.md` (co-op, Grief, mid-round, `zm_buried`).
