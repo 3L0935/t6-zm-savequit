@@ -10,7 +10,7 @@ boundary and restores the same map at the start of that round.
 
 ## Language
 
-Code, commits, docs in the repo: **English**. Reports to the user: **French**.
+Code, commits, docs in the repo: **English**.
 
 ## Ground truth
 
