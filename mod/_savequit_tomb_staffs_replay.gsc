@@ -1,7 +1,7 @@
 // Origins (zm_tomb) elemental staffs, replay part 1: the plan-time checks and
 // the build phase (parts, gems, craft), run before the generators.
 //
-// Map and refusals: research/tomb.md (task t_e05f45cf). Design:
+// Map and refusals: research/tomb.md. Design:
 // research/tomb.md §B.3 (the one-shot threads), §5 (craft), §9 (order).
 // Part 2 (milestones, charger, upgraded staff, ammo) is
 // _savequit_tomb_staffs_charger. Both read back through the one classifier of

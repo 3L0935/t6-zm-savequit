@@ -1,22 +1,22 @@
 # Emulated and hidden perks on the B2W and DLC5 maps
 
-Owner: researcher, card `t_3a5b4b1d`, 2026-11-11.
+Owner: researcher, 2026-11-11.
 Static, read-only audit: decompiles already in
-`artifacts/`, the DLC5 overlay copy already pulled by `t_f917cc28`, the public
+`artifacts/`, the DLC5 overlay copy already pulled by , the public
 converter clone, the PC client and the 2.3 guest ELF. Phone: `adb shell
 sha256sum` / `ls` only. No game launch, no build, no deployment, no change in
 `mod/`.
 
 It extends, and does not repeat, `research/map-families.md` (part B)
-(branch `wt/t_445192cd`, commit `90cb8d3`, cited **BS**),
-`research/map-families.md` (part A) (branch `wt/t_ec461486`, commit `18792fe`,
+(commit `90cb8d3`, cited **BS**),
+`research/map-families.md` (part A) (commit `18792fe`,
 cited **AF**) and [dlc5.md](dlc5.md#part-b-dlc5-mechanics-inventory-from-recovered-bodies) (cited **DI**).
 
-Platform tags: **[pc-bc]** T6 PC bytecode decompiled on this host (same `.ff`
+Platform tags: **[pc-bc]** T6 PC bytecode decompiled on the development host (same `.ff`
 the phone loads), **[guest]** T6Requiem 2.3 `t6zm_guest.elf` (AArch64, sha256
 `ea0004e4…d0eeba`, `<EVIDENCE>/t6requiem-2.3-apk/extracted/assets/guest/`),
 **[pc]** `t6zm.exe` (sha256 `2aff340f…afc3`), **[device]** read-only listing of
-the phone (SM-F971B, `adb -s 192.168.1.134:40805`), **[conv]** converter clone
+the phone (SM-F971B, `adb -s <DEVICE>`), **[conv]** converter clone
 `github.com/Ticass/B2W` at `16dc7b7`, **[mod]** this repo at `main` `fd75baa`.
 
 Paths: `U/` = `artifacts/ccube/gsc/source/zm_ccube_u_waw/maps/mp/`, `C/` =
@@ -24,7 +24,7 @@ Paths: `U/` = `artifacts/ccube/gsc/source/zm_ccube_u_waw/maps/mp/`, `C/` =
 `artifacts/b2w-sample/zm_rancid_waw/gsc/source/zm_rancid_waw/maps/mp/`, `S/` =
 `artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/zombies/` (stock
 BO2), `D/<map>/` = `artifacts/dlc5/extraction-probe/maps/zm_<map>-verified/source/maps/mp/`,
-`O/` = `.worktrees/t_f917cc28/artifacts/invuln-audit/device-dlc5/` (DLC5
+`O/` = `artifacts/invuln-audit/device-dlc5/` (DLC5
 overlay `mods/DLC5`, hashes re-checked on the phone today, §8).
 
 ## Executive summary
@@ -201,7 +201,7 @@ and `pers_upgrade_jugg_active` re-applies it once awarded
 
 Note: perma perks exist on DLC5 only when `zzz_dlc5_permaperks` loads. Under
 the old 55-file layout it was refused by the 64 cap
-(`research/t6requiem-port.md` (part C) on `wt/t_71c0b5c7`, §2.1); with the
+(`research/t6requiem-port.md` (part C), §2.1); with the
 fused release it fits (BS §7, margin 34 on Moon). B2W calls
 `pers_upgrade_init` (`U/waw/_waw2bo2_zm.gsc:183`) but sets no
 `level.pers_upgrade_*` flag, so it registers none (`S/_zm_pers_upgrades.gsc:67-75`).
@@ -245,7 +245,7 @@ one id, duplicate rejected, v7 → null). `_retain_perks` rides in
 
 ## 5. Next two experiments
 
-1. **B2W emulated perk on the device (needs elo's GO; probe build only).** Add
+1. **B2W emulated perk on the device (needs the maintainer's GO; probe build only).** Add
    one line `SQDIAG b2w=` to `tools/probe/android-diag/zzz_sq_diag_v6.gsc`
    printing `isdefined(level.waw2bo2_compat_ready)`, the keys of
    `player.waw2bo2_perks`, the keys of `player.perk_hud`, `player getperks()`,
@@ -253,20 +253,20 @@ one id, duplicate rejected, v7 → null). `_retain_perks` rides in
    THE CHEESE CUBE: switch on, buy Double-Dew and Stamin-up, wait for round
    end, quit.
    ```sh
-   adb -s 192.168.1.134:40805 shell 'cd /sdcard/Emu/pluto_t6_full_game && \
+   adb -s <DEVICE> shell 'cd /sdcard/Emu/pluto_t6_full_game && \
      grep -E "SQDIAG b2w=|Unknown perk" t6requiem_log.txt mods/zm_ccube_waw/games_mp.log'
    ```
    Expected: `waw2bo2_perks=[specialty_boost]`, `perk_hud=[specialty_longersprint,specialty_boost]`,
    `getperks` holds `specialty_longersprint` and **not** `specialty_boost`,
    `getfunction=1`, no `Unknown perk`. Any other `getperks` content falsifies §1;
    `getfunction=0` turns R3 into the rule for this map.
-2. **DLC5 perma perks across a save and quit (needs elo's GO).** Same probe, line
+2. **DLC5 perma perks across a save and quit (needs the maintainer's GO).** Same probe, line
    `SQDIAG pers=` printing the truthy keys of `player.pers_upgrades_awarded` and
    `player getdstat("PlayerStatsList","pers_jugg","StatValue")`, once at the
    save boundary and once 5 s after resume. Kino: earn one perma perk (e.g.
    Jugg: take hits without dying for 3 rounds), save at round end, quit, resume.
    ```sh
-   adb -s 192.168.1.134:40805 shell 'cd /sdcard/Emu/pluto_t6_full_game && \
+   adb -s <DEVICE> shell 'cd /sdcard/Emu/pluto_t6_full_game && \
      grep -E "SQDIAG pers=|PERMAPERKS >>" t6requiem_log.txt'
    ```
    Expected: `PERMAPERKS >> on - 14 perma perks on zm_theater`, and the same

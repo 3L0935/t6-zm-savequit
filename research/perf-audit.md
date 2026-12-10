@@ -223,7 +223,7 @@ string keys by the mod (`level.zombie_vars["zombie_spawn_delay"]` in
 stock-qualified call is introduced, so `mod_stock_refs.tsv` is unaffected.
 **HYPOTHESIS:** string array keys are case-sensitive on the T6 VM. If they are
 not, `"A"` and `"a"` collide and both `ord` and `unb64` would silently decode
-wrong. The guest ELF was not available on this host
+wrong. The guest ELF was not available on the development host
 (`<APK>` absent), so this was not checked statically. P1 must
 therefore self-test the tables once at build (for all 95 chars,
 `chr(table[c]) == c`; for all 64 base64 chars, the reverse lookup) and fall

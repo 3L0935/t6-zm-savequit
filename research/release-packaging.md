@@ -14,12 +14,12 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: Seamless install: drop-in only, no Python, no config edit
 
 
-Owner: card `t_b860fa01` (2026-11-16). Read-only
+Owner: (2026-11-16). Read-only
 work: repo, the public T6Requiem 2.3 APK, the local BO2 fastfiles. No game was
 launched, no phone was connected, nothing was written into a game root,
 `storage/t6` or a `players/` folder.
 
-Requirement (elo, 2026-11-16): install = drag and drop the files to the
+Requirement (the maintainer, 2026-11-16): install = drag and drop the files to the
 expected place. No Python script, no config edit. Install, launch a game, it
 saves.
 
@@ -159,7 +159,7 @@ declaration hook, and were not pursued.
   is the better candidate on PC too.
 - Open for PC: whether `storage/t6/players/` is on Plutonium's search path for
   `exec`. The PC client could not be inspected in this run: the Plutonium
-  prefix path of `research/RECON.md` §1.1 is not mounted on this host.
+  prefix path of `research/RECON.md` §1.1 is not mounted on the development host.
 
 ### A.5 Retained route and user procedure
 
@@ -179,7 +179,7 @@ launch finishes it (the key is then `"d"` or still empty, and no save exists
 yet, so nothing can be lost). Upgrading from an older loose-script set keeps
 the cleanup step of `docs/INSTALL-BUNDLE.md` §3.
 
-Production changes this implies (shipped by card `t_e00204c2`, 2026-11-16:
+Production changes this implies (shipped by , 2026-11-16:
 `tools/render_declare_cfg.py`, `mod/_savequit_declare.gsc` fused into
 `sq_runtime.gsc`, `_savequit_integration::refresh()`, tests in
 `tools/lib/install_declare_tests.py`; still not run on a device):
@@ -222,7 +222,7 @@ Compiled with `tools/build_mod.sh --source tools/probe/install-seamless`:
 `98537b7cf34391038805fc60b3cb650ffb56a284685ae1db2d65ca599e40279f`. The cfg
 sha256 is `3e25ed0c1796520ca32485f64fabd607e5a0cc4580ce87abf662c0022777a080`.
 
-This probe answers the question of the parked card `t_b26aceda`
+This probe answers the question of the parked 
 (`tools/probe/android-persist/`, a fresh process reading back its own write)
 **and** R3 in the same two launches, without `prepare.py` editing the config.
 
@@ -239,7 +239,7 @@ This probe answers the question of the parked card `t_b26aceda`
 - That the phone's `code_pre_gfx_zm.ff` equals the local one (hash above): the
   phone's zone files were not hashed in this run.
 - PC: the search path for `exec` under Plutonium, `GScr_SetDvar` on PC for an
-  unknown name (body not re-read: the PC client is not reachable on this host),
+  unknown name (body not re-read: the PC client is not reachable on the development host),
   and whether PC writes the config on quit without `writeconfig`.
 - Whether the HUD status line fits the existing panel budget (code card).
 
@@ -248,7 +248,7 @@ This probe answers the question of the parked card `t_b26aceda`
 1. **Run the probe on the phone** (`tools/probe/install-seamless/README.md`,
    two launches, ≈15 min plus the adb re-pairing described in
    `storage.md` §G.4). PASS at stage 1 settles R3 on the port;
-   PASS at stage 2 also closes `t_b26aceda`'s question.
+   PASS at stage 2 also closes 's question.
 2. **If stage 1 fails with `SQDP exec timeout`**: repeat with the cfg in
    `main/` instead of `players/`, and with the `cmdexec` issued 10 s later
    (after the round starts). Read `t6requiem_log.txt` for `execing t6sq_dp.cfg
@@ -262,15 +262,14 @@ This probe answers the question of the parked card `t_b26aceda`
 ## Part B: Release files by map family: sq_maps (stock), sq_b2w (waw2bo2), native usermap refusal
 
 
-Owner: card `t_2a607cb1` (coder), 2026-11-11.
+Owner: coder, 2026-11-11.
 It applies two audits to `mod/bundles.json`:
-`research/map-families.md` (part A) (card `t_ec461486`, branch `wt/t_ec461486`,
-commit `18792fe`, cited **AF §n**) and `research/map-families.md` (part B)
-(card `t_445192cd`, branch `wt/t_445192cd`, commit `90cb8d3`, cited **B2W §n**).
+`research/map-families.md` (part A) (commit `18792fe`, cited **AF §n**) and `research/map-families.md` (part B)
+(commit `90cb8d3`, cited **B2W §n**).
 It supersedes the layout table of `research/release-packaging.md` §C.2.2; the
 fusion rules of that file (§2.1) are unchanged.
 
-Platform tags: **[offline]** a tool of this repo run on this host, **[pc-bc]**
+Platform tags: **[offline]** a tool of this repo run on the development host, **[pc-bc]**
 decompiled from the `.ff` files the phone loads (B2W §9 evidence).
 
 ### B.1 Source to bundle
@@ -330,7 +329,7 @@ Between the two releases, `sq_interface` is byte-identical; `sq_storage` and
 slots 2 to 7, after `reviveIconFIX.gsc`.
 
 **The audit's figures, re-measured.** B2W §7 announced, for a 7-file layout
-(six of `t_0d52f8fe` plus `sq_b2w`): 56 on the three conversions, 50 on
+(six of  plus `sq_b2w`): 56 on the three conversions, 50 on
 octagonal with its six in-FF scripts, 34 on Moon. The same command on a 7-name
 release folder gives exactly that (and 38 on TranZit + DLC5, 56 on octagonal
 without zone scripts). The card brief attributed 56 to TranZit, 50 to Moon and
@@ -398,12 +397,12 @@ does not depend on it.
 
 ### Next three experiments
 
-1. **Size and link on the phone (needs elo's GO).** Install the six files per
+1. **Size and link on the phone (needs the maintainer's GO).** Install the six files per
    docs/INSTALL-BUNDLE.md §3, launch `zm_transit` with DLC5, then
    `grep -E "autoexec script\(s\) found|more than 64|sq_" t6requiem_log.txt`.
    Expected: `25 autoexec script(s) found`, six `loaded … sq_*.gsc` lines
    including `sq_maps` (83 749 bytes) and `sq_b2w`, no `NOT loaded`.
-2. **Octagonal refusal in game (needs elo's GO).** Launch `zm_octagonal`,
+2. **Octagonal refusal in game (needs the maintainer's GO).** Launch `zm_octagonal`,
    open one debris, save at round end, resume. Expected in `games_mp.log` /
    the restore warning: `refused:native-bo2-usermap:zm_octagonal`, and the
    debris closed again (B2W experiment 2 also gives the slot count).
@@ -421,15 +420,14 @@ does not depend on it.
 > waw2bo2). The fusion rules (§2.1), the gate re-chain (§2.4) and the
 > budget model are unchanged.
 
-Owner: card `t_0d52f8fe` (coder), 2026-11-10.
+Owner: coder, 2026-11-10.
 It builds on
-`research/t6requiem-port.md` (part C) (card `t_71c0b5c7`, branch
-`wt/t_71c0b5c7`, cited **OPP §n**) and `research/t6requiem-port.md` (part D)
-(card `t_4a3775fa`, cited **LOADER §n**).
+`research/t6requiem-port.md` (part C) (cited **OPP §n**) and `research/t6requiem-port.md` (part D)
+(cited **LOADER §n**).
 
 Platform tags: **[guest]** T6Requiem 2.3 guest ELF (AArch64), **[log]**
 2.3 runtime log on the phone, **[device]** read-only listing of the phone,
-**[offline]** a tool of this repo run on this host.
+**[offline]** a tool of this repo run on the development host.
 
 ### C.1 Inventory before any fusion (measured)
 
@@ -445,7 +443,7 @@ Listing used: `research/evidence/script-cap/device-gsc-sha256-2026-11-10.txt`,
 produced read-only on the phone (T6Requiem Beta 2.3) on 2026-11-10:
 
 ```sh
-adb -s 192.168.1.134:40805 shell 'cd /sdcard/Emu/pluto_t6_full_game && \
+adb -s <DEVICE> shell 'cd /sdcard/Emu/pluto_t6_full_game && \
   find scripts mods usermaps main -iname "*.gsc" -exec sha256sum {} +' | sort -k2
 ```
 
@@ -501,7 +499,7 @@ From the sha256 column of the listing:
 On a DLC5 map both copies of each are collected: their canonical names differ
 (`scripts/zm/zzz_protoround` vs `scripts/zm/zm_moon/zzz_protoround`), so the
 loader's `skipped, already loaded` rule does not apply. They are third-party
-files (elo, 2026-11-10: not ours, not to be removed); they cost 2 slots on a
+files (the maintainer, 2026-11-10: not ours, not to be removed); they cost 2 slots on a
 DLC5 map, 0 elsewhere. **None of our scripts is duplicated**: no `_savequit_*`
 or `main.gsc` exists in more than one root, and none is copied per map.
 
@@ -590,7 +588,7 @@ Its `init()` runs after ours (game root before `mods\DLC5\`, pass
 `scripts/zm/` before `scripts/zm/<map>/`, OPP §2.3) and assigns
 `level.initial_round_wait_func = ::proto_initial_round_wait` without chaining
 (decompile `decomp/decompiled/t6/zzz_protoround.gsc`, OPP evidence). Our gate
-would never run: no question, no resume (`MODLOG.md:94-97`).
+would never run: no question, no resume (the development log (unpublished)).
 
 Fix, in `_savequit_main.gsc` (`main.gsc` only gains one thread):
 
@@ -611,7 +609,7 @@ Fix, in `_savequit_main.gsc` (`main.gsc` only gains one thread):
 Function pointer equality (`current == scripts\zm\...::sq_map_start_hold`) is
 used by compiled third-party code that runs on this port
 (`artifacts/ccube/gsc/source/zm_ccube_u_waw/maps/mp/waw/_waw2bo2_compat.gsc:135`,
-decompiled from the shipped object of the map elo plays on the phone).
+decompiled from the shipped object of the map the maintainer plays on the phone).
 
 ### C.3 Implementation (as built)
 
@@ -667,7 +665,7 @@ PC: same six files under `storage/t6/raw/scripts/zm/` (installer destination,
 ### C.6 Merging the other lanes
 
 `bundles.json` fails closed on an unassigned module. Dry run on 2026-11-10
-(this branch + `wt/t_12fbd7b9`, `wt/t_6c40f998`, `wt/t_32e7cd5b`, `wt/t_21b9013c`,
+(this branch and its sibling branches,
 all merged without conflict): adding `_savequit_status` to `sq_interface`,
 `_savequit_position` to `sq_restore` and the three `_savequit_ccube*` to
 `sq_maps` gives `fused 60 modules, 752 functions into 6 files (101 renamed);

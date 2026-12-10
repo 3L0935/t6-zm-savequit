@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kill check for the schema v8 emulated-perk guards (card t_893f691d).
+"""Kill check for the schema v8 emulated-perk guards.
 
 Applies each EmulatedPerksMutationTests.MUTATIONS fragment to mod/ for real,
 runs the non-mutation emulated suites (tools/lib/emulated_perks_tests.py),

@@ -3,8 +3,9 @@
 #
 # BO2 game folder (contains zone/ and players/); tools read it, never write it.
 T6_GAME_DATA_ROOT=/path/to/BO2
-# Wine prefix holding Plutonium (PC only); protected from writes.
-T6_PLUTONIUM_PREFIX=/path/to/wine/prefix
+# Plutonium's own folder (Windows: %LOCALAPPDATA%\Plutonium; under Wine, that
+# folder inside the prefix). PC only; protected from writes.
+T6_PLUTONIUM_PREFIX=/path/to/Plutonium
 # Plutonium storage/t6 and its mods/ folder, for the PC probe scripts.
 T6_STORAGE_ROOT=/path/to/Plutonium/storage/t6
 T6_MODS_DIR=/path/to/Plutonium/storage/t6/mods

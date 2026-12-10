@@ -1,7 +1,7 @@
 """Mob of the Dead (zm_prison): afterlife refusal, afterlives HUD, perk shockboxes.
 
 Design (read in place, not restated): research/prison.md (revision
-a4682f7, task t_7837a3b6), named tests of its §9.1 and §9.2. These tests run
+a4682f7), named tests of its §9.1 and §9.2. These tests run
 the real core capture, registry, prison adapter (mod/_savequit_prison.gsc),
 afterlife module (_savequit_prison_afterlife.gsc), machines module
 (_savequit_prison_machines.gsc), format (_savequit_prison_format.gsc), the
@@ -361,7 +361,7 @@ class PrisonCase(GSCRunner):
             self.node = previous
 
 
-# --- elo point 1: no save in afterlife ----------------------------------------
+# --- the maintainer point 1: no save in afterlife ----------------------------------------
 
 class PrisonGhostTests(PrisonCase):
     def test_ghost_phase_refused_with_one_name(self):
@@ -444,7 +444,7 @@ class PrisonGhostTests(PrisonCase):
                 self.assertNotIn('getfunction', code(name))
 
 
-# --- elo point 1, prompt side (design §3.3) ------------------------------------
+# --- the maintainer point 1, prompt side (design §3.3) ------------------------------------
 
 class PrisonPromptTests(PrisonCase):
     def test_prompt_not_armed_in_afterlife_and_shows_reason(self):
@@ -476,7 +476,7 @@ class PrisonPromptTests(PrisonCase):
         self.assertEqual(out['steps'][0]['text'], 'AIM + MELEE TO SAVE')
 
 
-# --- elo point 2: afterlives left and the HUD ----------------------------------
+# --- the maintainer point 2: afterlives left and the HUD ----------------------------------
 
 class PrisonLivesTests(PrisonCase):
     def test_lives_hud_resynced_after_last_lives_write(self):
@@ -515,7 +515,7 @@ class PrisonLivesTests(PrisonCase):
         self.assertIn('prison:lives-hud-unverified', out['report']['unsupported'])
 
 
-# --- elo points 3 and 4: perk shockboxes, bridge return ------------------------
+# --- the maintainer points 3 and 4: perk shockboxes, bridge return ------------------------
 
 class PrisonMachineTests(PrisonCase):
     def test_non_perk_lit_box_named_never_notified(self):
@@ -876,7 +876,7 @@ class PrisonWorldTests(PrisonCase):
         self.assertIn('quest', out['report']['restored'])
 
     def test_slot_replays_boxes_before_craft(self):
-        # Elo's order for the one plan.extension_power: power before the world
+        # The maintainer's order for the one plan.extension_power: power before the world
         # and the key doors. Every box hit precedes the first craft take.
         saved = saved_state(power=power(1, ['sleight_on', 'juggernog_on'], craft=KEY_HELD))
         out = self.transaction(saved)

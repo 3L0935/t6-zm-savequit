@@ -1,7 +1,7 @@
 // zm_ccube_u_waw map-owned payload `ccube.power` v1: the ONE declaration.
 //
 // Design: research/power.md, Q3 "This map: extension payload"
-// (card t_d4da7f85). The builder and the parser below are the only code that
+//. The builder and the parser below are the only code that
 // knows this format; capture, validate, the plan and the offline tests all go
 // through them. The payload rides in the map-owned `power` envelope, like
 // highrise.world and nuketown.world: no schema change.

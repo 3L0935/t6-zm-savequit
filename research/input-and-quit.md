@@ -7,7 +7,7 @@ This file merges former standalone research documents, one part each. Section nu
 | Part | Former file | Subject |
 |---|---|---|
 | A | `gsc-input-and-pause.md` | GSC input surface and pause-menu script context (PC + Android) |
-| B | `input-probes.md` | Runtime input probes E3 and E2 (task 1245b280) |
+| B | `input-probes.md` | Runtime input probes E3 and E2 |
 | C | `native-pause-hook.md` | Native hook on the pause menu's Quit — feasibility (PC i386 + Android guest aarch64) |
 | D | `voluntary-end-paths.md` | Voluntary end-of-match paths in T6 Zombies |
 
@@ -15,7 +15,7 @@ This file merges former standalone research documents, one part each. Section nu
 
 
 2026-10-29. Static binary and script analysis for task `b8406a41`. No game launch,
-no phone interaction, no write to the game install, the Wine prefix or
+no phone interaction, no write to the game install, the Plutonium install or
 `storage/t6`. Every claim below is tied to a symbol, an address or a
 disassembled body; the generated excerpts are in
 [`evidence/gsc-input-pause-excerpts.txt`](evidence/gsc-input-pause-excerpts.txt)
@@ -678,7 +678,7 @@ The detailed protocol and stop conditions are in
 3. Separately test actual `sq_intent` consumption and the deferred choice on both
    targets; this test marker cannot establish production intent persistence.
 
-## Part B: Runtime input probes E3 and E2 (task 1245b280)
+## Part B: Runtime input probes E3 and E2
 
 
 2026-10-29/30. Runtime probe work continuing
@@ -706,7 +706,7 @@ that a one-bit carousel is a menu.
 | Item | Value |
 |---|---|
 | PC client | `…/Plutonium/games/t6zm.exe`, PE32 i386, SHA-256 `2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3` |
-| Prefix | `<WINE_PREFIX>` (GE-Proton 11-9, launched through `umu-run`) |
+| Prefix | `<PLUTONIUM_ROOT>` |
 | Map / gametype | `zm_buried`, `zclassic` (solo, offline) |
 | Probe source | `tools/probe/input/zzz_sq_input.gsc` + `_sq_input_edges.gsc`, SHA-256 `9ac616fa…08bda8` / `17ec166c…013a7` |
 | Probe logic test | `tools/test_input_probe` (GSC source executed by `tools/lib/gsc_offline.js` against `tools/lib/input_edges.py`) |
@@ -911,7 +911,7 @@ the same bits as the gamepad ones. Both are part of what E3 on Android answers.
 
 
 2026-10-29. Study for task `378bed41`. **No patch was applied, no byte written into
-the game install, the Wine prefix, `storage/t6` or the APK.** Everything below is
+the game install, the Plutonium install, `storage/t6` or the APK.** Everything below is
 read from the shipped binaries and the shipped Lua assets; the runtime experiments
 are listed, not run.
 
@@ -1671,7 +1671,7 @@ even tell a Quit from a map change.
 ## Part D: Voluntary end-of-match paths in T6 Zombies
 
 
-task `t_2f9ed939` ("Verifier si T6 zombies a une fin de
+ ("Verifier si T6 zombies a une fin de
 partie volontaire"). It answers the `notes/BACKLOG.md` open question and settles
 the SPEC-v1 §3.3 row "Voluntary end of the match (exfill-style exit), if T6 has
 one". It does not own the quit paths (`research/input-and-quit.md` (part A),

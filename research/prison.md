@@ -13,14 +13,14 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: Mob of the Dead: afterlife state, refusal in the ghost phase, perk power
 
 
-> **Superseded in part (task t_06c8947f):** the power model of §5 is now
+> **Superseded in part:** the power model of §5 is now
 > `prison.world` v1, data `{perk, craft}`, with this document's §5.2 data
 > unchanged under `perk` (research/prison.md §B.9.1). v6-v8 Mob
 > saves are refused (`craft-save-predates-craftables`) instead of resuming
 > with `prison:machines-unobserved`. Contract: docs/SPEC-v1.md §5.5.
 
-Owner: researcher. First version t_2f692f41 (commit 0bae35b); **this revision
-t_7837a3b6 (2026-11-11) applies elo's decisions and supersedes the ghost
+Owner: researcher. First version  (commit 0bae35b); **this revision
+ (2026-11-11) applies the maintainer's decisions and supersedes the ghost
 capture and ghost replay of the first version**: the `state:"ghost"` capture,
 the ghost projection of the generic rows (old §4.4), the re-entry replay R-G,
 its `getfunction` lookup, refusals V4/T1/T2 and the getfunction device
@@ -181,7 +181,7 @@ the same capture sees real points but no weapon at all (`takeallweapons` at
 `:1373`) and no perks. `lightning_hands_zm` has exactly one give site
 (`:1415`), which makes it an exact discriminant for legacy saves (V2, §6).
 
-Elo's decision: such a save is never written. §3 is the refusal; there is no
+The maintainer's decision: such a save is never written. §3 is the refusal; there is no
 projection of `player.loadout` and no ghost replay.
 
 #### A.2.4 Lives on Mob, as captured today
@@ -604,7 +604,7 @@ V2, V3, V5, `prison_lives_resync`, `prison_afterlife_verify`),
 `confirmation` (§6). No `getfunction`: the design calls no stock function by
 lookup.
 
-**Ship order (was Q3, now settled by elo's decision):** G + C9 + V2 and the
+**Ship order (was Q3, now settled by the maintainer's decision):** G + C9 + V2 and the
 prompt predicate first, as the hotfix of §2.3; they need no schema change.
 Lives resync, the `afterlife` row and §5 follow with the version bump.
 
@@ -613,7 +613,7 @@ Lives resync, the `afterlife` row and §5 follow with the version bump.
 The card asks for "§6" tests: in this document they are §9 (the first version
 numbered them §8).
 
-#### A.9.1 One test per elo point, each with the mutation that turns it red
+#### A.9.1 One test per the maintainer point, each with the mutation that turns it red
 
 | Point | Test | Bites when |
 |---|---|---|
@@ -665,7 +665,7 @@ numbered them §8).
 | `test_v6_v7_v8_mob_saves_replay_lives_and_name_unknown_counters` | **rewritten** (adds `prison:machines-unobserved`) |
 | others (`test_round_offset_and_deaths_roundtrip`, `test_revived_grace_…`, `test_refuse_unobservable`, `test_refuse_trip_in_progress`, `test_refuse_trip_reward_pending`, V1, V2, V5, V6, `test_afterlife_row_null_off_mob`, `test_boxes_replayed_…`, `test_power_model_…`) | kept |
 
-### A.10 Decisions left to elo (closed)
+### A.10 Decisions left to the maintainer (closed)
 
 * **Q1.** At iteration ≥ 4, set `quest_completed_thrice` on resume (starts
   `zm_prison_sq_final.gsc:34` stage one), or keep the named omission? Default
@@ -675,7 +675,7 @@ numbered them §8).
   `ROUND N NOT SAVED: IN AFTERLIFE`.
 
 (The first version's Q2 "drop the window while a ghost" and Q3 "ship the guard
-first" are settled by elo's decision: §3.3 and §8.)
+first" are settled by the maintainer's decision: §3.3 and §8.)
 
 ### A.11 Device measurements still needed
 
@@ -758,7 +758,7 @@ to PC; `reviveIconFIX.gsc` strings.
 ## Part B: Mob of the Dead: capture and replay of the craftables (pieces, shared inventory, crafted tables)
 
 
-Owner: researcher, task t_9ffdb08e, 2026-11-11.
+Owner: researcher, 2026-11-11.
 Static work only: extracted PC sources, the
 re-extracted Mob mapents, the repo's offline storage contract, and read-only
 `adb shell` (`sha256sum`, `ls`). No game launch, no write to the game, prefix or
@@ -772,8 +772,8 @@ key's five doors, `P/zm_alcatraz_sq.gsc:534-606`), because they are the only
 consumers of a craftable (the key) and one of them is the only reveal of a plane
 piece (§2.3). The afterlife doors, shockbox puzzles (dryer, generator, nixie,
 docks gates) stay in `refuse:prison-special-gate`. It does not duplicate
-[prison.md](prison.md#part-a-mob-of-the-dead-afterlife-state-refusal-in-the-ghost-phase-perk-power) (task t_2f692f41, branch
-`wt/t_2f692f41`, commit `0bae35b`, cited **AL §n**): the trip iteration and the
+[prison.md](prison.md#part-a-mob-of-the-dead-afterlife-state-refusal-in-the-ghost-phase-perk-power) (branch
+commit `0bae35b`, cited **AL §n**): the trip iteration and the
 perk shockboxes stay owned there (§7).
 
 ### B.0 Executive summary (five lines)
@@ -788,8 +788,8 @@ perk shockboxes stay owned there (§7).
    fresh, unresolved stock function, unknown callback, pre-craft legacy save,
    ...); the **fuel cycle**
    after the first flight is not replayed in v1 but **projected** (plane ready,
-   full tank, named), pending elo's decision Q1.
-3. Elo's solo case is **already stock**: plane and fuel pieces become shared in
+   full tank, named), pending the maintainer's decision Q1.
+3. The maintainer's solo case is **already stock**: plane and fuel pieces become shared in
    forever-solo (`P/zm_alcatraz_craftables.gsc:76-88,112-124`) and one hold at
    the plane crafts every carried piece (`P/zombies/_zm_craftables.gsc:1305-1313`);
    capture needs no slot or owner, replay needs one order rule (crafts, then holds).
@@ -824,7 +824,7 @@ SHA-256 as stock-maps.md (part A)).
 | `C/zombies/_zm_equipment.gsc` | `7a2de813a6674c40e504f695be3d1779065886ceb97e1a3564fe3c33f377fdce` |
 | `E/` | `30a2a7f6d1fa055c916cecf4232e80c91df803c52fa615ddae8019672b72929b` |
 
-**Android parity, re-measured 2026-11-11** (`adb -s 192.168.1.134:40805`,
+**Android parity, re-measured 2026-11-11** (`adb -s <DEVICE>`,
 SM-F971B): `zm_prison_patch.ff` = `9406051d…a109` (identical to the PC file at
 `<BO2>/zone/all/`), `zm_prison.ff` =
 `ebfd5315…dcb1`; `scripts/zm/` holds `reviveIconFIX.gsc`, the `sq_*` release
@@ -967,7 +967,7 @@ buildables module is modified: Mob gets its own files (§9.4).
   accepts any held piece (`:1276-1281`) and one hold crafts **all** held plane
   pieces (`:1305-1313`). Shield, acid kit and key are shared in every mode. In
   co-op the plane pieces are personal and swapping is off (`:25`, `:436-439`):
-  that is the round-trip behaviour elo wants to avoid, and it does not exist
+  that is the round-trip behaviour the maintainer wants to avoid, and it does not exist
   in solo.
 * **Forever-solo source.** `check_solo_status` (`P/zm_alcatraz_utility.gsc:
   443-449`: one expected player and not an online private match), threaded from
@@ -1173,8 +1173,7 @@ of unknown length inside the round gate, one mirrored stock segment.
   and a second craft model at once. Decision: **`prison.world` v1** =
   `{"perk": <AL §5 data, unchanged>, "craft": <§5.1>}`, exactly two keys. This
   renames AL §5's model and changes nothing else in AL (its `afterlife` row and
-  v9 stay as designed). Precedent: `highrise.world` and `tomb.world` (branch
-  `wt/t_f1614089`, tomb.md §C.6).
+  v9 stay as designed). Precedent: `highrise.world` and `tomb.world` (tomb.md §C.6).
 * Fingerprint: the `power` row text is unchanged, so no fingerprint changes.
 * Compatibility: v6-v8 Mob saves carry `generic.switch` (or `{}`) and no craft
   part: a five-piece run and an empty run are indistinguishable, so the Mob
@@ -1271,7 +1270,7 @@ fixture. Each test names the mutation that turns it red.
    (the guest survived 16 errors in RECON.md 2026-11-10). A crash turns the
    omission into a refusal of cloth H/C until the dryer end state is designed.
 
-### B.12 Closed questions for elo
+### B.12 Closed questions for the maintainer
 
 * **Q1.** After the first flight (P2): (a) projection, plane ready with a full
   tank, named (default); (b) refuse the load; (c) faithful P2 (§8, needs E1
@@ -1321,7 +1320,7 @@ device `zm_prison*.ff` identical to PC and no Mob script override (adb,
 ## Part C: Mob of the Dead: quest, special gates, flight and transport at the inter-round boundary
 
 
-Owner: coder, task t_ec683509, 2026-11-16.
+Owner: coder, 2026-11-16.
 Static work only (decompiled stock sources), plus
 the offline harness of this repo. No game launch, no write to the game, the
 prefix or a device.
@@ -1370,7 +1369,7 @@ projection); it cites them.
 decompile of the stock `zm_prison_patch` fast file, gsc-tool 1.6.2.364; the
 Android port runs the same compiled scripts, CR §1 "Android parity").
 `C/` = `patch_zm/maps/mp/` of the recovered common zone
-(`.worktrees/t_8565ac16/artifacts/gsc-sources/source/patch_zm/maps/mp/`,
+(`artifacts/gsc-sources/source/patch_zm/maps/mp/`,
 `_zm.gsc` sha256 `eecd7660…f0ce`, the file CR cites). All findings below are
 from the PC decompile; none is measured on a device.
 

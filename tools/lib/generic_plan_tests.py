@@ -287,7 +287,7 @@ class GenericPlanTests(GSCRunner):
         self.assertNotIn('debris:' + DEBRIS, (out.get('report') or {}).get('restored', []))
 
     def test_unresolvable_debris_identities_decline_the_resume_at_pre_restore(self):
-        # Pinned on purpose (review t_05794950 F3), not an accident of the
+        # Pinned on purpose (review  F3), not an accident of the
         # capture refusal: apply_restore takes capture("pre_restore") before
         # any mutation, and the generic capture refuses when init could not
         # derive every debris identity (_savequit_capture::debris_ids). The

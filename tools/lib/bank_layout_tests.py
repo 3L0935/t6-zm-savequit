@@ -1,6 +1,6 @@
 """Save bank layout 2: ceiling, engine bounds, named refusal and compatibility.
 
-Design and evidence: research/storage.md (wt/t_8a60606f 4298eac).
+Design and evidence: research/storage.md (commit 4298eac).
 Every case runs through the real mod/*.gsc store and the Python contract, and
 compares the complete dvar tables when both write.
 """

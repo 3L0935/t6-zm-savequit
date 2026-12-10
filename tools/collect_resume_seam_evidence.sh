@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 # shellcheck source=tools/lib/local_paths.sh
 source tools/lib/local_paths.sh
 
-echo "# Stock seam evidence — resume injection point (task t_8565ac16)"
+echo "# Stock seam evidence — resume injection point"
 echo
 echo "Generated $(date -u +%Y-%m-%dT%H:%M:%SZ) on the host."
 echo "git: $(git describe --always --dirty 2>/dev/null || echo 'not a repository')"

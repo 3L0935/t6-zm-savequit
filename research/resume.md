@@ -135,8 +135,7 @@ and speed scalar and restore them, rather than assuming N reconstructs all state
 `level.first_round` is also reset to 1 on initialization (834) and only cleared
 after round wait (3476); retaining its cold-start semantics must be deliberate.
 
-**Measured and decided 2026-11-14** (`research/resume.md` (part C), task
-`t_c7f4c02e`): the difference is exactly one step of each, the "transition speed
+**Measured and decided 2026-11-14** (`research/resume.md` (part C)): the difference is exactly one step of each, the "transition speed
 scalar" is the floor of the walk/run/sprint dice roll rather than a velocity, and
 its one-step gap is inert from round 10 on normal difficulty. The shipped route
 assigns `level.round_number` late instead of launching at round N, so v1 carries
@@ -289,7 +288,7 @@ on experiment 1 establishing installation. It is not a tested addon recipe.
 ## Part B: Resume injection point: the stock seam before the round spawner
 
 
-2026-11-14, task `t_8565ac16`. Offline analysis of the **PC x86** scripts, plus
+2026-11-14. Offline analysis of the **PC x86** scripts, plus
 the Android runtime observation already on file. No game launch, no device, no
 install or profile write in this task. This file owns the *injection point*
 claim; it does not own the round lifecycle (`resume.md` (part A)) nor the
@@ -318,7 +317,7 @@ than the pinned one. Evidence: [evidence/resume-injection/seam.txt](evidence/res
 
 ### B.1 Artifact identity
 
-Re-extracted for this task from the game's own fastfile on this host
+Re-extracted for this task from the game's own fastfile on the development host
 (`tools/gsc_sources.py`, Unlinker v0.34.0 + gsc-tool 1.6.2.364). Every digest
 below matches the table in `resume.md` (part A) §Evidence, so the line numbers
 here are the same artifact and not a different dump.
@@ -428,7 +427,7 @@ Verified in this task:
   provider/HUD/store, mocked map callbacks);
 - `tools/build_mod.sh --compile-gsc` → `mod.ff` + `mod.iwd`, exit 0.
 
-The full `tools/test_roundtrip` cannot run as-is on this host: the offline
+The full `tools/test_roundtrip` cannot run as-is on the development host: the offline
 fixtures for the craftables/prison/world ops read extracted stock trees under
 `artifacts/` that are gitignored and absent here. Those modules failed with
 `ENOENT` before touching this task's claim; the count is in
@@ -505,7 +504,7 @@ stock GSC claim — is impossible.
 ## Part C: The `startRound` reconstruction gap: spawn delay and run cycle
 
 
-Measured and decided 2026-11-14 (task `t_c7f4c02e`), closing item 3 of
+Measured and decided 2026-11-14, closing item 3 of
 [notes/STATUS.md](../notes/STATUS.md) "Resume: two real limits found in
 `_zm.gsc`".
 
@@ -742,7 +741,7 @@ restored number is the one that is stored. 0.5 ms on a ≥1.1 s interval is 0.04
    table predicts 4/35 walking versus 0/35.
 3. **`zmDifficulty` default.** The setting comes from the gametype setting table
    (`getgametypesetting`, `_zm.gsc:901`), not from any extracted script, and the
-   PC client exe is not present on this host. Until it is read from the binary or
+   PC client exe is not present on the development host. Until it is read from the binary or
    observed in game, both difficulty branches stay in the model — the wiring
    verdict does not depend on it, only the *fallback* judgement does.
 
@@ -766,9 +765,9 @@ restored number is the one that is stored. 0.5 ms on a ≥1.1 s interval is 0.04
 ## Part D: Zombie spawn hold while the choice panel is open
 
 
-2026-11-06, task `t_b5c89cce`. Offline research: no device, no game launch,
+2026-11-06. Offline research: no device, no game launch,
 no deployment. Design input for the parked card
-`t_5146ca8e`. That card stays parked and is not modified here.
+. That card stays parked and is not modified here.
 
 Every claim about stock behaviour comes from the **PC x86** decompiled
 GSC listed below. The Android port loads the same T6 PC bytecode
@@ -807,7 +806,7 @@ round spawner is already held while the choice panel is open.**
   (`mod/_savequit_main.gsc:88`), which loops until a choice is made or 90 s
   pass (`mod/_savequit_provider.gsc:27-31,156-164`). While that loop runs,
   `round_think` cannot reach `Z:3459`.
-- The user's complaint (card created 2026-11-01 19:13) dates from the async
+- The user report of 2026-11-01 19:13 dates from the async
   deferred panel. That panel opened *after* the gate and the restore
   (`9c7effe`, 2026-11-01 19:10, "Close restored startup choice after ten
   seconds"; described in `research/input-and-quit.md` (part A) §"deferred in-world
@@ -874,7 +873,7 @@ callback, and a grep of `mod/` finds no waiter.
 
 Two stale citations get corrected here:
 
-- `notes/HANDOFF.md:163` places "a hold before the first spawn" at
+- the hand-off notes (unpublished) places "a hold before the first spawn" at
   `_zm.gsc:933`. That line is in `init_player_levelvars` (`Z:931`), which sets
   up the starting score.
 - The parked card's "the round driver waits for a flag before the first spawn"
@@ -1041,7 +1040,7 @@ Nothing new goes into the gate. The 90 s deadline already exceeds the
 
 ### D.5 What only the device can confirm (ordered by test cost)
 
-1. **No deploy, current build** (phone aligned with `main`, audit `t_c9561423`).
+1. **No deploy, current build** (phone aligned with `main`, audit).
    On TranZit or Town with a save:
    - Leave the choice panel open for ≥ 60 s of wall time while recording the
      screen. Expect no zombie, no damage and no lobby return.
@@ -1066,7 +1065,7 @@ Nothing new goes into the gate. The 90 s deadline already exceeds the
 5. **Only if D3 is built.** On Android:
    - `flag_clear("spawn_zombies")` parks the spawner, and `flag_set`
      resumes it. The script path is already proven on the port by the
-     Nuketown parking trace (`park … late=0`, comment on `t_c9561423`).
+     Nuketown parking trace (`park … late=0`, comment on).
      The effect on the spawner is not.
    - The watchdog releases on time.
    - Whether a GSC runtime error kills the entry thread on the port.
@@ -1103,15 +1102,15 @@ after the choice.
 ## Part E: Window release vs. stock invulnerable sequences: yield or override
 
 
-Owner: researcher, task t_96e2f263 (2026-11-11). Read-only study: no mod code,
+Owner: researcher (2026-11-11). Read-only study: no mod code,
 no build, no deploy, no game launch, no phone access needed (the bytecode
 identity PC/phone is already established, see §1). Input for the code card
 that would change `sq_gate_release_tick`.
 
 This document does not repeat the audit of the stock paths
-(`research/hud.md` (part C), branch `wt/t_f917cc28`, commit `7a5369c`,
+(`research/hud.md` (part C), commit `7a5369c`,
 §2 table, §3 display rule, §4 E1-E10) nor the indicator design
-(`research/hud.md` (part B), branch `wt/t_29322312`, commit `ace6271`,
+(`research/hud.md` (part B), commit `ace6271`,
 §4 "no getter", §5.2 "paths the mod does not see"). Both files are cited by
 section; neither is on `main` at `fd75baa`, although the code on `main`
 already cites them (`mod/_savequit_status.gsc:5,92`).
@@ -1150,7 +1149,7 @@ All stock line numbers are from gsc-tool decompiles of the **PC x86** T6
 bytecode. The audit proved that the 15 BO2 zombies fastfiles carrying scripts
 hash identically on PC and on the phone
 (`research/evidence/invulnerability-paths/pc-zone-all.sha256` vs
-`device-zone-all.sha256` on `wt/t_f917cc28`), and the DLC5 map FFs likewise
+`device-zone-all.sha256`), and the DLC5 map FFs likewise
 (`research/dlc5.md` §C.1). The device overlays pulled by the audit
 (40 files, `device-dlc5-pulled.sha256`) **read** `is_on_minecart` and `lander`
 (`zm_temple_ffotd.gsc:43`, `_zm_weap_spikemore.gsc:161`,
@@ -1177,7 +1176,7 @@ bytecode; their runtime is not measured (§6).
 | D Ascension `zm_cosmodrome_lander.gsc` | `.../zm_cosmodrome-verified/source/maps/mp/` | `d975e1bf48ee2773` |
 | D Moon `zm_moon_teleporter.gsc` | `.../zm_moon-verified/source/maps/mp/` | `5c502b004e3fc521` |
 
-Mod side, `main` at `fd75baa` (this branch is cut from it):
+Mod side, `main` at `fd75baa` (this branch and its sibling branches, is cut from it):
 
 - enforcer `mod/_savequit_main.gsc:244-248` (enables every tick while
   `windows_open(now)`, alive, not downed);
@@ -1464,7 +1463,7 @@ Every field read guards `isdefined` (a struct read of an absent field is
 undefined, not an error, for `player.laststand` already, `_savequit_main.gsc:374`).
 The tail needs one timestamp per guard (`level.sq_stock_busy_last`).
 
-Closed questions for elo:
+Closed questions for the maintainer:
 
 1. Accept that a window's end slides while a stock sequence holds the player,
    capped? yes / no (no = keep (b), today's code).
@@ -1620,7 +1619,7 @@ Source abbreviations (local extracted files, ignored by git):
   reconstruction and ELF SHA-256. These are guest virtual addresses, not offsets.
 
 No native REA analysis was needed for these source/table findings; no REA Evidence
-ID is claimed. The previously extracted guest ELF path is absent on this host
+ID is claimed. The previously extracted guest ELF path is absent on the development host
 at investigation time, so no handler body was inspected anew.
 
 ### Candidate audit: proven offline semantics and limits

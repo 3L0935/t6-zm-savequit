@@ -1,46 +1,44 @@
 # AGENTS.md — t6-zm-savequit
 
-Rules for every agent of this project. Read this before touching anything.
+Contribution rules, for people and coding agents alike. Read this before
+touching anything.
 
 ## Objective
 
-Ship a **Save & Quit** for BO2 Zombies solo (Plutonium T6), then evaluate the
-same feature on the Android port (T6Requiem). v1 saves at the inter-round
-boundary and restores the same map at the start of that round.
+Ship a **Save & Quit** for BO2 Zombies solo (Plutonium T6 on PC, T6Requiem on
+Android). v1 saves at the inter-round boundary and restores the same map at the
+start of that round.
 
 ## Language
 
-Code, commits, docs in the repo: **English**.
+Code, commits and docs in the repo are in **English**.
 
 ## Ground truth
 
-`research/RECON.md` holds the verified paths, hashes and findings. Update it
-when you learn something factual; never let a claim live only in a chat message.
+`research/RECON.md` holds the verified paths, hashes and findings, and
+`research/README.md` indexes the topic documents. Update them when you learn
+something factual; never let a claim live only in a chat or an issue.
 
-Host paths are never written in the repo. Docs use placeholders; the real
-values live in the gitignored `.t6paths` at the repo root (keys listed in
-`.t6paths.example`, read by `tools/lib/local_paths.{sh,py}`):
+Machine paths are never written in the repo. Docs use placeholders; your real
+values go in a gitignored `.t6paths` at the repo root (copy
+`.t6paths.example`), read by `tools/lib/local_paths.{sh,py}`. The environment
+overrides that file.
 
 | Placeholder | Meaning | `.t6paths` key |
 |---|---|---|
-| `<BO2>` | game data folder (`zone/`, `players/`) | `T6_GAME_DATA_ROOT` |
-| `<WINE_PREFIX>` | Wine prefix holding Plutonium | `T6_PLUTONIUM_PREFIX` |
-| `<PLUTONIUM>` | `<WINE_PREFIX>/drive_c/users/<user>/AppData/Local/Plutonium` | `T6_MODS_DIR` is its `storage/t6/mods` |
-| `<APK>` | disposable T6Requiem APK extraction | `T6_APK_EXTRACT` |
-| `<EVIDENCE>`, `<AGENT_CACHE>`, `<WORKTREE>`, `<SCRATCH>`, `<T6_SCRATCH>`, `<REQUIEM_DLC5>`, `<STEAMAPPS>`, `<GAMES_DISK>`, `<PLUTONIUM_DISK>` | host-only folders cited by old reports | none |
+| `<BO2>` | BO2 game folder (`zone/`, `players/`) | `T6_GAME_DATA_ROOT` |
+| `<PLUTONIUM>` | Plutonium's own folder (`%LOCALAPPDATA%\Plutonium` on Windows) | `T6_PLUTONIUM_PREFIX`; `T6_STORAGE_ROOT` is its `storage/t6`, `T6_MODS_DIR` its `storage/t6/mods` |
+| `<PLUTONIUM_ROOT>` | the folder (or Wine prefix) that holds Plutonium | `T6_PLUTONIUM_PREFIX` |
+| `<APK>` | a disposable T6Requiem APK extraction | `T6_APK_EXTRACT` |
+| `<EVIDENCE>`, `<SCRATCH>`, `<T6_SCRATCH>`, `<AGENT_CACHE>`, `<WORKTREE>`, `<REQUIEM_DLC5>`, `<STEAMAPPS>`, `<GAMES_DISK>`, `<PLUTONIUM_DISK>` | folders of the machine an old report was written on | none |
 
-Evidence files whose sha256 is cited elsewhere keep their original bytes,
-host paths included: rewriting them would break the cited digest.
+Evidence files under `research/evidence/` whose sha256 is cited elsewhere keep
+their original bytes: rewriting them would break the cited digest.
 
-- Game data (read-only): `<BO2>`
-- Plutonium client exe (read-only): `<PLUTONIUM>/games/t6zm.exe`
-  (sha256 `2aff340f…`, see `research/RECON.md` §1.1)
-- Prefix + mods + scripts (read-only for agents):
-  `<PLUTONIUM>/storage/t6`
-- Android port extraction: `<APK>` (disposable, re-extractable)
-
-Never write into the game install, the prefix, or `storage/t6` outside an
-explicitly planned test run. Work in this repo; copy assets in.
+Treat the game data, the Plutonium client (`<PLUTONIUM>/games/t6zm.exe`, sha256
+`2aff340f…`, `research/RECON.md` §1.1) and `storage/t6` as read-only. Write
+there only for a test run you planned; work in this repo and copy assets in.
+`tools/lib/path_guard.sh` refuses writes under the configured roots.
 
 ## Evidence discipline
 
@@ -54,8 +52,8 @@ explicitly planned test run. Work in this repo; copy assets in.
 ## Scope discipline
 
 - v1 is **solo zombies, inter-round save**. Anything that drifts (co-op, Grief,
-  mid-round saves) is written in `notes/BACKLOG.md`, not coded. Modded maps are
-  in scope: generic restore first, optional per-map adapter when a map needs it.
+  mid-round saves) goes in `notes/BACKLOG.md`, not in code. Modded maps are in
+  scope: generic restore first, optional per-map adapter when a map needs it.
 - The **Android port is the acceptance target**; PC is the development target.
   Do not call a feature done on PC alone.
 - Prefer a data/GSC solution that runs on both PC and Android over a native
@@ -64,28 +62,25 @@ explicitly planned test run. Work in this repo; copy assets in.
 ## Code rules
 
 - GSC lives in `mod/`, one file per concern, no 800-line script.
-- Every save field must be declared in one place (the schema) and covered by a
-  round-trip test in `tools/` that runs without launching the game.
+- Every save field is declared in one place (the schema) and covered by a
+  round-trip test in `tools/` that runs without launching the game
+  (`tools/test_roundtrip`).
+- Every qualified stock call is declared in `tools/lib/mod_stock_refs.tsv`;
+  the Android builtin guard checks it.
+- Before merging, bring your branch up to date with `main` and rebuild
+  (`tools/build_mod.sh --compile-gsc`): the guards must run against current
+  tooling.
 - No secrets, no tokens, no credentials.
 
 ## Reporting
 
-Each task closes with a comment stating: what was learned/produced, the evidence
-path, what remains open. A research task that returns "it depends" without a
-list of the next three experiments is a failed task.
+A change or a research note states what was learned or produced, where the
+evidence is, and what remains open. A research note that ends in "it depends"
+lists the next three experiments.
 
-## Merge tasks
+## One topic, one document
 
-A merge worktree is cut from `main` at the moment the code task finished, so it
-can be older than the current `main`. **Merge `main` into the merge branch and
-re-run the build before advancing `main`**, otherwise the guard builds against
-stale tooling and fails for the wrong reason (this happened twice: `mod/` absent
-from git, then the OAT/gsc-tool discovery path missing).
-
-## Documents have one owner
-
-Two tasks must never write the same research file: it produces two competing
-versions, and a reviewer judging one of them against a scope the other now
-covers. Before starting, check `research/` and claim a filename by mentioning it
-in the task brief. If a document is superseded, say so at its top instead of
-leaving a promise of future work.
+Each research topic has one file in `research/`. Extend it rather than writing a
+competing one; two people editing the same document at once should agree first.
+If a document is superseded, say so at its top instead of leaving a promise of
+future work.

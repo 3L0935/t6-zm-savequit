@@ -1,4 +1,4 @@
-> **Superseded (2026-11-14, card `t_b26aceda`).** The route this probe tests —
+> **Superseded (2026-11-14).** The route this probe tests —
 > `cmdexec` → `seta` → `writeconfig` — is not the port's route: `cmdexec`
 > applied once per run at best, dropped the second pair and rejected `;`
 > batches, and `writeconfig` does not exist there (`research/t6requiem-port.md` (part F)

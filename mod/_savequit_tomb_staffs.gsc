@@ -4,7 +4,7 @@
 // resume checks cannot drift apart.
 //
 // Map of the state and of every refusal below: research/tomb.md
-// (task t_e05f45cf). Design of the stages: research/tomb.md §B.2.
+//. Design of the stages: research/tomb.md §B.2.
 // O/ = artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/, OZ/ = O/zombies/.
 //
 // Read-only. Stock references go through getfunction elsewhere; this file

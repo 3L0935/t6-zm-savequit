@@ -207,7 +207,7 @@ a silent one.
 
 ## Unverified
 
-Everything the device run produces. On this host the route is established only
+Everything the device run produces. On the development host the route is established only
 by registration (`0x90b8a4`, 2–3 args), the documented PC contract, the compiled
 call shape and the offline model; the handler body was not disassembled by this
 task. Android `main()` execution for a loose script, function-reference

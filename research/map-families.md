@@ -12,7 +12,7 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: Adapter families: stock BO2, B2W conversions, DLC5 port, generic core
 
 
-Owner: researcher, card `t_ec461486`, 2026-11-10.
+Owner: researcher, 2026-11-10.
 Static, read-only audit: repository, recovered
 decompiles already in `artifacts/`, a read-only `adb shell ls/find` of the
 phone, and a read-only clone of the public B2W converter. No game launch, no
@@ -21,11 +21,11 @@ build, no deployment, no write on the phone, no change in `mod/`.
 It cites, and does not repeat, [stock-maps.md](stock-maps.md#part-b-stock-bo2-compatibility-beyond-green-run)
 (stock maps, row by row), [generic-core-design.md](generic-core-design.md)
 (core vs extension ownership) and `research/power.md` (part A) (card
-`t_d4da7f85`, branch `wt/t_d4da7f85`, not yet on `main`; cited **PRG**).
+not yet on `main` at the time; cited **PRG**).
 
-Platform tags: **[pc-bc]** T6 PC-format bytecode decompiled on this host (the
+Platform tags: **[pc-bc]** T6 PC-format bytecode decompiled on the development host (the
 same `.ff` files the phone loads), **[device]** read-only listing of the phone
-(SM-F971B, T6Requiem 2.3, `adb -s 192.168.1.134:40805`), **[conv]** source of the
+(SM-F971B, T6Requiem 2.3, `adb -s <DEVICE>`), **[conv]** source of the
 B2W converter, **[mod]** this repository.
 
 ### Executive summary
@@ -41,8 +41,7 @@ B2W converter, **[mod]** this repository.
 3. **`sq_b2w` covers the B2W converter layer and its per-map add-ons.** The
    layer is invariant (the power bridge body is identical from v0.2.2 to HEAD
    and is copied verbatim into every map) and the generic core already drives
-   it; what needs code is map-private (`ccube.power/1`, three modules on
-   `wt/t_12fbd7b9`). Future DLC5 per-map add-ons go there too (third-party,
+   it; what needs code is map-private (`ccube.power/1`, three modules). Future DLC5 per-map add-ons go there too (third-party,
    versioned packages), under their own source prefix.
 4. **DLC5 needs no family adapter**: its shared surface (stock power primitive,
    stock blockers, no buildables) *is* the generic core. 7 of 9 maps get
@@ -158,7 +157,7 @@ All [pc-bc]; the device and PC packages are byte-identical (dlc5.md §C.1).
   `.power_on` (`_zm_perks.gsc:1210-1240`, setter `:1491-1494`). Timing matters:
   Fr0sty's overlay documents a machine left unpowered when the notify lands
   before the stock loop starts
-  (`.worktrees/t_f917cc28/artifacts/invuln-audit/device-dlc5/scripts/zm/zzz_zm_moona51power.gsc:7-11`).
+  (`artifacts/invuln-audit/device-dlc5/scripts/zm/zzz_zm_moona51power.gsc:7-11`).
 
 **The predicate that splits them: where the switch does its work.**
 `L` = listener: the work after the switch waits on `flag_wait("power_on")` in
@@ -247,7 +246,7 @@ teleporter init always called (`:1143-1178`).
 (`nazi_zombie_ccube_u.gsc:84-91`), cheese puzzle/trivia with state in level
 fields (`C/waw/_cheese_puzzle.gsc:26-27`, `level.ric_*`), 8 flagged
 `zombie_debris` (PRG side finding). Its extension `ccube.power/1` exists on
-`wt/t_12fbd7b9` (`mod/_savequit_ccube*.gsc`, registry row
+a side branch (`mod/_savequit_ccube*.gsc`, registry row
 `zm_ccube_u_waw / zclassic / default`).
 
 ### A.3 Verdict per family
@@ -269,8 +268,8 @@ bridge makes it equal to `power_on` (PRG Q3).
 
 ### A.4 Proposed split of the 55 sources
 
-Baseline: `mod/bundles.json` on `wt/t_0d52f8fe` (six files). Compiled sizes of
-that build (`.worktrees/t_0d52f8fe/build/mod/scripts/zm/`, already built by that
+Baseline: `mod/bundles.json` (six files). Compiled sizes of
+that build (`build/mod/scripts/zm/`, already built by that
 card, read with `ls -la`): runtime 30 918, storage 41 486, interface 31 850,
 restore 41 541, transit 38 405, maps 47 281 bytes. Rule used: **a family bundle
 holds only code that runs for that family; code that runs on every map belongs
@@ -362,13 +361,13 @@ Numa, Shangri-La) later; a cross-bundle call is supported by the fusion rule
 
 | Module | Branch | Proposed | Reason |
 |---|---|---|---|
-| `_savequit_ccube.gsc`, `_savequit_ccube_format.gsc`, `_savequit_ccube_power.gsc` | `wt/t_12fbd7b9` | **sq_b2w** | B2W per-map private build |
-| `_savequit_status.gsc` | `wt/t_32e7cd5b` | sq_interface | HUD status, map-agnostic |
-| `_savequit_position.gsc` | `wt/t_6c40f998` | sq_restore | generic collision probe replay |
+| `_savequit_ccube.gsc`, `_savequit_ccube_format.gsc`, `_savequit_ccube_power.gsc` | side branch | **sq_b2w** | B2W per-map private build |
+| `_savequit_status.gsc` | side branch | sq_interface | HUD status, map-agnostic |
+| `_savequit_position.gsc` | side branch | sq_restore | generic collision probe replay |
 | future `_savequit_b2w.gsc` (family readback B1/B2) | none | sq_b2w | converter layer, one module |
 | future `_savequit_dlc5_<map>*.gsc` | none | sq_b2w (Q2) | third-party versioned map add-on |
 
-`sq_b2w` is created in the same merge as `wt/t_12fbd7b9`; an empty bundle
+`sq_b2w` is created in the same merge as that branch; an empty bundle
 would cost a slot for nothing. release-packaging.md §C.6 put the ccube modules in
 `sq_maps` (dry run 57 131 bytes); this proposal moves them out (~9.9 KB).
 
@@ -435,14 +434,14 @@ generic core because they test a stock field, not a name.
 ### Next two experiments
 
 1. **DLC5: D2 completeness and generic power, one L map and one T map (device,
-   read-only probe, needs elo's GO).** On the phone, launch `zm_theater` then
+   read-only probe, needs the maintainer's GO).** On the phone, launch `zm_theater` then
    `zm_asylum` with the current mod plus one diag row (extend
    `tools/probe/android-diag/zzz_sq_diag_v6.gsc`): `SQDIAG power=` printing
    `level.flag["power_on"]` and, for every `getentarray("zombie_vending","targetname")`,
    its `script_noteworthy` and `.power_on`. Per map: new game, power on, save at
    round end, quit, resume, read the row; then pull the logs:
    ```sh
-   adb -s 192.168.1.134:40805 shell 'cd /sdcard/Emu/pluto_t6_full_game && \
+   adb -s <DEVICE> shell 'cd /sdcard/Emu/pluto_t6_full_game && \
      grep -E "zone zm_(theater|asylum): .* scripts|SQDIAG power=" t6requiem_log.txt usermaps/*/games_mp.log mods/DLC5/games_mp.log'
    ```
    Expected: `zone zm_theater: … 66 scripts` and `zone zm_asylum: … 35 scripts`
@@ -453,7 +452,7 @@ generic core because they test a stock field, not a name.
    means a hidden override: re-extract before trusting D2.
 2. **B2W: a second converted map against B1-B4 (offline, read-only).** Take one
    map of the converter catalogue that does **not** use the dlc3 template
-   (Dead Sand Elite, `catalog/compatibility.json` id 6588) or, if elo prefers,
+   (Dead Sand Elite, `catalog/compatibility.json` id 6588) or, if the maintainer prefers,
    one he installs on the phone; extract it with the same commands as PRG
    §Evidence:
    ```sh
@@ -469,7 +468,7 @@ generic core because they test a stock field, not a name.
    ADAPTATEUR for the B2W layer; a missing one turns B2W into CAS PAR CAS and
    `sq_b2w` into per-map files only.
 
-### Closed questions for elo
+### Closed questions for the maintainer
 
 1. **Fold `sq_transit` into `sq_maps` (6 files) now, or keep 7 until a ~86 KB
    loose object is seen loading on 2.3?** Recommendation: keep 7; check it in
@@ -488,21 +487,20 @@ generic core because they test a stock field, not a name.
 ## Part B: B2W sample: three waw2bo2 outputs, one native usermap, and the final split
 
 
-Owner: researcher, card `t_445192cd`, 2026-11-10.
+Owner: researcher, 2026-11-10.
 Static, read-only audit: four mods
 pulled read-only from the phone, decompiled offline, compared with the public
 converter history. No game launch, no build, no deployment, no write on the
 phone, no change in `mod/`.
 
 It extends, and does not repeat, `research/map-families.md` (part A) (card
-`t_ec461486`, branch `wt/t_ec461486`, commit `18792fe`, cited **AF**) and
-`research/power.md` (part A) (card `t_d4da7f85`, branch `wt/t_d4da7f85`,
-cited **PRG**). AF §2.3 defined the B2W predicates B1-B4 on one map; this file
+commit `18792fe`, cited **AF**) and
+`research/power.md` (part A) (cited **PRG**). AF §2.3 defined the B2W predicates B1-B4 on one map; this file
 tests them on three.
 
-Platform tags: **[pc-bc]** T6 PC-format bytecode decompiled on this host (the
+Platform tags: **[pc-bc]** T6 PC-format bytecode decompiled on the development host (the
 same `.ff` the phone loads), **[device]** read-only `adb` listing of the phone
-(SM-F971B, T6Requiem 2.3, `adb -s 192.168.1.134:40805`), **[conv]** the public
+(SM-F971B, T6Requiem 2.3, `adb -s <DEVICE>`), **[conv]** the public
 converter `github.com/Ticass/B2W` (read-only blob-less clone, tags v0.2.2 to
 v0.2.15, HEAD `16dc7b7`), **[mod]** this repository at `main` `14d4e9e`.
 
@@ -514,7 +512,7 @@ by git; hashes and commands in §9 rebuild every path.
 
 ### Executive summary
 
-1. **Pipeline:** the three `_waw` mods are all waw2bo2 outputs (converter files in each, plus identical bytecode). `zm_octagonal` is a native BO2 custom map built on a `_zm_usermap` template. Elo's hypothesis ("one real B2W") does not hold at the script level (§1).
+1. **Pipeline:** the three `_waw` mods are all waw2bo2 outputs (converter files in each, plus identical bytecode). `zm_octagonal` is a native BO2 custom map built on a `_zm_usermap` template. The maintainer's hypothesis ("one real B2W") does not hold at the script level (§1).
 2. **The B2W layer is uniform for every predicate the save relies on**: same bridge semantics at both versions, `_waw2bo2_compat` byte-identical between the two 0.2.15 maps, owned `_zm_perks` byte-identical across the three. The 0.2.14→0.2.15 differences are a renamed `clientnotify` call, a file that grew (1466→2376 lines) and a reworked solo-revive path (§2, §5).
 3. **What changes for `sq_b2w`:** a single family module (`_savequit_b2w`) is enough. It needs one new capture, though: the **emulated perks** in `self.waw2bo2_perks`, which `getperks()` never sees. Cheese Cube Unlimited sells one, THE CHEESE CUBE sells two. Per map: ccube_u keeps its add-on, ccube_waw gets one registry row, rancid gets nothing (§4, §7).
 4. **`zm_octagonal` is a third family**: it runs on the stock `_zm` stack, with forked gametype entries, a usermap framework and script-spawned world objects. It goes to the **generic core with one refuse-only registry row**: its 15 debris sit outside every stock scan. No new bundle (§6).
@@ -522,7 +520,7 @@ by git; hashes and commands in §9 rebuild every path.
 
 ### B.1 Pipeline per mod, by proof (not by name or `mod.json`)
 
-Orchestrator correction (2026-11-11 22:20): elo thinks there is a single real B2W
+Orchestrator correction (2026-11-11 22:20): the maintainer thinks there is a single real B2W
 (`zm_ccube_u_waw`) and that the two others are "random" maps. Each mod is
 therefore classified by what its files contain.
 
@@ -542,7 +540,7 @@ free-text description the converter copies from the user's
 The name is not proof either way, though: THE CHEESE CUBE says nothing about
 B2W and is a waw2bo2 output too.
 
-**What may explain elo's impression (Unverified, a reading of the catalogue, not
+**What may explain the maintainer's impression (Unverified, a reading of the catalogue, not
 of the files):** only Cheese Cube Unlimited has a maintainer test entry in
 `catalog/compatibility.json`. "Rancid" appears only in `catalog/codrepo-maps.json`
 (an index of downloadable WaW maps, "Nazi Zombie Rancid"). THE CHEESE CUBE is
@@ -696,7 +694,7 @@ reads `targetname zombie_debris`, `:363-410`; perks come from `getperks()`,
 | Map | Miss | Why | Impact |
 |---|---|---|---|
 | all three B2W | **emulated perks** (`specialty_shades` on ccube_u, `specialty_leadfoot` + `specialty_boost` on ccube_waw) | stored in `self.waw2bo2_perks`, never visible to `getperks()` (`U/waw/_waw2bo2_compat.gsc:1404`, `C/…:2008-2011`) | perk paid for, lost on resume |
-| ccube_u | private 3-part build + lever, quests | PRG root cause, AF §2.3 | handled by `ccube.power/1` on `wt/t_12fbd7b9` |
+| ccube_u | private 3-part build + lever, quests | PRG root cause, AF §2.3 | handled by `ccube.power/1` |
 | ccube_waw | switch thread tail: lever rotation, sparks, **`trig delete()`** | `_waw2bo2_core.gsc:1815-1819` run only in the switch thread | switch stays usable after resume; a second pull re-runs `…_switch_on` (harm Unverified) |
 | ccube_waw | `pl1` client notify, `exploder( 600 )` | `_waw2bo2_core.gsc:1852-1853`, after the flag, same thread | visual only |
 | ccube_waw | perk notifies, `specialty_*_power_on` | **not missed**: the bridge resends the five notifies (`compat.gsc:278-286`), and the owned `_zm_perks` loops emit the `_power_on` ones when they wake (`_zm_perks.gsc:995,1107,1221,1259`) | none |
@@ -778,7 +776,7 @@ third-party versioned map code and follows AF closed question 2.
 
 Two side facts with a budget impact:
 - 6 of its `mod.ff` scripts sit under `scripts/zm/`. `research/release-packaging.md` (part C)
-  (branch `wt/t_0d52f8fe`, lines 67-69) says zone scripts under `scripts/` take
+  (lines 67-69) says zone scripts under `scripts/` take
   slots. Whether these 6 are counted is Unverified (next experiment 2).
 - It calls `replacefunc` from `main` (`zm_octagonal.gsc:77-84`). It therefore
   needs that builtin on the guest before any save code matters
@@ -787,7 +785,7 @@ Two side facts with a budget impact:
 ### B.7 Final split
 
 Baseline: AF §4 (55 sources on `main` `14d4e9e`, the same set as
-`mod/bundles.json` on `wt/t_0d52f8fe`). This card **changes no core row**. Its
+`mod/bundles.json`). This card **changes no core row**. Its
 findings only touch `sq_b2w` and the registry:
 
 | Source | Bundle | Change from AF §4 | Reason |
@@ -798,7 +796,7 @@ findings only touch `sq_b2w` and the registry:
 | rows 27-35 | sq_restore | none | |
 | rows 39-46 | sq_transit | none | stock TranZit only |
 | rows 47-55 | sq_maps | none | stock Treyarch maps only; octagonal adds nothing here now |
-| `_savequit_ccube{,_format,_power}.gsc` (`wt/t_12fbd7b9`) | **sq_b2w** | confirmed | ccube_u private build |
+| `_savequit_ccube{,_format,_power}.gsc` | **sq_b2w** | confirmed | ccube_u private build |
 | future `_savequit_b2w.gsc` | **sq_b2w** | scope **widened**: B1/B2 readback **plus emulated perk capture/restore** (`self.waw2bo2_perks`, §4); `level.dlc3` optional | uniform layer, §5 |
 | `sq_dlc5` | **not created** | 0 DLC5 modules exist; an empty bundle costs a slot | revisit with the first `_savequit_dlc5_*` file |
 
@@ -810,7 +808,7 @@ work for a code card, not this one.
 `sq_transit`, `sq_maps`, `sq_b2w`). They become 6 if `sq_transit` folds into
 `sq_maps` (AF closed question 1).
 
-**Margin under 64**, from `tools/script_budget.py` (branch `wt/t_0d52f8fe`) on
+**Margin under 64**, from `tools/script_budget.py` on
 a fresh read-only device listing, with the 6-file build, plus 1 for `sq_b2w`:
 
 | Map | Third party | Ours | Demanded | Margin |
@@ -836,12 +834,12 @@ a fresh read-only device listing, with the 6-file build, plus 1 for `sq_b2w`:
 - **Second pull of THE CHEESE CUBE's switch after resume** (trigger not
   deleted): harmless or double-firing.
 - **Rancid dogs:** dog code ships, but whether dog rounds run was not traced.
-- **Why elo sees two "random" maps.** §1 offers a catalogue reading; it is not
+- **Why the maintainer sees two "random" maps.** §1 offers a catalogue reading; it is not
   his statement.
 
 ### Next two experiments
 
-1. **B2W emulated perk on the device (needs elo's GO, probe card).** Extend
+1. **B2W emulated perk on the device (needs the maintainer's GO, probe card).** Extend
    `tools/probe/android-diag/zzz_sq_diag_v6.gsc` with one row
    `SQDIAG b2w=` printing `isdefined(level.waw2bo2_compat_ready)`,
    `flag("electricity_on")`, `flag("power_on")`, the keys of
@@ -849,7 +847,7 @@ a fresh read-only device listing, with the 6-file build, plus 1 for `sq_b2w`:
    switch on, buy Double-Dew (`specialty_boost`) and Stamin-up, save at round
    end, quit, resume. Then:
    ```sh
-   adb -s 192.168.1.134:40805 shell 'cd /sdcard/Emu/pluto_t6_full_game && \
+   adb -s <DEVICE> shell 'cd /sdcard/Emu/pluto_t6_full_game && \
      grep -E "SQDIAG b2w=|autoexec script\(s\) found for zm / zm_ccube_waw" t6requiem_log.txt mods/zm_ccube_waw/games_mp.log'
    ```
    Expected: before save `boost` in `waw2bo2_perks`, `specialty_longersprint` in
@@ -857,11 +855,11 @@ a fresh read-only device listing, with the 6-file build, plus 1 for `sq_b2w`:
    `specialty_longersprint` back, **`boost` missing**. That confirms the §4 row
    and the `sq_b2w` scope; `boost` present would mean the gap is already
    covered somewhere else.
-2. **Octagonal slots and debris on the device (needs elo's GO).** Launch
+2. **Octagonal slots and debris on the device (needs the maintainer's GO).** Launch
    `zm_octagonal` once with the current mod, open two debris, save at round end,
    resume, then:
    ```sh
-   adb -s 192.168.1.134:40805 shell 'cd /sdcard/Emu/pluto_t6_full_game && \
+   adb -s <DEVICE> shell 'cd /sdcard/Emu/pluto_t6_full_game && \
      grep -nE "autoexec script\(s\) found for zm / zm_octagonal|more than 64|replacefunc|debris_triggers|flame_boss" t6requiem_log.txt'
    ```
    Expected: `[mods] N autoexec script(s) found for zm / zm_octagonal` with
@@ -871,7 +869,7 @@ a fresh read-only device listing, with the 6-file build, plus 1 for `sq_b2w`:
    standing again, which confirms the refuse row. A `replacefunc` error at load
    would make octagonal unusable on the port, whatever the save does.
 
-### Closed questions for elo
+### Closed questions for the maintainer
 
 1. **The three `_waw` mods are waw2bo2 outputs (§1). Can this file's
    classification replace the "one real B2W" hypothesis?** Recommendation: yes;
@@ -879,12 +877,12 @@ a fresh read-only device listing, with the 6-file build, plus 1 for `sq_b2w`:
 2. **Widen `_savequit_b2w` to emulated perks (new schema field + round-trip
    test) in the same card that creates `sq_b2w`?** Recommendation: yes; it is
    the only B2W-layer gap and it hits all three maps.
-3. **Octagonal: refuse-only registry row now, adapter never unless elo plays it
+3. **Octagonal: refuse-only registry row now, adapter never unless the maintainer plays it
    often?** Recommendation: yes; 15 script-spawned debris is a one-map problem.
 
 ### B.9 Evidence
 
-Pulled read-only with `adb -s 192.168.1.134:40805 pull` from
+Pulled read-only with `adb -s <DEVICE> pull` from
 `/sdcard/Emu/pluto_t6_full_game/mods/<mod>/` into
 `artifacts/b2w-sample/<mod>/ff/` (ignored). `artifacts/b2w-sample/SHA256SUMS`:
 

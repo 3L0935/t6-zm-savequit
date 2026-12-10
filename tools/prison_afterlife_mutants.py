@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kill check for the Mob of the Dead afterlife guards (card t_5e60cba3).
+"""Kill check for the Mob of the Dead afterlife guards.
 
 Design: research/prison.md §A.9. Applies each mutant fragment to mod/
 for real, runs the non-mutation prison suites (tools/lib/prison_afterlife_tests.py)

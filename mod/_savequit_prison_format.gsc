@@ -4,7 +4,7 @@
 // part is at the end of this file, research/prison.md §C.5).
 //
 // Design (read in place, not restated): research/prison.md (revision
-// a4682f7, task t_7837a3b6), §5.2 (power data), §6 (names and sentences), §8
+// a4682f7), §5.2 (power data), §6 (names and sentences), §8
 // (row and model). Capture, validation, replay and the offline tests all go
 // through the builders and parsers below.
 //

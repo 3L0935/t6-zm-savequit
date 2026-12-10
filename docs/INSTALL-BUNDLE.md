@@ -48,7 +48,7 @@ What is proven is offline only (`tools/lib/install_declare_tests.py`: the
 rendered file round-trips to the contract, the single literal `exec`, no exec
 path for `"1"`/`"d"`, the timeout path). The runtime link with a doubt — one
 `exec` from GSC reaching the engine and reading `players/` — is the device
-probe `tools/probe/install-seamless/` (card `t_f46a6f32`). Until it passes, the
+probe `tools/probe/install-seamless/`. Until it passes, the
 installer (§2) stays the proven fallback, and it is unaffected: it writes
 `sq_ready "1"`, so the declaration never runs on its profiles. On PC the
 search path of `exec` under Plutonium is unverified.
@@ -123,7 +123,7 @@ not in the squashed history, so only a rebuild can vouch for them.
 - `MANIFEST.sha256` and `mod.iwd.entries.sha256` are derived from those bytes
   only (hashes, sizes, CRC-32), so they follow the files.
 - The ZIP hash depends in addition on the deflate output of the Python/zlib
-  that runs `regen_install_bundle.py`. Measured 2026-11-16 on this host: two
+  that runs `regen_install_bundle.py`. Measured 2026-11-16 on the development host: two
   full rebuilds + regenerations gave the same `mod.iwd`, entries digest and ZIP
   bytes. **Unverified** on another host or zlib version: treat the ZIP hash as
   a transfer check for a given build, never as the install's proof.

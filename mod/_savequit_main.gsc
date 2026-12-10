@@ -119,7 +119,7 @@ sq_map_start_hold()
     scripts\zm\_savequit_latency::restore_end();
     // The gate returns: S1 gets its bounded end (_savequit_status::
     // load_window_end). A resume keeps 20 s, round starts are not a place to
-    // die; a new game keeps the LOADED line plus the margin (elo, 2026-11-11:
+    // die; a new game keeps the LOADED line plus the margin (the maintainer, 2026-11-11:
     // loading/loaded is protected, a NEW GAME included). sq_gate_release_tick()
     // ends the window.
     if (isdefined(level.sq_gate_protected))
@@ -223,7 +223,7 @@ sq_map_start_nested()
 sq_gate_release_tick()
 {
     now = gettime();
-    // Since the window bounds (elo, 2026-11-11) the tick also enforces the
+    // Since the window bounds (the maintainer, 2026-11-11) the tick also enforces the
     // protection over the windows still open, then closes the ones that
     // reached their bound.
     // The indicator's void latch (research/hud.md §B.5.3): a
@@ -243,7 +243,7 @@ sq_gate_release_tick()
     }
     // The enforcer (research/hud.md §C.2): stock paths drop the
     // protection with the player standing (Buried time bomb, Mob afterlife and
-    // plane, Moon pad, Ascension lander, ...) and nothing can read it back. Elo's
+    // plane, Moon pad, Ascension lander, ...) and nothing can read it back. The maintainer's
     // decision (2026-11-11): re-assert it on every tick while a window is open,
     // player moving or not, and stop only at the window's bounded end. A downed
     // player is left as stock left him. The claim reads the same
@@ -459,7 +459,7 @@ sq_on_round_boundary_write(protected_now)
 {
     result = scripts\zm\_savequit_integration::round_boundary();
     // Hold the protection past the write: the freeze that follows is when a
-    // lava death lands, and elo's window covers the whole saving/saved phase:
+    // lava death lands, and the maintainer's window covers the whole saving/saved phase:
     // the SAVING line, then the "ROUND N SAVED" notice, plus the margin.
     if (protected_now)
         level.sq_boundary_protected_until = scripts\zm\_savequit_status::save_window_end(gettime(),

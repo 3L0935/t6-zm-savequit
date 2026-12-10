@@ -1,7 +1,7 @@
 """zm_ccube_u_waw power: the per-map extension `ccube.power/1` and the generic readback.
 
 Design authority (read in place): research/power.md, card
-t_d4da7f85, Q3 and Q4. These tests execute the real GSC registry, adapter,
+Q3 and Q4. These tests execute the real GSC registry, adapter,
 planner and replay through the offline runner, on a fixture of the map's power
 build (tools/lib/gsc_offline.js, ccubeWorld). Entity names and the state each
 map step leaves come from the decompiled map; coordinates are fixture values.

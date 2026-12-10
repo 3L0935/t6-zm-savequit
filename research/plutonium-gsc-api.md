@@ -225,7 +225,7 @@ not a file-IO, saved-dvar or JSON API specification.
 
 The required live forum search was attempted at
 [Plutonium search: saved dvar](https://forum.plutonium.pw/search?term=saved%20dvar&in=titlesposts).
-The assigned Timon browser displayed Cloudflare's security verification page
+The assigned browser displayed Cloudflare's security verification page
 (Ray ID `a5248399286c8e67`), not posts. No bypass, alternative browser, download
 or credentials were used. Thus there is **no verified forum answer in this
 session** for saved-dvar limits, mod storage or stock-map door/power behavior.
@@ -331,7 +331,7 @@ Never reuse the current `early` keys as proof of a new test.
 
 ## Search journal and credibility
 
-Queries entered in the assigned Timon browser:
+Queries entered in the assigned browser:
 `site:forum.plutonium.pw setsaveddvar`;
 `site:forum.plutonium.pw "writeconfig" gsc`;
 `site:forum.plutonium.pw zombies save file gsc`.
@@ -339,9 +339,9 @@ The first was rewritten by Google toward unrelated results; the second returned
 no documents; the third returned unrelated modding results. None supplies a
 usable primary forum citation. The direct forum query above then met Cloudflare.
 
-Local prior knowledge was searched with `rg` in `research/` and the Timon vault;
+Local prior knowledge was searched with `rg` in `research/` and the project notes;
 `um kb` is not required when the available project evidence already records the
-facts. Later checks of `notes/STATUS.md`, `notes/HANDOFF.md` and the actual probe
+facts. Later checks of `notes/STATUS.md`, the hand-off notes (unpublished) and the actual probe
 config identified current PC markers, but conflicting v2 accounts prevent
 promoting them to a verified restart result. No archive replay was attempted because no concrete dead thread URL
 was located; the Cloudflare search page is not classified as a dead thread.

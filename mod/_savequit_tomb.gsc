@@ -2,8 +2,8 @@
 // the chamber and the Panzer cadence.
 //
 // Designs (read in place, not restated): research/tomb.md
-// (generators, task t_f1614089) and research/tomb.md (the staff lane,
-// task t_1426f1e7: §4 records/gramophone/chamber/discs, §7 Panzer cadence,
+// (generators) and research/tomb.md (the staff lane,
+// : §4 records/gramophone/chamber/discs, §7 Panzer cadence,
 // §12 refusals). The adapter is the mandatory core with Origins hooks:
 //   - capture_power writes `tomb.world` (_savequit_tomb_format, v2) into the
 //     existing `power` envelope instead of the generic switch, after the named
@@ -21,7 +21,7 @@
 //     reach the stock power primitive here (design §7 defect 1).
 // The staff state itself is read by _savequit_tomb_staffs (one classifier for
 // the capture and the replay readback); the map of what is saved and what is
-// refused is research/tomb.md (task t_e05f45cf).
+// refused is research/tomb.md.
 // Validation, restore, rollback, doors, debris and position are the core's.
 //
 // Stock references go through getfunction (string paths), never a qualified

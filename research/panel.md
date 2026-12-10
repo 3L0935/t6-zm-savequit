@@ -620,7 +620,7 @@ run. No device, deployment or game launch was used for this revision.
 
 ### 2026-11-14: the mapping is grounded and enforced, the frame is still missing
 
-Task `t_d410a63a` (Panneau Saved Games rendu en GSC). No gameplay, no device: the
+Task  (Panneau Saved Games rendu en GSC). No gameplay, no device: the
 acceptance that matters — a frame drawn by the engine — could not be produced,
 and this section says exactly why and what is left.
 
@@ -654,7 +654,7 @@ and this section says exactly why and what is left.
 
 #### What this proves, and what it does not
 
-Proven offline on this host: `panel_tests` + `hud_lint` + `provider_tests`
+Proven offline on the development host: `panel_tests` + `hud_lint` + `provider_tests`
 execute the real `_savequit_panel`/`_savequit_input`/`_savequit_hud` sources
 against the mocked HUD (23 allocations, per-mode counts, geometry, alpha
 transitions, scroll windows, release, death callback) and pass; `gsc-tool`
@@ -664,7 +664,7 @@ warnings and 0 errors
 `mod.iwd` is **byte-identical before and after** the input edit
 (`e7741373f5426cebb0c106c9f79864ed269307d36100bfd4a0c2252c4484809b`) — the source
 change was a comment, so no behaviour moved. The in-game probe itself also
-builds from the shipped library on this host — `tools/probe/panel.sh
+builds from the shipped library on the development host — `tools/probe/panel.sh
 --build-only`, 0 warnings, probe `mod.iwd`
 `e7a84fdeab278dfabc6c8baf154038504873215e50e7b1578ba4e63983f38400` — so the only
 missing step is a machine that can run the game and a pair of hands.
@@ -688,7 +688,7 @@ The Plutonium prefix and its `t6zm.exe` live on an unmounted disk, the extracted
 game tree at `<BO2>` has no executable, there
 is no T6Requiem APK under `~` (`<T6_SCRATCH>` is gone), and no phone
 is paired. `artifacts/` is absent as well, which is why the full
-`tools/test_roundtrip` is red on this host independently of this task: 282 errors
+`tools/test_roundtrip` is red on the development host independently of this task: 282 errors
 come from the stock-oracle fixtures reading missing
 `artifacts/.../_zm_craftables.gsc` files, not from the panel (the panel tests do
 not touch them). Restoring `artifacts/` from a primary checkout is a prerequisite
@@ -923,7 +923,7 @@ is excluded: source-level results are not runtime acceptance.
 
 Use a disposable empty profile, PC x86 then Android aarch64. No deployment is
 authorized by this document. `tools/probe/panel.sh` defaults to the verified
-`elo` profile; explicitly point T6_MODS_DIR/T6_STORAGE_ROOT at the disposable
+`the maintainer` profile; explicitly point T6_MODS_DIR/T6_STORAGE_ROOT at the disposable
 profile. `--build-only` does not deploy. The probe refuses engaged stores with
 `t6sq_panel_seed_refused`, snapshots exact dvars and restores on the complete
 path. Interruption leaves eight fabricated saves, requiring profile reset.
@@ -948,7 +948,7 @@ disconnect cleanup; offline execution establishes only renderer source behavior.
 
 ### Budget supersession (2026-11-14)
 
-Task `t_d410a63a`. The "Budget and lifecycle correction (2026-10-30)" table above
+Task . The "Budget and lifecycle correction (2026-10-30)" table above
 — 5 + min(rows,7) = 12 for the list, 3 + rows = 6 for the choice — describes the
 renderer of that day and is **superseded**, like the 30-element baseline it
 replaced. The shipped renderer (`mod/_savequit_hud.gsc::build`) keeps one
@@ -985,7 +985,7 @@ questions the panel rework needs after the two rejected device captures, and it
 owns the single probe that settles what static evidence cannot.
 
 This is research only. No game was launched, the phone was not touched, nothing
-was deployed, `mod/` and `notes/HANDOFF.md` are untouched.
+was deployed, `mod/` and the hand-off notes (unpublished) are untouched.
 
 It does **not** restate [hud.md](hud.md#part-a-hud-provider-wiring-the-panel-to-the-integration-seams) (provider wiring),
 [panel.md](panel.md#part-a-saved-games-panel-in-gsc) (model and HUD contract) or
@@ -1364,7 +1364,7 @@ Loose script, no includes, no `PrintLine` (it crashes the port, per
 
 The listing below ships verbatim at
 `tools/probe/panel-scale/zzz_sq_scale.gsc` (materialised 2026-11-14, task
-`t_fcd495cd`; the probe directory's `README.md` carries the build identity, the
+; the probe directory's `README.md` carries the build identity, the
 page table and the operator protocol). The document and the file hash to the
 same value, and the project pipeline reproduces both hashes below — this
 supersedes the scratch-directory compile originally recorded here:

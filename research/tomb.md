@@ -14,7 +14,7 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: Origins (`zm_tomb`): save points, what is saved, what is refused
 
 
-Owner: task t_e05f45cf. Supersedes the staff refusal R8 of
+Owner: . Supersedes the staff refusal R8 of
 `research/tomb.md` §C.3.2. Stage design and stock analysis:
 `research/tomb.md` (part B) (§2 stages, §3 one-shot threads, §6-§8 owner,
 charger, ammo, §11 payload); this file is the map of the state as the shipped
@@ -317,7 +317,7 @@ Resume refusals before any mutation: `tomb-staff-part-revealed`,
 ## Part B: Origins (`zm_tomb`) staffs, phase S2: pieces, craft, held, charger, upgraded
 
 
-Owner: researcher, task t_1426f1e7. Date: 2026-11-11. Read-only work: decompiled
+Owner: researcher. Date: 2026-11-11. Read-only work: decompiled
 PC sources, the OAT weapon dump of the S1 task, one new OAT `mapents` dump into
 the researcher scratch dir. No game launch, no device access, no `mod/` change.
 
@@ -1009,12 +1009,12 @@ Named residuals (save accepted, warning listed in the report):
   `staff_*_upgraded2_zm` or `staff_revive_zm` can reach the core slots.
 * Plus S1 E1/E2 (launch tuple, generator replay).
 
-Commands as S1 §9: `adb -s 192.168.1.134:40805 shell grep sq_tomb_
+Commands as S1 §9: `adb -s <DEVICE> shell grep sq_tomb_
 /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt`. No write before a run card.
 
 ---
 
-### B.15 Closed questions for elo
+### B.15 Closed questions for the maintainer
 
 * **Q1** Accept `tomb-stat-reincrement` (stock `player_craft`), or inline the craft
   without stats (exact counters, less stock)? Recommendation: accept.
@@ -1065,7 +1065,7 @@ Commands as S1 §9: `adb -s 192.168.1.134:40805 shell grep sq_tomb_
 ## Part C: Origins (`zm_tomb`): capture and replay design for the six generators and the staffs
 
 
-Owner: researcher, task t_f1614089. Date: 2026-11-11. Read-only work: decompiled
+Owner: researcher. Date: 2026-11-11. Read-only work: decompiled
 PC sources, one OAT weapon dump into a scratch directory, and read-only `adb`
 (`ls`, `sha256sum`). No game launch, no device write, no `mod/` change.
 
@@ -1087,7 +1087,7 @@ for everything this design refuses.
 | `U/` | `artifacts/pc-round-source-recovered/source/patch_zm/maps/mp/_utility.gsc` |
 | `W/` | OAT `Unlinker --include-assets weapon` dump of `zm_tomb.ff` into the researcher scratch dir (not committed; hashes below) |
 
-**Same bytes on the phone.** `adb -s 192.168.1.134:40805 shell sha256sum` on
+**Same bytes on the phone.** `adb -s <DEVICE> shell sha256sum` on
 `/sdcard/Emu/pluto_t6_full_game/zone/all/zm_tomb_patch.ff` = `770d8a2c…c2ca`
 and `zm_tomb.ff` = `663c2f6e…d0b5`, identical to the PC files
 `<BO2>/zone/all/` (both hashes also in
@@ -1408,7 +1408,7 @@ so `staff_revive_zm` exists before any `weapon_change`; (e) charger state;
   `map_state` branch). The `power` row text is unchanged, so the fingerprint of
   every revision is unchanged. Precedent: `highrise.world` v1 shipped the same way
   ([die-rise.md](die-rise.md) §C.7). v8 stays owned by
-  [emulated-perks.md](emulated-perks.md) §4 (branch `wt/t_893f691d`); this design
+  [emulated-perks.md](emulated-perks.md) §4; this design
   needs neither v8 nor v9 and does not block them.
 * Row names: none added. Keys inside `data`: `generators`, `lost`, `staffs`
   (exactly three; an extra key is a parse error).
@@ -1479,7 +1479,7 @@ build whose tomb file only logs, at each `between_round_over`, for the six
 zones: `ent_flag` values, `n_current_progress`, `getclientfield("state_"+name)`,
 level flags of §1.2, `getdvar("ui_gametype")`, `getdvar("ui_zm_mapstartlocation")`.
 Play Origins solo, capture `generator_start_bunker`, reach the boundary.
-Command: `adb -s 192.168.1.134:40805 shell grep sq_tomb_ /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt`.
+Command: `adb -s <DEVICE> shell grep sq_tomb_ /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt`.
 Expected: one line per zone, `generator_start_bunker` `pc=1 progress=100
 state=2`, the five others `pc=0 progress=0 state=0`, flags all 0 except
 `capture_zones_init_done=1`, launch tuple `zclassic/tomb` (to confirm for the
@@ -1534,7 +1534,7 @@ fails the experiment.
 ## Part D: Origins: probe E1-E7, fixtures and a nine-launch protocol
 
 
-Owner: coder, card t_f25f8235, 2026-11-11 (translated from the original French
+Owner: coder, 2026-11-11 (translated from the original French
 protocol). This part owns the probe `mod/_savequit_tomb_probe.gsc`, the
 generator `tools/tomb_fixtures.py` and `tools/lib/fixtures/tomb/*.json`.
 Measurements: E1-E2 of [tomb.md](tomb.md) §C.9,
@@ -1594,7 +1594,7 @@ the later replays.
 `tools/tomb_fixtures.py` builds 4 complete saves (schema v9, bank
 layout 2) with the store contract (`tools/lib/savequit_contract.py`). They
 were v8 until `35108ee`; the merge of main `e733e41` (schema v9,
-Mob afterlife, `b9690f7`) regenerated them (card t_a034ead9): `version 9`,
+Mob afterlife, `b9690f7`) regenerated them: `version 9`,
 schema `817de792…ff33`, field `"afterlife": null` added, `power` unchanged.
 `--check` regenerates and compares byte for byte. Spawn = struct
 `initial_spawn_points` 1 of the mapents (`2752 5504 -340`, ents sha256
@@ -1613,7 +1613,7 @@ Sizes read back from the output of `python3 tools/tomb_fixtures.py --check`
 `0e4544f7…`, `8e58dd59…`).
 
 **Build version vs fixture version** (measured offline on the real
-GSC store, op `read_restore` of `tools/lib/gsc_offline.js`, t_a034ead9):
+GSC store, op `read_restore` of `tools/lib/gsc_offline.js`):
 
 * v9 fixture on a build **older** than the merge (schema v8, including the
   `sq_maps` `2c7d38bf…` then on the phone, §6): refused at the replay
@@ -1623,7 +1623,7 @@ GSC store, op `read_restore` of `tools/lib/gsc_offline.js`, t_a034ead9):
   buried (the reconciliation of that build skips a non-replayable revision,
   `_savequit_store.gsc:298` at `35108ee`). All four fixtures get the same refusal: L3-L6 would measure
   nothing. Hence step 0 of the install below.
-* v8 fixture (a JSON from before `t_a034ead9`) on the v9 build: **no refusal**,
+* v8 fixture (a JSON from before) on the v9 build: **no refusal**,
   the gate accepts it (`replayable` = 6, 7, 8, 9, `_savequit_schema.gsc:13`),
   `afterlife` is unknown and is only named on Mob
   (`afterlife:round-deaths-unknown`, `_savequit_prison_afterlife.gsc:182`).
@@ -1661,7 +1661,7 @@ $A push cfg-e2-six.cfg $R/players/config_zm.cfg          # WRITE
 `--install` builds the fixture in memory from the generator (same
 `--location` as §2), so always in the schema version of the checkout;
 the JSON files of `tools/lib/fixtures/tomb/` only serve the tests. Verified
-offline (t_a034ead9) on a synthetic `config_zm.cfg` carrying the 304
+offline on a synthetic `config_zm.cfg` carrying the 304
 declared keys: the four fixtures install into `slot00`, 11 keys, read-back
 OK, marker `version 9`, `generation 1`, bank 0; installed over
 the old v8 `e2-six` in the same slot, it writes the other bank (`generation
@@ -1776,7 +1776,7 @@ launch, note `$A shell wc -l /sdcard/Emu/pluto_t6_full_game/mods/DLC5/games_mp.l
 
 ### D.5 Checks made (2026-11-11)
 
-* **After the merge of main `e733e41` (t_a034ead9, merge `83a4691`)**: schema
+* **After the merge of main `e733e41` (merge `83a4691`)**: schema
   v9 (Mob afterlife) and the craftables layer under the probe. Additive conflicts
   only (`mod/bundles.json`: probe after `_savequit_tomb_power.gsc` then
   the craft/prison block, 34 entries in `sq_maps`; imports of
@@ -1817,7 +1817,7 @@ launch, note `$A shell wc -l /sdcard/Emu/pluto_t6_full_game/mods/DLC5/games_mp.l
 ### D.6 Deployment state (2026-11-11)
 
 * The previous probe residue `scripts/zm/zzz_sq_diag.gsc` (7,494 B, v7 probe
-  `SQDIAG7` of card t_51da119b, sha256 `efc08e9f…7e186`) was removed from the
+  `SQDIAG7` of , sha256 `efc08e9f…7e186`) was removed from the
   phone (`rm -f` rc 0, then `ls` → `No such file or directory`).
 * After that, the phone carried a schema v8 build (`sq_maps` 109,943 B
   `2c7d38bf…b5ff`), which refuses the four v9 fixtures (§2). The release to

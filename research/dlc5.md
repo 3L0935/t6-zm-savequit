@@ -18,7 +18,7 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: DLC5 in one adapter: nine table rows
 
 
-Owner: card `t_fafc736b` (coder), 2026-11-11.
+Owner: coder, 2026-11-11.
 It applies `research/map-families.md` §A.2.2
 (cited **AF**) and `research/dlc5.md` §B.4; it cites them, it does not
 restate them. Code: `mod/_savequit_dlc5_rows.gsc` (the table),
@@ -1117,7 +1117,7 @@ for m in temple theater cosmodrome asylum; do mkdir -p $W/sorted/$m
 mkdir -p $W/theater-reloc
 python3 -I $E/relocate_includes.py $W/sorted/theater/zm_theater.gsc $W/theater-reloc/zm_theater.gsc
 (cd $W/theater-reloc && $T -m decomp -g t6 -s pc zm_theater.gsc)
-for r in "0 62" "62 63" "63 69"; do set -- ${=r}   # zsh; plain $r in bash
+for r in "0 62" "62 63" "63 69"; do set -- $r
   python3 -I $E/subset.py $W/sorted/cosmodrome/zm_cosmodrome.gsc $T $W/sub/cosmo-$1 $1 $2; done
 python3 -I $E/cover.py $W/sorted/asylum/zm_asylum.gsc $T $W/cover/asylum $W/final/zm_asylum.gsc
 ```

@@ -1,4 +1,4 @@
-// E3 input probe (task 1245b280): are the gameplay-button builtins readable
+// E3 input probe: are the gameplay-button builtins readable
 // while the controls are frozen, and is a hold distinguishable from a tap?
 //
 // research/input-and-quit.md section 1.4: usebuttonpressed /

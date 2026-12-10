@@ -307,7 +307,7 @@ ctx.__invoke_thread = (receiver, fn, ...args) => {
 // Captured before any op can shadow it: the transit oracles undo a leaked
 // injection by reinstalling this, so the reset must keep the depth-tracking
 // version (a "neutral" stub that never marks a thread would turn the next
-// operation's threaded calls red, review t_b3c553af).
+// operation's threaded calls red, review ).
 const defaultInvokeThread = ctx.__invoke_thread;
 // GSC trigonometry takes degrees; issubstr is a plain substring test.
 ctx.cos = deg => Math.cos(deg * Math.PI / 180);
@@ -3100,7 +3100,7 @@ function execute(input) {
       // `tick` moves the clock to mark + after, then runs one entry-loop tick in
       // main.gsc's order (release/enforcer, then confirmation, then status).
       // `stock_disable` drops the engine bit first (a stock path firing while
-      // the player is free); `move` displaces him (he walks: elo's decision of
+      // the player is free); `move` displaces him (he walks: the maintainer's decision of
       // 2026-11-11 says it changes nothing).
       if (name === 'mark') { mark = providerTime; value = providerTime; }
       if (name === 'tick') {

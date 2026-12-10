@@ -1706,7 +1706,7 @@ class GSCLaunchIdentityTests(GSCRunner):
 
     def test_unregistered_dlc_map_resumes_core_only_with_named_omissions(self):
         # zm_tomb left this list with its registry row (tomb / zm_tomb /
-        # zclassic / *, task t_6c62d048): a transit.switch save there is now
+        # zclassic / *): a transit.switch save there is now
         # refused by R11 (tools/lib/tomb_tests.py, TombRefusalTests). zm_prison
         # stays: its one registry row (prison / zm_prison / zclassic / prison,
         # mod/_savequit_registry.gsc) carries the location "prison", so a

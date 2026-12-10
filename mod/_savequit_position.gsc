@@ -1,6 +1,6 @@
 // Generic position replay: read-only collision probe, then a verified teleport.
 //
-// Design authority: research/restore.md (card t_99bba55e),
+// Design authority: research/restore.md,
 // sections 2 (builtins), 4 (checks K1-K6), 5 (teleport, settle, rollback) and
 // 6 (report names). This module is part of the already-loaded Save & Quit mod:
 // no second mod, no .iwd, no separate load step.

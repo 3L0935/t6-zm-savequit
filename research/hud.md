@@ -19,7 +19,7 @@ This file merges former standalone research documents, one part each. Section nu
 or [integration-seams.md](integration-seams.md) (seams and lifecycle); it covers
 the piece that connected them.
 
-Revision 2026-11-14 (card `t_9a503c31`): "Text fallback block" and the evidence
+Revision 2026-11-14: "Text fallback block" and the evidence
 list were corrected against the code as it stands. The banded layout table, the
 14-character label budget and two test names it cited described an earlier HUD
 that no longer exists; the current anchors, the implemented line rule and what is
@@ -272,7 +272,7 @@ to text, known perks carry their material, an unknown map and an unknown perk fa
 back to text, an upgraded id shares its base row, and the header shortening ends
 on a word boundary.
 
-The fallback-block cases were re-cut when the layout changed (card t_9a503c31,
+The fallback-block cases were re-cut when the layout changed (
 2026-11-14) — the names below are the ones in the file today:
 
 - `test_choice_zones_and_perks_do_not_overlap` renders eight perks and three
@@ -342,7 +342,7 @@ Retained output: [evidence/hud-provider/offline.txt](evidence/hud-provider/offli
   closes and reports, and `entry::confirm()` is not bound to it. Save & Quit
   from the entry remains the integration task's open item.
 
-#### Runtime acceptance: not claimed, exact procedure for elo (2026-11-01)
+#### Runtime acceptance: not claimed, exact procedure for the maintainer (2026-11-01)
 
 The mission is unattended, so no input was driven and nothing was launched: a
 game window plus `xdotool`-style input would take over the user's mouse and
@@ -398,7 +398,7 @@ offline-tested, runtime acceptance open".
 
 ### Next experiments
 
-1. Execute the runtime procedure above (elo) and attach `frame1.png`,
+1. Execute the runtime procedure above (the maintainer) and attach `frame1.png`,
    `frame2.png` and `sq-dvars.txt`. Then repeat choosing NEW GAME WITHOUT SAVING
    and check no key was written.
 2. Same run with no save and with a save for another map: no panel must appear.
@@ -411,11 +411,11 @@ offline-tested, runtime acceptance open".
 ## Part B: Phase banner accuracy and an invulnerability indicator
 
 
-Owner: task t_29322312 (2026-11-10). Research and design only: no code changed,
+Owner: (2026-11-10). Research and design only: no code changed,
 nothing deployed, no game launched. Baseline: `main` at `14d4e9e`. The code card
 that follows takes section 7 as its input.
 
-Request (elo, 2026-11-10): the LOADING / LOADED banner "sometimes appears too
+Request (the maintainer, 2026-11-10): the LOADING / LOADED banner "sometimes appears too
 early, too late, not accurate"; add a clean indicator of whether the player is
 invulnerable, "a text like loading/loaded with (invincible) below it".
 
@@ -764,7 +764,7 @@ Invariant asserted over every generated step: `claim == 1` implies
 
 #### B.8.2 In game (Android, after the code card)
 
-Gesture for elo, Nuketown solo, a save at round >= 2:
+Gesture for the maintainer, Nuketown solo, a save at round >= 2:
 
 1. Launch, choose RESUME by **holding** USE for about one second.
    Expected: `LOADING...\n(invincible)` until the moment the player can move,
@@ -826,7 +826,7 @@ Capture: screen recording, plus `mods/DLC5/games_mp.log` and
 1. **Confirm the diagnosis on the current build (no code change).** Phone, the
    installed build, Nuketown solo with a save. Run A: choose RESUME by holding
    USE about 1 s. Run B: choose with a short tap, then only move the stick for
-   20 s. Record the screen (`adb -s 192.168.1.134:40805 shell screenrecord
+   20 s. Record the screen (`adb -s <DEVICE> shell screenrecord
    /sdcard/sq_banner.mp4`, pulled afterwards). Expected on `14d4e9e`: in A,
    LOADED within about 0.1 s of the choice, before the Quick Revive
    recall/arrival (`sq_nk|...|resume` and `arrive` lines in
@@ -850,7 +850,7 @@ Capture: screen recording, plus `mods/DLC5/games_mp.log` and
    LOADED trigger and whether the 2 s / 20 s / 10 s windows lose time after a
    freeze.
 
-### B.12 Closed questions for elo
+### B.12 Closed questions for the maintainer
 
 1. When LOADED has faded and the window is still open: `INVINCIBLE` alone
    (default) or `(invincible)` alone?
@@ -862,17 +862,17 @@ Capture: screen recording, plus `mods/DLC5/games_mp.log` and
 ## Part C: When the INVINCIBLE mention is true, map by map
 
 
-Owner: researcher, task t_f917cc28 (2026-11-10). Input for the HUD lane
-(t_353e1f64, branch wt/t_32e7cd5b). Read-only audit: no mod code, no deploy, no
+Owner: researcher (2026-11-10). Input for the HUD lane
+. Read-only audit: no mod code, no deploy, no
 game launch. The phone was only read (`adb shell ls/sha256sum`, `adb pull`).
 
 This document does not repeat the indicator design
-([hud.md](hud.md#part-b-phase-banner-accuracy-and-an-invulnerability-indicator) on wt/t_29322312, §4 "no
+([hud.md](hud.md#part-b-phase-banner-accuracy-and-an-invulnerability-indicator), §4 "no
 getter, isgodmode is a stub", §5 mod windows S1/S3, void latch) nor the review
-findings (t_d3bf97ca comment, F1; t_90456440 comment 61 for the kill-brush
+findings (comment F1; comment 61 for the kill-brush
 monitor `_zm.gsc:1493`). It answers one question: which stock script paths
 remove the player's invulnerability **without** a death or a last stand that
-the existing void latch (`_savequit_main.gsc:167-171` on wt/t_32e7cd5b: `!isalive
+the existing void latch (`_savequit_main.gsc:167-171` on on its branch: `!isalive
 || player.laststand`) would see.
 
 ### Executive summary
@@ -895,11 +895,11 @@ Sources, all PC x86 T6 bytecode decompiled with gsc-tool 1.6.2.364:
 
 | Label | Path (ignored `artifacts/`) | Content |
 |---|---|---|
-| B | `.worktrees/t_f917cc28/artifacts/invuln-audit/source/<zone>/` | **New this run**: `zm_transit`, `zm_transit_patch`, `zm_nuked`, `zm_highrise`, `zm_buried` (0 scripts), `zm_prison`, `zm_tomb`, `zm_transit_dr`, `patch_zm`, `common_zm`. 467 scripts, 0 errors (`tools/gsc_sources.py`, `manifest.json` beside it). |
+| B | `artifacts/invuln-audit/source/<zone>/` | **New this run**: `zm_transit`, `zm_transit_patch`, `zm_nuked`, `zm_highrise`, `zm_buried` (0 scripts), `zm_prison`, `zm_tomb`, `zm_transit_dr`, `patch_zm`, `common_zm`. 467 scripts, 0 errors (`tools/gsc_sources.py`, `manifest.json` beside it). |
 | P | `artifacts/map-compatibility/source/<zone>_patch/` | Buried, Die Rise, Nuketown, Mob, Origins, Diner patch zones (stock-maps.md (part B)). |
 | C | `artifacts/pc-round-source-recovered/source/patch_zm/` | Core `_zm*.gsc` (gsc-sources.md (part A)). |
 | D | `artifacts/dlc5/extraction-probe/maps/zm_<map>-verified/source/` + `nacht-final/` + `reextraction/source/` | DLC5 map FFs (dlc5.md (part B), dlc5.md (part C)). |
-| O | `.worktrees/t_f917cc28/artifacts/invuln-audit/device-dlc5/`, `device-usermaps/` | **Pulled this run** from the phone: `mods/DLC5/{scripts,maps}` (plain-text overlays, 2 compiled) and `usermaps/{zm_asylum,zm_moon}/scripts`. |
+| O | `artifacts/invuln-audit/device-dlc5/`, `device-usermaps/` | **Pulled this run** from the phone: `mods/DLC5/{scripts,maps}` (plain-text overlays, 2 compiled) and `usermaps/{zm_asylum,zm_moon}/scripts`. |
 
 Identity with the Android build:
 
@@ -919,7 +919,7 @@ the decompiled DLC5 `mods.iwd` overlays (plain text, 143 files, 0 hits); plus
 have no other setter or getter (hud.md §B.4), so a stock
 `disableinvulnerability` call is the only script way to end the protection.
 
-Scope of the mod window (wt/t_32e7cd5b, `_savequit_main.gsc`): S1 opens at the
+Scope of the mod window (`_savequit_main.gsc`): S1 opens at the
 round gate (`:94`, inside `initial_round_wait_func`) and lasts until gate exit
 +20 s on a resume (`:119`); S3 opens at the boundary save (`:314`) and lasts
 until write +10 s (`:331`). The player is free to move during both, except
@@ -1129,7 +1129,7 @@ monkey). `verr_fix.gsc` and `zzz_zm_moonroundhud.gsc`: 0 hits.
 ## Part D: Perk HUD icons: where the `specialty_*` materials live, and why a converted map cannot draw them
 
 
-Owner: scout, task t_3f15c488. Bounded recon, 2026-11-10. No mod code, no game
+Owner: scout. Bounded recon, 2026-11-10. No mod code, no game
 data and no tool was modified. This file is the deliverable of that task; it
 does not restate [hud.md](hud.md#part-a-hud-provider-wiring-the-panel-to-the-integration-seams) (panel icon/text policy) or
 [evidence/hud-provider/perk-materials.txt](evidence/hud-provider/perk-materials.txt)
@@ -1357,7 +1357,7 @@ covers HUD materials is untested (see experiments).
   layer could still fail to render a resolved material. No retained log covers
   material errors of a stock-map run, so this stays open until the check below.
 
-#### Manual check for elo (exact)
+#### Manual check for the maintainer (exact)
 
 1. Launch **Nuketown Zombies, solo**, with no map conversion active (the
    `zm_ccube_u_waw` mod must not be the loaded map). Play until a perk machine
@@ -1373,7 +1373,7 @@ covers HUD materials is untested (see experiments).
 4. Pull the engine log of that run and grep it:
 
    ```sh
-   adb -s 192.168.1.134:40805 pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt nuketown-perk-run.log
+   adb -s <DEVICE> pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt nuketown-perk-run.log
    grep -c 'Could not load material "specialty' nuketown-perk-run.log
    ```
 
@@ -1420,7 +1420,7 @@ Fixes, cheapest first:
 
 Next three experiments:
 
-1. The stock-map manual check of §4 (elo), with the two screenshots and the
+1. The stock-map manual check of §4 (the maintainer), with the two screenshots and the
    grepped log. Decides port-wide versus converted-map-only in one run.
 2. Loose-image probe: put one `specialty_quickrevive_zombies.iwi` in
    `images/` on a converted map load and look at (a) the engine log line about

@@ -83,7 +83,7 @@ done
 [[ -d "$source_dir" ]] || { printf 'error: source directory not found: %s\n' "$source_dir" >&2; exit 1; }
 output_dir=$(guard_output_path "$output_dir" 'build output') || exit 1
 [[ -n "$linker" ]] || linker=$(command -v Linker || true)
-# Default install location used by this project on this host (see research/tooling.md).
+# Default install location used by this project on the development host (see research/tooling.md).
 tool_root=${T6_MODTOOLS_DIR:-$HOME/.local/share/t6-savequit/tools}
 if [[ -z "$linker" && -x "$tool_root/oat/Linker" ]]; then
   linker=$tool_root/oat/Linker

@@ -282,7 +282,7 @@ foreign payload survives skip/publication; already-open door completes the
 transaction; existing rollback and terminal-exit tests remain active.
 The three-state conforming test does **not** prove building a switch in game.
 
-Verification results are recorded in MODLOG after the final checks.
+Verification results are recorded in the development log after the final checks.
 
 ### Unverified bridge acceptance
 
@@ -512,7 +512,7 @@ config restore is listed in the task comment.
 ## Part B: Safe position replay for the generic core (collision probe design)
 
 
-Owner: card `t_99bba55e` (researcher). Date: 2026-11-10.
+Owner: researcher. Date: 2026-11-10.
 Scope: solo Zombies, inter-round save, **generic
 (core-only) path** (`mod/_savequit_generic.gsc`). Design only: no mod code,
 test or tool was changed. Android (T6Requiem Beta 2.3 guest ELF) is the
@@ -783,7 +783,7 @@ throwaway mod is part of this plan; the PC and Android experiments run the
 same shipped module.
 
 Script budget: the 2.3 port loads at most **64 custom scripts per VM**
-(`research/t6requiem-port.md` (part D) on branch `wt/t_4a3775fa`, not yet on
+(`research/t6requiem-port.md` (part D), not yet on
 `main`). `mod/` holds 55 `.gsc` today; the new module makes 56. The code card
 must recount the deployed set (probes included) and stay under the cap; if
 it cannot, the probe goes into `_savequit_generic.gsc` (182 lines) instead
@@ -889,7 +889,7 @@ by git, see `research/gsc-sources.md` (part B)): `_zm.gsc:1396-1531`
 ### B.9 Next three experiments
 
 All three use the shipped mod only (no second mod, no separate pack), on PC
-first then on the phone (`adb -s 192.168.1.134:40805`, root
+first then on the phone (`adb -s <DEVICE>`, root
 `/sdcard/Emu/pluto_t6_full_game`, dvars read from `players/config_zm.cfg`).
 
 1. **Trace semantics self-test** (`sq_pos_probe_selftest 1`). At the next
@@ -907,7 +907,7 @@ first then on the phone (`adb -s 192.168.1.134:40805`, root
    and one Green Run save taken behind an opened door. Read
    `sq_diag_position`: verdict, zone touched/enabled (and the poll count
    before enabling), `d`, `u`, `g`. Expected `position-dryrun:pass` for both;
-   any refusal is analysed against elo's in-game observation of that spot.
+   any refusal is analysed against the maintainer's in-game observation of that spot.
 3. **Live acceptance** (`sq_pos_probe 2`, Android): resume the same two saves,
    confirm the player stands at the saved spot facing the saved yaw, stays
    alive more than 6 s (two monitor periods), completes the next round, and

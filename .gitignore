@@ -9,7 +9,7 @@ build/
 compiled/
 disassembled/
 
-# local integration worktrees (dispatcher-owned, not part of the tree)
+# local git worktrees
 .worktrees/
 
 # host-specific paths (see .t6paths.example)

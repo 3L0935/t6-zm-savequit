@@ -247,7 +247,7 @@ next map is a planning judgment, not a result established by these sources.
 
 Date: 2026-11-05. Task: 9098672e-dbe4-4192-935d-3361e4a4fc0c.
 Status: implementation specification; no mod code, deployment or runtime acceptance.
-> **Amended 2026-11-05 (task 168fed0b):** [die-rise.md](die-rise.md#part-c-die-rise-step-2-power-switch-elevators-and-machines)
+> **Amended 2026-11-05:** [die-rise.md](die-rise.md#part-c-die-rise-step-2-power-switch-elevators-and-machines)
 > §8 replaces, with source evidence, the per-machine `state`, the `elevators` list
 > shape, the stored `sliquifier.built`, the OFF->ON receiver and the pre-`_zm::init`
 > seam (now a pre-linkage window), and degrades an unreplayable machine layout

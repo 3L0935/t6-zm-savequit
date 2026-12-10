@@ -3,20 +3,20 @@
 Out-of-scope findings and deferred decisions. Nothing here is coded without an
 explicit GO.
 
-## Carried from the Timon handoff t_677404ce (2026-11-10)
+## Carried from an earlier handoff (2026-11-10)
 
-Open findings the archived Timon report could not be allowed to lose, re-measured
+Open findings the archived earlier report could not be allowed to lose, re-measured
 on `main` 14d4e9e by the 2026-11-10 audit
-(`<EVIDENCE>/t6-audit-2026-11-10/timon-blocked-2026-11-10.md` §10). Recorded
+(the 2026-11-10 audit report (unpublished) §10). Recorded
 as facts, no plan attached.
 
 - **Die Rise and the perf freeze remain untested in game**: no device trace after
   `research/evidence/die-rise-android-launch-2026-11-05.md`; the 2026-11-06 sessions
   covered Nuketown only (level B fix, `0c95efb`).
 - ~~**P8 ("capacity ×2", store layer v2) is not implemented**~~ **Treated
-  2026-11-11 (card t_d6c91d69)**: bank layout 2, 6016 bytes per save with zero new
+  2026-11-11**: bank layout 2, 6016 bytes per save with zero new
   keys, named refusal `payload exceeds bank capacity (6016 bytes)`; design in
-  `research/storage.md` (part A) (wt/t_8a60606f `4298eac`), contract in
+  `research/storage.md` (part A) (commit `4298eac`), contract in
   `docs/SPEC-v1.md` §4.5. Open: device acceptance (a save over 2048 bytes across a
   cold restart, report §Next device measurements).
 - **Die Rise lot 2 (springpad, Sliquifier) stays out of scope**:
@@ -172,7 +172,7 @@ as facts, no plan attached.
 ## Open, not blocking
 
 - **Panel: third weapon under a text fallback — implemented offline (2026-11-14,
-  card `t_9a503c31`).** When a saved perk has no proven icon material, the panel
+).** When a saved perk has no proven icon material, the panel
   now really reserves its third inventory line for the perk text: two weapon
   lines, no equipment line
   (`mod/_savequit_provider.gsc` `inventory()`, limits `weapon_max()` 3 /
@@ -189,13 +189,13 @@ as facts, no plan attached.
   ladder (P5, same document §5.5) has never run. Reopen after that page, then
   re-budget the column instead of tightening the numbers by eye. The probe that
   would measure both is `tools/probe/panel-scale/zzz_sq_scale.gsc` (pages P1/P5):
-  it compiles and its bytecode is fixed as of 2026-11-14 (card `t_fcd495cd`), but
+  it compiles and its bytecode is fixed as of 2026-11-14, but
   it has not run — no frame exists, so the variant stays closed.
 - `tools/gsc_sources.py:175` does not save the manifest immediately if an export
   is malformed and raises, so the failure path can lose the manifest while the
   doc claims it is preserved. Raised by the review of the GSC sources task, kept
   as minor debt.
-  **Resolved (2026-11-14, task t_657b5acd).** The raising call was `exports()`
+  **Resolved (2026-11-14).** The raising call was `exports()`
   at what is now line 196: a v6 header with an unusable export table escaped
   `main()` as a `ValueError`, and the manifest on disk was still the one written
   after the listing phase. A malformed export table is now recorded as an
@@ -205,7 +205,7 @@ as facts, no plan attached.
   `tools/test_gsc_sources.py` (3 cases, fake Unlinker/gsc-tool, no game data)
   red before the fix, green after; a real `common_zm.ff` run is unchanged
   (10 scripts, 0 errors, exit 0). Documented in `research/gsc-sources.md` (part A).
-- **Voluntary end-of-match path: answered (2026-11-14, task t_2f9ed939).** Yes,
+- **Voluntary end-of-match path: answered (2026-11-14).** Yes,
   one is reachable in solo: the Origins easter egg ends the match
   (`zm_tomb_ee_main.gsc:230-247`, `end_game` at `:246`, `game_over_ee` music and
   the `_zombie_game_over` HUD state). Mob of the Dead has one too but it is
@@ -221,11 +221,11 @@ as facts, no plan attached.
   test with a committed save answers it. See
   `research/input-and-quit.md` (part D) "Open items".
 - **Blind disable at the end of a mod protection window: resolved (2026-11-11,
-  task t_fad6777c).** The gate and boundary windows used to end with an
+).** The gate and boundary windows used to end with an
   unconditional `disableinvulnerability` (`mod/_savequit_main.gsc`,
   `sq_gate_release_tick`), which also removed a stock protection running at
   that moment. Decided and measured in `research/resume.md` (part E)
-  (§3.3, §4; elo's answers: slide yes, cap 15 s, Die Rise now, Mob residual
+  (§3.3, §4; the maintainer's answers: slide yes, cap 15 s, Die Rise now, Mob residual
   accepted). `mod/_savequit_stock_yield.gsc` (fused into `sq_runtime.gsc`, no
   extra script slot) now slides a window's end by one step while a tight
   per-map predicate holds, re-checked every tick, never past the original bound
@@ -243,7 +243,7 @@ as facts, no plan attached.
   after the game is lost (report §2.8). Open, device only: report §6/§7 (U1,
   span durations against the cap).
 - **Per-map latches for the INVINCIBLE mention.** Superseded for the mention by
-  elo's decision of 2026-11-11: the enforcer re-asserts the protection over the
+  the maintainer's decision of 2026-11-11: the enforcer re-asserts the protection over the
   whole bounded window, player moving or not, so the MENTION FAUSSE maps
   (Buried, Mob, Origins, Moon, Shangri-La, Ascension) claim the whole window.
   The yield question (should the window give way to the stock sequences
@@ -280,7 +280,7 @@ as facts, no plan attached.
   stations, Origins generators), craftable piece progress and placement,
   persistent-upgrade script flags, box/wall-buy/trap/world state. Each needs a
   per-map adapter; v1 stores `{}`/nothing.
-- **`getperks()` semantics** — treated (card t_893f691d): it returns engine-table
+- **`getperks()` semantics** — treated: it returns engine-table
   perks only (guest `PlayerCmd_GetPerks` 0x8743a4, research/emulated-perks.md
   §1). B2W emulated perks ride in the schema v8 row `emulated_perks` and replay
   through the map's purchase tail; DLC5 perma perks are rebuilt by the map
@@ -327,7 +327,7 @@ as facts, no plan attached.
   their player-phase relocation; moving parents (bus, elevators) stay
   extension-owned.
 
-## Origins generators (2026-11-11, task t_6c62d048)
+## Origins generators (2026-11-11)
 
 - **`refuse:tomb-generators`** — treated: the six generators are captured and
   replayed as `tomb.world` v1 (research/tomb.md (part C), RECON
@@ -346,7 +346,7 @@ as facts, no plan attached.
   `tomb-recapture-schedule-reset`, `tomb-mechz-schedule-reset`), device runs
   E1/E2.
 
-## Origins world v2 (2026-11-16, tasks t_c850ac89 / t_2007d793)
+## Origins world v2 (2026-11-16)
 
 - **R9 `tomb-gramophone-progress`** — removed. Records, chamber door,
   gramophone location (held / door / portal 1-4), crypt zone and the four
@@ -399,7 +399,7 @@ Facts and evidence: `research/t6requiem-port.md` (part A).
 - **DLC5 under `zstandard`**: the nine `dlc5` rows are `zclassic` only and 2.4+
   launches DLC5 in `zstandard`, so the extension never engages and a 2.3-era
   DLC5 save no longer matches its launch tuple. Adding `zstandard` rows waits on
-  the map sources (not on this host) and the measured location (delta note,
+  the map sources (not on the development host) and the measured location (delta note,
   Next experiments 1).
 - **`tools/lib/cap_model.py` and the 2.4+ loader**: treated 2026-11-25. The
   model takes the port (`PORTS`: 2.3 cap 64, 2.4 none binds); the measurement

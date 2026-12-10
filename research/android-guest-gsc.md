@@ -772,7 +772,7 @@ the authorized session; guessing them here risks overwriting existing files.
 Owner: session 2026-11-23 (device on T6Requiem Beta 2.4, versionCode 28).
 Target: Android port, guest `t6zm_guest.elf` sha256 `41254eea…` (2.4).
 
-### Symptom (elo, device)
+### Symptom (the maintainer, device)
 
 The map-start choice panel opens (backdrop, title, LOADOUT column on the
 right) but the three buttons on the left (RESUME / NEW GAME REPLACE / NEW GAME
@@ -832,7 +832,7 @@ Guard: `tools/test_release_fusion.py::test_no_release_function_shadows_a_global_
   separate and nothing on the device shows them misrouted, but no device frame
   proves them either. `store::destroy` runs on every save replacement; a
   device save that replaces an existing slot and reads back clean is the proof.
-- The rows rendering after the fix was confirmed by elo on the device
+- The rows rendering after the fix was confirmed by the maintainer on the device
   (2026-11-23, TranZit, bundle sha256 `90778ca7…` for `sq_interface.gsc`);
   the run's `t6requiem_log.txt` holds no `script error in sq_` line
   (`artifacts/device-2026-11-23/run2/`). No screenshot was captured.

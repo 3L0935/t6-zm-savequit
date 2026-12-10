@@ -299,7 +299,7 @@ Next three experiments:
    profile and capture guest/host logs to establish or reject package parity
    (the phone must be free and unlocked, `notes/STATUS.md`).
 
-## Tool install location (this host)
+## Tool install location (the development host)
 
 The build discovers its tools without env vars when they live at:
 

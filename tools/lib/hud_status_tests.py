@@ -1,6 +1,6 @@
 """Phase banner accuracy and the invulnerability indicator, executed offline.
 
-Design: research/hud.md (task t_29322312). One test per
+Design: research/hud.md. One test per
 decision branch, all through the real sources (_savequit_status,
 _savequit_hud, _savequit_main, _savequit_provider) via tools/lib/gsc_offline.js:
 
@@ -10,10 +10,10 @@ _savequit_hud, _savequit_main, _savequit_provider) via tools/lib/gsc_offline.js:
   can have revoked it; every doubt mutes it;
 - the map rule of research/hud.md §C.3: a MENTION VRAIE or
   MENTION FAUSSE map claims the whole window (the enforcer re-asserts the
-  protection on every tick of it, player moving or not: elo, 2026-11-11), an
+  protection on every tick of it, player moving or not: the maintainer, 2026-11-11), an
   INCERTAIN or unknown map never;
 - G1: a gate that was not asked to resume, or cannot act, raises no LOADING;
-- the protection window itself (elo, 2026-11-11): loading/loaded, a NEW GAME
+- the protection window itself (the maintainer, 2026-11-11): loading/loaded, a NEW GAME
   included, and saving/"ROUND N SAVED", each with a bounded margin; each bound
   is judged on both sides (holds one tick before, gone at it) through the real
   seams, and no window means no protection at all.
@@ -128,7 +128,7 @@ def after_end_game():
             {'now': 100}, dict(LOADING, now=150)]
 
 
-# The audit's display rule (research/hud.md §C.3, t_f917cc28,
+# The audit's display rule (research/hud.md §C.3,
 # 7a5369c), one list per verdict. Every map name the audit settled is played.
 MENTION_VRAIE = ('zm_transit', 'zm_nuked', 'zm_pentagon', 'zm_prototype',
                  'zm_asylum', 'zm_sumpf', 'zm_factory', 'zm_theater')
@@ -451,7 +451,7 @@ class HudStatusTests(GSCRunner):
         self.assertEqual(rows[3]['text'], 'INVINCIBLE')
 
     def test_mention_fausse_maps_claim_the_whole_window_player_moving_or_not(self):
-        # Elo, 2026-11-11: the enforcer re-asserts on every tick of the window,
+        # The maintainer, 2026-11-11: the enforcer re-asserts on every tick of the window,
         # inside the gate and after it, and stops only at the window's end.
         for map_key in MENTION_FAUSSE + ('ZM_BURIED',):
             with self.subTest(map=map_key):
@@ -551,7 +551,7 @@ class HudStatusTests(GSCRunner):
                 self.assertEqual(bare(got[LATER]), GONE)
 
     def test_a_moving_player_stays_protected_and_claimed_until_the_bound(self):
-        # Elo's decision (2026-11-11): re-assert while the window is open, even
+        # The maintainer's decision (2026-11-11): re-assert while the window is open, even
         # when the player moves; stop only at the bounded end. Every MENTION
         # FAUSSE map, the stock path firing on every tick after the gate.
         for map_key in MENTION_FAUSSE:
@@ -566,7 +566,7 @@ class HudStatusTests(GSCRunner):
 
     def test_a_new_game_is_protected_through_loaded_and_its_margin(self):
         # NEW GAME chosen in the panel: the gate used to release before LOADED
-        # (review t_d3bf97ca, P1). LOADED (2 s) is covered, then the margin.
+        # (review , P1). LOADED (2 s) is covered, then the margin.
         for map_key in ('zm_transit', 'zm_buried'):
             with self.subTest(map=map_key):
                 got = window_run(map_key, [tick(0), tick(1950, moving=True), tick(2000),
@@ -619,7 +619,7 @@ class HudStatusTests(GSCRunner):
                 self.assertEqual(bare(got[LATER]), GONE)
 
     def test_a_save_inside_the_resume_tail_is_not_cut_mid_saving(self):
-        # Review t_d3bf97ca P5: a save 15 s after a resume used to open no S3,
+        # Review P5: a save 15 s after a resume used to open no S3,
         # and S1's end dropped the protection in the middle of SAVING...
         for map_key in ('zm_transit', 'zm_buried'):
             with self.subTest(map=map_key):
@@ -762,7 +762,7 @@ MUTATIONS = {
         '_savequit_status.gsc',
         '    return window_open(level.sq_boundary_protected, level.sq_boundary_protected_until, now);\n',
         '    return 0;\n'),
-    # Elo's decision: the enforcer runs past the gate, to the window's end.
+    # The maintainer's decision: the enforcer runs past the gate, to the window's end.
     'enforcer_stops_at_gate_exit': (
         '_savequit_main.gsc', '    if (scripts\\zm\\_savequit_status::windows_open(now))\n',
         '    if (scripts\\zm\\_savequit_status::windows_open(now) && !isdefined(level.sq_map_start_complete))\n'),
@@ -985,7 +985,7 @@ class HudStatusMutationTests(unittest.TestCase):
         self.assertEqual(values[0], 0)
         self.assertEqual([v['invulnerable'] for v in values[2:]], [1, 1])
 
-    # --- elo's decision: the enforcer runs to the bound, player moving ------
+    # --- the maintainer's decision: the enforcer runs to the bound, player moving ------
 
     def test_an_enforcer_that_stops_at_the_gate_over_reports_on_a_moving_player(self):
         got = window_run('zm_buried', [tick(50), tick(10000, moving=True)],

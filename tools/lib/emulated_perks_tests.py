@@ -1,12 +1,12 @@
 """Schema v8 `emulated_perks`: B2W capture and replay, named refusals, DLC5 checks.
 
-Design and evidence: research/emulated-perks.md (card t_3a5b4b1d). Every GSC
+Design and evidence: research/emulated-perks.md. Every GSC
 assertion runs the real mod sources through the offline oracle
 (tools/lib/gsc_offline.js, b2wWorld): the map's waw_perk_emulated, waw_setperk
 and purchase-tail bodies are mocked as read in the decompiled conversions.
 They are not device acceptance (research §5 lists the device experiments).
 
-Refusals (research §3.1, card t_893f691d):
+Refusals (research §3.1):
   R1 emulated-perk-drift:<id>                     map no longer emulates the id
   R2 emulated-perks-no-b2w-marker                 saved ids, no B1 marker live
   R3 emulated-perk-vending-unresolved:<fn>:<id>   a purchase-tail step unresolved
@@ -425,7 +425,7 @@ class HiddenPerksTests(B2WCase):
 # --- mutations ---------------------------------------------------------------
 
 class RunnerReuseTests(B2WCase):
-    """Review t_b3c553af: the transit ops reset leaked injections, but their
+    """Review : the transit ops reset leaked injections, but their
     reset must reinstall the mock's thread-tracking default, not a stub that
     never marks a thread. A transit op followed by a B2W replay in the same
     offline runner (one node process per test class) must not turn the replay

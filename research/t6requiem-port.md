@@ -16,7 +16,7 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: T6Requiem Beta 2.4.1: what changed for the mod, and Project Kennel
 
 
-Owner: session 2026-11-25. Static read of the APK elo supplied
+Owner: session 2026-11-25. Static read of the APK the maintainer supplied
 (`requiem app/T6Requiem.apk`, identical to the public `v2.4.1-beta` release
 asset of `SoldadoGhost/T6Requiem-APK`, published 2026-11-23) and of the
 launcher-delivered `project-kennel.zip`. Baseline: `research/t6requiem-port.md` (part B)
@@ -163,10 +163,10 @@ Partly superseded by `research/t6requiem-port.md` (part A) (2026-11-25): finding
 5 is read there (the fixed 64-slot loader table is gone since 2.4; the real
 script limit is not measured).
 
-Owner: session 2026-11-23. Static read of the APK pulled from elo's phone, plus
+Owner: session 2026-11-23. Static read of the APK pulled from the maintainer's phone, plus
 the first device log produced by 2.4. Scope: only what touches Save & Quit.
 The 2.3 inventory (`research/t6requiem-port.md` (part E)) is the baseline;
-its extracted ELF is no longer on this host, so "new" below means "absent from
+its extracted ELF is no longer on the development host, so "new" below means "absent from
 the 2.3 inventory's string and builtin lists", not a binary diff.
 
 ### Identity
@@ -244,7 +244,7 @@ The APK grew from 38 MB to 104 MB: `res/raw/*.mp4|mp3` (new launcher UI) and
   (`freezecontrols`), which the panel needs.
 - Whether the shared Survival substitute adds perks of its own: the static
   read says no machine but Pack-a-Punch spawns on Kino under `zstandard`;
-  elo saw Quick Revive missing, the other four are not confirmed in game.
+  the maintainer saw Quick Revive missing, the other four are not confirmed in game.
 - Five's structs were not read (only Kino's zone was decompressed).
 
 ### Next experiments
@@ -261,19 +261,17 @@ The APK grew from 38 MB to 104 MB: `res/raw/*.mp4|mp3` (new launcher UI) and
 ## Part C: T6Requiem Beta 2.3 loader, second pass: levers for a near-complete Save & Quit
 
 
-Owner: card `t_71c0b5c7` (researcher). Date: 2026-11-10.
+Owner: researcher. Date: 2026-11-10.
 
 
 Builds on, without repeating:
 
-- `research/t6requiem-port.md` (part D) (card `t_4a3775fa`, branch `wt/t_4a3775fa`,
-  commit `d6078f7`), cited below as **LOADER §n**;
-- `research/t6requiem-port.md` (part E) (card `t_6e9ce4f1`, branch
-  `wt/t_6e9ce4f1`), cited as **INV §n**.
+- `research/t6requiem-port.md` (part D) (commit `d6078f7`), cited below as **LOADER §n**;
+- `research/t6requiem-port.md` (part E), cited as **INV §n**.
 
 Scope: what the 2.3 loader lets us add to the save/restore coverage, the 64
 custom-script cap as a product defect, the work items we had struck out, and a
-v1 / after-v1 split under elo's v1 filter. No code in `mod/` changed, nothing
+v1 / after-v1 split under the maintainer's v1 filter. No code in `mod/` changed, nothing
 deployed, nothing written to the phone or to the game root (only `adb shell ls`,
 `dumpsys` and `adb pull`).
 
@@ -308,8 +306,8 @@ listing or pulled file from the phone; **[PC src]** = T6 PC-format scripts.
 ### C.0 Starting point: what is already replayed
 
 Not counted as gains below. Sources: `research/generic-core-design.md` §2 and
-"Stage 5" (lines 387-414), the Timon audit cards 12 and 16
-(`<EVIDENCE>/t6-audit-2026-11-10/timon-blocked-2026-11-10.md`),
+"Stage 5" (lines 387-414), the earlier audit cards 12 and 16
+(the 2026-11-10 audit report (unpublished)),
 and the 2026-11-10 device run on `zm_ccube_u_waw`
 (`<EVIDENCE>/t6-savequit-2026-11-10/config_zm.cfg:173,180`).
 
@@ -325,7 +323,7 @@ and the 2026-11-10 device run on `zm_ccube_u_waw`
   `power-visual-not-replayed`, `nuketown-machines`, planted claymores and
   map-owned tacticals (`notes/BACKLOG.md:205-211`), benches other than the
   turbine (`buildable-table:callback-unsupported`), partial craftables, and
-  every DLC5 mechanism (no registry row, Timon audit card 10).
+  every DLC5 mechanism (no registry row, earlier audit card 10).
 
 ### C.1 Levers that raise coverage
 
@@ -445,7 +443,7 @@ on Moon: 64 − 23 = 41 at most, before any zone script. Our release today is 55
 synchronously in `init()` (via `main.gsc:16`). `zzz_protoround::init()` assigns
 it without chaining (decompile above). Collection order puts DLC5's pass-1 file
 and the root's pass-2 copy after our root pass-1 entry, and `scrcustom_run`
-executes in that order, so protoround's assignment wins. `MODLOG.md:94-97`
+executes in that order, so protoround's assignment wins. the development log (unpublished)
 already describes the consequence: the gate never runs, the bypass guard
 refuses the map-start choice, **no resume on the nine DLC5 maps**. Today the cap
 drops protoround, which hides the bug. The code card that fixes the cap must:
@@ -455,7 +453,7 @@ and prove it on one DLC5 map (experiment 2).
 #### C.2.5 How to measure the cap
 
 - Runtime, per launch:
-  `adb -s 192.168.1.134:40805 pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt`
+  `adb -s <DEVICE> pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt`
   then `grep -c "more than 64 scripts" t6requiem_log.txt` (must be 0),
   `grep "autoexec script(s) found\|script(s) loaded" t6requiem_log.txt`
   (`N` ≤ 64 and `X of N` with X = N minus known map-gated probes),
@@ -475,15 +473,15 @@ and prove it on one DLC5 map (experiment 2).
 | 2. Pause-menu Save & Quit (`BACKLOG.md:129-136`, native hook v2) | Pause Quit not scriptable; native hook fragile across builds | A LUI override can add a button and call `Engine.SendMenuResponse` (LOADER §3.4), no native patch. The server VM still freezes during pause (`input-and-quit.md` §A.3-A.4), so the response lands after unpause | High | After v1 (menu work, no survival gain) |
 | 3. Directional input for the panel (`BACKLOG.md:137-140`) | No GSC builtin reads a direction | LUI reads the pad natively | High (it is a LUI panel) | After v1 |
 | 4. Nuketown machines and PaP (`nuketown.md` (part C), `android-guest-gsc.md` (part B): "conditionally open, not proven") | The interception probe never measured anything: it failed to link outside Nuketown and its keys were undeclared (`RECON.md:1621-1631`) | L3 isolates the probe to `scripts/zm/zm_nuked/`; L4 refusal/priority rules are now read statically; L5 lets the probe iterate on the phone | Probe small, replay high | **v1** (perks and PaP after a resume) |
-| 5. DLC5 extensions (Timon open point, `BACKLOG.md:91-117`) | Mechanics not inventoried; no registry row | Inventory done (Timon card 8). DLC5's own scripts are shipped as source and compile on device, so readable without a decompiler. L3/L4 make map-private hooks cheap. Blocked by the cap and §2.4 first | High per map | **v1** after the cap card; one map at a time |
-| 6. Die Rise in-game run (Timon open point) | No device trace after 2026-11-05 | Nothing in the loader. L6 makes the run's load check automatic | Device session | **v1** (acceptance) |
-| 7. Die Rise lot 2: springpad, Sliquifier (Timon open point) | Out of scope; only `sliquifier.bought` captured (`_savequit_highrise_format.gsc:10`) | Nothing | Medium | v1 tail (buildables), low priority |
-| 8. P8 store capacity ×2 (Timon open point, `perf-audit.md:335`) | Format change needing owner approval | Nothing: 2.3 exposes no GSC file I/O (no `fs_*` script builtin among the `scrpluto_*` symbols or strings of the guest ELF); dvar storage stays | High | **v1 if E1 confirms** a late TranZit save is refused (`perf-audit.md` E1) |
+| 5. DLC5 extensions (earlier open point, `BACKLOG.md:91-117`) | Mechanics not inventoried; no registry row | Inventory done (earlier audit item 8). DLC5's own scripts are shipped as source and compile on device, so readable without a decompiler. L3/L4 make map-private hooks cheap. Blocked by the cap and §2.4 first | High per map | **v1** after the cap card; one map at a time |
+| 6. Die Rise in-game run (earlier open point) | No device trace after 2026-11-05 | Nothing in the loader. L6 makes the run's load check automatic | Device session | **v1** (acceptance) |
+| 7. Die Rise lot 2: springpad, Sliquifier (earlier open point) | Out of scope; only `sliquifier.bought` captured (`_savequit_highrise_format.gsc:10`) | Nothing | Medium | v1 tail (buildables), low priority |
+| 8. P8 store capacity ×2 (earlier open point, `perf-audit.md:335`) | Format change needing owner approval | Nothing: 2.3 exposes no GSC file I/O (no `fs_*` script builtin among the `scrpluto_*` symbols or strings of the guest ELF); dvar storage stays | High | **v1 if E1 confirms** a late TranZit save is refused (`perf-audit.md` E1) |
 | 9. Perf P3-P7 (`perf-audit.md:330-334`) | Not urgent after P1/P2 | Nothing | Small each | After v1 (no coverage) |
 | 10. Planted claymores, map-owned offhands (`BACKLOG.md:205-211`) | Each needs its own give path | Nothing | Medium | v1 tail (equipment) |
 | 11. Partial craftables (`BACKLOG.md:119-125`) | Per-buildable part state not captured | Nothing | Medium-high | v1 (buildables) |
 | 12. Moon time-scaled zombies, restart-stable clock (`BACKLOG.md:91-103`) | No wall clock | Nothing | High | After v1 (tied to NML mode) |
-| 13. Buried giant/witch/time bomb (`BACKLOG.md:8-24`) | Deferred by elo | Nothing | High | After v1 |
+| 13. Buried giant/witch/time bomb (`BACKLOG.md:8-24`) | Deferred by the maintainer | Nothing | High | After v1 |
 | 14. Real unlink of save files (`BACKLOG.md:146-149`) | No delete primitive | Nothing (no script file I/O, see item 8) | — | After v1 |
 | 15. Perk icons on converted maps (`hud.md` (part D)) | Content gap of the converted map | `images/` cannot fix it (LOADER §2.2); a LUI fallback could | Medium | After v1 (cosmetic) |
 | 16. Frontend "Continue saved game" (LOADER §5 row 6) | Main menu port-patched; DLC5 overrides `mainlobby.lua` | Nothing new | High | After v1 |
@@ -496,8 +494,8 @@ Notes on the sources the card asked to read:
   evidence, the log only shows detection. "Optional script init
   ordering/barrier" (`generic-core-design.md` §8): order is now static fact,
   still to be measured once.
-- The bo3 report attached to `t_39e35a7b` (board `bo3-linux-tools`,
-  `attachments/t_39e35a7b/timon-blocked-2026-11-10.md`, sha256 `29bad535…aeca`)
+- The BO3 tooling report (unpublished,
+  the 2026-11-10 audit report (unpublished), sha256 `29bad535…aeca`)
   audits BO3 Radiant/linker/APE cards. **None of its points concerns T6 Save &
   Quit.** Nothing carried.
 - Generic position replay (`position-world-unproven`, a v1 item) is outside the
@@ -508,7 +506,7 @@ Notes on the sources the card asked to read:
 
 ### C.4 v1 filter and final ranked list
 
-elo's v1: solo survival that works. Replay one round, its points, weapons,
+the maintainer's v1: solo survival that works. Replay one round, its points, weapons,
 perks, equipment, power, doors, buildables, position. No Easter egg, no extra
 mode, no menu rework, no cosmetics.
 
@@ -548,7 +546,7 @@ generic position replay.
 
 ### C.5 Next three experiments
 
-All three write to the phone, so each needs elo's GO through a planned test
+All three write to the phone, so each needs the maintainer's GO through a planned test
 card. This card ran none of them.
 
 1. **Helper relocation without renaming (decides V1-1 layout).**
@@ -558,7 +556,7 @@ card. This card ran none of them.
    dvar `sq_cap_main` / `sq_cap_raw` to `"1"`), `main/scripts/zm/_sqcap_main.gsc`,
    `raw/scripts/zm/sq/_sqcap_raw.gsc`, under `/sdcard/Emu/pluto_t6_full_game/`.
    Launch Nuketown solo, no map mod. Read:
-   `adb -s 192.168.1.134:40805 pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt`
+   `adb -s <DEVICE> pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt`
    and `.../players/config_zm.cfg`; `grep "_sqcap\|autoexec script" t6requiem_log.txt`.
    Expected: `autoexec` count grows by exactly 1; `_sqcap_raw` resolved from
    `C:\t6zm\raw\…`; `_sqcap_main` either resolved through the search path (then
@@ -620,7 +618,7 @@ Evidence root (outside the repo): `<EVIDENCE>/t6requiem-2.3-opportunities/`
   llvm-objdump -d --no-show-raw-insn $E --start-address=0x90f928 --stop-address=0x90fa38
   ```
 - Repo citations: `mod/_savequit_main.gsc:64-65`, `mod/main.gsc:16`,
-  `MODLOG.md:94-97`, `research/dlc5.md:975-980`,
+  the development log (unpublished), `research/dlc5.md:975-980`,
   `research/generic-core-design.md` §3, §3.1, §8, `notes/BACKLOG.md`,
   `research/perf-audit.md:329-335`, `RECON.md:1285-1314, 1621-1631`.
 
@@ -649,9 +647,8 @@ Evidence root (outside the repo): `<EVIDENCE>/t6requiem-2.3-opportunities/`
 ## Part D: T6Requiem Beta 2.3 loader: uncompiled scripts, `images/`, LUI menus, stability
 
 
-Owner: card `t_4a3775fa` (researcher). Builds on the factual string inventory of
-card `t_6e9ce4f1`, `research/t6requiem-port.md` (part E) (branch
-`wt/t_6e9ce4f1`), which this file cites and does not repeat.
+Owner: researcher. Builds on the factual string inventory of
+`research/t6requiem-port.md` (part E), which this file cites and does not repeat.
 
 Scope: what the two features announced for Beta 2.3 (uncompiled scripts,
 texture mods in `images/`) mean for the Save & Quit mod, plus the LUI menu and
@@ -670,7 +667,7 @@ written to the phone (only `adb shell ls/dumpsys/head` and `adb pull`).
 ### D.0 Method, targets and evidence paths
 
 Target binary: `assets/guest/t6zm_guest.elf` from the APK pulled by
-`t_6e9ce4f1` (sha256 `ea0004e4…`, APK sha256 `a434d2f6…`, see the inventory §1–2).
+ (sha256 `ea0004e4…`, APK sha256 `a434d2f6…`, see the inventory §1–2).
 It is AArch64 ILP32, not stripped, `-O0`-style code. For `.text` and `.rodata`
 the virtual address equals the file offset (`readelf -SW`: `.text` Adr
 `0x18ede0` / Off `0x18ede0`, `.rodata` Adr `0x11b4310` / Off `0x11b4310`), so
@@ -927,8 +924,7 @@ frontend materials` (cheese log line 1997).
 #### D.2.2 Does it cover the perk HUD materials?
 
 **No.** The HUD asks for materials named `specialty_*_zombies` (registered by
-`ui_mp/t6/zombie/hudperkszombie.lua`, see `hud.md` (part D) on branch
-`wt/t_3f15c488`). Mechanism C rejects them at the prefix test (`0x1035778`–
+`ui_mp/t6/zombie/hudperkszombie.lua`, see `hud.md` (part D)). Mechanism C rejects them at the prefix test (`0x1035778`–
 `0x103579c` → return null at `0x1035804`). Mechanisms A and B only repaint an
 existing `GfxImage`; on a map whose zones carry no `specialty_*` image/material
 there is nothing to repaint. A loose `images/specialty_quickrevive_zombies.iwi`
@@ -1102,11 +1098,11 @@ Costs and risks are in §5.
 
 ### D.6 Next three experiments
 
-1. **Stock-map perk icon check (field test for elo, no code change).**
+1. **Stock-map perk icon check (field test for the maintainer, no code change).**
    Launch **Nuketown, solo, with no map mod active**; buy any perk; screenshot
    the perk strip (`frame-perk-stock.png`); then
    ```sh
-   adb -s 192.168.1.134:40805 pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt nuked-perk.log
+   adb -s <DEVICE> pull /sdcard/Emu/pluto_t6_full_game/t6requiem_log.txt nuked-perk.log
    awk "/Adding fastfile 'zm_nuked'/{m=1} m && /Could not load material \"specialty/" nuked-perk.log | wc -l
    ```
    Expected: icon visible and `0` errors **after** the map zone is queued (errors
@@ -1164,8 +1160,8 @@ Costs and risks are in §5.
 ## Part E: T6Requiem Beta 2.3 APK — factual inventory
 
 
-Task `t_6e9ce4f1`. This file is a cited inventory of the installed T6Requiem
-Beta 2.3 build. It answers none of the analysis questions of card `t_4a3775fa`
+Task . This file is a cited inventory of the installed T6Requiem
+Beta 2.3 build. It answers none of the analysis questions of 
 (uncompiled scripts, `/images/` textures, LUI menu, stability); it only
 collects the facts those questions need, each with file + offset.
 
@@ -1249,8 +1245,8 @@ those quotes is an encoding artifact, not part of the string.
 
 | field | value | command |
 |---|---|---|
-| device | `192.168.1.134:40805` | `adb devices` |
-| package | `com.t6requiem.bo2arm` | `adb -s 192.168.1.134:40805 shell pm path com.t6requiem.bo2arm` |
+| device | `<DEVICE>` | `adb devices` |
+| package | `com.t6requiem.bo2arm` | `adb -s <DEVICE> shell pm path com.t6requiem.bo2arm` |
 | APK path | `/data/app/~~rDsHOkfQ6Et2qT5ye6W_iQ==/com.t6requiem.bo2arm-05JPiqfK8ORRD8qA56wFYw==/base.apk` | same |
 | versionName | `Beta 2.3` | `adb ... shell dumpsys package com.t6requiem.bo2arm` |
 | versionCode | `27` (minSdk 26, targetSdk 35) | same |
@@ -2515,7 +2511,7 @@ along the file: 18 496 at `scripts/` (`zm` 18967368 / `mp` 18948872), 19 936 at
 ### E.6 Comparison with the previous extraction (presence/absence only)
 
 The historical extraction `<APK>` (build 2.1.0-beta) is **absent
-from this host at run time** (checked `/tmp`, `~`, `<EVIDENCE>`).
+from the development host at run time** (checked `/tmp`, `~`, `<EVIDENCE>`).
 So the comparison below is limited to the file names and digests recorded in
 `research/RECON.md` §1.2 for `T6Requiem-2.1.0-beta.apk`. Presence/absence only,
 no analysis.

@@ -8,7 +8,7 @@
 set -u
 cd "$(dirname "$0")/.."
 
-echo "# Offline evidence for the HUD provider (task f1034dff)"
+echo "# Offline evidence for the HUD provider"
 echo
 echo "Generated $(date -u +%Y-%m-%dT%H:%M:%SZ) on the host."
 echo "git: $(git describe --always --dirty 2>/dev/null || echo 'not a repository')"

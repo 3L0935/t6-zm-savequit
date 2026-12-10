@@ -1,7 +1,7 @@
 """The mod's windows yield to the stock invulnerable sequences, executed offline.
 
-Design: research/resume.md (task t_96e2f263), §3.3 and §5;
-elo's decisions of 2026-11-11: the window's end slides while a tight per-map
+Design: research/resume.md, §3.3 and §5;
+the maintainer's decisions of 2026-11-11: the window's end slides while a tight per-map
 predicate holds, capped at +15 s; Die Rise guarded now; Moon has no guard; the
 Mob fake-death sub-phase and electric chair stay overridden.
 
@@ -29,7 +29,7 @@ SAVE_AT = RESUME_END + 1000
 BOUNDS = {'S1': RESUME_END, 'S3': SAVE_AT + SAVE_END}
 WINDOWS = tuple(BOUNDS)
 STEP = 50
-# elo, 2026-11-11.
+# the maintainer, 2026-11-11.
 CAP = 15000
 
 # Every guard field of the report, all set: the stock state no map can show,

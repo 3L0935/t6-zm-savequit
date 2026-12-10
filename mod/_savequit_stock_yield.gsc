@@ -1,7 +1,7 @@
 // The mod's protection windows yield to the stock invulnerable sequences.
 //
-// Design and evidence: research/resume.md (task t_96e2f263),
-// §2 per map, §3.3 the sliding bound; elo's decisions of 2026-11-11: slide yes,
+// Design and evidence: research/resume.md,
+// §2 per map, §3.3 the sliding bound; the maintainer's decisions of 2026-11-11: slide yes,
 // cap +15 s, Die Rise guarded now, the Mob residual stays overridden.
 //
 // A window (S1 the gate, S3 the save) that reaches its bound while a stock
@@ -23,7 +23,7 @@
 //     field of their own; they stay overridden at the bound (notes/BACKLOG.md).
 // Pure: no engine call, executed unchanged offline (tools/lib/gsc_offline.js).
 
-// Hard cap past the window's original bound (elo, 2026-11-11: +15 s).
+// Hard cap past the window's original bound (the maintainer, 2026-11-11: +15 s).
 cap_ms() { return 15000; }
 // One slide step: two entry ticks, so the enforcer of the next tick still sees
 // the window even when that tick lands late.

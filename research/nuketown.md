@@ -21,7 +21,7 @@ route that **does not need `replacefunc`**: park the stock delivery thread on it
 own mutex. [nuketown.md](nuketown.md#part-c-nuketown-delivery-reconciliation-conditional-design-2026-11-04) still owns the
 `replacefunc` interception experiment. This document does not edit it.
 
-### Implementation status (task `4d125875`, 2026-11-05)
+### Implementation status (2026-11-05)
 
 Step 2 implements this design in `mod/` (offline only, no device run yet):
 `_savequit_nuketown_format.gsc` (payload §7), `_savequit_nuketown_machines.gsc`
@@ -504,7 +504,7 @@ missing:
 ## Part B: Nuketown: Quick Revive "absent" after resuming a v7 save (2026-11-06)
 
 
-Owner: task `t_81a27589` (research, diagnosis only). This note changes nothing in
+Owner: (research, diagnosis only). This note changes nothing in
 `mod/`, `tools/` or `scripts/`, and nothing on the device (ADB was read-only:
 three `adb pull`). Code citations are `file:line` on `main` `06fd700`. Stock
 citations use the abbreviations of
@@ -515,7 +515,7 @@ sources. Device facts come from the **Android** port (T6Requiem 2.1.0-beta,
 
 ### B.0 Answer
 
-**The mod put the Quick Revive back, but not where elo left it.** The save had
+**The mod put the Quick Revive back, but not where the maintainer left it.** The save had
 the machine on solo-revive location **key 2**. The resumed load drew **key 4**
 for the solo revive, and the resume recalled the machine there, about **1036
 units** away. The old spot showed its crate pile again. Seen from the old spot,
@@ -527,12 +527,11 @@ revive is alone in its draw pool (NP:47-60), so level B can never move it. A
 fresh load draws the saved key only 1 time in 4. The design already said so
 ([nuketown.md](nuketown.md#part-a-nuketown-perk-arrival-replay-the-fall-or-recall-the-machine-2026-11-05) lines 33-37: "absent from
 a new draw with probability … 3/4 for the revive"). The N1 protocol lists it as
-an "accepted degraded pass" (`notes/AUDIT-2026-11-06.md` §4 N1, branch
-`wt/t_c9561423`). The player was never told: the `nuketown-machine-location`
+an "accepted degraded pass" (the 2026-11-06 audit (unpublished) §4 N1). The player was never told: the `nuketown-machine-location`
 warning was set, but no screen showed it (§5).
 
 **Confidence: medium-high.** The game-server state is measured: device log,
-recall event, coordinates. Two points are not measured. (1) Whether elo looked
+recall event, coordinates. Two points are not measured. (1) Whether the maintainer looked
 at key 4. (2) Whether the client actually drew the machine there. The in-game
 protocol (§7) settles both in one round-2 run.
 
@@ -720,7 +719,7 @@ while QR is held, not a defect.
   in place when control returns.
 - Nothing on screen says "moved" (§5).
 
-### B.5 Why elo got no warning
+### B.5 Why the maintainer got no warning
 
 `level.sq_restore_warning` is set **after** the restore
 (`_savequit_nuketown.gsc:248`). By then the RESUME panel has closed. The
@@ -738,14 +737,14 @@ The next launch overwrote those keys (TranZit run, current config:
 
 | Condition | Result |
 |---|---|
-| fresh worktree (no `artifacts/`) | **543 run, 1 failure + 35 errors**, exit 1. All are in `buildables_tests.TransitTurbineTests` (missing stock `_zm_buildables.gsc`), as `notes/AUDIT-2026-11-06.md` §2 predicted |
+| fresh worktree (no `artifacts/`) | **543 run, 1 failure + 35 errors**, exit 1. All are in `buildables_tests.TransitTurbineTests` (missing stock `_zm_buildables.gsc`), as the 2026-11-06 audit (unpublished) §2 predicted |
 | with an ignored, uncommitted link `artifacts -> artifacts` | **543 tests, OK**, 48.7 s |
 
 Nuketown machine cases (`tools/lib/nuketown_world_tests.py`):
 
 | Test | Lines | Covers this situation? |
 |---|---|---|
-| `test_level_a_for_the_solo_revive_pool` | 299-303 | **Yes, and it declares it correct.** Revive saved on key 3, drawn on key 1 → `unsupported == ['nuketown-machine-location']`, revive placed on key 1. The suite turns elo's observation into the spec |
+| `test_level_a_for_the_solo_revive_pool` | 299-303 | **Yes, and it declares it correct.** Revive saved on key 3, drawn on key 1 → `unsupported == ['nuketown-machine-location']`, revive placed on key 1. The suite turns the maintainer's observation into the spec |
 | `test_level_a_when_the_saved_location_is_not_drawn` | 290-297 | The same rule for the other pool (jugg saved on 9, not drawn). Same visual effect, with probability 1/3 per non-revive machine |
 | `test_resume_recalls_the_landed_machines_on_the_same_draw` | 252-265 | Lets it pass: the saved revive key equals the draw (`NUKETOWN_DRAW` revive 1), the 1-in-4 case |
 | `NuketownTransactionTests.test_world_save_parks_at_init_and_resumes_the_machines` | 564-584 | Lets it pass: same draw for the revive; only doubletap and jugg are moved, inside their own pool |
@@ -769,7 +768,7 @@ stands at the **same world position** after the resume". Three limits hide it:
 
 ### B.7 Minimal fix design (not implemented)
 
-**Decision for elo (closed question).** Should a machine that was standing at
+**Decision for the maintainer (closed question).** Should a machine that was standing at
 save time come back **at the same spot** (fix below), or does level A stay
 acceptable for v1, with only the warning made visible? This note recommends the
 fix. Level A breaks the "same map state" promise for the QR on 3 resumes in 4,
@@ -845,7 +844,7 @@ key.
 ### B.8 In-game confirmation protocol (round 2, about 6 min)
 
 This confirms H5 and rules out a rendering defect at the new spot. It uses the
-helpers of `notes/AUDIT-2026-11-06.md` §4.0 (`pullcfg`, `pulllogs`, `sqdump`),
+helpers of the 2026-11-06 audit (unpublished) §4.0 (`pullcfg`, `pulllogs`, `sqdump`),
 and every command only reads.
 
 1. `adb shell wc -l /sdcard/Emu/pluto_t6_full_game/mods/DLC5/games_mp.log`
@@ -889,7 +888,7 @@ tail -n +N /tmp/nk-games.log | grep -a 'sq_nk|'
 **Reading the result:**
 
 - `K_new ≠ K_save` and the machine stands at `K_new`: **H5 confirmed**. Go to
-  the §7 fix (elo's decision).
+  the §7 fix (the maintainer's decision).
 - `K_new ≠ K_save`, `recall` logged, **no machine and no crate pile** at
   `K_new`: the game server placed it, but the client does not draw it. That is
   a new defect: open a rendering card. Stock precedent for assigning `origin`
@@ -909,12 +908,12 @@ launches. Note the QR icon on each launch too (always present, §3).
   `mods/DLC5/games_mp.log`, and the four solo-revive keys with their
   coordinates. Writing them there is out of scope for this card (one file
   only).
-- `notes/AUDIT-2026-11-06.md` §4 N1 (branch `wt/t_c9561423`) calls level A an
-  accepted pass. If elo takes the fix, that line has to change.
+- the 2026-11-06 audit (unpublished) §4 N1 calls level A an
+  accepted pass. If the maintainer takes the fix, that line has to change.
 
 ### Unverified
 
-1. That elo looked at key 4 (-842, 51) during session 2. That is the only fact
+1. That the maintainer looked at key 4 (-842, 51) during session 2. That is the only fact
    separating "moved" from "not drawn by the client".
 2. That the client draws a `script_model` whose `origin` was assigned after a
    finished `moveto`, **on the Android port**. The stock does it (ZP:3400,

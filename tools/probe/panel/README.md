@@ -104,8 +104,8 @@ table, it is a Plutonium runtime addition proven on PC only.
 - PC first, then Android compiled build. `getdvar` is a dedicated guest VM
   operation, established in `research/panel.md` (part B); its absence
   from the conventional builtin table is not a missing-call blocker.
-- The default PC profile is `elo` (corrected from `steamuser`). Explicitly set
-  `T6_MODS_DIR` and `T6_STORAGE_ROOT` for the authorized disposable profile.
+- There is no default PC profile: set `T6_MODS_DIR` and `T6_STORAGE_ROOT`
+  (or `.t6paths`) to the disposable profile you test with.
   This task did not deploy or launch anything.
 - A list closes at `between_round_over`; finish the scroll capture before it.
   Choice survives that event. The probe opens choice four seconds after

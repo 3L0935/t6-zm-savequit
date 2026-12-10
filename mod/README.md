@@ -1345,12 +1345,12 @@ field; `isgodmode` is a release stub), so nothing can observe it: the mention is
 either made true by the mod or proved by the audit of every stock
 `disableinvulnerability` call, map by map
 ([hud.md](../research/hud.md) §C.3,
-task t_f917cc28). The rule is read once at the gate
+). The rule is read once at the gate
 (`_savequit_main::sq_claim_rule_init`, `_savequit_status::claim_rule`):
 
 - **Enforcer, every window, every audited map.** While a mod window is open
   (below), the 50 ms entry tick re-asserts `enableinvulnerability`, player
-  frozen or moving (elo's decision, 2026-11-11), and the mention is true by
+  frozen or moving (the maintainer's decision, 2026-11-11), and the mention is true by
   construction (at most one tick late after a stock disable). It stops only at
   the window's bounded end, where the protection is removed unless the other
   window is still open, or unless a stock sequence holds the player (below).
@@ -1360,7 +1360,7 @@ task t_f917cc28). The rule is read once at the gate
   `zm_cosmodrome`, where a stock path removes the protection with the player
   standing): the whole window is claimed. The enforcer gives back what such a
   path removed (afterlife entry, plane, robot head, time bomb, pad, lander)
-  until the window ends; that is the accepted cost of elo's decision.
+  until the window ends; that is the accepted cost of the maintainer's decision.
 - **Silent** (`zm_highrise`, `zm_coast`, custom and unknown maps, any gametype
   but `zclassic`/`zstandard`): never claimed, the enforcer still protects.
 
@@ -1385,7 +1385,7 @@ window nothing is enforced or claimed.
 
 **The bound yields to a stock sequence** (`_savequit_stock_yield.gsc`,
 [resume.md](../research/resume.md) §E.3.3,
-elo's decisions of 2026-11-11). A window that reaches its bound while a tight
+the maintainer's decisions of 2026-11-11). A window that reaches its bound while a tight
 per-map predicate is true does not disable: its end moves one step (100 ms)
 ahead, re-checked every tick, never past the original bound + 15 s. The
 enforcer and the claim read the same `windows_open`, so both follow the slide.

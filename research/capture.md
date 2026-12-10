@@ -332,7 +332,7 @@ Task 958b88c5, 2026-11-05. Research only: no change to `mod/` or tests, no
 deployment. This file owns the offhand topic. **Implemented in schema v7 by
 task d00d473c (2026-11-05)**: see "Implementation" at the end for where the code
 follows this design and where it makes a choice the design left open. It answers the open risk recorded
-in `research/die-rise.md:91-93,213-219` and `MODLOG.md:24`.
+in `research/die-rise.md:91-93,213-219` and the development log (unpublished).
 
 Source abbreviations used below:
 
@@ -480,9 +480,9 @@ would be useless if offhands survived the call.
 `0xa1b77c`, same id `0x7a8`. The held-record layout is the same (15 records at
 `+0x248 + 0x1c*i`, `BG_GetHeldWeaponSlot 0x30d34c`, `research/engine-notes.md:128-140`).
 `takeallweapons()` was observed dropping the melee knife on the phone
-(`MODLOG.md:757`), and the knife is also a held record. The guest *body* has not
+(the development log (unpublished)), and the knife is also a held record. The guest *body* has not
 been disassembled: the extraction under `<APK>` no longer exists
-on this host. See Unverified.
+on the development host. See Unverified.
 
 ### Q4 — How offhand ammo is stored
 
@@ -755,7 +755,7 @@ names: no table row and no load-time risk, guarded by `isdefined`.
   omission. Persisting them is out of scope (`notes/BACKLOG.md` to be filed by
   whoever implements this).
 
-### Implementation (task d00d473c, schema v7)
+### Implementation (schema v7)
 
 Code: `mod/_savequit_offhand.gsc` (capture, plan, apply, verify) and
 `mod/_savequit_offhand_format.gsc` (row validation), wired into

@@ -2,7 +2,7 @@
 // call. The HUD adapter (_savequit_hud.gsc) reads the engine facts (clock,
 // alive, last stand, panel) and passes them in; everything else is a field
 // the mod itself owns. Executed unchanged offline (tools/lib/gsc_offline.js,
-// op "status"). Design: research/hud.md (task t_29322312).
+// op "status"). Design: research/hud.md.
 
 // LOADING without a gate exit is cleared after this bound, never turned into
 // LOADED: a line that cannot prove the restore ended must not claim it did.
@@ -61,7 +61,7 @@ windows_open(now)
     return window_open(level.sq_boundary_protected, level.sq_boundary_protected_until, now);
 }
 
-// The bounded margin past the last visible phase of a window (elo, 2026-11-11:
+// The bounded margin past the last visible phase of a window (the maintainer, 2026-11-11:
 // loading/loaded and saving/saved are covered "with a small margin"). It
 // absorbs the one 50 ms entry tick between a seam and the line it raises.
 window_margin_ms() { return 2000; }
@@ -89,7 +89,7 @@ save_window_end(now, hold, notice)
 }
 
 // How far the claim may go on this map: the display rule of
-// research/hud.md §C.3 (audit t_f917cc28, 7a5369c).
+// research/hud.md §C.3 (audit , 7a5369c).
 //   "window"   every stock disableinvulnerability() of the map ends in a death,
 //              a down or end_game (verdict MENTION VRAIE).
 //   "enforced" a stock path removes the protection with the player standing
@@ -100,7 +100,7 @@ save_window_end(now, hold, notice)
 //              Who's Who disables without a last stand; Call of the Dead;
 //              custom and unknown maps) and every gametype but zclassic and
 //              zstandard (Grief, Turned): never claimed, enforcer or not.
-// Since elo's decision of 2026-11-11 the enforcer re-asserts the protection on
+// Since the maintainer's decision of 2026-11-11 the enforcer re-asserts the protection on
 // every tick of the whole window, player moving or not, so "window" and
 // "enforced" claim the same span: the window. They stay distinct because they
 // are the audit's verdicts, and a per-map change must name which one it moves.

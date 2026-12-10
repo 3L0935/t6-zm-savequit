@@ -950,7 +950,7 @@ class CraftMutationTests(CraftCase):
         'legacy_save': (ADAPTER, 'if (!scripts\\zm\\_savequit_prison_world::has_craft(power))', 'if (0)', _ok_legacy),
         'need_all_partial': (FORMAT, 'if (r.need_all == 1 && crafted && crafted != mine.size) return bad',
                              'if (0) return bad', _ok_partial),
-        # F1 (review t_a488d7fc): the trip reward replayed by the mod itself.
+        # F1 (review): the trip reward replayed by the mod itself.
         'reward_flag': (REPLAY, GUARDS_ON,
                         GUARDS_ON + '    common_scripts\\utility::flag_set("plane_trip_to_nml_successful");\n', _ok_t13),
         'reward_iteration': (REPLAY, GUARDS_ON,

@@ -485,7 +485,7 @@ exited 0 with 0 warnings and 0 errors. `git diff --check` is clean.
 Compiled IWD SHA-256: `30df1a1c3a48144df850c13cd21caa193e364ea789771fc792dd6cc88fe03a04`.
 Device acceptance remains unverified; the three experiments above still apply.
 
-### Deployed equipment replay, 2026-11-02 (task 336d13fd, forge)
+### Deployed equipment replay, 2026-11-02 (forge)
 
 Owner: forge. Scope: equipment the player placed in the world (the TranZit
 turbine is the stock case), restored through the stock placement composition.
@@ -1052,7 +1052,7 @@ recorded mutator sequence instead of an unobservable value, and keeps every
 other readback: stock flags, ledger, model, trigger and slot state. This removes
 an impossible assertion; it does not lower the acceptance bar.
 
-#### Implementation increment: turbine bench replay (task 0a1b57d4), 2026-11-02
+#### Implementation increment: turbine bench replay, 2026-11-02
 
 Code: `mod/_savequit_buildables_replay.gsc` (identity gate, world preconditions,
 one stock dispatch unit, completion barrier, readback, frozen snapshots) and
@@ -1422,7 +1422,7 @@ No solo completion claim follows from observing the two turbine slots.
   snapshot-ID collision test. Static entry points are established; a supported
   restore implementation is not.
 - No Android/Wii U script-body match or in-game validation. The Android extraction
-  `<APK>` is absent on this host at investigation time. PC bytecode
+  `<APK>` is absent on the development host at investigation time. PC bytecode
   and GSC source do not prove Android load compatibility or semantics.
 - Quest branch re-entry, bus transform reconstruction, paused decay/intermittent
   phase, EMP duration rebasing and full non-turbine equipment coverage remain
@@ -1449,7 +1449,7 @@ Next three concrete experiments:
 ## Part C: Craftables on Mob of the Dead and Origins: one shared layer, one table of rows
 
 
-Owner: researcher, task t_56da5a70, 2026-11-11.
+Owner: researcher, 2026-11-11.
 Static work only: extracted PC sources and
 compiled script assets, the re-extracted stock mapents, the repo's offline
 storage contract, and read-only `adb shell sha256sum` / `ls`. No game launch, no
@@ -1458,28 +1458,28 @@ write to the game, prefix or device, no `mod/` change.
 **What this document does.** It defines the single craftables layer that both
 maps use, and it is the layer that the two existing map designs plug into:
 
-* **PC** = [prison.md](prison.md#part-b-mob-of-the-dead-capture-and-replay-of-the-craftables-pieces-shared-inventory-crafted-tables) (task t_9ffdb08e,
-  branch `wt/t_9ffdb08e`, commit `0877950`). Its §5-§6 capture/replay machinery
+* **PC** = [prison.md](prison.md#part-b-mob-of-the-dead-capture-and-replay-of-the-craftables-pieces-shared-inventory-crafted-tables) (
+  commit `0877950`). Its §5-§6 capture/replay machinery
   and §9.3 code layout are **superseded by §3 of this file** (the Mob behaviour is
   unchanged, the code becomes one interpreter plus Mob rows). Its Mob-only parts
   stay valid and owned there: key doors, plane away, fuel cycle, final quest,
   reveal gates, the Mob `prison.world` envelope and its 2048-byte finding.
-* **S2** = [tomb.md](tomb.md#part-b-origins-zm_tomb-staffs-phase-s2-pieces-craft-held-charger-upgraded) (task t_1426f1e7, branch
-  `wt/t_1426f1e7`, commit `95a6621`). The staffs, their pieces, gems, chargers
+* **S2** = [tomb.md](tomb.md#part-b-origins-zm_tomb-staffs-phase-s2-pieces-craft-held-charger-upgraded) (branch
+  commit `95a6621`). The staffs, their pieces, gems, chargers
   and the `staffs` object stay owned there and are **not** redefined here. Two
   S2 items change hands (§5.3): the gramophone/record piece states and the
   craft-hold refusal.
-* Also cited: **S1** = tomb.md (part C) (branch `wt/t_f1614089`, owner
-  of `tomb.world` v1), **AL** = prison.md (part A) (branch `wt/t_2f692f41`),
+* Also cited: **S1** = tomb.md (part C) (owner
+  of `tomb.world` v1), **AL** = prison.md (part A),
   **DLC5** = research/dlc5.md (part A) + `mod/_savequit_dlc5_rows.gsc` (branch
-  `wt/t_fafc736b`, commit `81667a4`, the "one interpreter, one table of rows"
+  commit `81667a4`, the "one interpreter, one table of rows"
   precedent).
 
 ### C.0 Executive summary (five lines)
 
 1. **Common, to the byte**: the compiled `maps/mp/zombies/_zm_craftables.gsc` asset is the same 48 246 bytes in `zm_prison_patch.ff` and `zm_tomb_patch.ff` (SHA-256 `1de03f0c…33a1`; both FFs identical on the phone). Same bootstrap order, same state fields, same shared inventory, same `craftables_crafted` ledger. So the layer is one capture, one plan, one replay and one stock fixture, written once.
 2. **Per map, only rows**: Mob gives 5 craftable rows (shield, acid kit, key, plane, fuel; 17 pieces) and Origins gives 3 (drone, shield, gramophone; 12 pieces). Each map also has one header row: its open-table count, one extension integer (Mob `keydoors`, Origins `drone`), and two hooks. The staffs stay in S2.
-3. **Elo's solo case is already stock** for every row piece. On both maps shared pieces go to `in_shared_inventory`, with no slot and no limit. The only exceptions are Origins' 4 gems (S2) and Mob's plane and fuel outside forever-solo. Capture stores one letter per piece. Replay needs a single order rule: all crafts first, then all holds.
+3. **The maintainer's solo case is already stock** for every row piece. On both maps shared pieces go to `in_shared_inventory`, with no slot and no limit. The only exceptions are Origins' 4 gems (S2) and Mob's plane and fuel outside forever-solo. Capture stores one letter per piece. Replay needs a single order rule: all crafts first, then all holds.
 4. **Refusals: 14 in total.** 11 are common to both maps (4 at capture, 7 at restore), 3 are Mob-only (plane away, fuel before reset, final quest), and Origins' drone, shield and gramophone add none. That is 2 fewer than PC's 16, and S2 loses 2 more (the craft hold is merged into the common one, the gramophone table is lifted). **Schema**: one common `craft` object inside each map's world model. It costs +0 B on Mob (PC's shape) and +58 B on Origins, against +112 B for a per-map named model, with no schema bump.
 5. **To measure on the device** (§9): `getfunction` of the 3 `_zm_craftables` entries on both maps; the solo carry (Mob forever-solo sharing, plus Origins drone, shield and records held together, then crafted); and the held drone (its table origin moves by -10000 and it is missing from the core rows), re-granted through the stock body. Separately, a late Origins save is already over the 2048-byte bank with S2 alone (2083 B), as Mob is (PC §9.2): this blocker is pre-existing.
 
@@ -1508,7 +1508,7 @@ for both `P/zombies/` and `OZ/` (same file, §2.1).
 
 Extraction tools: `artifacts/map-compatibility/manifest.json` (Unlinker
 `fe36b530…`, gsc-tool `0b6ea1d2…`), whose two FF hashes equal the rows above.
-Phone: `adb -s 192.168.1.134:40805 shell sha256sum` in
+Phone: `adb -s <DEVICE> shell sha256sum` in
 `/sdcard/Emu/pluto_t6_full_game/zone/all/` returned both hashes above;
 `scripts/zm/` holds `reviveIconFIX.gsc`, the `sq_*` release and DLC5 folders,
 no `zm_tomb`/`zm_prison` folder, and `find -iname '*craftable*'` returns nothing.
@@ -1739,7 +1739,7 @@ no duplicate possible); afterwards it reads `in_shared_inventory == 1` back.
   forever-solo (`check_solo_status`, identical on both maps, §2.1).
 * **Not stock**: Origins' 4 gems are personal on every mode (one at a time; S2
   §10, gameplay option S2 Q3) and Mob's plane/fuel pieces are personal outside
-  forever-solo. The round trips elo wants to avoid exist only there. A save in
+  forever-solo. The round trips the maintainer wants to avoid exist only there. A save in
   that state is refused (C-not-shared) rather than modeled, because v1 is solo.
 * **Capture**: one letter per piece, no slot list, no owner (`piece_owner` is
   cosmetic, written by `onpickup_common` and cleared by `ondrop_common` on both
@@ -1886,7 +1886,7 @@ Mob: PC §6.4 list. Origins: `tomb-craft:drone-away-projected`,
   `staffs` (S1 §6 / S2 §11). No schema version, no row, no codec type, no
   fingerprint change (the `power` row text is unchanged, `mod/_savequit_schema.gsc:41`).
 * Rejected: (a) a per-map model (two parsers, two behaviours, which is the
-  divergence elo wants to avoid, and it costs more, §7.2); (b) the core `craftables`
+  divergence the maintainer wants to avoid, and it costs more, §7.2); (b) the core `craftables`
   row (`level.buildables_built`, type `flags`, `mod/_savequit_schema.gsc:42`):
   carrying letters needs a new codec type, hence schema v9, a fingerprint
   change and edits to its two current readers (`_savequit_generic.gsc:145-152`,
@@ -1965,7 +1965,7 @@ the shared fixture.
    `player_take_piece`, `player_craft`, `craftablestub_remove`, plus each callback
    name the rows check (Mob: PC E1 list; Origins: `onpickup_common`,
    `ondrop_common`, `onfullycrafted_quadrotor`). Write `sq_gf_*` lab dvars,
-   then read them with `adb -s 192.168.1.134:40805 shell grep sq_gf
+   then read them with `adb -s <DEVICE> shell grep sq_gf
    /sdcard/Emu/pluto_t6_full_game/players/config_zm.cfg`. Expected: all 1. A 0
    keeps #8 or #9 for that name.
 2. **E-C2, solo carry** (§4): one Mob session (forever-solo flag and plane
@@ -1983,7 +1983,7 @@ the shared fixture.
    cooldown. Expected: z shifted by -10000, absent from both core rows,
    `unclaimed:equip_dieseldrone_zm`, then a normal deploy and return.
 
-### C.10 Closed questions for elo
+### C.10 Closed questions for the maintainer
 
 * **Q1.** Gramophone/record piece states: owned by the common `craft.pieces`
   (default; S2 drops its `records` mask, and the `tomb-gramophone-table` refusal

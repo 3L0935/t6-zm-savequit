@@ -414,7 +414,7 @@ class NuketownMachineTests(GSCRunner):
         self.assertEqual(capture['world']['blockers']['2'], {'hidden': 0, 'deleted': 0})
         self.assertEqual(capture['world']['blockers']['4'], {'hidden': 0, 'deleted': 0})
 
-    # F1 (review t_9404d3d9): turn_revive_on threads revive_solo_fx with the
+    # F1 (review): turn_revive_on threads revive_solo_fx with the
     # drawn key's blocker before resume() runs, and the thread never reads
     # trigger.blocker_model again (ZP:1104-1105, 1112, 1204-1205).
     def test_stock_solo_fx_shows_the_blocker_it_was_started_with(self):

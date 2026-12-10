@@ -1,8 +1,8 @@
 """Origins (zm_tomb): tomb.world v2, capture refusals, generator and world replay.
 
 Designs (read in place, not restated): research/tomb.md
-(generators, task t_f1614089, tests T1-T16 of its §8) and
-research/tomb.md (the world half, task t_1426f1e7: §4 records, door,
+(generators, tests T1-T16 of its §8) and
+research/tomb.md (the world half: §4 records, door,
 gramophone, chamber zone, discs; §7 Panzer cadence; §11 the v2 payload; §12 the
 refusals). These tests execute the real registry, adapter
 (mod/_savequit_tomb.gsc), format (_savequit_tomb_format.gsc), generator replay

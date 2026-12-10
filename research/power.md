@@ -13,7 +13,7 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: Generic power replay: why zm_ccube_u_waw came back "unbuilt", and what to save
 
 
-Owner: researcher, card t_d4da7f85. Date: 2026-11-10.
+Owner: researcher. Date: 2026-11-10.
 Scope: static analysis of the map's own bytecode (pulled read-only from the
 phone and decompiled locally) plus the evidence of the 2026-11-10 device run.
 No code changed, no device run made by this card.
@@ -45,7 +45,7 @@ files, but decompiled on PC). Runtime behaviour on the Android VM is only what
    private power dressing. The generic power model stays `generic.switch/1`
    (flag only). Add one thing to it: a post-call **readback** of
    `level.flag["power_on"]`, and make the omission marker say what it means
-   (see Q3 for elo).
+   (see Q3 for the maintainer).
 3. **Fix this map with a per-map extension `ccube.power/1`** (registry row for
    the measured tuple `zm_ccube_u_waw / zclassic / default`). It captures the
    observed build state (three parts, lever, cage, arm trigger, flags) and, for
@@ -337,7 +337,7 @@ an opened debris must be detected by trigger absence alone. Owner: a code card.
 
 ### Evidence
 
-Files pulled read-only from `adb -s 192.168.1.134:40805`,
+Files pulled read-only from `adb -s <DEVICE>`,
 `/sdcard/Emu/pluto_t6_full_game/mods/zm_ccube_u_waw/`, into
 `artifacts/ccube/ff/` (ignored by git):
 
@@ -424,7 +424,7 @@ abort 0, 99 scripts`, line 3748, matches the 99 scripts recovered here).
    power on). If `electricity_on` is 0 after resume, the bridge did not run
    and the root cause widens.
 2. **Prove the end-state replay by hand before coding the extension (device,
-   disposable probe, needs elo's GO).** A probe that, at the first
+   disposable probe, needs the maintainer's GO).** A probe that, at the first
    `start_of_round` of a fresh game, runs Q4 steps 1-6 once and logs the Q4
    readback each 0.05 s for 2 s. Expected: all readback fields true within
    2 s; table shows the 3 parts, lever down, cage gone, arm trigger usable,
@@ -437,7 +437,7 @@ abort 0, 99 scripts`, line 3748, matches the 99 scripts recovered here).
    on Android, none on PC, which confirms the VM difference and scopes the
    code card (replace the struct index with a parallel array).
 
-### Closed questions for elo
+### Closed questions for the maintainer
 
 1. Build the `ccube.power/1` extension now (one registry row, one file pair,
    one round-trip test), or first run experiment 1? Recommendation: experiment
@@ -567,10 +567,10 @@ Reproduce: `timeout 600 tools/test_roundtrip`,
 
 ### Unverified
 
-1. PC runtime with elo: naturally build the switch without activating it,
+1. PC runtime with the maintainer: naturally build the switch without activating it,
    finish a round, save/quit, restart and resume. Check all three installed
    models, absent pickup pieces, off hint/flag and that manual on still works.
-2. PC runtime with elo: save built_on after a played round, resume fresh;
+2. PC runtime with the maintainer: save built_on after a played round, resume fresh;
    capture craft → lever rotation → 30-second event → world replay → round
    release. Test an injected missing prerequisite and a transition timeout.
 3. Android acceptance: repeat off and on cases on T6Requiem with a played round,

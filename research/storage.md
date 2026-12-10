@@ -17,11 +17,11 @@ This file merges former standalone research documents, one part each. Section nu
 ## Part A: Save bank extension: the real limit and layout 2
 
 
-Owner: researcher, card t_8a60606f, 2026-11-11. 
+Owner: researcher, 2026-11-11. 
 Read-only work: repo, guest ELF and PC exe disassembly, one `adb pull` of
 `players/config_zm.cfg`. Nothing was written to the phone, nothing was launched,
 `mod/` is untouched. The trigger is the overflow measured in
-`research/prison.md` §B.9.2 (worktree `.worktrees/t_9ffdb08e`, commit
+`research/prison.md` §B.9.2 (commit
 `0877950`): a late Mob save needs 2240 bytes in v8 against a 2048-byte bank.
 The storage contract being extended is `research/storage.md` (part B) (current)
 over `research/storage.md` (part C) (historical rationale) and `docs/SPEC-v1.md`
@@ -91,13 +91,13 @@ bound (§7).
 Commands (2026-11-11):
 
 ```
-$ adb -s 192.168.1.134:40805 shell 'dumpsys package com.t6requiem.bo2arm | grep -E "versionName|versionCode|lastUpdateTime"'
+$ adb -s <DEVICE> shell 'dumpsys package com.t6requiem.bo2arm | grep -E "versionName|versionCode|lastUpdateTime"'
     versionCode=27 minSdk=26 targetSdk=35
     versionName=Beta 2.3
     lastUpdateTime=2026-11-10 12:03:07
-$ adb -s 192.168.1.134:40805 shell 'ls -la /storage/emulated/0/Emu/pluto_t6_full_game/players/'
+$ adb -s <DEVICE> shell 'ls -la /storage/emulated/0/Emu/pluto_t6_full_game/players/'
 -rw-rw---- 1 u0_a336 media_rw 74191 2026-11-10 12:56 config_zm.cfg
-$ adb -s 192.168.1.134:40805 pull /storage/emulated/0/Emu/pluto_t6_full_game/players/config_zm.cfg
+$ adb -s <DEVICE> pull /storage/emulated/0/Emu/pluto_t6_full_game/players/config_zm.cfg
 $ research/evidence/save-bank-extension/inspect_config.py config_zm.cfg
 ```
 
@@ -531,7 +531,7 @@ The remainder below is retained as historical protocol rationale.
 Owner: forge, task 12542700, 2026-10-29. This is project-owned protocol design,
 not newly discovered engine behavior. Supersedes the obsolete per-map-file,
 unlink, truncation and temporary-file wording in the original task brief.
-The binding input is `docs/SPEC-v1.md` §§4–5 and elo's pre-execution correction.
+The binding input is `docs/SPEC-v1.md` §§4–5 and the maintainer's pre-execution correction.
 No game/profile was written, no game launched, no native analysis performed.
 
 ### Evidence used, with build boundaries
@@ -1170,7 +1170,7 @@ Fresh verification after merging current main and applying iteration 2:
 ## Part G: Persistence route: what is proven, what is missing, and the probe that closes it
 
 
-Owner: card `t_b26aceda`, 2026-11-14. Read-only work: repo, previous evidence
+Owner: , 2026-11-14. Read-only work: repo, previous evidence
 files, one `adb` attempt against the phone. No game launched, no phone file
 written (`mod/` untouched). md`
 is edited by other cards and is not touched here.
@@ -1265,14 +1265,14 @@ The probe is **not** run: see §4.
 
 ### G.4 Why the phone run did not happen on 2026-11-14
 
-The phone is on the LAN and its adb daemon is up, but this host is no longer
+The phone is on the LAN and its adb daemon is up, but the development host is no longer
 trusted by it:
 
 ```
 $ adb mdns services
-adb-R3GL800KSKV-kwQgf5  _adb-tls-connect._tcp  192.168.1.134:33103
-$ nc -z -w3 192.168.1.134 33103            -> open
-$ adb connect 192.168.1.134:33103          -> failed to connect
+adb-R3GL800KSKV-kwQgf5  _adb-tls-connect._tcp  <DEVICE_IP>:33103
+$ nc -z -w3 <DEVICE_IP> 33103            -> open
+$ adb connect <DEVICE_IP>:33103          -> failed to connect
 $ (server log) tls_connection.cpp:291 [client]:
     Post-handshake SSL_peek failed [SSLV3_ALERT_CERTIFICATE_UNKNOWN]
 ```

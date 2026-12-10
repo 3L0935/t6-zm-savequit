@@ -1,7 +1,7 @@
 # T6 zombies state, builtins and persistence
 
 Static investigation, 2026-10-29. No game execution or write to the install,
-Wine prefix, or `storage/t6` was performed. Addresses below are virtual
+Plutonium install, or `storage/t6` was performed. Addresses below are virtual
 addresses, not file offsets. PC names inferred by matching behavior are marked
 as such. A table entry proves registration, not a working implementation.
 

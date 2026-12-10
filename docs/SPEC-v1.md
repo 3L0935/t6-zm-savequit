@@ -547,8 +547,8 @@ Statics now settle the storage question, and the answer is narrower than hoped.
 
 ### 4.5 Save bank layout 2: 6016 bytes per save (2026-11-11)
 
-Design and evidence: `research/storage.md` (part A) (card t_8a60606f, branch
-`wt/t_8a60606f`, commit `4298eac`). Implemented in `mod/_savequit_store.gsc`,
+Design and evidence: `research/storage.md` (part A) (branch
+commit `4298eac`). Implemented in `mod/_savequit_store.gsc`,
 `_savequit_json.gsc`, `_savequit_codec.gsc`, mirrored by
 `tools/lib/savequit_contract.py`, tested by `tools/lib/bank_layout_tests.py`.
 
@@ -633,8 +633,8 @@ unsupported entry `offhand` and warns "offhand not recorded in this save",
 leaving grenades, tactical and mine to the map's defaults
 (`mod/_savequit_offhand.gsc:174-178`).
 
-Verified in game to 2026-11-10 (elo campaign on the Android port, report
-consolidated in t_c9561423, evidence
+Verified in game to 2026-11-10 (maintainer campaign on the Android port, report
+consolidated in , evidence
 `<EVIDENCE>/t6-savequit-2026-11-10-campagne/config_zm.cfg`):
 basic lethal grenades only, with the HUD count identical before the save and
 after the resume on a v7 save. The TranZit save reloaded during that same

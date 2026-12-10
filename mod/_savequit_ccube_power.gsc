@@ -2,7 +2,7 @@
 // finished end state.
 //
 // Design (read in place, not restated): research/power.md,
-// Q2, Q3 and Q4, card t_d4da7f85. Map script references below are to the
+// Q2, Q3 and Q4. Map script references below are to the
 // gsc-tool decompilation of the phone's map zone (T6 PC-format bytecode, not
 // developer source), digests in that report:
 //   _power_build.gsc   main 9-18, lets_build 20-40, power_ready 42-61,
