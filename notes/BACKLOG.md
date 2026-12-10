@@ -7,7 +7,7 @@ explicit GO.
 
 Open findings the archived Timon report could not be allowed to lose, re-measured
 on `main` 14d4e9e by the 2026-11-10 audit
-(`~/.hermes/evidence/t6-audit-2026-11-10/timon-blocked-2026-11-10.md` §10). Recorded
+(`<EVIDENCE>/t6-audit-2026-11-10/timon-blocked-2026-11-10.md` §10). Recorded
 as facts, no plan attached.
 
 - **Die Rise and the perf freeze remain untested in game**: no device trace after
@@ -16,7 +16,7 @@ as facts, no plan attached.
 - ~~**P8 ("capacity ×2", store layer v2) is not implemented**~~ **Treated
   2026-11-11 (card t_d6c91d69)**: bank layout 2, 6016 bytes per save with zero new
   keys, named refusal `payload exceeds bank capacity (6016 bytes)`; design in
-  `research/save-bank-extension.md` (wt/t_8a60606f `4298eac`), contract in
+  `research/storage.md` (part A) (wt/t_8a60606f `4298eac`), contract in
   `docs/SPEC-v1.md` §4.5. Open: device acceptance (a save over 2048 bytes across a
   cold restart, report §Next device measurements).
 - **Die Rise lot 2 (springpad, Sliquifier) stays out of scope**:
@@ -80,7 +80,7 @@ as facts, no plan attached.
 
   Correction from the user (2026-11-01): the **base survival maps are not
   separate maps**. Town, Farm, Bus Depot and Diner load `zm_transit` with a mode
-  zone (`so_zsurvival_zm_transit.ff`, see `research/stock-maps.md`), so the
+  zone (`so_zsurvival_zm_transit.ff`, see `research/stock-maps.md` (part A)), so the
   TranZit adapter registers there too — the layout differs (closed areas, perks
   and doors elsewhere), the map key does not. What is unproven is whether the
   TranZit-specific `validate` parts (power model, craftables, bus) accept a
@@ -117,7 +117,7 @@ as facts, no plan attached.
     restart-stable clock load-bearing for the first time: `gettime()` is uptime
     and resets with the process, which is exactly why the schema carries
     `timestamp  "gettime();TODO:owl:restart-stable wall clock"`
-    (`mod/_savequit_schema.gsc`), and `research/restart-stable-clock.md` solved
+    (`mod/_savequit_schema.gsc`), and `research/storage.md` (part F) solved
     the *write ordering* with a logical clock, not a wall clock. Restoring the
     strength needs the elapsed time to be recovered or a proven lever to set it.
     If neither exists, record the limit and refuse to claim a faithful resume
@@ -133,7 +133,7 @@ as facts, no plan attached.
     position, not merely the machine's presence.
   - **Nothing is inventoried here.** These mechanics live in the port's own
     script packages (`mods/DLC5/*.sabs|sabl` on the phone), which have never been
-    extracted: the 209 recovered scripts in `research/gsc-sources.md` are the
+    extracted: the 209 recovered scripts in `research/gsc-sources.md` (part A) are the
     stock BO2 map patches, not the DLC5 ports. A DLC5 mechanics inventory is its
     own research task, not something to infer from BO1 habits.
 
@@ -149,11 +149,11 @@ as facts, no plan attached.
 
 - **Pause-menu surface.** The native pause menu's Quit cannot be scripted: no
   builtin observes it, the menu is LUI, and the server script VM is frozen while
-  the pause is up (`research/gsc-input-and-pause.md` §3–4). v1 keeps the stock
+  the pause is up (`research/input-and-quit.md` §A.3–A.4). v1 keeps the stock
   Quit and puts both the save entry and the Saved Games list behind an in-world
   interaction (SPEC §3.5). A native hook that turns the pause Quit into Save &
   Quit is a v2 candidate, to be judged on its measured cost and on its fragility
-  across Plutonium and port updates (`research/native-pause-hook.md`, task
+  across Plutonium and port updates (`research/input-and-quit.md` (part C), task
   378bed41).
 - **A directional mapping for the panel.** No T6 builtin reads a direction, dpad
   or axis on either target; the panel runs on a one-bit carousel over gameplay
@@ -176,7 +176,7 @@ as facts, no plan attached.
   now really reserves its third inventory line for the perk text: two weapon
   lines, no equipment line
   (`mod/_savequit_provider.gsc` `inventory()`, limits `weapon_max()` 3 /
-  `fallback_weapon_max()` 2; `research/hud-provider.md`, "Text fallback block").
+  `fallback_weapon_max()` 2; `research/hud.md` (part A), "Text fallback block").
   On TranZit this is exactly the Mule Kick case, and the cost is the saved third
   weapon, normally Mule Kick's own. Pinned by
   `tools/lib/provider_tests.py::test_text_fallback_owns_the_third_weapon_line`
@@ -184,7 +184,7 @@ as facts, no plan attached.
   no accepted phone frame exists for this panel (the two captures are rejected).
 - **Compact three-weapon variant under a text fallback: still closed.** It needs
   a measured line height *and* glyph width first. The line height now has a ratio
-  (≈ 1.53 x cap, `research/panel-text-scale.md` §1.2) and the cap is measured
+  (≈ 1.53 x cap, `research/panel.md` §C.1.2) and the cap is measured
   (≈ 7.8 units per fontscale unit); the glyph advance is not — the `gettextwidth`
   ladder (P5, same document §5.5) has never run. Reopen after that page, then
   re-budget the column instead of tightening the numbers by eye. The probe that
@@ -204,7 +204,7 @@ as facts, no plan attached.
   `atexit`, so any other escaping exception also leaves it on disk.
   `tools/test_gsc_sources.py` (3 cases, fake Unlinker/gsc-tool, no game data)
   red before the fix, green after; a real `common_zm.ff` run is unchanged
-  (10 scripts, 0 errors, exit 0). Documented in `research/gsc-sources.md`.
+  (10 scripts, 0 errors, exit 0). Documented in `research/gsc-sources.md` (part A).
 - **Voluntary end-of-match path: answered (2026-11-14, task t_2f9ed939).** Yes,
   one is reachable in solo: the Origins easter egg ends the match
   (`zm_tomb_ee_main.gsc:230-247`, `end_game` at `:246`, `game_over_ee` music and
@@ -213,18 +213,18 @@ as facts, no plan attached.
   players). TranZit, Die Rise, Buried and Nuketown have no end path. No code
   change: `final_death()` destroys the save for any `end_game` without
   `host_ended_game`, which is what `docs/SPEC-v1.md:323` prescribes. Evidence:
-  `research/voluntary-end-paths.md`.
+  `research/input-and-quit.md` (part D).
 - Pause menu "Restart Level" (`_zm_gametype.gsc:1646-1652` → `missionfailed()`,
   an engine builtin with no GSC body) may end the level without notifying
   `end_game`, in which case the boundary save survives and `map_start` would
   restore it on a run the player asked to restart. Unverified; one pause-menu
   test with a committed save answers it. See
-  `research/voluntary-end-paths.md` "Open items".
+  `research/input-and-quit.md` (part D) "Open items".
 - **Blind disable at the end of a mod protection window: resolved (2026-11-11,
   task t_fad6777c).** The gate and boundary windows used to end with an
   unconditional `disableinvulnerability` (`mod/_savequit_main.gsc`,
   `sq_gate_release_tick`), which also removed a stock protection running at
-  that moment. Decided and measured in `research/gate-release-stock-yield.md`
+  that moment. Decided and measured in `research/resume.md` (part E)
   (§3.3, §4; elo's answers: slide yes, cap 15 s, Die Rise now, Mob residual
   accepted). `mod/_savequit_stock_yield.gsc` (fused into `sq_runtime.gsc`, no
   extra script slot) now slides a window's end by one step while a tight
@@ -252,7 +252,7 @@ as facts, no plan attached.
   by the slide but its mention stays silent until U1 (damage callback under
   invulnerability) is measured.
 - **`speed_change_*` replay for custom maps (2026-11-14, from
-  `research/startround-gap.md` §5).** `level.zombie_move_speed` is a dice floor
+  `research/resume.md` §C.5).** `level.zombie_move_speed` is a dice floor
   for the walk/run/sprint roll (`_zm_utility.gsc:214-234`). No script in the
   extracted zones sets `level.speed_change_round`, so stock maps never drive
   `level.speed_change_max`/`_num` and a restore that leaves them at 0
@@ -266,16 +266,16 @@ as facts, no plan attached.
 
 - **Three primaries (Mule Kick): implemented offline in format v2.** Capture
   and replay preserve three slots; exact v1 two-slot saves remain readable.
-  Evidence and remaining PC/Android runtime acceptance: `research/mule-kick-v2.md`.
+  Evidence and remaining PC/Android runtime acceptance: `research/capture.md` (part C).
 - **Spawn-scalar restore acceptance.** `spawn_speed`/`spawn_delay` are now
   captured, but the restore order (write both inside the held callback before
   releasing the gate) and the behavioural acceptance (actor movement and spawn
   cadence at the restored round) are unproven. That is experiment 2 of
-  `research/round-gate-android.md`.
+  `research/resume.md` (part G).
 - **Round-stable timestamp.** `gettime()` restarts at zero per process, so the
   payload timestamp cannot order saves across restarts. Storage and listing now
   use a persisted publication counter; offline evidence and compatibility limits
-  are in `research/restart-stable-clock.md`. PC/Android runtime acceptance remains open.
+  are in `research/storage.md` (part F). PC/Android runtime acceptance remains open.
 - **Map-owned state**: wonder quest milestones, distributed power (TranZit
   stations, Origins generators), craftable piece progress and placement,
   persistent-upgrade script flags, box/wall-buy/trap/world state. Each needs a
@@ -303,7 +303,7 @@ as facts, no plan attached.
   preserving built_off without activation; prove buildable creation/placement
   before replacing warnings with replay. No native patch is justified yet.
 - **Transactional runtime acceptance:** run the three experiments in
-  `research/restore-replay.md` before calling the installed pipeline playable;
+  `research/restore.md` (part A) before calling the installed pipeline playable;
   offline rollback and terminal-gate tests do not establish engine recovery.
 - **Planted claymores and map-owned offhands (schema v7 follow-up):** the
   `offhand` row restores the held lethal, tactical and claymore, but claymores
@@ -311,9 +311,9 @@ as facts, no plan attached.
   saved, and map-owned tacticals (Buried time bomb, Origins beacon, Mob
   tomahawk, Der Riese bouncing betty) are named omissions
   `offhand:<class>:<id>`. Each needs its own give path read from the stock
-  before it joins the known routes (research/offhand-capture.md Q5).
+  before it joins the known routes (research/capture.md (part B) Q5).
 
-## Position replay beyond v1 (2026-11-10, design `research/position-restore-design.md` §6.3)
+## Position replay beyond v1 (2026-11-10, design `research/restore.md` §B.6.3)
 
 - **Nearest safe node fallback:** when the saved point is refused, the stock
   safe-node search (`getnodesinradiussorted` + `positionwouldtelefrag` +
@@ -330,7 +330,7 @@ as facts, no plan attached.
 ## Origins generators (2026-11-11, task t_6c62d048)
 
 - **`refuse:tomb-generators`** — treated: the six generators are captured and
-  replayed as `tomb.world` v1 (research/tomb-generators-staffs.md, RECON
+  replayed as `tomb.world` v1 (research/tomb.md (part C), RECON
   "Origins generators implemented"); transients are named refusals R1-R5.
 - **`refuse:tomb-machine-state`** — treated: perk machines, random perk
   machines, boxes and Pack-a-Punch follow the replayed generators through the
@@ -390,7 +390,7 @@ as facts, no plan attached.
 
 ## T6Requiem 2.4.1 and Project Kennel (2026-11-25)
 
-Facts and evidence: `research/t6requiem-2.4.1-delta.md`.
+Facts and evidence: `research/t6requiem-port.md` (part A).
 
 - **Project Kennel save & quit**: Kennel is an MP gametype (`k9`, 4 players,
   launcher-installed, own Lua HUD), run by the MP guest; our `scripts/zm`

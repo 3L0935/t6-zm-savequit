@@ -2,7 +2,7 @@
 // button becomes a panel event.
 //
 // The panel is drawn by GSC and driven by button bits, because the T6 builtin
-// surface has nothing else (research/gsc-input-and-pause.md §1.1-§1.5, measured
+// surface has nothing else (research/input-and-quit.md §A.1.1-§A.1.5, measured
 // on both builds: 2,069 inventory rows per build, identical id sets, and no
 // name containing dpad, axis, stick, thumb, mouse or input):
 //   - `buttonpressed` (0x83) is hard-wired to 0 — guest 0xa15b3c is
@@ -24,7 +24,7 @@
 //     One bit per physical action, sampled per server frame, and the OR with the
 //     previous word means a press stays true for at least two frames.
 //
-// Grounded part: on PC, E3 (research/input-probes.md) proved that `use`
+// Grounded part: on PC, E3 (research/input-and-quit.md) proved that `use`
 // (+activate/E), `melee` (Q) and `ads` (right mouse) produce press and release
 // edges while a hudelem panel is on screen, including inside `freezecontrols(1)`;
 // the panel there kept drawing with the held row highlighted.

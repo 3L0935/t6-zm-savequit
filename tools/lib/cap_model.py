@@ -1,7 +1,7 @@
 """Static model of the T6Requiem custom-script collection, per port version.
 
 The model is the loader order read from the 2.3 guest ELF and host library
-(research/t6requiem-2.3-opportunities.md §2.3, LOADER §1.1, §4.2):
+(research/t6requiem-port.md §C.2.3, §D.1.1, §D.4.2):
 
 - pass, outer loop: ``scripts/``, ``scripts/zm/``, ``scripts/zm/<map>/``;
 - root, inner loop: game root, ``raw/``, ``mods/<fs_game>/``, ``usermaps/<map>/``;
@@ -12,7 +12,7 @@ The model is the loader order read from the 2.3 guest ELF and host library
   ``more than 64 scripts; ignoring``).
 
 Since 2.4 the slot table grows by blocks of 64 up to 16384 entries
-(research/t6requiem-2.4.1-delta.md §2): that table does not bind at any real
+(research/t6requiem-port.md §A.2): that table does not bind at any real
 install's size, but the loader can still refuse on a failed allocation, and
 the engine limits the script count further (script variables, script strings,
 memory) in a way no listing can predict. ``PORTS`` holds the loader cap the

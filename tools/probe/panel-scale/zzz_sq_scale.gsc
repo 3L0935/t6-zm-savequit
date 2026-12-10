@@ -1,4 +1,4 @@
-// HUD text scale / anchor / destroy probe. Spec: research/panel-text-scale.md.
+// HUD text scale / anchor / destroy probe. Spec: research/panel.md.
 // Not part of mod/. Deployed as a loose scripts/zm/ script, compiled bytecode.
 
 main()

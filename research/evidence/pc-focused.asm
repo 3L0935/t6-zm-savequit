@@ -1,5 +1,5 @@
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -23,7 +23,7 @@ Disassembly of section .text:
   a30d9f:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -102,7 +102,7 @@ Disassembly of section .text:
   81fc2f:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -303,7 +303,7 @@ Disassembly of section .text:
   81fdfe:	b7 f4                	mov    $0xf4,%bh
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -376,7 +376,7 @@ Disassembly of section .text:
   820229:	89 b4 8f dc 55 00 00 	mov    %esi,0x55dc(%edi,%ecx,4)
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -521,7 +521,7 @@ Disassembly of section .text:
   825aaf:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -556,7 +556,7 @@ Disassembly of section .text:
   5a34cf:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -591,7 +591,7 @@ Disassembly of section .text:
   413dff:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -693,7 +693,7 @@ Disassembly of section .text:
   8288ff:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -779,7 +779,7 @@ Disassembly of section .text:
   4f794f:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -979,7 +979,7 @@ Disassembly of section .text:
   7bea7f:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1135,7 +1135,7 @@ Disassembly of section .text:
   83cffb:	e8 20 d1 c0 ff       	call   0x44a120
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1269,7 +1269,7 @@ Disassembly of section .text:
   6a69fa:	f3 0f 7e 44 24 10    	movq   0x10(%esp),%xmm0
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1331,7 +1331,7 @@ Disassembly of section .text:
   81f0cf:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1421,7 +1421,7 @@ Disassembly of section .text:
   64f58f:	44                   	inc    %esp
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1493,7 +1493,7 @@ Disassembly of section .text:
   5f582c:	8d 64 24 00          	lea    0x0(%esp),%esp
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1620,7 +1620,7 @@ Disassembly of section .text:
   54deff:	5b                   	pop    %ebx
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1741,7 +1741,7 @@ Disassembly of section .text:
   5a0f8f:	be                   	.byte 0xbe
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1753,7 +1753,7 @@ Disassembly of section .text:
   6913eb:	e8 b0 ae e4 ff       	call   0x4dc2a0
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1765,7 +1765,7 @@ Disassembly of section .text:
   88d13f:	e8 5c f1 c4 ff       	call   0x4dc2a0
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1802,7 +1802,7 @@ Disassembly of section .text:
   409e1a:	c3                   	ret
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1875,7 +1875,7 @@ Disassembly of section .text:
   49eb32:	74 24                	je     0x49eb58
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1889,7 +1889,7 @@ Disassembly of section .text:
   5f3e72:	c3                   	ret
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:
@@ -1933,7 +1933,7 @@ Disassembly of section .text:
   88df9a:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe:     file format pei-i386
+<PLUTONIUM>/games/t6zm.exe:     file format pei-i386
 
 
 Disassembly of section .text:

@@ -42,7 +42,7 @@ Symbol extent (nm -S -C):
 Exact byte searches for getdvarstring\0: source ELF 0 matches; reconstructed image 0 matches.
 
 REA attempt (no successful Evidence record; no inference taken from incomplete output):
-Command: GHIDRA_INSTALL_DIR=/home/elo/Applications/ghidra_12.1.4_PUBLIC JAVA_HOME=/usr/lib/jvm/java-25-microsoft-openjdk rea function /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf 0xa2aaec --provider ghidra --format json
+Command: GHIDRA_INSTALL_DIR=~/Applications/ghidra_12.1.4_PUBLIC JAVA_HOME=/usr/lib/jvm/java-25-microsoft-openjdk rea function <APK>/assets/guest/t6zm_guest.elf 0xa2aaec --provider ghidra --format json
 {
   "code": "provider_timeout",
   "message": "Ghidra did not finish importing and analyzing the target within its configured 330000 ms startup deadline (REA_GHIDRA_STARTUP_TIMEOUT_MS). Ghidra's output for this operation is incomplete. No OutOfMemoryError was confirmed; a memory cause cannot be ruled out.",

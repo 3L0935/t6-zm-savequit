@@ -2,7 +2,7 @@
 // call. The HUD adapter (_savequit_hud.gsc) reads the engine facts (clock,
 // alive, last stand, panel) and passes them in; everything else is a field
 // the mod itself owns. Executed unchanged offline (tools/lib/gsc_offline.js,
-// op "status"). Design: research/hud-status-accuracy.md (task t_29322312).
+// op "status"). Design: research/hud.md (task t_29322312).
 
 // LOADING without a gate exit is cleared after this bound, never turned into
 // LOADED: a line that cannot prove the restore ended must not claim it did.
@@ -89,7 +89,7 @@ save_window_end(now, hold, notice)
 }
 
 // How far the claim may go on this map: the display rule of
-// research/invulnerability-paths.md §3 (audit t_f917cc28, 7a5369c).
+// research/hud.md §C.3 (audit t_f917cc28, 7a5369c).
 //   "window"   every stock disableinvulnerability() of the map ends in a death,
 //              a down or end_game (verdict MENTION VRAIE).
 //   "enforced" a stock path removes the protection with the player standing

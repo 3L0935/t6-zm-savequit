@@ -1,6 +1,6 @@
 // The shared `_zm_craftables` layer: live readers, capture and plan.
 //
-// Design: research/craftables-shared.md §3 (one interpreter, the rows of
+// Design: research/buildables.md §C.3 (one interpreter, the rows of
 // _savequit_craft_rows), §4 (solo carry), §6 (refusals). The replay half is
 // _savequit_craft_replay. A map adapter calls in with its header row and a
 // `hooks` struct of function pointers (all optional):
@@ -21,7 +21,7 @@
 // common zone, and a qualified reference rejects the whole fused file on every
 // other map (research/RECON.md 2026-11-06, as _savequit_buildables_replay).
 //
-// Labels (craftables-shared.md §6.1) go to level.sq_error as
+// Labels (buildables.md §C.6.1) go to level.sq_error as
 // "<tag>: refuse:craft-<rule>[:<detail>]".
 
 // --- live readers ------------------------------------------------------------
@@ -324,7 +324,7 @@ fail(header, label)
     return undefined;
 }
 
-// --- capture (craftables-shared.md §3.3 capture) -------------------------------
+// --- capture (buildables.md §C.3.3 capture) -------------------------------
 
 // The `craft` node of the live map, or undefined with level.sq_error naming
 // the first refusal. Synchronous, at the round boundary.

@@ -8,7 +8,7 @@ classname. It samples all counts and the round every second for 60 seconds.
 The selector is frozen at deletion; other axis actors are never selected by it.
 Android evidence: `research/evidence/guest-server-builtins.tsv` identifies
 `getaiarray` as `Scr_GetAIArray()` at `0x4cf0bc`; the Android Town run in
-`research/round-gate-android.md` recorded three axis actors after round start.
+`research/resume.md` (part G) recorded three axis actors after round start.
 Neither observation identifies TranZit sleepers.
 
 ## Build and run

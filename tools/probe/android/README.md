@@ -1,7 +1,7 @@
 > **Superseded (2026-11-14, card `t_b26aceda`).** The route this probe tests —
 > `cmdexec` → `seta` → `writeconfig` — is not the port's route: `cmdexec`
 > applied once per run at best, dropped the second pair and rejected `;`
-> batches, and `writeconfig` does not exist there (`research/android-port.md`
+> batches, and `writeconfig` does not exist there (`research/t6requiem-port.md` (part F)
 > §"Persistence on the port"). Use `tools/probe/android-persist/` instead: it
 > tests the route the port and the production mod actually use (`setdvar` on a
 > pre-declared archived key, flushed by the engine) and turns the two launches

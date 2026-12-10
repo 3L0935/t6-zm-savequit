@@ -8,7 +8,7 @@ save behind, and (e) lets the round continue normally after release.
 It does **not** prove the v1 save boundary. `level.round_wait_func` runs before
 `level.round_number++`, so the probe saves the *completed* round. The release
 hook must sit after the increment and before `round_over()`; installing that
-point needs the loader experiment in `research/resume-sequence.md`
+point needs the loader experiment in `research/resume.md` (part A)
 (Unverified). Do not ship this probe as the save hook.
 
 ## Build

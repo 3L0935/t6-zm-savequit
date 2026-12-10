@@ -2,7 +2,7 @@
 
 Question: can the drop-in alone (scripts + one new file in `players/`) declare
 the archived save keys, with **no edit of `players/config_zm.cfg`**?
-Design and static evidence: [research/install-seamless.md](../../../research/install-seamless.md).
+Design and static evidence: [research/release-packaging.md](../../../research/release-packaging.md#part-a-seamless-install-drop-in-only-no-python-no-config-edit).
 
 Nothing here edits the player's config: the protocol only **pulls** it, and the
 restore pushes back the backup taken before launch 1.
@@ -32,8 +32,8 @@ sha256sum build/install-seamless/scripts/zm/zzz_sq_declare.gsc tools/probe/insta
 
 ## Android protocol
 
-Needs adb trusted by the phone (re-pairing: `research/android-persist-proof.md`
-§4). `root=/sdcard/Emu/pluto_t6_full_game`, `out=artifacts/install-seamless-run`.
+Needs adb trusted by the phone (re-pairing: `research/storage.md`
+§G.4). `root=/sdcard/Emu/pluto_t6_full_game`, `out=artifacts/install-seamless-run`.
 The production `sq_*` scripts may stay installed: on the port they issue no
 `cmdexec` (`sq_flush` returns early off PC), so the probe's `cmdexec` is the
 first of the run.
@@ -89,7 +89,7 @@ first of the run.
 | FAIL `sq_dp_mem` present | — | `setdvar` archived an unknown name: contradicts `GScr_SetDvar 0x79dc98` | re-read the static finding |
 
 Stage 2 FAIL with a stage-1 PASS means the config is written but not reloaded,
-which is the question of `research/android-persist-proof.md`.
+which is the question of `research/storage.md` (part G).
 
 ## PC variant
 

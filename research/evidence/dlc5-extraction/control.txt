@@ -1,12 +1,12 @@
-argv=['/home/elo/.local/share/t6-savequit/tools/oat/Unlinker', '--list', 'build/mod/mod.ff']
+argv=['~/.local/share/t6-savequit/tools/oat/Unlinker', '--list', 'build/mod/mod.ff']
 exit=0
 Loaded zone "mod" (T6)
-Loaded search path "/home/elo/github/t6-zm-savequit/build/mod"
-Loaded IWD "/home/elo/github/t6-zm-savequit/build/mod/mod.iwd" with 39 entries
+Loaded search path "build/mod"
+Loaded IWD "build/mod/mod.iwd" with 39 entries
 Zone 'mod' (T6)
 Content:
 rawfile, savequit/build.txt
 
 Unloaded zone "mod"
-Unloaded search path "/home/elo/github/t6-zm-savequit/build/mod"
+Unloaded search path "build/mod"
 Finished with 0 warnings, 0 errors

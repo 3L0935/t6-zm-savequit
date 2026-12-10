@@ -4,7 +4,7 @@
 // (_savequit_prison_brutus) are read, planned and replayed by their own
 // files; this module assembles the part and orders the three.
 //
-// Design (read in place, not restated): research/prison-quest.md §4-§6. The
+// Design (read in place, not restated): research/prison.md §C.4-§C.6. The
 // part's one declaration (builder, strict parser, names, sentences) is
 // _savequit_prison_format's. Stock sources: P/ = artifacts/map-compatibility/
 // source/zm_prison_patch/maps/mp/.

@@ -2,7 +2,7 @@
 // `quest` part that the inter-round boundary can observe and a stock
 // primitive can replay.
 //
-// Design (read in place, not restated): research/prison-quest.md §3.6 and
+// Design (read in place, not restated): research/prison.md §C.3.6 and
 // §5. Stock source P/zm_alcatraz_travel.gsc (P/ = artifacts/map-
 // compatibility/source/zm_prison_patch/maps/mp/): the gondola starts unpowered
 // at the roof (:22-28) and init_alcatraz_zipline waits for one of its two

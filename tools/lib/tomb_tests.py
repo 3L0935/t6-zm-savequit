@@ -1,8 +1,8 @@
 """Origins (zm_tomb): tomb.world v2, capture refusals, generator and world replay.
 
-Designs (read in place, not restated): research/tomb-generators-staffs.md
+Designs (read in place, not restated): research/tomb.md
 (generators, task t_f1614089, tests T1-T16 of its §8) and
-research/tomb-staffs-s2.md (the world half, task t_1426f1e7: §4 records, door,
+research/tomb.md (the world half, task t_1426f1e7: §4 records, door,
 gramophone, chamber zone, discs; §7 Panzer cadence; §11 the v2 payload; §12 the
 refusals). These tests execute the real registry, adapter
 (mod/_savequit_tomb.gsc), format (_savequit_tomb_format.gsc), generator replay
@@ -84,7 +84,7 @@ def payload(generators=(), lost=False, mechz=(0, 0), g=None, e=None, i=None, r=N
 # A fresh map as the staff capture reads it (mod/_savequit_tomb_staffs.gsc):
 # no progress, base ammo bookkeeping inherited from the water upgraded staff
 # 9/90 (O/zm_tomb_main_quest.gsc:126-138), each upgraded staff its own clip/max
-# (W/ dump, research/tomb-staffs-s2.md §8), and the village water part's dig
+# (W/ dump, research/tomb.md §B.8), and the village water part's dig
 # odds starting at 2 misses (:902).
 PRISTINE_E = [[0, 0, 0, 0, 0, 0, 9, 90, 12, 120], [0, 0, 0, 0, 0, 0, 9, 90, 6, 60],
               [0, 0, 0, 0, 0, 0, 9, 90, 18, 180], [0, 0, 0, 0, 0, 0, 9, 90, 9, 90]]

@@ -7,7 +7,7 @@ by a later process after the app is killed and relaunched.
 No `cmdexec`, no `writeconfig`: on the port `cmdexec` applied once per run at
 best, dropped the second pair and rejected `;` batches, and `writeconfig` is a
 console-only command that does not exist there
-([research/android-port.md](../../../research/android-port.md), "Persistence on
+([research/t6requiem-port.md](../../../research/t6requiem-port.md#part-f-t6requiem-android-port-loader-printing-and-persistence), "Persistence on
 the port"). The engine writes dirty archived dvars on its own; an undeclared dvar
 is never archived at all (probe key `t6sq_ghost` never reached the config).
 
@@ -17,7 +17,7 @@ Everything below runs against the phone, one map per launch, ~20 s each.
 
 | Question | Answer | Where |
 |---|---|---|
-| Does `setdvar` on a declared key reach the config file on the port? | Already observed (`g_banIPs`, `t6sq_probe_key`) | android-port.md |
+| Does `setdvar` on a declared key reach the config file on the port? | Already observed (`g_banIPs`, `t6sq_probe_key`) | t6requiem-port.md (part F) |
 | Does a value in `config_zm.cfg` get **read at boot** so a later process sees it? | **This probe** | verdict `MATCH` |
 | Does a 1020-character value survive that round trip? | **This probe** | `t6sq_p_biglen` |
 | Would a *real* save round-trip? | Follows once the route is green: production uses the same `setdvar`/declared-key route (`mod/_savequit_store.gsc`, `apply()`), so the acceptance run is a save + relaunch + panel check | card on the Saved Games panel |

@@ -1,7 +1,7 @@
 // Origins map-owned payload `tomb.world` v2: the ONE declaration.
 //
-// Design: research/tomb-staffs-s2.md §11 (task t_1426f1e7) for the staff object,
-// research/tomb-generators-staffs.md §3.1 for the generators (v1). The builder
+// Design: research/tomb.md §B.11 (task t_1426f1e7) for the staff object,
+// research/tomb.md §C.3.1 for the generators (v1). The builder
 // and the parser below are the only code that knows this format; the capture,
 // the validation, the replay and the offline tests all go through them. It
 // rides in the existing `power` map_state envelope, like highrise.world: no

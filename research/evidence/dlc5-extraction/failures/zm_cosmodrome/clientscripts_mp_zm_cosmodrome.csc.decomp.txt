@@ -1,2 +1,2 @@
 GSC Tool 1.6.2.364 created by xensik
-map::at at /home/elo/github/t6-zm-savequit/artifacts/dlc5/extraction-probe/maps/zm_cosmodrome-verified/clientscripts/mp/zm_cosmodrome.csc
+map::at at artifacts/dlc5/extraction-probe/maps/zm_cosmodrome-verified/clientscripts/mp/zm_cosmodrome.csc

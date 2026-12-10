@@ -10,7 +10,7 @@
 // Nothing is linked, spawned, deleted or notified here; the stock linkage step
 // runs afterwards, once, from the new anchors.
 //
-// Reuse contract (research/die-rise-step2-design.md, "Reusing the anchor layout
+// Reuse contract (research/die-rise.md, "Reusing the anchor layout
 // module"). A map can use this module only when ALL of these hold:
 //   - the draw has finished and its result is readable from anchor structs
 //     (spec.identity_of(anchor) returns the occupant id sitting there);

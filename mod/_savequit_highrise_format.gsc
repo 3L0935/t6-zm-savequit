@@ -1,6 +1,6 @@
 // Die Rise map-owned payload `highrise.world` v1: the ONE declaration.
 //
-// Design: research/die-rise-step2-design.md section 7. The builder and the
+// Design: research/die-rise.md section 7. The builder and the
 // parser below are the only code that knows this format; capture, validate,
 // the init-time layout replay and the offline tests all go through them.
 //

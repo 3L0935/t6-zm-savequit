@@ -8,7 +8,7 @@
 //
 // It deliberately labels the completed round: the increment happens after this
 // callback, so this probe does NOT prove the post-transition boundary that v1
-// requires. See README.md and research/state-capture.md.
+// requires. See README.md and research/capture.md.
 #include common_scripts\utility;
 #include scripts\zm\_savequit_capture;
 #include scripts\zm\_savequit_store;

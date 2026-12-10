@@ -1,7 +1,7 @@
 """Read what the T6Requiem custom-script loader logged, for any port version.
 
 The loader writes one block per VM and per map launch (guest strings, 2.3 and
-2.4.1, research/t6requiem-2.4.1-delta.md §2):
+2.4.1, research/t6requiem-port.md §A.2):
 
 - ``[mods] N autoexec script(s) found for zm / <map>`` opens a block
   (``[mods/csc]`` for the client VM);
@@ -38,7 +38,7 @@ NO_ROOM = re.compile(PREFIX + r' ERROR: no room for script (?P<n>\d+) \(ceiling 
 REASON = re.compile(PREFIX + r' (?P<path>\S+\.(?:gsc|csc)): (?P<reason>(?:NOT loaded|skipped, |could not read|'
                     r'this is GSC source|GSC source that did not compile).*)$')
 # Lines only the 2.4+ loader writes (absent from the 2.3 inventory,
-# research/t6requiem-2.4-delta.md findings 3-4).
+# research/t6requiem-port.md findings 3-4).
 MARKERS_24 = ('[mods] script file cache:', '[mods] script-only mod ', "using Requiem's shared Survival")
 SCRIPT_ERROR = re.compile(r'WARNING: (?P<vm>\w+) script error in (?P<file>[\w/]+)::(?P<function>\w+) '
                           r'\+(?P<offset>\d+): (?P<message>.*)$')

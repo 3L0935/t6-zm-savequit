@@ -1,7 +1,7 @@
 # Performance audit of the Save & Quit mod (Android port target)
 
-Owner: task `278a1566-7bac-410a-9fe1-f7d06d5c9ba4` (owl). This file is owned by
-that task; no other task writes it.
+Owner: task `278a1566-7bac-410a-9fe1-f7d06d5c9ba4` (owl).
+
 
 Scope: research and offline measurement only. Nothing in `mod/` or in the tests
 was changed, nothing was deployed. (P1, P2, T1, T2 have since been implemented:
@@ -79,7 +79,7 @@ this report.
 Fixtures:
 
 - `light`: `gsc_testkit.expected_capture()` (TranZit-shaped, 5 doors).
-- `heavy`: same plus the 22 TranZit door triggers (`research/stock-maps.md`
+- `heavy`: same plus the 22 TranZit door triggers (`research/stock-maps.md` (part A)
   "zm_transit: 22 triggers"), 4 perks, 3 weapons, 5 craftables; synthetic
   origins of TranZit magnitude.
 - `transit_late`: `heavy` plus one row per the 12 `buildable_trigger_think`
@@ -90,7 +90,7 @@ Fixtures:
 
 `gettime()` is level time and does not advance inside one synchronous script
 call: the 2026-11-01 device report for build `42df05c` read 0 ms for every
-`sq_diag_*_ms` phase (`research/save-format-v1.md` "boundary log profiling
+`sq_diag_*_ms` phase (`research/storage.md` (part C) "boundary log profiling
 build"). The write, the gate reads and the encode all run inside one frame, so
 on the device they can only show up as one long frame. A per-operation cost on
 the port must be calibrated (Unverified E3) before any count below becomes
@@ -114,7 +114,7 @@ Facts behind the table:
 - `sq_boundary_prompt_tick`, `sq_gate_release_tick`, `entry::poll`,
   `provider::startup_*_tick` and `latency::entry_tick` return after a few
   `isdefined` tests when idle. No dvar is read on the tick (the prompt arm
-  itself reads none either: `research/launch-prompt-cache.md`).
+  itself reads none either: `research/restore.md` (part D)).
 - `sq_first_player()` (one `getplayers()` array each) is called 3–4 times per
   tick from `main.gsc`.
 - `hud::confirmation_tick` calls `settext` with the same text on **every** tick
@@ -144,14 +144,14 @@ MEASURED (offline mocks) and source facts:
   on the **first** open and kept at alpha 0 for the rest of the level
   (`player.sq_panel_pool`; commit `e1aca9e` retained it to avoid redraw
   residue). The startup choice opens it on every launch that has a save.
-- Static evidence (`research/panel-hud-static-audit.md` §2,
+- Static evidence (`research/panel.md` §B.2,
   `HudElem_UpdateClient 0xa2b7b4`): the per-client copy keeps **31 elements per
   category**; eligibility filters state, owner and category, not alpha.
   **HYPOTHESIS:** the 23 retained invisible elements stay eligible and are
   copied every server frame (0x7c bytes each), leaving 8 positions for stock
   and map HUD in that category for the whole level. This is a capacity and
   snapshot-size question, not a CPU hotspot. Do not change it without the
-  in-game inventory already prepared in `research/android-hud-pool-probe.md`
+  in-game inventory already prepared in `research/panel.md` (part F)
   (Unverified E6).
 
 ## 4. Primitive costs (the actual hotspot)
@@ -224,7 +224,7 @@ stock-qualified call is introduced, so `mod_stock_refs.tsv` is unaffected.
 **HYPOTHESIS:** string array keys are case-sensitive on the T6 VM. If they are
 not, `"A"` and `"a"` collide and both `ord` and `unb64` would silently decode
 wrong. The guest ELF was not available on this host
-(`/tmp/opencode/t6/apk` absent), so this was not checked statically. P1 must
+(`<APK>` absent), so this was not checked statically. P1 must
 therefore self-test the tables once at build (for all 95 chars,
 `chr(table[c]) == c`; for all 64 base64 chars, the reverse lookup) and fall
 back to the current linear scan if any entry is wrong. With that guard the
@@ -287,7 +287,7 @@ Two things happen in the save frame:
 
 1. The script work of §5.1 (≈ 1.0 M `getsubstr`-equivalents today).
 2. The engine's config persistence. Static evidence
-   (`research/android-port.md` table, guest ELF): `Com_Frame_Try_Block_Function`
+   (`research/t6requiem-port.md` (part F) table, guest ELF): `Com_Frame_Try_Block_Function`
    calls `CL_WriteUserConfigIfModified 0x10203d0` when `g_dvar_modifiedFlags &
    1`; it calls `Com_WriteConfigToFile 0x664bc0`, which opens
    `players/config_zm.cfg` and runs `Dvar_WriteVariables 0x9ab578` over **all**
@@ -331,7 +331,7 @@ device time.
 | P3 | Cache the publication clock: scan markers once in `refresh_launch`, keep `max(order)` in `rt`, increment on each successful write, invalidate on destroy/rebuild/discard | −33.6 k (1 save) / −526 k (16 saves) per save before P1; −1 k / −16 k after P1 | Medium: a missed invalidation would publish a non-increasing clock; must stay fail-closed (fall back to the scan when the cache is absent) | Small–medium | None |
 | P4 | Reuse the decoded save between the startup panel (`provider::save_state` → `store::read`) and `map_start` (`read_restore`) | One full decode at resume: −791 k before P1, −29 k after | **Medium-high**: the second read is the load gate's own digest check; reuse is acceptable only if marker generation, bank, digest and version are re-read and equal (chunks of a committed bank are never rewritten while it is committed) | Medium | None |
 | P5 | Share one metadata scan at the gate: `refresh_launch` → `has_readable_save` → `listing::saves` and `hold_choice` → `index::scan` read the same `id`/`gen`/`meta` of all 16 slots | −53 k (1 save) / −800 k (16 saves) before P1; −1.6 k / −25 k after | Low | Small | None |
-| P6 | `publish_profile` (12 `setdvar` on `sq_diag_*`, retained payload copy) only when `sq_diag_keys` is set | −12 archived writes and file lines per save; −1 payload string kept in `level` | Low; the device protocols in `save-format-v1.md` set `sq_diag_keys` anyway | Trivial | None |
+| P6 | `publish_profile` (12 `setdvar` on `sq_diag_*`, retained payload copy) only when `sq_diag_keys` is set | −12 archived writes and file lines per save; −1 payload string kept in `level` | Low; the device protocols in `storage.md` (part C) set `sq_diag_keys` anyway | Trivial | None |
 | P7 | Clear the dead bank right after a **committed** write, in the same frame, after the marker | ESTIMATE: config `sq_slot*` part 11.4 KB → ~6 KB (1 save), 181 KB → ~94 KB (16 saves); only matters if E2 shows the rewrite is the freeze | Loses the previous generation as a forensic fallback; must never run for a pending write (the old bank is the live save then) | Small | None |
 | P8 | Store layer v2: drop the hex layer (JSON-escaped payload text in the chunk) and/or larger chunks | ESTIMATE: stored chars −~50 %, chunk count for 1.9 KB 8 → ~4, **capacity ×~2 without new installer keys** (addresses the capacity finding, §0 item 6), `hex`/`unhex` work → 0 | Medium: new chunk encoding, readers must keep v1 chunks; a format change needs the owner's approval like schema v7 | High | Escaping uses existing primitives only |
 | T1 | `confirmation_tick`: `settext` only when the text changes | −~50 `settext` per save | None | Trivial | None |
@@ -494,7 +494,7 @@ the ranking of everything after P1.
    screen-recorded. Convert frozen frames to µs/op. Then every count in this
    file converts to device milliseconds. Check whether the bracketed
    `games_mp.log` timestamps are wall clock during a stall
-   (`save-format-v1.md` leaves it open); if they are, they replace the video.
+   (`storage.md` (part C) leaves it open); if they are, they replace the video.
 4. **E4 — case sensitivity of string array keys on the guest VM.** Offline:
    compile a probe with gsc-tool and run it on the device: `t["A"] = 1; t["a"]
    = 2;` then log `t["A"]`. Statically, once the guest ELF is re-extracted:
@@ -512,7 +512,7 @@ the ranking of everything after P1.
    frame. A difference of 0 ms with a jump in wall time (video) identifies a
    one-frame script stall; a difference > 0 ms identifies waiting.
 6. **E6 — HUD copy occupancy with the retained panel pool.** Run the prepared
-   `research/android-hud-pool-probe.md` protocol with the pool closed after the
+   `research/panel.md` (part F) protocol with the pool closed after the
    startup choice and count eligible elements in the default category. If the
    23 hidden elements are counted, decide with the HUD owner whether to destroy
    the pool after the startup choice (the residue that motivated retention must

@@ -1,6 +1,6 @@
 // zm_ccube_u_waw map-owned payload `ccube.power` v1: the ONE declaration.
 //
-// Design: research/power-replay-generic.md, Q3 "This map: extension payload"
+// Design: research/power.md, Q3 "This map: extension payload"
 // (card t_d4da7f85). The builder and the parser below are the only code that
 // knows this format; capture, validate, the plan and the offline tests all go
 // through them. The payload rides in the map-owned `power` envelope, like
@@ -18,7 +18,7 @@
 //
 // It is an observation, not a decision: which observations are replayed is
 // _savequit_ccube_power::classify. The parsed struct carries one field per
-// part (no string-indexed struct: research/power-replay-generic.md, side
+// part (no string-indexed struct: research/power.md, side
 // finding, suspects the T6Requiem VM refuses it).
 
 model() { return "ccube.power"; }

@@ -4,7 +4,7 @@
 //  1. at map start, the consultation list with eight seeded saves (map, round,
 //     date) — scroll it, select a row, go back;
 //  2. at the next round boundary, the three-intent choice.
-// No pause menu is involved: research/gsc-input-and-pause.md proves the pause
+// No pause menu is involved: research/input-and-quit.md proves the pause
 // is LUI and that no script runs while the server frame is paused.
 //
 // The eight saves are built from _savequit_schema::fields() fallbacks, so the

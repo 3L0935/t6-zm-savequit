@@ -1,2 +1,2 @@
 GSC Tool 1.6.2.364 created by xensik
-[ERROR]:disassembler: import reference not found at index 5A03 at /home/elo/github/t6-zm-savequit/artifacts/dlc5/extraction-probe/maps/zm_temple-verified/maps/mp/zm_temple.gsc
+[ERROR]:disassembler: import reference not found at index 5A03 at artifacts/dlc5/extraction-probe/maps/zm_temple-verified/maps/mp/zm_temple.gsc

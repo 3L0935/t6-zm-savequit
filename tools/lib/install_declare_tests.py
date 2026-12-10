@@ -1,6 +1,6 @@
 """Route R3 (drop-in declaration): the rendered cfg and the one-exec runtime.
 
-research/install-seamless.md §2, §5. The build renders players/t6sq_declare.cfg
+research/release-packaging.md §A.2, §A.5. The build renders players/t6sq_declare.cfg
 from the contract (tools/render_declare_cfg.py); _savequit_declare.gsc execs it
 once on the first launch, only when sq_ready is neither "1" nor "d" (the
 data-loss invariant: in that state no save can exist).

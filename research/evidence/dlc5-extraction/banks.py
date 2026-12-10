@@ -1,6 +1,6 @@
 from pathlib import Path
 import struct,hashlib,json
-root=Path('/home/elo/Downloads/Requiem_DLC5/mods/dlc5');out=Path('artifacts/dlc5/extraction-probe/banks');out.mkdir(exist_ok=True)
+root=Path('<REQUIEM_DLC5>/mods/dlc5');out=Path('artifacts/dlc5/extraction-probe/banks');out.mkdir(exist_ok=True)
 records=[]
 for p in sorted(root.glob('*.sab*')):
  b=p.read_bytes();magic,version,es,cs,ds,count,deps,pad,size,eo,co=struct.unpack_from('<8I3Q',b)

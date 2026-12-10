@@ -4,57 +4,57 @@
   "manifest_sha256": "ba37120d7a929ad074786a65b5997886d3b3c6fe76a976275abb35c083f4dc57",
   "tools": {
     "unlinker": {
-      "path": "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+      "path": "~/.local/share/t6-savequit/tools/oat/Unlinker",
       "sha256": "fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23"
     },
     "gsc-tool": {
-      "path": "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+      "path": "~/.local/share/t6-savequit/tools/gsc/gsc-tool",
       "sha256": "0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2"
     }
   },
   "fastfiles": [
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_highrise_patch.ff",
+      "path": "<BO2>/zone/all/zm_highrise_patch.ff",
       "sha256": "30a5a6c8813dbc04f368cfc908ff8b4514efe2bcf73f87ca6517e9b84229079e",
       "zone": "zm_highrise_patch",
       "list_exit": 0
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_buried_patch.ff",
+      "path": "<BO2>/zone/all/zm_buried_patch.ff",
       "sha256": "c27f6666dbc61eb800e3350da60e63db163fbaf72d7f9c1d3efed46d2d6ebd13",
       "zone": "zm_buried_patch",
       "list_exit": 0
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_prison_patch.ff",
+      "path": "<BO2>/zone/all/zm_prison_patch.ff",
       "sha256": "9406051d93926944167af3824ddb9ba2f11c6b40b16df9d752dcb832b48ba109",
       "zone": "zm_prison_patch",
       "list_exit": 0
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_tomb_patch.ff",
+      "path": "<BO2>/zone/all/zm_tomb_patch.ff",
       "sha256": "770d8a2c3558c9e4c981d8d6db6bd67698111f01e8be32423c66b71719b4c2ca",
       "zone": "zm_tomb_patch",
       "list_exit": 0
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_nuked_patch.ff",
+      "path": "<BO2>/zone/all/zm_nuked_patch.ff",
       "sha256": "9c1026771066e11b7ac6543f3f50263a20935620cc13e37a4190697246b1ad2f",
       "zone": "zm_nuked_patch",
       "list_exit": 0
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit_dr_patch.ff",
+      "path": "<BO2>/zone/all/zm_transit_dr_patch.ff",
       "sha256": "398af4bbff76cbc15a380378587cc7ec596fe816292f50fdd0d85cc7527f4990",
       "zone": "zm_transit_dr_patch",
       "list_exit": 0
     }
   ],
   "errors": [
-    "disasm failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.disasm.txt",
-    "decomp failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.decomp.txt",
-    "disasm failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.disasm.txt",
-    "decomp failed: /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see /home/elo/github/t6-zm-savequit/artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.decomp.txt"
+    "disasm failed: artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.disasm.txt",
+    "decomp failed: artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.decomp.txt",
+    "disasm failed: artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.disasm.txt",
+    "decomp failed: artifacts/map-compatibility/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see artifacts/map-compatibility/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.decomp.txt"
   ],
   "script_assets": 697,
   "server_source_inventory": [

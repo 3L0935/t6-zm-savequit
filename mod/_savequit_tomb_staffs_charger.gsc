@@ -4,8 +4,8 @@
 // milestone wakes the crypt orb chain (quest_crypt.gsc:108-200), whose
 // descent raises disc_rotation_active.
 //
-// Map and refusals: research/tomb-save-points.md (task t_e05f45cf). Design:
-// research/tomb-staffs-s2.md §6 (owner and accessories), §7 (charger), §8 (ammo).
+// Map and refusals: research/tomb.md (task t_e05f45cf). Design:
+// research/tomb.md §B.6 (owner and accessories), §7 (charger), §8 (ammo).
 // Every stage goes through the stock bodies, resolved by getfunction:
 //   stage 2  the pedestal claim of tomb_check_crafted_weapon_persistence
 //            (O/zm_tomb_craftables.gsc:1147-1166) minus weapon_give's switch,

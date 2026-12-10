@@ -37,7 +37,7 @@ installation you share.
    three-intent choice. Move, confirm, go back.
 6. Destroys all eight seeded saves, then restores the snapshot.
 
-The pause menu is not involved: `research/gsc-input-and-pause.md` proves it is
+The pause menu is not involved: `research/input-and-quit.md` (part A) proves it is
 LUI, that no script runs while the server frame is paused, and that no GSC hook
 exists on its Quit. SPEC §3.5 puts both surfaces on the in-world entry.
 
@@ -62,7 +62,7 @@ Then, with the game **closed** before the deploy:
    `melee` = confirm, `frag` = back; on the stock PC binds that should be right
    mouse / left mouse / F (`+activate`) / Q / G for confirm-on-melee. Only
    `use`, `melee` and `aim` have an observed press (E3,
-   `research/input-probes.md`); `attack` and `frag` never have. Record which
+   `research/input-and-quit.md` (part B)); `attack` and `frag` never have. Record which
    physical input actually moved the marker, for each of the five, because the
    action semantics are unverified on the port (`mod/README.md`). There is no
    mouse path.
@@ -102,7 +102,7 @@ table, it is a Plutonium runtime addition proven on PC only.
 ## Limits
 
 - PC first, then Android compiled build. `getdvar` is a dedicated guest VM
-  operation, established in `research/panel-hud-static-audit.md`; its absence
+  operation, established in `research/panel.md` (part B); its absence
   from the conventional builtin table is not a missing-call blocker.
 - The default PC profile is `elo` (corrected from `steamuser`). Explicitly set
   `T6_MODS_DIR` and `T6_STORAGE_ROOT` for the authorized disposable profile.
@@ -114,7 +114,7 @@ table, it is a Plutonium runtime addition proven on PC only.
   drawn in list mode, 9 in the choice) leaves at most 8 slots of the shared
   31-per-category client copy for the stock HUD, which is deliberate margin and
   not proof that the stock total fits; `hud_lint` fails if the pool grows past
-  that margin (`research/panel-hud-static-audit.md`, budget supersession).
+  that margin (`research/panel.md` (part B), budget supersession).
 - The probe does not install the real save lifecycle: a seeded save is a
   schema-valid row, not a captured game state. Loading it is out of scope.
 - A screenshot proves the rendering; it does not prove TV readability at

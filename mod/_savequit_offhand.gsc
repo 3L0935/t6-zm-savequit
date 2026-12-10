@@ -5,7 +5,7 @@
 // current_placeable_mine (_zm_utility.gsc:3213-3345). takeallweapons() empties
 // every held record, offhands included (PC PlayerCmd_takeAllWeapons 0x6263c0),
 // so a resume that does not give them back leaves the map's initial lethal.
-// Design and evidence: research/offhand-capture.md.
+// Design and evidence: research/capture.md.
 //
 // capture() is read-only. plan() decides every slot before the first mutation:
 // a slot the current map does not register, or whose give path is unknown, is
@@ -137,7 +137,7 @@ skip(name)
 // --- plan (no mutation) --------------------------------------------------------
 
 // The give path of an identity, or undefined when the core does not know one
-// (research/offhand-capture.md Q5). Lethal frag/semtex and the EMP have no
+// (research/capture.md Q5). Lethal frag/semtex and the EMP have no
 // script watcher: a raw grant is the stock restore (_zm_chugabud.gsc:349-362).
 // The cymbal monkey and the claymore need their watcher thread, so they go
 // through their stock give function. Moon's two bombs go through the map's own

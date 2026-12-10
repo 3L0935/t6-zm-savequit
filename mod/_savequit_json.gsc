@@ -138,7 +138,7 @@ chr(code)
     return getsubstr(printable(), code - 32, code - 31);
 }
 
-// The save path's named refusal (research/save-bank-extension.md §4.3).
+// The save path's named refusal (research/storage.md §A.4.3).
 capacity_exceeded(budget) { return fail("payload exceeds bank capacity (" + budget + " bytes)"); }
 
 // `budget`, when defined, bounds the result in characters. Escaping at most

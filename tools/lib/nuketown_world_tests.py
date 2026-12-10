@@ -1,7 +1,7 @@
 """Nuketown step 2: nuketown.world capture, parking, level B location, recall, schedule.
 
 Executed through the real mod/*.gsc sources (gsc_offline.js) on a stock-shaped
-world (research/nuketown-perk-arrival.md; NP = zm_nuked_perks.gsc): five
+world (research/nuketown.md; NP = zm_nuked_perks.gsc): five
 machines lifted 8000 units with their use trigger off, one blocker per
 location, the delivery lock perk_vehicle_bringing_in_perk, and the two draw
 pools measured in the map entities (solo revive 1..4, the others 5..10). The
@@ -757,7 +757,7 @@ class NuketownTransactionTests(GSCRunner):
         self.assertEqual(readback['power'], payload)
 
     def test_device_replay_2026_11_06(self):
-        # research/nuketown-quickrevive-resume.md section 2: the Quick Revive
+        # research/nuketown.md section 2: the Quick Revive
         # arrived and was bought on key 2 (one life given, QR held); the
         # resumed load drew key 4 for the solo revive.
         payload = nuketown_payload(saved_rows(landed=(REVIVE,), locs={REVIVE: 2}))

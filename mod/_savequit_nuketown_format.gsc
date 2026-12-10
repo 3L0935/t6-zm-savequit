@@ -1,6 +1,6 @@
 // Nuketown map-owned payload `nuketown.world` v1: the ONE declaration.
 //
-// Design: research/nuketown-perk-arrival.md section 7. The builder and the
+// Design: research/nuketown.md section 7. The builder and the
 // parser below are the only code that knows this format; capture, validate,
 // the init-time parking decision, the resume and the offline tests all go
 // through them. The payload rides in the map-owned `power` envelope, exactly

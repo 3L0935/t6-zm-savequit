@@ -1,6 +1,6 @@
 // Mob of the Dead (zm_prison): perk shockboxes and the bridge return.
 //
-// Design (read in place, not restated): research/prison-afterlife.md (revision
+// Design (read in place, not restated): research/prison.md (revision
 // a4682f7), §5. This module owns C7, C8 and C10 (capture), V6 and the named
 // omissions of the power row (planning), and the replay §5.3 with its
 // readback T-M. The `perk` payload is _savequit_prison_format's, the

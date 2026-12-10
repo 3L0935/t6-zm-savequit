@@ -3,7 +3,7 @@
 // Route under test: setdvar on a PRE-DECLARED archived dvar, flushed by the
 // engine itself. No cmdexec, no writeconfig: on the port cmdexec applied once
 // per run at best and rejected ';' batches, and the engine writes dirty
-// archived dvars on its own (research/android-port.md, "Persistence on the
+// archived dvars on its own (research/t6requiem-port.md, "Persistence on the
 // port"). An undeclared dvar is never archived (probe key t6sq_ghost was
 // absent from the config), so tools/probe/android-persist/prepare.py must have
 // added the six t6sq_p_* declarations to players/config_zm.cfg before the run.

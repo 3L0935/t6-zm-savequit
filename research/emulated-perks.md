@@ -1,20 +1,20 @@
 # Emulated and hidden perks on the B2W and DLC5 maps
 
-Owner: researcher, card `t_3a5b4b1d`, 2026-11-11. This file owns the name
-`research/emulated-perks.md`. Static, read-only audit: decompiles already in
+Owner: researcher, card `t_3a5b4b1d`, 2026-11-11.
+Static, read-only audit: decompiles already in
 `artifacts/`, the DLC5 overlay copy already pulled by `t_f917cc28`, the public
 converter clone, the PC client and the 2.3 guest ELF. Phone: `adb shell
 sha256sum` / `ls` only. No game launch, no build, no deployment, no change in
 `mod/`.
 
-It extends, and does not repeat, `research/adapter-families-b2w-sample.md`
+It extends, and does not repeat, `research/map-families.md` (part B)
 (branch `wt/t_445192cd`, commit `90cb8d3`, cited **BS**),
-`research/adapter-families.md` (branch `wt/t_ec461486`, commit `18792fe`,
-cited **AF**) and [dlc5-inventory.md](dlc5-inventory.md) (cited **DI**).
+`research/map-families.md` (part A) (branch `wt/t_ec461486`, commit `18792fe`,
+cited **AF**) and [dlc5.md](dlc5.md#part-b-dlc5-mechanics-inventory-from-recovered-bodies) (cited **DI**).
 
 Platform tags: **[pc-bc]** T6 PC bytecode decompiled on this host (same `.ff`
 the phone loads), **[guest]** T6Requiem 2.3 `t6zm_guest.elf` (AArch64, sha256
-`ea0004e4…d0eeba`, `~/.hermes/evidence/t6requiem-2.3-apk/extracted/assets/guest/`),
+`ea0004e4…d0eeba`, `<EVIDENCE>/t6requiem-2.3-apk/extracted/assets/guest/`),
 **[pc]** `t6zm.exe` (sha256 `2aff340f…afc3`), **[device]** read-only listing of
 the phone (SM-F971B, `adb -s 192.168.1.134:40805`), **[conv]** converter clone
 `github.com/Ticass/B2W` at `16dc7b7`, **[mod]** this repo at `main` `fd75baa`.
@@ -83,7 +83,7 @@ maps: the B2W emulated table, perma perks, and paused perks (none active here).
 "Lisible GSC pur" = a script field or array readable without any extension
 builtin. `getfunction` is a Plutonium extension, present on 2.3
 (`scrpluto_getFunction_sv` [guest] `0x910b14`), measured working on a stock
-module ([android-getfunction-probe.md](android-getfunction-probe.md)); a lookup
+module ([android-guest-gsc.md](android-guest-gsc.md#part-d-android-guest-dynamic-function-probe)); a lookup
 of a **missing** module was never run on the guest.
 
 | Map | `getperks()` returns | What the map keeps outside it | Where | Readable | Class |
@@ -201,7 +201,7 @@ and `pers_upgrade_jugg_active` re-applies it once awarded
 
 Note: perma perks exist on DLC5 only when `zzz_dlc5_permaperks` loads. Under
 the old 55-file layout it was refused by the 64 cap
-(`research/t6requiem-2.3-opportunities.md` on `wt/t_71c0b5c7`, §2.1); with the
+(`research/t6requiem-port.md` (part C) on `wt/t_71c0b5c7`, §2.1); with the
 fused release it fits (BS §7, margin 34 on Moon). B2W calls
 `pers_upgrade_init` (`U/waw/_waw2bo2_zm.gsc:183`) but sets no
 `level.pers_upgrade_*` flag, so it registers none (`S/_zm_pers_upgrades.gsc:67-75`).
@@ -232,7 +232,7 @@ doubled or corrupted, the player only loses a reward he can see named.
 Load rules: `replayable` accepts 6, 7, 8 (`mod/_savequit_schema.gsc:10-13`);
 a v6/v7 save decodes the row as `null`, and on a B2W map the restore names
 `emulated-perks-unknown` instead of refusing (precedent: offhand on v6,
-[offhand-capture.md](offhand-capture.md) Q6). A v7 build reading a v8 save
+[capture.md](capture.md#part-b-offhand-capture-and-restore-lethal-tactical-placeable-mine) Q6). A v7 build reading a v8 save
 refuses by version, which is the safe direction.
 
 Work for the code card (not this one): `mod/_savequit_schema.gsc` row +

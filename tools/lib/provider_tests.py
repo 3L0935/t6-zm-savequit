@@ -60,7 +60,7 @@ def hud_number(name):
     return float(match.group(1))
 
 
-# Declared layout hypothesis (research/hud-provider.md, "Text fallback block"),
+# Declared layout hypothesis (research/hud.md, "Text fallback block"),
 # not a measurement: the default font advances ~8 units per character at
 # fontscale 1 and a line is ~15 units high. The safe area keeps a 40-unit
 # margin, so an element may reach +-280 horizontally.
@@ -326,7 +326,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(out['gateEvents'].count('restore'), 1)
         self.assertEqual(out['trace'].count('provider: choice open'), 1)
 
-    # --- D2, gate-bypass guard (research/zombie-spawn-hold.md §4) -----------
+    # --- D2, gate-bypass guard (research/resume.md §D.4) -----------
 
     def test_choice_never_opens_once_the_round_driver_passed_without_the_gate(self):
         # (a) The stock driver stamped level.round_start_time (`_zm.gsc:3454`)

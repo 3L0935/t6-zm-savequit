@@ -1,7 +1,7 @@
 // Mob of the Dead (zm_prison): the Brutus schedule and health scaling, the
 // Brutus state that crosses an inter-round boundary.
 //
-// Design (read in place, not restated): research/prison-quest.md §3.7 and
+// Design (read in place, not restated): research/prison.md §C.3.7 and
 // §5. Stock source P/zombies/_zm_ai_brutus.gsc (P/ = artifacts/map-
 // compatibility/source/zm_prison_patch/maps/mp/):
 //   - level.brutus_round_count: +1 on the first Brutus spawn of a round

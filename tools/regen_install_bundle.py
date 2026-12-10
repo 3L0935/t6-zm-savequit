@@ -39,7 +39,7 @@ BUILD = ROOT / 'build' / 'mod'
 DOC = ROOT / 'docs' / 'INSTALL-BUNDLE.md'
 CONTAINERS = ('mod.ff', 'mod.iwd', 'mod.json')
 SCRIPTS = tuple(sorted(p.name for p in (BUILD / 'scripts' / 'zm').glob('sq_*.gsc')))
-# The R3 declaration file (research/install-seamless.md §2): it lands in the
+# The R3 declaration file (research/release-packaging.md §A.2): it lands in the
 # game root's players/ folder, next to the player's own config.
 DECLARE = render_declare_cfg.RELATIVE
 ZIP_NAME = 't6-savequit-drop-in.zip'

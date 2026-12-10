@@ -1,5 +1,5 @@
 // TranZit only. Stock source references and offline limits:
-// research/transit-power-replay.md. Never assign stock power/build flags.
+// research/power.md. Never assign stock power/build flags.
 state_name()
 {
     power = scripts\zm\_savequit_transit::live_power();

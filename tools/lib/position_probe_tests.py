@@ -1,6 +1,6 @@
 """Generic position replay: read-only probe, verified teleport, rollback.
 
-Design authority: research/position-restore-design.md (card t_99bba55e),
+Design authority: research/restore.md (card t_99bba55e),
 sections 4 (checks K1-K6), 5 (teleport and failure contract), 6 (report
 names) and 7 (offline cases). The collision world in tools/lib/gsc_offline.js
 (positionWorld) models the design's trace HYPOTHESIS; these tests prove the

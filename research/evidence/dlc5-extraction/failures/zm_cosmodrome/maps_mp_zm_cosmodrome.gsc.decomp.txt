@@ -1,2 +1,2 @@
 GSC Tool 1.6.2.364 created by xensik
-[ERROR]:disassembler: bad instruction size at /home/elo/github/t6-zm-savequit/artifacts/dlc5/extraction-probe/maps/zm_cosmodrome-verified/maps/mp/zm_cosmodrome.gsc
+[ERROR]:disassembler: bad instruction size at artifacts/dlc5/extraction-probe/maps/zm_cosmodrome-verified/maps/mp/zm_cosmodrome.gsc

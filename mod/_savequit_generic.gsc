@@ -7,7 +7,7 @@
 // never mutated. The static registry in _savequit_registry may register a map
 // extension in addition; adapters::adapter prefers the exact map entry.
 //
-// Position (research/position-restore-design.md): setorigin never tests
+// Position (research/restore.md): setorigin never tests
 // collision, so readback alone is not proof of safety. The saved spot is
 // replayed only through _savequit_position (read-only probe, then a verified
 // teleport, dvar sq_pos_probe); any doubt keeps the engine spawn and names a
@@ -87,7 +87,7 @@ restore(state)
     // Only new skips indicate a failed attempted mutation. Planning skips name
     // unsupported identities and are reported without blocking resume.
     // An extension power replay that names its own readback failure (Mob
-    // T-M, research/prison-afterlife.md §6) keeps that name on the panel.
+    // T-M, research/prison.md §A.6) keeps that name on the panel.
     if (plan.report.skipped.size != planning_skips)
     {
         if (isdefined(plan.extension_failure))
@@ -103,7 +103,7 @@ restore(state)
     // A map extension's player-side tail, after the world readback and after
     // apply_core_world's final restore_solo_counters, the last writer of the
     // solo counters in the restore (Mob: prison_lives_resync and its
-    // readback, research/prison-afterlife.md §4.2 steps 5-6). 0 is terminal.
+    // readback, research/prison.md §A.4.2 steps 5-6). 0 is terminal.
     if (isdefined(plan.extension_resync))
         if (![[plan.extension_resync]](plan, who)) return 0;
     // B2W emulated perks: the map's own purchase tail, irreversible (its WaW
@@ -114,7 +114,7 @@ restore(state)
     if (emulated.size) return scripts\zm\_savequit_restore::readback_fail("generic", emulated);
     if (!scripts\zm\_savequit_core::verify_player(plan, who, "generic")) return 0;
     // Position replay, still inside the gate and after the world readback
-    // (research/position-restore-design.md §5). A refusal keeps the engine
+    // (research/restore.md §B.5). A refusal keeps the engine
     // spawn and is named; only an unverifiable rollback is terminal.
     if (isdefined(plan.position_probe) && plan.position_probe)
         if (!scripts\zm\_savequit_position::replay(plan, who)) return 0;
@@ -187,7 +187,7 @@ plan_payloads(plan, state)
         plan.debris = [];
     }
 
-    // Position (research/position-restore-design.md §6.1): the player phase
+    // Position (research/restore.md §B.6.1): the player phase
     // never relocates on this path (retain_position, narrowed meaning). The
     // read-only probe runs after the world readback and either replays the
     // saved spot or names why not. Until it runs, the position is unproven.

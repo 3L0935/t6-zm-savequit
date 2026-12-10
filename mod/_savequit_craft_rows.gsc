@@ -1,12 +1,12 @@
 // `_zm_craftables` maps: the table of rows, read by the one interpreter
-// _savequit_craft. Design: research/craftables-shared.md §3.2 (the layer) and
-// research/prison-craftables.md §2.1 (the Mob rows).
+// _savequit_craft. Design: research/buildables.md §C.3.2 (the layer) and
+// research/prison.md §B.2.1 (the Mob rows).
 //
 // The framework is one compiled asset, byte-identical in zm_prison_patch and
-// zm_tomb_patch (craftables-shared.md §1, SHA-256 1de03f0c...33a1), so a map
+// zm_tomb_patch (buildables.md §C.1, SHA-256 1de03f0c...33a1), so a map
 // supplies nothing but rows. This file holds Mob of the Dead only: the Origins
 // header and its drone, shield and gramophone rows arrive with the staffs lane
-// (tomb-staffs-s2.md), which also owns the row fields only they use (`precraft`,
+// (tomb.md), which also owns the row fields only they use (`precraft`,
 // the `drone` grant). Until then Origins keeps its staff refusal R8.
 //
 // Header row (one per map):
@@ -56,7 +56,7 @@ rows()
     t.rows = [];
 
     // Mob of the Dead. Bootstrap P/zm_alcatraz_classic.gsc:31-33; three open
-    // tables (zm_prison.d3dbsp.ents, prison-craftables.md §2.1); open prompt
+    // tables (zm_prison.d3dbsp.ents, prison.md §B.2.1); open prompt
     // P/zm_alcatraz_craftables.gsc:44,262-266.
     h = header(t, "zm_prison", "prison", "maps/mp/zm_alcatraz_craftables", 3, "prison_open_craftablestub_update_prompt");
     h.ext = "keydoors";
@@ -64,7 +64,7 @@ rows()
 
     // Shield: pieces :46-53, need_all :19, open :21, persistent 1 :165,
     // onbuyweapon_riotshield :54. Held shield: core equipment row, granted by
-    // the serve loop (craftables-shared.md §3.3 G).
+    // the serve loop (buildables.md §C.3.3 G).
     r = row(t, "zm_prison", "alcatraz_shield_zm", "dolly;door;clamp", "open", 1, 1);
     r.grant = "equipment";
     r.pickup = "onpickup_common";
@@ -93,7 +93,7 @@ rows()
     r.reveal = "cloth;rigging";
     // Fuel: pieces :106-132, fixed plane_fuelable_trigger spawned on flag
     // spawn_fuel_tanks only (:182-197). Captured, never replayed: the Mob hook
-    // projects the fuel cycle (prison-craftables.md §8, Q1 default).
+    // projects the fuel cycle (prison.md §B.8, Q1 default).
     r = row(t, "zm_prison", "refuelable_plane", "fuel1;fuel2;fuel3;fuel4;fuel5", "fixed", 0, 0);
     r.late = 1;
     r.replay = "none";

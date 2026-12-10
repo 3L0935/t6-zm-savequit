@@ -1,6 +1,6 @@
 // Die Rise power: wake the stock switch thread once, never impersonate it.
 //
-// Stock (PC x86 GSC, research/die-rise-step2-design.md Q1): zm_highrise.gsc:243
+// Stock (PC x86 GSC, research/die-rise.md Q1): zm_highrise.gsc:243
 // threads electric_switch(), which waits on `use_elec_switch` for "trigger"
 // (:1119), then hides the prompt, turns the lever, plays its sounds and FX,
 // notifies electric_door, clientnotifies power_on, sets flag power_on and

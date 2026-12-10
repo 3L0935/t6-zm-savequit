@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Regenerates research/evidence/gsc-input-pause-excerpts.txt.
-# Guest = /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf (aarch64, symbolized)
+# Guest = <APK>/assets/guest/t6zm_guest.elf (aarch64, symbolized)
 # PC    = $PLUTO/t6zm.exe (PE32 i386, stripped)
 # No game, prefix or storage/t6 file is touched.
 set -u
-GUEST=${GUEST:-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf}
-PC=${PC:-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe}
+GUEST=${GUEST:-<APK>/assets/guest/t6zm_guest.elf}
+PC=${PC:-<PLUTONIUM>/games/t6zm.exe}
 
 g() { # guest start stop label
   printf '\n### guest %s  %s..%s\n' "$3" "$1" "$2"

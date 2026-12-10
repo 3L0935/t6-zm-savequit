@@ -178,9 +178,9 @@ GSC Tool 1.6.2.364 created by xensik
 parsed t6/_savequit_store.gsc
 GSC Tool 1.6.2.364 created by xensik
 parsed t6/main.gsc
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/3f6543c7-6d03-4607-bccc-aee9e14964b4/build/mod/mod.ff
-ab2788e0b06ac1c25164463c2a0f32b9e8028e063b40a8fe19104b21763914cc  /home/elo/.timon/worktrees/3f6543c7-6d03-4607-bccc-aee9e14964b4/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/3f6543c7-6d03-4607-bccc-aee9e14964b4/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  <WORKTREE>/build/mod/mod.ff
+ab2788e0b06ac1c25164463c2a0f32b9e8028e063b40a8fe19104b21763914cc  <WORKTREE>/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  <WORKTREE>/build/mod/mod.json
 
 Exit: 0
 
@@ -242,11 +242,11 @@ GSC Tool 1.6.2.364 created by xensik
 parsed t6/main.gsc
 GSC Tool 1.6.2.364 created by xensik
 parsed t6/zzz_sq_panel.gsc
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/3f6543c7-6d03-4607-bccc-aee9e14964b4/build/probe-panel/mod.ff
-fbb3b9f01af73b1afaa02264342c1e9a4301c37853263838ef58a467f728ee56  /home/elo/.timon/worktrees/3f6543c7-6d03-4607-bccc-aee9e14964b4/build/probe-panel/mod.iwd
-9731664a29a7a31997f56da27f468936da1e2b489c6c0e7b2e434c5d1da93003  /home/elo/.timon/worktrees/3f6543c7-6d03-4607-bccc-aee9e14964b4/build/probe-panel/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  <WORKTREE>/build/probe-panel/mod.ff
+fbb3b9f01af73b1afaa02264342c1e9a4301c37853263838ef58a467f728ee56  <WORKTREE>/build/probe-panel/mod.iwd
+9731664a29a7a31997f56da27f468936da1e2b489c6c0e7b2e434c5d1da93003  <WORKTREE>/build/probe-panel/mod.json
 
-probe built in /home/elo/.timon/worktrees/3f6543c7-6d03-4607-bccc-aee9e14964b4/build/probe-panel (not deployed)
+probe built in <WORKTREE>/build/probe-panel (not deployed)
 
 Exit: 0
 

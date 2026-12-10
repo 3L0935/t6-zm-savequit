@@ -11,7 +11,7 @@ behaviour; it is not part of the restore run.
   delay are derived the way the stock driver derives them: speed = 9 × the
   difficulty multiplier, delay = the round-1 base reduced nine times by 0.95
   (the values the start of round 10 carries in a naturally progressed game;
-  research/resume-sequence.md §2).
+  research/resume.md §A.2).
 - `reader/zzz_sq_restore.gsc` installs the resume hook before the round driver
   reads it and explicitly sets the canonical resume intent. It observes the
   canonical gate's entered/restored result and reports refusals, then prints the
@@ -75,7 +75,7 @@ SQ SPAWNED round=10 zombie_health=1045 actors=10 max_health=1045 speed=72 delay=
 ```
 
 The save decoded from the phone config with the offline contract. Evidence:
-`research/restore-replay.md` and `research/evidence/restore-android/`.
+`research/restore.md` (part A) and `research/evidence/restore-android/`.
 
 ## Cleanup
 

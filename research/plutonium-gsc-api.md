@@ -70,11 +70,11 @@ allowance for arbitrary saved dvars. `CL_WriteUserConfigIfModified 0x10203d0`
 checks initialization and dirty flag 1; a frame call exists at `0x1020b90`.
 Profile saving has separate dirty/status gates at `GamerProfile_SaveChanges
 0xad0abc`. No call chain here establishes that `setsaveddvar` lands in `.cgp`.
-Source: [Android persistence paths](android-port.md), symbols/addresses in its
+Source: [Android persistence paths](t6requiem-port.md#part-f-t6requiem-android-port-loader-printing-and-persistence), symbols/addresses in its
 persistence table. **Confidence: High, static Android evidence only.**
 
 For the tested **PC archived-dvar route**, the exact observed file is
-`/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6/players/mods/probe/plutonium_zm.cfg`.
+`<PLUTONIUM>/storage/t6/players/mods/probe/plutonium_zm.cfg`.
 It contains `t6sq_probe_a "early"`, `t6sq_read "early"` and
 `t6sq_v3_read "early"` at lines 203, 205 and 208. This establishes only current
 file contents. It does not identify the script version that wrote each marker,
@@ -174,7 +174,7 @@ Script-managed level fields have concrete PC script evidence:
 `_zm.gsc:835–839`; `round_think()` calls `level.initial_round_wait_func` at
 3400–3401. `start_of_round` notification occurs after spawner launch at
 3459–3460, so it is not a pre-spawn barrier. Source hash, bytecode provenance,
-assembly and exact paths: [resume-sequence.md](resume-sequence.md).
+assembly and exact paths: [resume.md](resume.md#part-a-resume-sequence-in-the-pc-t6-round-driver).
 **Confidence: High for PC static control flow, Android ordering unverified.**
 
 Door, power and buildable state cannot be inferred from assigning one generic
@@ -182,7 +182,7 @@ level field. The official feature documentation illustrates the Zombies flag
 system using `level.flag[flagname]`, notification and trigger-permission updates;
 this demonstrates why changing only the stored bit may omit effects. Actual
 per-map restore needs the extracted map functions and their side effects.
-[stock-maps.md](stock-maps.md) is explicitly marked as rejected raw material
+[stock-maps.md](stock-maps.md#part-a-stock-bo2-map-conventions-and-restore-boundaries) is explicitly marked as rejected raw material
 pending corrections; it is not promoted here as verified generic coverage.
 No successful community-derived universal door/power restore recipe was read.
 
@@ -233,7 +233,7 @@ Search-index snippets are not substituted for a source post. This is an access
 gap, not evidence that the community has no answer.
 
 UEM's [project site](https://ultimate-experience-mod.com/) advertises persistent
-progression/cloud features. Existing [BO3 research](bo3-savequit.md) separates
+progression/cloud features. Existing [BO3 research](prior-art.md#part-a-bo3-zombies-save--quit-two-sphynx-mod-dossiers) separates
 this from Reforged Beta's match Save & Quit, and records the “IO Saving Method”
 credit lead. Neither supplies an inspected implementation. **Confidence:
 Medium, inherited source research rather than a fresh fetch in this task.**

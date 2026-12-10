@@ -1,6 +1,6 @@
 ## 2026-11-16 — Seamless install R3 in the build: drop-in cfg + one exec on first launch (t_e00204c2)
 
-Implements the route decided in `research/install-seamless.md` §2/§5. No game
+Implements the route decided in `research/release-packaging.md` §A.2/§A.5. No game
 launch, no device: the runtime is proven offline only; the device run is card
 `t_f46a6f32` (probe `tools/probe/install-seamless/`).
 
@@ -31,11 +31,11 @@ launch, no device: the runtime is proven offline only; the device run is card
 ## 2026-11-14 — Saved Games panel: mapping grounded and enforced, no frame yet (t_d410a63a)
 
 No deployment, no game launch, no device. This host has neither target:
-`/home/elo/HDD` does not exist (the Plutonium prefix and `t6zm.exe` are on an
-unmounted 931 GB disk), `find /home/elo/SSD2TB /home/elo/HDD -name t6zm.exe`
-returns nothing, `adb devices` lists no device, and both `/tmp/opencode/t6` and
+`<PLUTONIUM_DISK>` does not exist (the Plutonium prefix and `t6zm.exe` are on an
+unmounted 931 GB disk), `find <GAMES_DISK> <PLUTONIUM_DISK> -name t6zm.exe`
+returns nothing, `adb devices` lists no device, and both `<T6_SCRATCH>` and
 the T6Requiem APK are gone. The card's runtime acceptance is therefore not
-claimed; `research/saved-games-panel.md` records why and the three experiments
+claimed; `research/panel.md` (part A) records why and the three experiments
 that close it.
 
 The branch changes documentation and offline guards only. Proof that behaviour is
@@ -46,9 +46,9 @@ only source edit is a comment block.
 - `mod/_savequit_input.gsc`: an uncited claim removed. The file asserted
   "Measured on the port with a gamepad: the d-pad reads as actionslotone /
   actionslotthree but only partially (up and left)" — no Android input run
-  exists (`notes/STATUS.md`, E3 blocked in `research/input-probes.md`). The
-  header now cites only measured facts (`research/gsc-input-and-pause.md`
-  §1.1/§1.4 handler addresses, the PC E3 edges of `research/input-probes.md`)
+  exists (`notes/STATUS.md`, E3 blocked in `research/input-and-quit.md` (part B)). The
+  header now cites only measured facts (`research/input-and-quit.md`
+  §A.1.1/§A.1.4 handler addresses, the PC E3 edges of `research/input-and-quit.md` (part B))
   and names what stays unproven. `bindings()` is unchanged: `aim`/`attack` =
   up/down, `use`/`melee` = confirm, `frag` = back.
 - `tools/lib/hud_lint.py`: four guards turn "one bit per button, no directional
@@ -61,7 +61,7 @@ only source edit is a comment block.
   23-element pool must leave at least six of the guest's 31-per-category client
   copy slots for the stock HUD.
 - Drift closed in `mod/README.md`, `tools/probe/panel/README.md`,
-  `research/saved-games-panel.md` and `research/panel-hud-static-audit.md`: all
+  `research/panel.md` (part A) and `research/panel.md` (part B): all
   four still described the pre-rework mapping (`actionslotone`/`actionslotthree`)
   and a 12/6 or 17-element budget. The binding table is now the single source and
   the two dated supersession notes carry the 23-pool arithmetic.
@@ -94,7 +94,7 @@ schema change), registered in `mod/bundles.json` and threaded from
 `e2-six-lost`, `e4-v2-fire-upgraded`, `e5-v2-pieces-taken`, payloads
 1169/1168/1202/1169 bytes) with their generator `tools/tomb_fixtures.py` (303)
 and six round-trip cases in `tools/lib/tomb_probe_tests.py` (140); the
-2026-11-11 device GSC listing; `research/tomb-device-probe.md` (406 lines, the
+2026-11-11 device GSC listing; `research/tomb.md` (part D) (406 lines, the
 phone protocol: v9 fixture sizes, build-version gate before install, merged
 release).
 
@@ -220,18 +220,18 @@ from 2135 to 2246 lines (111 insertions, 0 deletion).
 Documents landed, one line each, with the original commit of each branch and the
 merge commit that carries it into `main`:
 
-- `research/prison-afterlife.md` (737 lines, Mob of the Dead afterlife
+- `research/prison.md` (part A) (737 lines, Mob of the Dead afterlife
   capture/replay design, revision of card t_7837a3b6) — `0bae35b` + `a4682f7`,
   merge `8703846`.
-- `research/tomb-staffs-s2.md` (746 lines, Origins staffs phase S2, supersedes
-  §5 and R8-R10 of `tomb-generators-staffs.md`) — `95a6621`, merge `42f86ee`.
-- `research/craftables-shared.md` (595 lines) with
+- `research/tomb.md` (part B) (746 lines, Origins staffs phase S2, supersedes
+  §5 and R8-R10 of `tomb.md` (part C)) — `95a6621`, merge `42f86ee`.
+- `research/buildables.md` (part C) (595 lines) with
   `research/evidence/craftables-shared/measure.py` (134) and
   `measure.out.txt` (22) — `4de4a0a`, merge `fd1ccdc`.
-- `research/prison-craftables.md` (561 lines) with
+- `research/prison.md` (part B) (561 lines) with
   `research/evidence/prison-craftables/measure.py` (77) — `0877950`, merge
   `08574da`.
-- `research/save-bank-extension.md` (385 lines) with
+- `research/storage.md` (part A) (385 lines) with
   `research/evidence/save-bank-extension/inspect_config.py` (93),
   `engine-bounds.txt` (144) and `config-audit-2026-11-11.txt` (30) — `4298eac`,
   merge `f99fa76`. `main` already cited this path in RECON; the file now exists.
@@ -282,7 +282,7 @@ value is a parse error reserved for `tomb.world` v2; a staff in the saved
 loadout is refused under R8 instead of `giveweapon`. Registry row
 `tomb / zm_tomb / zclassic / *`: a mode other than `zclassic`, or the generic
 core on Origins, is the documented residual risk named in
-`research/tomb-generators-staffs.md` §Unverified and in `research/RECON.md`.
+`research/tomb.md` (part C) §Unverified and in `research/RECON.md`.
 
 Conflicts with the newer `main` resolved as union, branch content otherwise
 byte-identical to the reviewed `7d61794` (`git rev-parse` per file, `mod/`,
@@ -329,7 +329,7 @@ one byte appended to `sq_maps.gsc` reports 5 failures.
 
 ## 2026-11-11 — Origins generators design landed in `research/` (docs only, 41d8840)
 
-`research/tomb-generators-staffs.md` existed only on `wt/t_f1614089` (commit
+`research/tomb.md` (part C) existed only on `wt/t_f1614089` (commit
 `8f8df21`) although `docs/SPEC-v1.md` §5.4, `notes/BACKLOG.md` and the
 `mod/_savequit_tomb*.gsc` headers cite that path. Landed the document verbatim
 (the blob is identical to `8f8df21`) plus its pointer section at the end of
@@ -352,7 +352,7 @@ launch. Branch `wt/t_d6c91d69`, commit `10cdc0a` rebased to `727d3f9` on
 `0595d2d` (the docs merge landed first), review card t_672781b4 (approved),
 base `2ad6c7c`. 18 files, +1269/−76.
 
-Layout 2 (`research/save-bank-extension.md`, `wt/t_8a60606f`): a chunk is
+Layout 2 (`research/storage.md` (part A), `wt/t_8a60606f`): a chunk is
 base64url of `"<generation>:"` plus a 752-byte slice, the marker reads
 `"layout":2`, and eight slices give 6016 bytes per bank with the same 304 keys
 and 11 rows per save. The value cap drops from 1024 to 1020 because the engine
@@ -439,7 +439,7 @@ and the `refused:dlc5` fallback. A `flags` row's readback requires
 `level.power_local_doors_globally`, written only by the stock primitive
 (`_zm_game_module.gsc:122`), because Five sets `power_on` itself (review F1).
 Harness `tools/lib/dlc5_tests.py` (492 lines), design
-`research/dlc5-adapter.md` (87).
+`research/dlc5.md` (part A) (87).
 
 Rebase resolution: five additive conflicts with the v8 lane, all resolved by
 union, never one lane against the other. `mod/bundles.json` keeps the two DLC5
@@ -621,7 +621,7 @@ deployment, no push:
   absent from both builtin JSON tables) and co-op/online-single-player/multi are
   marked Unverified; the new §5.2 documents the v7 offhand row, the v6
   planned-omission warning and the 2026-11-10 in-game status.
-- `2e4d321` (`wt/t_3f15c488`, `585e937`): new `research/perk-hud-materials.md`,
+- `2e4d321` (`wt/t_3f15c488`, `585e937`): new `research/hud.md` (part D),
   the `specialty_*` material inventory and its display chain.
 
 Deliberately not merged: `wt/t_21b9013c` (debris fix), whose review card
@@ -671,7 +671,7 @@ Verification: measured at the `9093b8e` tree in a fresh worktree,
 
 Answers the four LOW findings of the base review (task t_3b450a99). The
 craftable-ownership rule (a v4 table id `equipname@x_y_z` owns the replay;
-`research/buildables.md:269`) and the power-envelope validation were written
+`research/buildables.md:282`) and the power-envelope validation were written
 out three times — generic `plan_world_default`, `_savequit_transit::plan_world`
 and `_savequit_nuketown::plan_world` all re-scanned `buildables.tables` per
 craftable and re-validated `power`. They are now two shared helpers of
@@ -680,7 +680,7 @@ the three call sites only route and the failure text `restore: bad power` is
 unchanged. The removed transit paths are genuinely unreachable: `restore()`
 no longer strips `craftable:powerswitch` from the report (planning never
 emits it, so there is no separate warning to suppress — pinned by the
-`research/restore-replay.md` wording change), no longer stashes skipped
+`research/restore.md` (part A) wording change), no longer stashes skipped
 power into `rt.transit_skipped_power` (deleted, `capture_power()` returns
 `live_power()`), and the `survival`/`survival_plan` adapter hooks are removed
 because no registered extension sets them (survival policy lives inside the
@@ -741,7 +741,7 @@ Verification: measured at the merge tree in a fresh worktree,
 
 ## 2026-11-07 — Zombie spawn hold: the choice gate already holds the spawner (merge a6aa50a)
 
-Docs-only, offline, PC x86 decompiled sources (`research/zombie-spawn-hold.md`,
+Docs-only, offline, PC x86 decompiled sources (`research/resume.md` (part D),
 +335; task t_b5c89cce). Verdict: on current `main` the round spawner is not
 running while the map-start choice panel is open — the choice lives inside
 the `level.initial_round_wait_func` callback and `round_think` cannot reach
@@ -784,7 +784,7 @@ ones).
 
 ## 2026-11-06 — Nuketown Quick Revive missing after resume: diagnosis note (merge 58f0d9a)
 
-Docs-only merge of `research/nuketown-quickrevive-resume.md` (task t_81a27589,
+Docs-only merge of `research/nuketown.md` (part B) (task t_81a27589,
 research only, three read-only `adb pull`): the Quick Revive that looked missing
 after a v7 resume is the level A fallback working as designed. The resumed load
 drew location key 4 for the solo revive while the save held key 2, `place()`
@@ -844,7 +844,7 @@ grant paths with the notify/field ordering the stock listeners expect
 never grants a slot whose weapon is already held (only its ammunition is
 written), and the map-override hook is planned only for Moon's
 `zombie_black_hole_bomb`/`zombie_quantum_bomb` (`zm_moon.gsc:1150-1173`).
-Design and implementation precisions: `research/offhand-capture.md`
+Design and implementation precisions: `research/capture.md` (part B)
 ("Implementation (task d00d473c, schema v7)").
 
 Verification: measured at the merge tree, `tools/test_roundtrip` 543 tests
@@ -865,7 +865,7 @@ quota-exhausted solo Quick Revive is read as arrived and disabled (commit
 `06000e3`) instead of making the save unreadable. The Pack-a-Punch follows the
 same route as the perks: offset 0, blocker deleted, `Pack_A_Punch_on` notify
 (NP:353-356, 211-212, 41), with one unmeasured quirk on `pack_flag` lookup
-(`ZP:3039-3046`), noted in `research/nuketown-perk-arrival.md` §6.
+(`ZP:3039-3046`), noted in `research/nuketown.md` §A.6.
 
 Verification: measured at the merge tree, `tools/test_roundtrip` 504 tests
 passed; 52 sources.
@@ -905,9 +905,9 @@ identity fields so the map's own stock linkage (`get_perk_elevator`,
 `zm_highrise_elevators.gsc:964-985`) later finds each machine on the saved
 anchor; a closed pre-linkage window is detected and refused instead of being
 half-applied, and the module's four reuse conditions are written in
-`research/die-rise-step2-design.md` ("Reusing the anchor layout module").
+`research/die-rise.md` (part C) ("Reusing the anchor layout module").
 Capturing accepts the stock-exhausted solo Quick Revive machine
-(`19b867d`). Design: `research/die-rise-step2-design.md` (Q1 power, Q2
+(`19b867d`). Design: `research/die-rise.md` (part C) (Q1 power, Q2
 machines).
 
 Verification: measured at the merge tree, `tools/test_roundtrip` 454 tests
@@ -1016,7 +1016,7 @@ refusal without mutation, plus the unchanged Green Run suites);
 40 sources, 0 warnings, 0 errors; `tools/test_build_mod.sh` passed;
 `git diff --check` clean. No deployment: Android device acceptance of
 save/quit/resume on Nuketown is the next gate, then the machine/Pack-a-Punch
-delivery work described in `research/nuketown-queue-design.md`.
+delivery work described in `research/nuketown.md` (part C).
 
 ## 2026-11-04 — Prompt review follow-up (forge)
 
@@ -1073,7 +1073,7 @@ writes; an unknown combination falls back to the previous asset display
 (uppercase, `zm_` removed, underscores as spaces) and never guesses a zone. The
 panel cell and the header both consume it, so they cannot disagree. No schema,
 payload, or new dvar read changed. Diner's launch identity is still unproven on
-the port (`research/zone-discriminant.md`): the table labels the combination the
+the port (`research/restore.md` (part C)): the table labels the combination the
 brief specifies, and any other value falls back rather than inventing an alias.
 
 Verification: `tools/test_roundtrip` 314 tests passed (panel and provider cover
@@ -1153,7 +1153,7 @@ No PC or Android run: acceptance still needs the device turbine save/quit/resume
 
 The v3 restore report now explicitly names `buildable-table:missing` without
 blocking other fields. Stock PC x86 take/build ordering and shared-piece
-ambiguities are documented in `research/buildables.md`. This is partial work:
+ambiguities are documented in `research/buildables.md` (part A). This is partial work:
 no table capture, replay, schema migration or quest-branch detection was added.
 The three next experiments and the PC/Android device protocol are in that file.
 
@@ -1161,7 +1161,7 @@ The three next experiments and the PC/Android device protocol are in that file.
 
 Probe: `tools/probe/input/zzz_sq_input.gsc` + `_sq_input_edges.gsc` (loose raw
 scripts), state machine tested offline by `tools/test_input_probe`. Owned
-report: research/input-probes.md. No native patch, no config key, no menu hook.
+report: research/input-and-quit.md (part B). No native patch, no config key, no menu hook.
 
 Runtime, PC, Plutonium, `zm_buried` solo: all three gameplay-button builtins
 (`usebuttonpressed` = `+activate`/E, `meleebuttonpressed` = Q,
@@ -1182,7 +1182,7 @@ in the report); the game still holds them in its running process.
 
 ## 2026-10-29 — BO3 Save & Quit reference research
 
-Produced `research/bo3-savequit.md`, which inspects the two references the task
+Produced `research/prior-art.md` (part A), which inspects the two references the task
 named: **UEM** (Workshop 2942053577, Public and Beta) and **BO3 Reforged**
 (3667377161, plus Beta 3694474709), both by Sphynx. What the material shows:
 
@@ -1198,7 +1198,7 @@ The document records local package identities, the acquisition status (compiled
 fastfiles only, no GSC source shipped), the persistence and choreography gaps,
 and three concrete experiments that would close them.
 
-Evidence: `research/bo3-savequit.md` (source URLs embedded per claim).
+Evidence: `research/prior-art.md` (part A) (source URLs embedded per claim).
 Open: controlled, authorised black-box validation of Reforged for individual
 fields and resume ordering; T6's schema still needs T6-specific evidence.
 
@@ -1228,7 +1228,7 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
 - `patch_zm.ff` contains `_zm.gsc`; public Plutonium dump has all 168 matching
   function names in order, with documented source-text differences.
 - Evidence, offsets, hashes, commands and next three experiments:
-  `research/gsc-sources.md`. Raw, source, assembly, logs and manifest remain in
+  `research/gsc-sources.md` (part A). Raw, source, assembly, logs and manifest remain in
   `artifacts/gsc-sources-verified/`, not Git. Owl was notified of the source.
 ## 2026-10-29 — Android port static compatibility audit
 
@@ -1237,7 +1237,7 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
   installing a loader or changing the game. Route remains compiled data/GSC.
 - Android is the acceptance target. Binary identities, loader/IO symbols,
   the server println VM mismatch candidate and profile/config write paths
-  are documented in `research/android-port.md` and indexed in RECON §7.
+  are documented in `research/t6requiem-port.md` (part F) and indexed in RECON §7.
 - No mod launch, phone input, installation, dependency change or profile
   mutation occurred. Package compatibility and actual persistence remain
   runtime acceptance gates; the report specifies the next three experiments.
@@ -1248,7 +1248,7 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
   existing CoD.ListBox. Installed OAT cannot compile new T6 .menu assets;
   project-owned Lua rawfiles do build and extract byte-identically.
 - PC script menu response and Android native player/menu/Lua handlers are
-  documented separately in research/frontend-menu.md, indexed in RECON §9.
+  documented separately in research/panel.md (part H), indexed in RECON §9.
 - Existing PC addon Lua and stock list bytecode are inspection witnesses,
   kept under ignored build/frontend alongside native disassemblies.
 - No game launch, profile write, deployment or dependency installation.
@@ -1274,20 +1274,20 @@ fields and resume ordering; T6's schema still needs T6-specific evidence.
 - Ported only the guest `setroundsplayed` store and bounded PC Moon callback
   attribution from `3c1d6c9` / `4ab42db`, preserving target identities, native
   offsets, script/log digests and exact log lines. Evidence:
-  `research/engine-notes.md` §5 and `research/round-hook-attribution.md`, indexed
+  `research/engine-notes.md` §5 and `research/resume.md` (part H), indexed
   in `research/RECON.md` §10. Current PC table evidence replaces the old
   unknown-handler statement; behavioral parity remains unconfirmed.
-- `research/resume-sequence.md` remains the stock PC lifecycle authority; no
+- `research/resume.md` (part A) remains the stock PC lifecycle authority; no
   obsolete cycle narrative, decompilation request or unproved resume claim was
   imported. No scripts, game/SDK roots or runtime profiles were modified.
 - Verification: `git diff --check` and a four-document scope/link review. Open:
   counter semantics, Android/PC behavioral parity and the runtime installation
-  and resume experiments already listed in `resume-sequence.md`.
+  and resume experiments already listed in `resume.md` (part A).
 ## 2026-10-29 — BO3 compiled-mod internals
 
 Selected route: existing OAT reader, then gsc-tool only if actual scripts can
 be recovered; no native patch or tooling installation. Produced
-`tools/probe_bo3_mods.py`, `research/bo3-mod-internals.md` and its retained JSON
+`tools/probe_bo3_mods.py`, `research/prior-art.md` (part B) and its retained JSON
 evidence. OAT cannot create a factory for the requested T7 zones; no scripts
 were extracted. `UEM/config.cfg:0x1144` assigns an empty `savedata` value;
 T7Overcharged.ff is a PE DLL. These findings do not identify the Save & Quit
@@ -1311,7 +1311,7 @@ profile write, dependency change, or deployment occurred.
 ## 2026-10-29 — v1 save contract (forge, task 12542700)
 
 Route: data/GSC schema plus standard-library offline protocol model; no native
-patch, game launch or profile mutation. Owned document: research/save-format-v1.md.
+patch, game launch or profile mutation. Owned document: research/storage.md (part C).
 Produced the unique schema, schema-driven reference codecs, fixed-bank dvar
 lifecycle and test_roundtrip. Corrected the first transport test failure
 (double hex command exceeded 1,022 bytes) with URL-safe base64 console tokens
@@ -1333,7 +1333,7 @@ These validate the offline contract and packaging only, not gameplay or Android.
   appends after the highwater bound; redundant counters tolerate interrupted
   publication and single-counter loss. Catalogue-assisted recovery remains
   read-only; loss of both bounds without a catalogue is explicitly unrecoverable.
-- Evidence/contract: research/save-format-v1.md; regressions: tools/test_roundtrip.
+- Evidence/contract: research/storage.md (part C); regressions: tools/test_roundtrip.
   Directory scan is bounded at 4096 historical entries, not an engine capacity
   claim. No runtime state capture, deployment or game/profile mutation.
 - Remaining: Android IO and execution, actual codec/adapter, physical config
@@ -1351,7 +1351,7 @@ route; reuse existing engine evidence, no native patch or game/profile write.
 Produced typed JSON/schema codec, script SHA-256/base64/hex, bounded bank plans,
 strict reads, pending/committed promotion/discard, tombstones, repair and oldest
 save eviction. The Python reference and sole schema remain unchanged.
-Evidence: research/storage-core-gsc.md and research/evidence/storage-core-offline.txt.
+Evidence: research/storage.md (part B) and research/evidence/storage-core-offline.txt.
 
 Verification: 38 offline tests pass, including 10 actual-GSC-source differential
 cases; six scripts parse/compile; OAT has zero warnings/errors; build guards
@@ -1368,7 +1368,7 @@ chained synchronous initial_round_wait_func; hold 20 seconds, then set round 10.
 No native changes. Phone config and existing probes backed up under ignored
 artifacts/android-gate/backup before the planned solo test. Existing probes are
 left intact. Only a new loose bytecode script is installed; remove it after test.
-See research/round-gate-android.md for results and limitations.
+See research/resume.md (part G) for results and limitations.
 
 Runtime result: two Android Town launches confirmed the callback hold, startup
 flag reachability, round-10 HUD and actor health 1045. Second run measured
@@ -1380,7 +1380,7 @@ actor movement and cross-map coverage remain open in the research report.
 ## 2026-10-29 — loose-script installer (forge, ae6e2c8a)
 
 Route: compiled GSC copied from the existing build container, no native patch
-and no mod slot. Own report: research/installer-packaging.md. Added a Python
+and no mod slot. Own report: research/release-packaging.md (part D). Added a Python
 installer with target-specific config/script paths, archive declarations from
 the contract, pre-write snapshots, idempotence, verification, uninstall and a
 standalone ZIP. Tests exercise filesystem lifecycles, not engine acceptance.
@@ -1397,7 +1397,7 @@ any required failure sets `level.sq_error` and writes no key. Doors and craftabl
 keys are runtime-discovered (no per-map table) and an unrepresentable one is
 skipped individually and counted. Spawn speed and delay are first-class schema
 fields because the Android Town probe showed that round assignment alone leaves
-them at round 1. Own report: research/state-capture.md.
+them at round 1. Own report: research/capture.md (part A).
 
 Iteration 2 fixed a fatal defect: the adapter measured vectors with `.size`,
 which the T6 VM rejects with a script error (Scr_EvalSizeValue only accepts
@@ -1465,7 +1465,7 @@ semantics stay unverified. Compiled build: mod.iwd
 1b2163cf5c7398261a3cf9168331d1de9ec676d53eba0c0f0b03cafdd86a573e. No game
 launch, no write into the install, no dependency change.
 
-The pilot's later arbitration (research/gsc-input-and-pause.md) annuls the
+The pilot's later arbitration (research/input-and-quit.md (part A)) annuls the
 pause-menu proof: the menu is LUI, no script runs while the server frame is
 paused, and no GSC hook exists on its Quit, so SPEC §3.5 moves both surfaces to
 the in-world entry. Added the in-game proof path that needs neither the pause
@@ -1614,7 +1614,7 @@ unverified; the held gate and returning exit are tested at source level only.
 ## 2026-10-30 — panel HUD budget, boundary close and scroll probe
 
 Task 3f6543c7. Kept the data/GSC route; no native changes or binary analysis.
-The acquired Android engine evidence in research/panel-hud-static-audit.md
+The acquired Android engine evidence in research/panel.md (part B)
 establishes 31 copied HUD elements per category/client, shared with stock/global
 HUD. Reduced the panel to 5 fixed list elements plus min(rows,7), at most 12;
 choice uses 3 fixed elements plus actual rows, at most 6. Each save row is one
@@ -1659,7 +1659,7 @@ plan/apply replay (`_savequit_restore.gsc`), the chained initial-round hold
 (`_savequit_resume.gsc`), the one-round save hook on
 `level.zombie_round_change_custom` (`_savequit_boundary.gsc`), the shared
 entity identity module and the adapter dispatcher; schema gained `debris` and
-`melee`. Own report: research/restore-replay.md.
+`melee`. Own report: research/restore.md (part A).
 
 Runtime proof on T6Requiem 2.1.0-beta / SM-F971B / TranZit: a synthetic round-10
 save was written through the real storage core, the app was restarted, and the
@@ -1691,7 +1691,7 @@ The merged harness covers both panel and replay operations, copies array
 arguments and preserves float32 conversion and the suspended terminal gate.
 This exposed two existing by-value array bugs: input bindings now build through
 a struct; index sort returns its reordered array. Runtime claims remain limited
-to the original standalone proof; see research/restore-replay.md merge status.
+to the original standalone proof; see research/restore.md (part A) merge status.
 
 Merge verification: timeout 600 tools/test_roundtrip (124 tests, OK),
 timeout 600 tools/build_mod.sh --compile-gsc (exit 0),
@@ -1708,7 +1708,7 @@ pre-mutation refusal for nonempty power/craftables per pilot arbitration.
 Independent snapshot rollback covers reversible apply; world replay starts an
 irreversible phase whose failure exits and holds the synchronous gate. Detailed
 source-level evidence and next three runtime experiments are in
-`research/restore-replay.md`. The historical Android standalone proof does not
+`research/restore.md` (part A). The historical Android standalone proof does not
 accept this entry pipeline. No runtime launch or profile write in this step.
 
 Verification: tools/test_roundtrip (129 tests OK), build_mod.sh --compile-gsc
@@ -1728,7 +1728,7 @@ models/versions skip visibly, retain their opaque payload across publication
 and never change the live switch. Already-open doors are conforming results,
 not skipped failures. Errors take precedence over persistent panel warnings.
 
-Evidence and limits: research/restore-replay.md, review correction section;
+Evidence and limits: research/restore.md (part A), review correction section;
 GSCRestoreTests and PanelTests execute the changed GSC through the offline shim.
 Tests cover three distinct captures/conforming restores, refusal without default
 activation, malformed envelopes, transition capture refusal, foreign payload
@@ -1760,7 +1760,7 @@ during attempted debris replay still fail terminally; the existing irreversible
 exit/held-gate/no-retry test remains active. Reversible failure still restores
 the independent snapshot. No core map branch or schema change was added.
 
-Evidence: research/restore-replay.md (updated contract and limits);
+Evidence: research/restore.md (part A) (updated contract and limits);
 tools/lib/gsc_storage_tests.py transaction tests execute actual GSC. The shim
 exposes live power_on separately from preserved skipped payloads, so tests catch
 default activation or unintended shutdown. It only publishes after successful
@@ -1797,7 +1797,7 @@ The writer scans committed and pending markers and publishes max+1. Purge and
 listing use this order before the legacy uptime timestamp. No payload/schema
 change, new dvar declaration, install change or native modification.
 
-Evidence: `research/restart-stable-clock.md`; actual-GSC regressions in
+Evidence: `research/storage.md` (part F); actual-GSC regressions in
 `tools/lib/clock_tests.py` cover process uptime reset, 32 post-restart writes
 against 16 slots, legacy v1 migration, rebuild, pending order and overflow.
 The restart regression fails against baseline store/index in a disposable copy.
@@ -1815,7 +1815,7 @@ failure handling; no stock power/build flags are assigned. Fresh built_off
 builds without activating; built_on builds then activates; saved off can switch
 an already-on world off. Power precedes dependent world replay.
 
-Evidence: research/transit-power-replay.md and
+Evidence: research/power.md (part B) and
 research/evidence/transit-power-replay/before-after.json. The baseline refuses
 the exact synthetic built_on transaction that the revised adapter completes.
 Harness covers publication and a second fresh-world off resume, missing primitive,
@@ -1834,7 +1834,7 @@ both baseline and revised GSC against the same explicit synthetic world.
 The independent buildable stub is not a switch listener readiness marker.
 Preflight now observes the stock hand-to-lever link before crafting; the stock
 straight-line path from that link to wait_for_buildable is documented in
-research/transit-power-replay.md (PC x86 symbols and dual-target builtin
+research/power.md (part B) (PC x86 symbols and dual-target builtin
 addresses). The offline shim now loses notifications sent before listener
 registration. Added delayed-listener, no-mutation timeout and manual-on after
 built_off cases. No game/profile writes. PC runtime and Android acceptance
@@ -1852,7 +1852,7 @@ PC scripts, zero errors. Found current player.lives plus level.solo_lives_given
 grant quota and stock machine expiry side effects. A player-only restoration
 would be incomplete. Delivered a bounded read-only logprint/diagnostic-ring
 probe, no flags or production save fields changed. Evidence and exact build
-commands: research/quick-revive-counter.md; export/digest inventory under
+commands: research/quick-revive.md (part B); export/digest inventory under
 research/evidence/quick-revive/. Hole remains open; next three experiments
 are PC counter lifecycle, PC save/restart control, then Android parity.
 No dependencies installed, game/profile written or game launched.
@@ -1866,14 +1866,14 @@ prove runtime counters or close the replay hole.
 Data/GSC route: extend the existing nullable weapon array to three slots;
 retain exact v1 fingerprint validation and append one null slot only after
 validating a legacy two-slot array. No native changes or map rules needed.
-Evidence: `research/mule-kick-v2.md`, frozen v1 fixture and full offline/build
+Evidence: `research/capture.md` (part C), frozen v1 fixture and full offline/build
 logs under `research/evidence/mule-kick-v2/`. All 153 offline tests and compiled
 GSC build passed. No game/prefix files touched. PC and Android live acceptance
 remains open; the report lists the next three experiments.
 
 ## 2026-11-01 — Quick Revive review iteration 2
 
-Corrected research/quick-revive-counter.md: the Android round-gate witness
+Corrected research/quick-revive.md (part B): the Android round-gate witness
 installs loose bytecode, not an IWD or the full runtime. Added an explicitly
 observer-only two-script build/deployment recipe, prior-file/absence backups,
 players backup, match/port log collection and exact script restoration/removal.
@@ -1907,7 +1907,7 @@ extracted tree; exceptions are only `isdefined` and `getdvar`, both VM
 operations. The guard also showed that `cmdexec` is a guest extension row, not a
 PC-only name, so it was not allowlisted.
 
-Evidence and limits: `research/android-call-surface.md`. Verification:
+Evidence and limits: `research/android-guest-gsc.md` (part A). Verification:
 `tools/test_mod_builtins.py` 13 tests OK (with and without the stock tree);
 `timeout 600 tools/test_roundtrip` 165 tests OK;
 `tools/build_mod.sh --compile-gsc` -> "Finished with 0 warnings, 0 errors",
@@ -1921,7 +1921,7 @@ Resolved the main merge conflict by retaining both journals before code changes.
 Empty identities now exclude orphan marker bytes from next_order and initialize
 an empty marker when reused. Occupied corrupt markers still refuse before any
 write; explicit existing rebuild/prune can bury them before a new publication.
-Python reference aligned. Evidence: research/restart-stable-clock.md and actual
+Python reference aligned. Evidence: research/storage.md (part F) and actual
 GSC cases in tools/lib/clock_tests.py (unrelated empty slot, selected empty slot,
 occupied corruption with no writes and explicit repair). Both empty-slot cases
 failed before the fix, then passed. Existing restart/capacity ordering tests pass.
@@ -1955,7 +1955,7 @@ transit adapter `#include` it. The entry's `first_player()` copy is gone (the
 first attempt, delegating to `_savequit_resume`, broke the offline harness,
 which never loads that engine-only module).
 
-Documentation corrected in `research/android-call-surface.md`: the
+Documentation corrected in `research/android-guest-gsc.md` (part A): the
 `Scr_GetFunction` address comes from `research/engine-notes.md:333` and
 `research/evidence/guest-symbols.txt:22` (RECON §1.2 quotes the message only);
 the stock `getplayers()` call sites are `_zm.gsc:3364` and `_zm.gsc:3462`
@@ -1968,7 +1968,7 @@ without the tree.
 
 Verification: `tools/test_mod_builtins.py` 20 tests OK (default worktree, tree
 absent, ten unverified pairs printed; and with
-`--stock-source /home/elo/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source`,
+`--stock-source artifacts/pc-round-source-recovered/source`,
 all ten re-verified); `timeout 600 tools/test_roundtrip` 170 tests OK;
 `tools/build_mod.sh --compile-gsc` -> "Finished with 0 warnings, 0 errors",
 24 scripts; `tools/test_build_mod.sh` PASS; `git diff --check` clean. Shipped
@@ -1995,7 +1995,7 @@ unknown id keeps its name as text. `_savequit_panel` gained an optional header,
 1002-1004 and all text is English. No PrintLine. The mid-round entry now opens
 the read-only consultation list through the same provider.
 
-Evidence: research/hud-provider.md, evidence/hud-provider/{perk-materials,offline}.txt.
+Evidence: research/hud.md (part A), evidence/hud-provider/{perk-materials,offline}.txt.
 `timeout 600 tools/test_roundtrip` -> 186 tests OK; provider cases 16/16;
 `tools/build_mod.sh --compile-gsc` -> 24 scripts, 0 warnings/errors, mod.iwd
 0c8b8838…1859; `tools/test_build_mod.sh` PASS; installer 22 tests OK.
@@ -2048,7 +2048,7 @@ exclusive end index. `make_icon` sets `hidewheninmenu = 0`; the README sentence
 claiming the provider owns the only `wait` in the mod was false (the HUD poll and
 the restore replay wait too) and is corrected here and in the research note.
 
-Evidence: `research/hud-provider.md`, `evidence/hud-provider/{offline,perk-materials}.txt`,
+Evidence: `research/hud.md` (part A), `evidence/hud-provider/{offline,perk-materials}.txt`,
 both regenerated by `tools/collect_{hud_provider,perk}_evidence.sh` with content
 digests. `timeout 600 tools/test_roundtrip` -> 195 tests OK;
 `tools/build_mod.sh --compile-gsc` -> 24 scripts, "Finished with 0 warnings, 0
@@ -2059,7 +2059,7 @@ map-start panel, the RESUME selection and the re-read save; this mission is
 unattended, so driving the game would take over the user's mouse and keyboard,
 and the phone lab is folded (internal panel off, screencap black). The exact PC
 procedure and the artifacts it must produce are written in
-`research/hud-provider.md` §"Runtime acceptance: not claimed". No game launch,
+`research/hud.md` (part A) §"Runtime acceptance: not claimed". No game launch,
 no game/profile write, no device, no push.
 
 ## 2026-11-01 — HUD provider, review iteration 3
@@ -2091,7 +2091,7 @@ Five points, all answered in code and tests.
 The harness now exposes `elements` (x, y, fontscale, shader size) in every
 provider step and models `getsubstr`-free placement checks against the declared
 glyph advance (8 units at fontscale 1) and line height (15 units), both written
-in `research/hud-provider.md` §"Text fallback block". Tests:
+in `research/hud.md` (part A) §"Text fallback block". Tests:
 `test_eight_text_perks_stay_inside_the_declared_budget`,
 `test_perk_text_fallback_leaves_the_icon_step`,
 `test_text_fallback_owns_the_third_weapon_line`,
@@ -2105,7 +2105,7 @@ regenerated in `research/evidence/hud-provider/offline.txt`.
 
 Runtime acceptance stays deferred as the review allowed: no game launch, no
 device, no game/profile write, no push. The PC procedure and the artifacts it
-must produce remain in `research/hud-provider.md`.
+must produce remain in `research/hud.md` (part A).
 
 ## 2026-11-01: door replay investigation
 
@@ -2113,7 +2113,7 @@ Read the recovered PC stock door and hackable-door source and corresponding raw
 artifacts. The stock code disables the trigger and changes flags before invoking
 the separate model/pathing activation; the current offline mock models only the
 door flag. The reported Android symptom shows that the flag is insufficient as
-physical evidence. See `research/restore-replay.md`, Door replay investigation,
+physical evidence. See `research/restore.md` (part A), Door replay investigation,
 for source locations, digests, limits and three next experiments. No GSC change,
 game launch, device test or game/profile write was made. A fail-loud replacement
 still needs observable engine outcomes and bus-stop model data.
@@ -2122,7 +2122,7 @@ still needs observable engine outcomes and bus-stop model data.
 
 Replaced the stock door-open call with an ordered trigger, flag and model replay.
 The offline mock records model operations separately; unsupported model groups
-are named before mutation. See `research/restore-replay.md` for source evidence,
+are named before mutation. See `research/restore.md` (part A) for source evidence,
 the animation/physics exclusions and remaining PC and Android physical tests.
 No game, prefix, device or save was touched.
 
@@ -2132,7 +2132,7 @@ Recovered PC stock `trigger_off_proc` preserves `realorigin` and displaces the
 trigger once; the offline mock now models both and repeated calls. Door identity
 uses that original position when available. A transaction restores a door,
 publishes again and resolves the new save against a fresh synthetic map. Evidence
-and digest: `research/restore-replay.md` and `research/RECON.md`. Physical door
+and digest: `research/restore.md` (part A) and `research/RECON.md`. Physical door
 clearance and listener behavior remain unverified on PC and Android.
 
 ## 2026-11-01: door replay module extraction
@@ -2140,7 +2140,7 @@ clearance and listener behavior remain unverified on PC and Android.
 Moved door resolution and replay into `mod/_savequit_restore_doors.gsc`; the
 general restore calls its entry points through qualified references. Existing
 offline tests exercise ordering, each model and named unsupported skips. See
-`research/restore-replay.md` for the stock PC evidence, approximations and
+`research/restore.md` (part A) for the stock PC evidence, approximations and
 remaining PC/Android physical acceptance. No game, device or profile was touched.
 
 ## 2026-11-01: map-start intent ordering investigation
@@ -2150,7 +2150,7 @@ existing Android gate trace also documents a black screen while held. The
 asynchronous boundary listener has no device evidence proving it precedes the
 spawner. Added a bounded diagnostic snapshot probe and a three-step device
 procedure, but did not change restore ordering or claim a working choice. See
-`research/gsc-input-and-pause.md`, dated section and Unverified experiments.
+`research/input-and-quit.md` (part A), dated section and Unverified experiments.
 No game, device, profile or save was touched.
 
 ## 2026-11-01: deferred startup choice
@@ -2158,7 +2158,7 @@ No game, device, profile or save was touched.
 The nonblocking callback still resumes at the original seam. The entry loop
 offers a next-launch intent after successful restore; the installer declares
 the intent as archived. Offline harness and Android diagnostic procedure are
-described in `research/gsc-input-and-pause.md`. Device behavior and durable
+described in `research/input-and-quit.md` (part A). Device behavior and durable
 persistence remain unverified; no game files or device were touched.
 
 ## 2026-11-01: legacy shifted door ids
@@ -2167,7 +2167,7 @@ Added read-only matching for the stock trigger_off z offset, exact-id priority,
 clean recapture and named missing-id coverage. Copied the local untracked v5
 Android diagnostic into the worktree and changed it to log every door; the dvar
 remains a bounded preview. Evidence, device protocol and the distinction between
-reported OnPriDoorYar2 and observed OnGas labels: research/restore-replay.md.
+reported OnPriDoorYar2 and observed OnGas labels: research/restore.md (part A).
 No device or game/profile writes. Physical passage and complete live identity
 matching remain open on Android.
 Verification: `tools/test_roundtrip` 223 tests OK (plus the separately run
@@ -2179,7 +2179,7 @@ stock-tree caveat; `tools/test_build_mod.sh` PASS; mod and v6 probe compiled.
 The provider now retains the deferred question while `entered` is set but
 `restored` is not, and still discards it on a definitive restore failure or
 disabled runtime. An offline regression exercises a tick before and after the
-restore fixture and verifies one opening. See `research/gsc-input-and-pause.md`.
+restore fixture and verifies one opening. See `research/input-and-quit.md` (part A).
 Device scheduling, panel visibility and durable intent remain unverified.
 
 
@@ -2190,14 +2190,14 @@ comparison. The save format and publication order are unchanged. Device
 measurements and hotspot optimization remain open: the detected Android device
 was at its launcher and no instrumented match was run. `gettime()` resolution
 within one synchronous frame also requires validation against wall time. See
-`research/save-format-v1.md` for metrics, limitations and the next experiments.
+`research/storage.md` (part C) for metrics, limitations and the next experiments.
 ## 2026-11-01 — post-restore startup choice timeout
 
 The existing asynchronous startup panel now closes after 10 seconds of game
 time, using its HUD session identity and the ordinary cleanup path; the legacy
 synchronous gate timeout remains separate. Offline scenarios exercise expiry,
 early selection, death and subsequent consultation. See
-`research/saved-games-panel.md` §2026-11-01 for evidence and the PC/Android
+`research/panel.md` §A.2026-A.11-A.01 for evidence and the PC/Android
 protocol. `freezecontrols` has no demonstrated protection against zombie damage,
 so the player remains exposed until the panel closes. Runtime validation on both
 targets remains open.
@@ -2208,7 +2208,7 @@ The requested dvar-only counter cannot establish its own one-restart safety if
 `setdvar` survival is the measurement under test: a lost counter write restores
 the initial state and can repeat the restart. No probe was deployed or restart
 called. The Android AArch64 builtin table does list `map_restart`; no runtime
-trace exists for this task. See `research/gsc-input-and-pause.md` for evidence,
+trace exists for this task. See `research/input-and-quit.md` (part A) for evidence,
 the missing before/after trace, and three experiments including an independent
 one-shot guard. Production remains deferred to the next launch.
 
@@ -2216,7 +2216,7 @@ one-shot guard. Production remains deferred to the next launch.
 
 Added a standalone compiled-loose-script probe, lab-only declarations, an
 actual-reference declaration test and a bounded ADB sampling protocol in
-`tools/probe/android-flush/`. See `research/gsc-input-and-pause.md` for the
+`tools/probe/android-flush/`. See `research/input-and-quit.md` (part A) for the
 Android AArch64 evidence and remaining experiments. No device run or before/after
 trace was collected. Live disk visibility alone cannot prove that an immediate
 restart waits for the flush, so production remains deferred to the next launch.
@@ -2226,7 +2226,7 @@ restart waits for the flush, so production remains deferred to the next launch.
 Prepared `tools/probe/map-restart-observer/`: one reviewed GSC script reads and
 logs a dedicated marker, writes it once per entry, and cannot restart the map.
 Its fail-closed source guard passed and the isolated script compiled offline;
-`research/gsc-input-and-pause.md` records hashes, the runbook and three remaining
+`research/input-and-quit.md` (part A) records hashes, the runbook and three remaining
 experiments. No deployment, device input, process action or restart occurred.
 Production deferred choice remains unchanged; marker survival is unverified.
 
@@ -2241,7 +2241,7 @@ GSC Tool 1.6.2.364 compile PASS (bytecode SHA-256
 `b6344835e3894fef6fac68afb69cacc33fbfd116b4c9789b12db77074e324676`);
 installer tests 22/22 and runtime declaration contract test 1/1 PASS. No device,
 process, deployment or restart action occurred. Runtime persistence remains
-unverified; next experiments are listed in `research/gsc-input-and-pause.md`.
+unverified; next experiments are listed in `research/input-and-quit.md` (part A).
 
 ## 2026-11-01: opt-in boundary log profiling
 
@@ -2249,14 +2249,14 @@ Added one-boundary SQPROF markers around capture, serialization, planning,
 encoding, each key assignment including the publication marker, flush,
 diagnostic writes, notice and arm. The predeclared `sq_diag_keys=-1` sentinel
 enables the trace and is replaced by the successful profile's key count. No save
-ordering or persistence guarantees changed. `research/save-format-v1.md`
+ordering or persistence guarantees changed. `research/storage.md` (part C)
 records the device's earlier zero timings and volume, corrects the log location,
 and gives the extraction protocol. A timestamped device trace and the hotspot
 remain open; no performance improvement is claimed.
 
 ## 2026-11-02 — HUD text scale, anchors and residue (owl, 5845c5ea)
 
-Research only: `research/panel-text-scale.md`. No game, no device, no deploy,
+Research only: `research/panel.md` (part C). No game, no device, no deploy,
 `mod/` untouched.
 
 What the two rejected frames actually measure, re-read at 900x679 (they are
@@ -2273,7 +2273,7 @@ re-reads of existing artifacts, not new rendering evidence):
   ±320×±240 on any aspect, so 4:3-versus-16:9 is not the cause; the left
   clipping and the column overlap are consequences of the size. Multi-line text
   hangs *below* its anchor, contradicting the footer budget in
-  `research/hud-provider.md`.
+  `research/hud.md` (part A).
 - **Residue**: the script releases every element; the open end is the engine.
   PC `destroy` clears the pool type byte `+0x70` after a per-slot send; the
   port's `HECmd_Destroy 0x7abc9c` body is not in the archived disassembly, and
@@ -2299,7 +2299,7 @@ and capture commands and a per-page verdict table. The listing was compiled with
 
 Added an opt-in `sq_skip_write` boundary diagnostic and ordered log markers.
 The simulated success notice does not indicate a published save. The protocol
-and interpretation are in `research/save-format-v1.md`; device timing and the
+and interpretation are in `research/storage.md` (part C); device timing and the
 source of the correction remain open. No game or device was touched.
 
 ## 2026-11-02 — buildables stock-path investigation (forge)
@@ -2307,7 +2307,7 @@ source of the correction remain open. No game or device was touched.
 Recovered the PC TranZit script sources into ignored
 `artifacts/buildables-evidence` (97 scripts, zero extraction errors). Mapped
 stock table/piece state, stock construction, deployed turbine and quest
-references in `research/buildables.md`. No buildable restoration was added or
+references in `research/buildables.md` (part A). No buildable restoration was added or
 validated. Next: trace deployment/quest replay and stable identities, then
 implement schema migration and test on PC and Android. Existing unrelated
 worktree edits were left intact.
@@ -2318,11 +2318,11 @@ The restore planner reports an adapter-unknown craftable by name and continues
 planning the known entries. The offline regression covers both in the same
 restore. This does not capture or reconstruct table pieces, carried pieces, or
 deployed equipment. The PC stock evidence and remaining device protocol are in
-`research/buildables.md`; the full bounded implementation remains open.
+`research/buildables.md` (part A); the full bounded implementation remains open.
 
 ## 2026-11-03 — launch identity gate (forge)
 
-Schema v6 records raw `mapname`, `ui_gametype`, and `ui_zm_mapstartlocation` in `launch`. The map-start gate compares the saved and live identity before restore and rejects unrecognized TranZit dispatch combinations. Older revisions remain inspectable but cannot be replayed. See `research/zone-discriminant.md` for the PC stock dispatch evidence and the remaining Android measurements. No deployment or game launch was performed.
+Schema v6 records raw `mapname`, `ui_gametype`, and `ui_zm_mapstartlocation` in `launch`. The map-start gate compares the saved and live identity before restore and rejects unrecognized TranZit dispatch combinations. Older revisions remain inspectable but cannot be replayed. See `research/restore.md` (part C) for the PC stock dispatch evidence and the remaining Android measurements. No deployment or game launch was performed.
 
 ## 2026-11-03 — launch identity storage (in progress)
 
@@ -2378,7 +2378,7 @@ priority; TranZit, Nuketown and Die Rise keep their explicit profiles. No forced
 cosmetic replay: maps that wait on the flag dress themselves. Power is now
 observed live, so only `wonder_quest` remains in the retained carry-forward.
 See `research/generic-core-design.md`, "Generic switch implementation", and the
-feasibility report `research/power-generic-visual-feasibility.md`.
+feasibility report `research/power.md` (part C).
 
 ## 2026-11-05 — static registry and core-only capability planning (forge)
 

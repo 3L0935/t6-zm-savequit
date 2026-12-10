@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify the stock round-driver seam the resume restore hooks into.
 
-Claim under test (research/resume-injection-point.md): the only stock point that
+Claim under test (research/resume.md): the only stock point that
 runs before the round spawner and that a mod can occupy is the synchronous
 `level.initial_round_wait_func` call inside `round_think`. `start_of_round` is
 too late, and neither `flag_wait( "start_zombie_round_logic" )` at `_zm.gsc:933`
@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Pinned artifact identity, from research/resume-sequence.md. A different tree
+# Pinned artifact identity, from research/resume.md. A different tree
 # means the line numbers below are not the ones this check asserts about.
 ZM_SHA256 = 'eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce'
 ASM_SHA256 = 'ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f'

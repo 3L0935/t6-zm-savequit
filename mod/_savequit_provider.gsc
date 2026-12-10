@@ -33,7 +33,7 @@ startup_choice_timeout_ms()
 // The player lookup lives in `_savequit_players.gsc`: one definition shared with
 // the entry, the resume hook and the transit adapter, and it calls the builtin
 // `getplayers()` because the stock helper wrapping it is not registered on the
-// Android guest (research/android-call-surface.md).
+// Android guest (research/android-guest-gsc.md).
 
 // --- registry -------------------------------------------------------------
 
@@ -345,7 +345,7 @@ save_state( map )
 }
 
 // "TRANZIT - ROUND 7". ASCII only: the default font is not proven to carry the
-// middle dot or other typographic glyphs (research/saved-games-panel.md).
+// middle dot or other typographic glyphs (research/panel.md).
 choice_header( row )
 {
     suffix = " - ROUND " + row.round;
@@ -373,7 +373,7 @@ choice_rows( row )
 // The inventory column is budgeted in lines, and the perk text block below it
 // is what makes the budget tight: a perk with no proven material on this map is
 // a label, not a 20-unit icon. So the third weapon line belongs to the text —
-// research/hud-provider.md, "Text fallback block". The two limits are declared
+// research/hud.md, "Text fallback block". The two limits are declared
 // once here, because the HUD and the offline tests both read this file.
 weapon_max() { return 3; }
 fallback_weapon_max() { return 2; }
@@ -394,7 +394,7 @@ fallback_weapon_max() { return 2; }
 // A compact variant that keeps all three weapons needs a measured line height
 // and glyph advance first: the numbers the offline budget uses are a declared
 // hypothesis, and the only measurement available (a re-read of two rejected
-// device frames, research/panel-text-scale.md §1.2/§2.3) proves the size
+// device frames, research/panel.md §C.1.2/§C.2.3) proves the size
 // discontinuity, not a per-scale layout. That variant stays closed until the
 // P5 width page runs.
 inventory( state, map )
@@ -520,7 +520,7 @@ equipment_line( equipment )
 // `specialty_zomblood` (the Vulture-Aid hint string exists at en_patch_zm.str:5551
 // but no extracted script binds it to that perk id) and `specialty_flakjacket`
 // (absent from reset_vending_hint_string). Both decisions are in
-// research/hud-provider.md.
+// research/hud.md.
 // Perk fallback cells are 90 units apart. Eleven characters at the offline
 // eight-unit advance estimate fit that budget; actual glyph widths need a probe.
 perk_text_max() { return 11; }

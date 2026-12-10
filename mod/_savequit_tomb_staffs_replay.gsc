@@ -1,8 +1,8 @@
 // Origins (zm_tomb) elemental staffs, replay part 1: the plan-time checks and
 // the build phase (parts, gems, craft), run before the generators.
 //
-// Map and refusals: research/tomb-save-points.md (task t_e05f45cf). Design:
-// research/tomb-staffs-s2.md §3 (the one-shot threads), §5 (craft), §9 (order).
+// Map and refusals: research/tomb.md (task t_e05f45cf). Design:
+// research/tomb.md §B.3 (the one-shot threads), §5 (craft), §9 (order).
 // Part 2 (milestones, charger, upgraded staff, ammo) is
 // _savequit_tomb_staffs_charger. Both read back through the one classifier of
 // _savequit_tomb_staffs (a replayed element is captured identically).
@@ -148,7 +148,7 @@ fn_row(path, name)
 // The saved weapon slots against the saved staffs: a held staff (stage 2 or
 // 5) must be the one staff of the loadout, with the same ammo; no other
 // staff id may appear (the core would hand it back raw, design §6 of
-// tomb-staffs-s2.md). Mismatch = a save this lane did not write.
+// tomb.md). Mismatch = a save this lane did not write.
 loadout_error(world, plan)
 {
     want = [];
@@ -277,7 +277,7 @@ add(list, key)
 }
 
 // "" when the live map carries no staff progress (the replay's freshness,
-// design §4.1 of tomb-generators-staffs.md), else what is not fresh.
+// design §4.1 of tomb.md), else what is not fresh.
 fresh_error()
 {
     all = staffs();

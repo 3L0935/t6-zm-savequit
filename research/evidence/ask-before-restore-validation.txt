@@ -96,8 +96,8 @@ GSC Tool 1.6.2.364 created by xensik
 parsed t6/_savequit_transit_power.gsc
 GSC Tool 1.6.2.364 created by xensik
 parsed t6/main.gsc
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/github/t6-zm-savequit/build/mod/mod.ff
-e6de71ec75fdecf3bcf61ee9b4a5cfbf6dd34ec49e153cfd4806e1b6919a62df  /home/elo/github/t6-zm-savequit/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/github/t6-zm-savequit/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  build/mod/mod.ff
+e6de71ec75fdecf3bcf61ee9b4a5cfbf6dd34ec49e153cfd4806e1b6919a62df  build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  build/mod/mod.json
 
 Command: git diff --check (exit 0)

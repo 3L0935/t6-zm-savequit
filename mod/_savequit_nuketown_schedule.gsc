@@ -3,7 +3,7 @@
 // engine entry loop calls every 50 ms (main.gsc sq_watch_entry ->
 // _savequit_main::sq_map_tick); nothing here waits or threads.
 //
-// Schedule (research/nuketown-perk-arrival.md section 5): the stock queue stays
+// Schedule (research/nuketown.md section 5): the stock queue stays
 // parked for the whole resumed session, so the machines still due arrive
 // through this schedule, which reproduces the stock one as a pure function of
 // the landed set: the solo revive first, 5-15 s + 4 s after the resume

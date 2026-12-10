@@ -59,10 +59,10 @@ class ReleaseFusionTests(unittest.TestCase):
         self.assertFalse(any(name.startswith('zzz_') for name in self.files))
 
     def test_bundles_follow_the_map_families(self):
-        # research/family-bundles.md §1: stock BO2 extensions (TranZit and its
+        # research/release-packaging.md §B.1: stock BO2 extensions (TranZit and its
         # buildables, Nuketown, Die Rise, Origins, Mob of the Dead and the shared
-        # _zm_craftables layer, research/craftables-shared.md) in sq_maps, the waw2bo2 conversion
-        # layer and the DLC5 adapter (research/dlc5-adapter.md, AF closed
+        # _zm_craftables layer, research/buildables.md) in sq_maps, the waw2bo2 conversion
+        # layer and the DLC5 adapter (research/dlc5.md, AF closed
         # question 2: third-party versioned map packages) in sq_b2w, generic
         # core and registry in sq_runtime.
         self.assertEqual(sorted(self.plan), ['sq_b2w.gsc', 'sq_interface.gsc', 'sq_maps.gsc',
@@ -133,7 +133,7 @@ class ReleaseFusionTests(unittest.TestCase):
     def test_no_release_function_shadows_a_global_builtin(self):
         # Device run 2026-11-23 (T6Requiem 2.4): the fused panel::line() was
         # linked to GScr_line, so the choice rows rendered empty
-        # (research/fusion-builtin-shadowing.md). Any release definition named
+        # (research/android-guest-gsc.md). Any release definition named
         # after a global builtin is the same bug on another surface.
         globals_ = engine_builtins(methods=False)
         self.assertIn('line', globals_)

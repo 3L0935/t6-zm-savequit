@@ -3,29 +3,29 @@
   "artifact_root": "artifacts/quick-revive-sources",
   "tools": {
     "unlinker": {
-      "path": "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+      "path": "~/.local/share/t6-savequit/tools/oat/Unlinker",
       "sha256": "fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23"
     },
     "gsc-tool": {
-      "path": "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+      "path": "~/.local/share/t6-savequit/tools/gsc/gsc-tool",
       "sha256": "0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2"
     }
   },
   "fastfiles": [
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/common_zm.ff",
+      "path": "<BO2>/zone/all/common_zm.ff",
       "sha256": "b0663e765b50a17e3e7a53e2675ca18a1eeca186e0356df74e9b2c615f09ce9e",
       "zone": "common_zm",
       "sha256_after": "b0663e765b50a17e3e7a53e2675ca18a1eeca186e0356df74e9b2c615f09ce9e"
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff",
+      "path": "<BO2>/zone/all/patch_zm.ff",
       "sha256": "f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47",
       "zone": "patch_zm",
       "sha256_after": "f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47"
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/code_post_gfx_zm.ff",
+      "path": "<BO2>/zone/all/code_post_gfx_zm.ff",
       "sha256": "dc44f775074e010e37f3fbdf60fc21af1de2582634432cd6057d6eecd0099942",
       "zone": "code_post_gfx_zm",
       "sha256_after": "dc44f775074e010e37f3fbdf60fc21af1de2582634432cd6057d6eecd0099942"

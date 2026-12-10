@@ -1,5 +1,5 @@
 # Engine bounds on a setdvar value and on a GSC string (read-only disassembly)
-# guest: /home/elo/.hermes/evidence/t6requiem-2.3-apk/extracted/assets/guest/t6zm_guest.elf
+# guest: <EVIDENCE>/t6requiem-2.3-apk/extracted/assets/guest/t6zm_guest.elf
 # guest sha256: ea0004e48e55d75da037fd951726faf648a9a595f61ae3a8b05a84447ed0eeba (T6Requiem Beta 2.3, versionCode 27, the build installed on the phone)
 # pc: t6zm.exe sha256: 2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3
 

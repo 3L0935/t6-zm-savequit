@@ -6,10 +6,10 @@ import struct
 import subprocess
 
 OUT=Path(__file__).resolve().parent
-PLUTO=Path('/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe')
-BO3=Path('/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff')
-PC=Path('/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe')
-UNLINKER=Path('/home/elo/.local/share/t6-savequit/tools/oat/Unlinker')
+PLUTO=Path('<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe')
+BO3=Path('<STEAMAPPS>/workshop/content/311210/3694474709/zm_mod.ff')
+PC=Path('<PLUTONIUM>/games/t6zm.exe')
+UNLINKER=Path('~/.local/share/t6-savequit/tools/oat/Unlinker')
 sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
 ranges=[(0x12b3c01f,0x12b3c084),(0x12b39ba0,0x12b39ec0),
         (0x12b39f30,0x12b3a150),(0x12b3a180,0x12b3a240),

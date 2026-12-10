@@ -5,7 +5,7 @@ init and again immediately after the first `start_of_round` notification, only
 if `level.round_number` is 1. It does not alter game state or print to the game
 console. It writes only archived `sq_mi_*` lab dvars, outside the save pool.
 The round event is an observation after spawning starts (PC x86 evidence:
-`research/gsc-sources.md`, round lifecycle); it is not a pre-spawn hook.
+`research/gsc-sources.md` (part A), round lifecycle); it is not a pre-spawn hook.
 
 ## Operator protocol
 
@@ -60,7 +60,7 @@ completed. All have the `sq_mi_` prefix. Each of the following has both
 Compare each init value with its round counterpart before interpreting the
 launch tuple. For Die Rise, compare `mapname` / `ui_gametype` / `location`
 with the PC x86 stock registration `zm_highrise` / `zclassic` / `rooftop`
-(`research/die-rise-mechanics.md`, lines 29–33). Those are a comparison target,
+(`research/die-rise.md` (part A), lines 29–33). Those are a comparison target,
 not an assertion about what Android will return. This probe measures what the
 fields contain; it does not establish that a script was loaded independently
 of the value in `level.script`.

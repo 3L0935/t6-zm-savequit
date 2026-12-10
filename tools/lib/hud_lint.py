@@ -101,7 +101,7 @@ class HudLintTests(unittest.TestCase):
     def test_the_shared_player_lookup_calls_the_guest_builtin(self):
         # `getplayers()` is a builtin on both builds; the stock script helper
         # `get_players()` is not registered on the Android guest, which was the
-        # incident (research/android-call-surface.md). One definition, one place.
+        # incident (research/android-guest-gsc.md). One definition, one place.
         calls = engine_calls((MOD / '_savequit_players.gsc').read_text())
         self.assertEqual(calls, {'getplayers'})
         self.assert_registered(calls)
@@ -124,7 +124,7 @@ class HudLintTests(unittest.TestCase):
 
     # --- the one-bit mapping, enforced -------------------------------------
     #
-    # research/gsc-input-and-pause.md §1.1/§1.5 measures the whole input
+    # research/input-and-quit.md §A.1.1/§A.1.5 measures the whole input
     # surface on both builds: no direction, dpad, axis, mouse or key-state
     # reader exists, so a panel can only be driven by gameplay-button bits.
     # These guards keep the mod inside that surface: a dead read, a stub or a
@@ -178,7 +178,7 @@ class HudLintTests(unittest.TestCase):
         reads = self.real_button_reads()
         self.assertEqual(len(reads), 16,
                          'the real button-read set changed; re-measure before '
-                         'trusting the mapping (research/gsc-input-and-pause.md §1.1)')
+                         'trusting the mapping (research/input-and-quit.md §A.1.1)')
         self.assertNotIn('buttonpressed', reads)
         for button in sorted(set(self.pressed_table())):
             with self.subTest(button=button):
@@ -210,7 +210,7 @@ class HudLintTests(unittest.TestCase):
     def test_the_client_element_budget_leaves_room_for_the_stock_hud(self):
         """23 pooled + one notice + one phase banner stay under the ceiling.
 
-        research/panel-hud-static-audit.md §2 measures the guest copy path at
+        research/panel.md §B.2 measures the guest copy path at
         31 elements per category per client (`HudElem_UpdateClient 0xa2b7b4`:
         count > 0x1e skips the copy), shared with the stock HUD. The panel's
         own worst case is asserted here so growth past it fails offline instead
@@ -278,7 +278,7 @@ class HudLintTests(unittest.TestCase):
         layers = {name: int(re.search(rf'layer_{name}\(\) \{{ return (\d+); \}}',
                                       self.source).group(1))
                   for name in ('back', 'body', 'front', 'notice')}
-        # research/saved-games-panel.md: persistent stock range -3..21, game-over
+        # research/panel.md: persistent stock range -3..21, game-over
         # background at 100 (_zm.gsc:4784), transient match-start banner at 1001
         # (_hostmigration.gsc:232/239). The map-start choice can coincide with
         # that banner, so the backdrop must sit above 1001 and not merely above 0.

@@ -1,7 +1,7 @@
 """Die Rise step 2 lot 1: highrise.world capture, power and machine layout.
 
 Executed through the real mod/*.gsc sources (gsc_offline.js). The world is
-stock-shaped (research/die-rise-step2-design.md Q1/Q2/Q6): seven anchors, seven
+stock-shaped (research/die-rise.md Q1/Q2/Q6): seven anchors, seven
 elevator bodies, seven machines spawned unlinked at custom init, the switch
 thread waiting, the _zm_power cascade. Fixture positions are not map claims; the
 assertions name anchors and elevators, never coordinates.

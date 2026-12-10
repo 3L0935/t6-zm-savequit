@@ -7,7 +7,7 @@
 //
 // Hook bindings, with their evidence (research/integration-seams.md):
 //   - `level.initial_round_wait_func`  `_zm.gsc:3397-3401`, synchronous, proven to
-//     hold the round driver on the Android port (research/round-gate-android.md).
+//     hold the round driver on the Android port (research/resume.md).
 //   - `between_round_over`             `_zm.gsc:3527-3528`, after `round_number++`
 //     (3508) and before the next round's spawner (3459).
 //   - `end_game`                       `_zm.gsc:4295/4308` and the checkforalldead
@@ -52,7 +52,7 @@ arm()
     // the mandatory core fallback is always registered, so an unknown map or a
     // missing registry row is a supported installation mode. `select()` is
     // retried by `adapter()`/`map_start()` when the launch dvars are not readable
-    // yet at init (research/zone-discriminant.md E1).
+    // yet at init (research/restore.md E1).
     scripts\zm\_savequit_registry::select();
     scripts\zm\_savequit_generic::register();
     scripts\zm\_savequit_provider::register();
@@ -137,7 +137,7 @@ sq_map_start_hold()
 }
 
 // The indicator's display rule for this level (_savequit_status::claim_rule,
-// research/invulnerability-paths.md §3), read once at the gate: the map and the
+// research/hud.md §C.3), read once at the gate: the map and the
 // gametype do not change inside a level, and every mod window opens at or after
 // the gate. Until then the rule is undefined, which claims nothing.
 sq_claim_rule_init()
@@ -171,7 +171,7 @@ sq_map_tick()
     return 1;
 }
 
-// --- gate re-chain (research/script-cap-fusion.md §2.4) -------------------
+// --- gate re-chain (research/release-packaging.md §C.2.4) -------------------
 //
 // arm() chains `level.initial_round_wait_func` inside our init(). A custom
 // script whose init() runs after ours can assign it without chaining: DLC5's
@@ -226,7 +226,7 @@ sq_gate_release_tick()
     // Since the window bounds (elo, 2026-11-11) the tick also enforces the
     // protection over the windows still open, then closes the ones that
     // reached their bound.
-    // The indicator's void latch (research/hud-status-accuracy.md §5.3): a
+    // The indicator's void latch (research/hud.md §B.5.3): a
     // death or a last stand inside a mod window means a stock path the mod
     // does not see may have removed the invulnerability (out of the playable
     // area, Who's Who). The window keeps its own release below; only the
@@ -237,11 +237,11 @@ sq_gate_release_tick()
         if (!isdefined(who) || !isalive(who) || sq_player_downed(who)) level.sq_guard_void = 1;
         // A window at its bound while a stock sequence of this map holds the
         // player slides instead of closing, capped (_savequit_stock_yield,
-        // research/gate-release-stock-yield.md §3.3): before the enforcer reads
+        // research/resume.md §E.3.3): before the enforcer reads
         // windows_open and before any disable below.
         scripts\zm\_savequit_stock_yield::tick(level.sq_yield_map, who, now);
     }
-    // The enforcer (research/invulnerability-paths.md §2): stock paths drop the
+    // The enforcer (research/hud.md §C.2): stock paths drop the
     // protection with the player standing (Buried time bomb, Mob afterlife and
     // plane, Moon pad, Ascension lander, ...) and nothing can read it back. Elo's
     // decision (2026-11-11): re-assert it on every tick while a window is open,
@@ -293,7 +293,7 @@ sq_gate_release_tick()
 // shows "AIM + MELEE TO SAVE". A held aim plus a melee rising edge runs the
 // existing write; letting the window expire writes nothing and arms nothing.
 // Both reads are the HUD's one-bit bindings (adsbuttonpressed,
-// meleebuttonpressed), present on the guest table (research/gsc-input-and-pause.md),
+// meleebuttonpressed), present on the guest table (research/input-and-quit.md),
 // so the gesture is available on the port as well.
 //
 // The window is ticked by the 50 ms entry loop, never by the round driver:
@@ -323,7 +323,7 @@ sq_boundary_prompt_arm()
     if (sq_player_downed(player)) return 0;
     // The panel owns the screen and the buttons: no banner over its rows.
     if (scripts\zm\_savequit_hud::is_open(player)) return 0;
-    // A ghost is never saved (research/prison-afterlife.md §3.3): no window,
+    // A ghost is never saved (research/prison.md §A.3.3): no window,
     // the refusal sentence instead of the prompt, for the window's duration.
     if (sq_player_in_afterlife(player))
     {
@@ -401,7 +401,7 @@ sq_player_downed(player)
     return player.laststand;
 }
 
-// The ghost phase of Mob of the Dead (G, research/prison-afterlife.md §3.1),
+// The ghost phase of Mob of the Dead (G, research/prison.md §A.3.1),
 // the one predicate the capture refusal also uses. 0 at once on any level
 // without the afterlife. Kept apart from sq_player_downed on purpose: that one
 // also drives the guard's void latch and invulnerability.
@@ -482,7 +482,7 @@ sq_on_end_game()
 
 // PC only: the proven PC route flushes archived dvars with `writeconfig`
 // (research/plutonium-gsc-api.md). The port has no flush call; its engine writes
-// dirty archived dvars itself (research/android-port.md).
+// dirty archived dvars itself (research/t6requiem-port.md).
 sq_flush()
 {
     if (scripts\zm\_savequit_integration::target() != "pc") return 0;

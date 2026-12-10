@@ -1,6 +1,6 @@
 // The shared `_zm_craftables` layer: replay and readback.
 //
-// Design: research/craftables-shared.md §3.3 (replay steps 1-9) and §4 (solo
+// Design: research/buildables.md §C.3.3 (replay steps 1-9) and §4 (solo
 // carry: rule R0, every craft first, one craftable at a time, then every
 // hold). The plan (_savequit_craft::plan) has already refused everything it
 // can before this runs; from here the replay is irreversible and a failed
@@ -67,7 +67,7 @@ take_letters(craft, rows, i, want, player)
 // Completion tail of craftable_place_think (:2033-2051), once, no wait:
 // onfullycrafted through the stub pointer, then a persistent-0 stub leaves
 // the registry. The acid kit machine reads m_upgrade_machine as soon as the
-// `packasplat_crafted` waiters resume (prison-craftables.md T12).
+// `packasplat_crafted` waiters resume (prison.md T12).
 complete(craft, stub)
 {
     if (isdefined(stub.craftablestub.onfullycrafted))

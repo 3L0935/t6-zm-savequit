@@ -2,7 +2,7 @@
 
 **Role:** fallback route. The default route is the drop-in of
 `docs/INSTALL-BUNDLE.md` §0 (no Python, no config edit), which is in the build
-but not yet run on a device (`research/install-seamless.md`); until the device
+but not yet run on a device (`research/release-packaging.md` (part A)); until the device
 probe passes, this installer is the only proven way to write the declarations. It stays the fallback afterwards, for
 a device where the one-time `exec t6sq_declare` does not work. Both routes write
 the same `install_declarations()` set, and a profile this installer prepared
@@ -104,4 +104,4 @@ the first snapshot;
 it does not launch the game or prove runtime execution.
 
 Tests: `timeout 600 python3 tools/test_install_savequit.py`.
-Evidence and Android acceptance limits: [installer-packaging](../research/installer-packaging.md).
+Evidence and Android acceptance limits: [installer-packaging](../research/release-packaging.md#part-d-installer-packaging-evidence).

@@ -1,5 +1,5 @@
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -39,7 +39,7 @@ Disassembly of section .text:
   332370: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -187,7 +187,7 @@ Disassembly of section .text:
   a56f38: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -270,7 +270,7 @@ Disassembly of section .text:
   4b66ec: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -315,7 +315,7 @@ Disassembly of section .text:
   9aa79c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -379,7 +379,7 @@ Disassembly of section .text:
   9167cc: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -552,7 +552,7 @@ Disassembly of section .text:
   4cfde4: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -598,7 +598,7 @@ Disassembly of section .text:
   8e25cc: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -711,7 +711,7 @@ Disassembly of section .text:
   91649c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -887,7 +887,7 @@ Disassembly of section .text:
   79a3c0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -986,7 +986,7 @@ Disassembly of section .text:
   4da524: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -1132,7 +1132,7 @@ Disassembly of section .text:
   a572b0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -1223,7 +1223,7 @@ Disassembly of section .text:
   a69fec: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -1392,7 +1392,7 @@ Disassembly of section .text:
   4d0e00: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -1508,7 +1508,7 @@ Disassembly of section .text:
   923424: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -1581,7 +1581,7 @@ Disassembly of section .text:
   56ee40: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -1726,7 +1726,7 @@ Disassembly of section .text:
   1db4f8: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -2258,7 +2258,7 @@ Disassembly of section .text:
   746534: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -2726,7 +2726,7 @@ Disassembly of section .text:
   a69ddc: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -2769,7 +2769,7 @@ Disassembly of section .text:
   2e37d0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -3080,7 +3080,7 @@ Disassembly of section .text:
   389984: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -3169,7 +3169,7 @@ Disassembly of section .text:
   9a9728: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -4306,7 +4306,7 @@ Disassembly of section .text:
   745d00: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -4511,7 +4511,7 @@ Disassembly of section .text:
   a1442c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -4667,7 +4667,7 @@ Disassembly of section .text:
   4d0b78: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -4827,7 +4827,7 @@ Disassembly of section .text:
   5b6d30: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5052,7 +5052,7 @@ Disassembly of section .text:
   68d698: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5165,7 +5165,7 @@ Disassembly of section .text:
   8fac34: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5248,7 +5248,7 @@ Disassembly of section .text:
   ac74d0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5371,7 +5371,7 @@ Disassembly of section .text:
   74b51c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5516,7 +5516,7 @@ Disassembly of section .text:
   a2b7b0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5664,7 +5664,7 @@ Disassembly of section .text:
   871bd8: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5739,7 +5739,7 @@ Disassembly of section .text:
   37e134: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5877,7 +5877,7 @@ Disassembly of section .text:
   610348: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -5947,7 +5947,7 @@ Disassembly of section .text:
   6415bc: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6017,7 +6017,7 @@ Disassembly of section .text:
   641e0c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6155,7 +6155,7 @@ Disassembly of section .text:
   6426cc: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6442,7 +6442,7 @@ Disassembly of section .text:
   a73ae8: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6599,7 +6599,7 @@ Disassembly of section .text:
   a73f24: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6744,7 +6744,7 @@ Disassembly of section .text:
   a7414c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6787,7 +6787,7 @@ Disassembly of section .text:
   2e3860: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6865,7 +6865,7 @@ Disassembly of section .text:
   9ab690: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -6874,7 +6874,7 @@ Disassembly of section .text:
   3941d0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7019,7 +7019,7 @@ Disassembly of section .text:
   a6db8c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7052,7 +7052,7 @@ Disassembly of section .text:
   30d3b0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7468,7 +7468,7 @@ Disassembly of section .text:
   78e950: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7613,7 +7613,7 @@ Disassembly of section .text:
   a59fa0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7651,7 +7651,7 @@ Disassembly of section .text:
   664c38: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7721,7 +7721,7 @@ Disassembly of section .text:
   641b10: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7880,7 +7880,7 @@ Disassembly of section .text:
   a5a43c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -7997,7 +7997,7 @@ Disassembly of section .text:
   a5c41c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8142,7 +8142,7 @@ Disassembly of section .text:
   ac2034: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8252,7 +8252,7 @@ Disassembly of section .text:
   91cb88: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8317,7 +8317,7 @@ Disassembly of section .text:
   2dc39c: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8386,7 +8386,7 @@ Disassembly of section .text:
   37b348: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8459,7 +8459,7 @@ Disassembly of section .text:
   7857fc: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8607,7 +8607,7 @@ Disassembly of section .text:
   870f94: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8720,7 +8720,7 @@ Disassembly of section .text:
   a16978: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8859,7 +8859,7 @@ Disassembly of section .text:
   871390: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -8939,7 +8939,7 @@ Disassembly of section .text:
   90be68: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9090,7 +9090,7 @@ Disassembly of section .text:
   a1a2c0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9249,7 +9249,7 @@ Disassembly of section .text:
   a17d20: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9340,7 +9340,7 @@ Disassembly of section .text:
   a17828: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9483,7 +9483,7 @@ Disassembly of section .text:
   a1a4e0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9608,7 +9608,7 @@ Disassembly of section .text:
   74d9dc: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9931,7 +9931,7 @@ Disassembly of section .text:
   9a7020: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9968,7 +9968,7 @@ Disassembly of section .text:
   90b8a0: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 
@@ -9982,7 +9982,7 @@ Disassembly of section .text:
   90b9d4: d65f03c0     	ret
 
 
-/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf:	file format elf32-unknown
+<APK>/assets/guest/t6zm_guest.elf:	file format elf32-unknown
 
 Disassembly of section .text:
 

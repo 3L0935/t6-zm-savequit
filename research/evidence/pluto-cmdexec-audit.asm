@@ -1,5 +1,5 @@
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 
 Disassembly of section .main:
@@ -34,7 +34,7 @@ Disassembly of section .main:
 12b3c081:	83 c4 0c             	add    esp,0xc
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 
 Disassembly of section .main:
@@ -290,7 +290,7 @@ Disassembly of section .main:
 12b39ebf:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 
 Disassembly of section .main:
@@ -490,7 +490,7 @@ Disassembly of section .main:
 12b3a14f:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 
 Disassembly of section .main:
@@ -561,7 +561,7 @@ Disassembly of section .main:
 12b3a23f:	cc                   	int3
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 
 Disassembly of section .main:
@@ -581,7 +581,7 @@ Disassembly of section .main:
 12a102fc:	89 0d 9c d8 45 12    	mov    DWORD PTR ds:0x1245d89c,ecx
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 
 Disassembly of section .main:
@@ -636,13 +636,13 @@ Disassembly of section .main:
 12a11ac9:	c3                   	ret
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 Contents of section .clr:
  1273697c 49573520 4d500000 49573500 77686974  IW5 MP..IW5.whit
 
 
-/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
+<PLUTONIUM>/bin/plutonium-bootstrapper-win32.exe:     file format pei-i386
 
 Contents of section .cld:
  124086c0 c09b5800 90ec5b00 c0dc5b00 10aa5600  ..X...[...[...V.

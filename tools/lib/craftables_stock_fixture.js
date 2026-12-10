@@ -2,12 +2,12 @@
 //
 // Local, extracted PC x86 bodies supply the oracle; never ship them. The
 // `_zm_craftables` framework is one compiled asset, byte-identical in
-// zm_prison_patch and zm_tomb_patch (research/craftables-shared.md §1), so the
+// zm_prison_patch and zm_tomb_patch (research/buildables.md §C.1), so the
 // bodies below are read once from the Mob copy and serve both maps. On top of
 // them, the Mob map callbacks are read from zm_alcatraz_craftables.gsc. What is
 // mocked: engine primitives (sounds, models, clientfields, notifies, stats),
 // the unitrigger system, the registration (built here as the stock
-// registration leaves it, research/prison-craftables.md §2.1-§2.2), and the one
+// registration leaves it, research/prison.md §B.2.1-§B.2.2), and the one
 // Mob door body (open_custom_door_master_key, P/zm_alcatraz_sq.gsc:534-606,
 // mirrored below with its line numbers). Every call into a stock body runs the
 // extracted text through the same translator as mod/.

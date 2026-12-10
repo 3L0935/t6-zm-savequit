@@ -1,7 +1,7 @@
 // Nuketown perk machines: read, park the stock delivery, put the saved
 // location back (level B), recall the machines that had landed.
 //
-// Stock facts (PC x86 GSC, research/nuketown-perk-arrival.md, NP = zm_nuked_perks.gsc,
+// Stock facts (PC x86 GSC, research/nuketown.md, NP = zm_nuked_perks.gsc,
 // ZP = _zm_perks.gsc, CU = common_scripts/utility.gsc):
 //   - init_nuked_perks draws one location per machine: the solo revive from the
 //     `solo_revive` pool, the other four from the rest (NP:44-96); each machine

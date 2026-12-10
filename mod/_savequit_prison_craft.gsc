@@ -1,7 +1,7 @@
 // Mob of the Dead: the map hooks of the shared craftables layer.
 //
-// Design: research/prison-craftables.md (PC) §5-§8, as re-cut by
-// research/craftables-shared.md §5.1 (Mob owns: key doors, plane away, fuel
+// Design: research/prison.md (PC) §5-§8, as re-cut by
+// research/buildables.md §C.5.1 (Mob owns: key doors, plane away, fuel
 // cycle, final quest, readiness, reveal gates). The rows are
 // _savequit_craft_rows; the interpreter is _savequit_craft*. Stock Mob
 // functions are resolved with getfunction after the map key matched, never by

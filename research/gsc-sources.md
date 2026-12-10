@@ -1,10 +1,22 @@
-# T6 Zombies GSC sources
+# T6 Zombies GSC sources and their recovery
+
+Where the stock T6 Zombies GSC sources come from and how the PC round sources were recovered.
+
+This file merges former standalone research documents, one part each. Section numbers carry the part letter (`§B.3` is section 3 of part B); a bare `§n` inside a part refers to that part. Short aliases defined in a part preamble (for example **AF**, **AL**) keep pointing at the part they name.
+
+| Part | Former file | Subject |
+|---|---|---|
+| A | `gsc-sources.md` | T6 Zombies GSC sources |
+| B | `pc-round-source-recovery.md` | PC round source recovery |
+
+## Part A: T6 Zombies GSC sources
+
 
 Verified on 2026-10-29 against the **PC x86 game-data fastfiles** in
-`/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all`. This is not an analysis
+`<BO2>/zone/all`. This is not an analysis
 of the Android AArch64 guest or its Wii U script execution semantics.
 
-## Result
+### Result
 
 OpenAssetTools Unlinker v0.34.0 extracts retail T6 ScriptParseTree assets as
 **compiled bytecode**, despite their `.gsc` / `.csc` extensions. Their first
@@ -17,7 +29,7 @@ common_zm.ff. The local decompilation is 5,425 lines and has 168 exported
 functions. Its source also passes gsc-tool T6/PC parse validation. Parsing is
 not an in-game execution test.
 
-## Reproduce
+### Reproduce
 
 Python 3.11+, Bash, realpath, OAT Unlinker and gsc-tool are required. Tool
 acquisition and release-archive hashes are documented in [tooling.md](tooling.md).
@@ -82,7 +94,7 @@ use the same path under `raw/` and `assembly/` (assembly suffix `.gscasm`).
 Other useful sources include `_zm_spawner.gsc`, `_zm_utility.gsc`,
 `_zm_buildables.gsc`, `_zm_powerups.gsc`, `_zm_score.gsc` in the same directory.
 
-## Input inventory and identity
+### Input inventory and identity
 
 | Fastfile | GSC | CSC | Other script | SHA-256, unchanged after extraction |
 |---|---:|---:|---:|---|
@@ -104,7 +116,7 @@ is `source/patch_zm/common_scripts/default.gsc`.
 | Local source | `eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce` |
 | Local disassembly | `ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f` |
 
-## Public dump provenance and fidelity
+### Public dump provenance and fidelity
 
 Public repository: [plutoniummod/t6-scripts](https://github.com/plutoniummod/t6-scripts).
 Pinned checkout: **2d8440321602f22f63f5335817110d60ddf223d5**, committed
@@ -133,7 +145,7 @@ Use the local source for build-specific findings and the public dump for
 navigation. Matching names/order is corroboration, not proof of identical
 original bytecode or Android parity.
 
-## Round-driver evidence
+### Round-driver evidence
 
 All line numbers below refer to the local source digest above. Symbols and
 opcode bodies are independently present in the paired `.gscasm`. The raw
@@ -174,7 +186,7 @@ the inter-round wait after the increment. `between_round_over` follows that
 wait. This identifies inspection points for owl; it does not establish a
 safe final save/restore hook across all maps or script threads.
 
-## Verification and limits
+### Verification and limits
 
 The final full run reports `209 scripts; 0 errors`. All three listings and
 extractions return zero, their asset inventories agree, all scripts produce
@@ -188,7 +200,7 @@ An extra exploratory assembly → re-disassembly check did **not** produce
 byte-identical bytecode or assembly. No binary round-trip fidelity is claimed;
 the original raw bytes and disassembly are retained as the reference.
 
-## Unverified
+### Unverified
 
 - The precise retail title-update number of the installed FFs and public dump.
 - Runtime scheduling around notifications and map-specific pointer overrides.
@@ -209,3 +221,59 @@ Next three experiments:
 3. Trace the Android guest script-loader/compiler symbols against these exact
    raw script hashes, then test the same instrumentation in an isolated Android
    profile before declaring parity.
+
+## Part B: PC round source recovery
+
+
+Recovered on 2026-10-29 for forge after the historical worktree disappeared.
+Owner: ghost. This note supplements `gsc-sources.md` (part A); no runtime report is changed.
+
+### Reproduction and verification
+
+From the repository root:
+
+```sh
+python3 tools/gsc_sources.py \
+  --unlinker ~/.local/share/t6-savequit/tools/oat/Unlinker \
+  --gsc-tool ~/.local/share/t6-savequit/tools/gsc/gsc-tool \
+  --output artifacts/pc-round-source-recovered \
+  <BO2>/zone/all/patch_zm.ff
+```
+
+Exit 0: `199 scripts; 0 errors`. Evidence root:
+`artifacts/pc-round-source-recovered`.
+The manifest and logs retain input identity, tool commands and extraction checks.
+No game launch or deployment occurred.
+
+Paths relative to that root and SHA-256:
+
+| Artifact | SHA-256 |
+|---|---|
+| `raw/patch_zm/maps/mp/zombies/_zm.gsc` | `ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf` |
+| `source/patch_zm/maps/mp/zombies/_zm.gsc` | `eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce` |
+| `assembly/patch_zm/maps/mp/zombies/_zm.gscasm` | `ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f` |
+
+All three match the historical identities in `gsc-sources.md` (part A).
+Fresh `gsc-tool -m parse -g t6 -s pc -y` on the recovered source exits 0,
+reporting `parsed t6/_zm.gsc`.
+
+### Exact PC x86 source names
+
+Line numbers refer to the source digest above, from PC game-data bytecode.
+
+| Concern | Exact names and source evidence |
+|---|---|
+| Remaining spawn budget | `level.zombie_total`: initialized at 844; assigned through `level.max_zombie_func` at 2947; decremented at 3061. The default callback is `::default_max_zombie_func` at 2943. |
+| Budget calculation inputs | `level.zombie_vars["zombie_max_ai"]` at 2926, `level.round_number` at 2927, `level.zombie_vars["zombie_ai_per_player"]` at 2939–2941. |
+| Speed | `level.zombie_move_speed`: initialization at 904–909, round-end assignments at 3504/3506. Multiplier keys are `zombie_move_speed_multiplier_easy` and `zombie_move_speed_multiplier`. |
+| Spawn delay | `level.zombie_vars["zombie_spawn_delay"]`: default 2.0 at 863, initialization adjustment at 914–923, spawning wait at 3066, round-end adjustment at 3496–3501. |
+| Between-round wait | `level.zombie_vars["zombie_between_round_time"]`: default 10 at 872; read by `round_over` at 3363. |
+
+In `round_think`, delay and speed updates precede `level.round_number++`
+at 3508. These are static source observations, not runtime scheduling evidence.
+
+### Unverified
+
+Android equivalence and runtime restore behavior are outside this recovery.
+The next checks remain the existing project experiments: PC hook scheduling,
+map callback overrides, and Android script/runtime parity.

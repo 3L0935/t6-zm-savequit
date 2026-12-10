@@ -9,7 +9,7 @@
 // recalls the landed machines to their final pose without replaying the fall
 // (_savequit_nuketown_machines); the machines still due then arrive through a
 // mod-owned copy of the stock schedule (_savequit_nuketown_schedule). Design and
-// evidence: research/nuketown-perk-arrival.md. A player-only save written before
+// evidence: research/nuketown.md. A player-only save written before
 // this payload still resumes, with the named `nuketown-machines` omission.
 //
 // Doors and debris are captured faithfully but not replayed by this version

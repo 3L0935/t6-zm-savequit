@@ -1,5 +1,5 @@
 Read-only observation: 2026-10-29
-Source: /home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6/players/mods/probe/plutonium_zm.cfg
+Source: <PLUTONIUM>/storage/t6/players/mods/probe/plutonium_zm.cfg
 SHA-256 (entire config): 73b79a1ba0947ffe604ea6a40bcdf4993ede1faa719aaacd4faff7b49bc9d833
 Only task probe lines retained; no unrelated settings copied.
 Historical restart procedure: notes/STATUS.md, Persistence on PC section.

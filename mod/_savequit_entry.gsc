@@ -5,7 +5,7 @@
 // seam. The entry never exits the match: confirming calls keep_save() and gives
 // control back. The panel decides whether to call voluntary_quit().
 //
-// Why these primitives (research/gsc-input-and-pause.md §1.1, §1.4):
+// Why these primitives (research/input-and-quit.md §A.1.1, §A.1.4):
 //   - `trigger_radius_use` is a runtime-spawnable trigger classname: nine stock
 //     spawn sites exist in the regenerated PC tree, six of them using
 //     ( origin, spawnflags, radius, height ) (_zm_unitrigger.gsc:557,
@@ -34,7 +34,7 @@ entry_tag() { return "savequit_entry"; }
 // definition shared with the resume hook and the transit adapter. Calling the
 // stock helper `get_players()` here was the incident (`getplayers` is the
 // builtin it wraps, registered on both targets); see
-// research/android-call-surface.md.
+// research/android-guest-gsc.md.
 
 // Place (or refresh) the volume where the player stands when the boundary save
 // was written. Idempotent: the previous volume is removed first.

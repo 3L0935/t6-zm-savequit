@@ -1,9 +1,9 @@
 """Measure the serialized size of a late-game Mob solo save with prison.world.
 Read-only: uses the repo's offline contract and the re-extracted Mob mapents."""
 import json, re, sys
-sys.path.insert(0, '/home/elo/github/t6-zm-savequit/.worktrees/t_9ffdb08e/tools/lib')
+sys.path.insert(0, '.worktrees/t_9ffdb08e/tools/lib')
 from savequit_contract import ROWS, serialize, dump, MAX_CHUNKS, CHUNK_SIZE, VERSION
-ENTS = '/home/elo/.hermes/profiles/researcher/cache/scratch/prison-ents/maps/mp/zm_prison.d3dbsp.ents'
+ENTS = '<AGENT_CACHE>/cache/scratch/prison-ents/maps/mp/zm_prison.d3dbsp.ents'
 txt = open(ENTS, encoding='latin-1').read()
 ents = [dict(re.findall(r'"([^"]+)"\s+"([^"]*)"', b)) for b in re.findall(r'\{([^{}]*)\}', txt)]
 def eid(e):

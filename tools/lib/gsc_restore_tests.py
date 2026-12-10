@@ -1346,7 +1346,7 @@ class GSCLaunchIdentityTests(GSCRunner):
         value['level']['zombie_equipment_list'] = {'equip_springpad_zm': 'equip_springpad_zm'}
         # Seven perk anchors, elevators and machines spawned but not yet linked,
         # the switch thread waiting and power off: the fresh map at custom init
-        # (research/die-rise-step2-design.md Q6). The stock linkage runs after
+        # (research/die-rise.md Q6). The stock linkage runs after
         # arm() in the oracle.
         value['highrise'] = {'layout': dict(HIGHRISE_FRESH), 'power_on': 0}
         return value

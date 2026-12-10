@@ -1,6 +1,6 @@
 // Mob of the Dead (zm_prison): afterlife state of the solo player.
 //
-// Design (read in place, not restated): research/prison-afterlife.md (revision
+// Design (read in place, not restated): research/prison.md (revision
 // a4682f7, task t_7837a3b6). This module owns:
 //   - C9 and G (design §3.1, §6), run by the CORE capture
 //     (_savequit_capture::capture_state) before any row is read, keyed on the

@@ -23,7 +23,7 @@
 // The entry has no transform argument and no return value, so the caller stages
 // the player's transform and resolves the new entity through the stock slot.
 // That staging and completion handshake is unverified in game; see
-// research/buildables-deployed-replay.md and research/buildables.md.
+// research/buildables.md and research/buildables.md.
 #include scripts\zm\_savequit_json;
 
 // null is reserved for a legacy save; capture always emits {"items":[...]}.

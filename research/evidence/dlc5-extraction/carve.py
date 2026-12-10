@@ -14,7 +14,7 @@ while (p:=b.find(magic,p))>=0:
  data=b[p:p+size];ex=exports(data);dest=out/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
  rec=dict(name=name,embedded_name=embedded_name,offset=p,size=size,sha256=hashlib.sha256(data).hexdigest(),exports=ex)
  for mode in ['disasm','decomp']:
-  args=['/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool','-m',mode,'-g','t6','-s','pc','-i','client' if name.endswith('.csc') else 'server',str(dest)]
+  args=['~/.local/share/t6-savequit/tools/gsc/gsc-tool','-m',mode,'-g','t6','-s','pc','-i','client' if name.endswith('.csc') else 'server',str(dest)]
   with tempfile.TemporaryDirectory(dir=out) as temporary:
    q=subprocess.run(args,cwd=temporary,capture_output=True,timeout=60)
    generated=Path(temporary)/('disassembled' if mode=='disasm' else 'decompiled')/'t6'/(dest.name+('asm' if mode=='disasm' else ''))

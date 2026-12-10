@@ -1,8 +1,9 @@
 // Origins (zm_tomb) device probe for experiments E1-E7. Read-only.
 //
-// Protocol and expected values: research/tomb-device-probe.md (this file's
-// owner document). Experiments: E1-E2 of research/tomb-generators-staffs.md §9,
-// E3-E7 of research/tomb-staffs-s2.md §14 (in main since a47dbbf).
+// Protocol and expected values: research/tomb.md (this file's
+// owner document). Experiments: E1-E2 of research/tomb.md §C.9,
+// E3-E7 of research/tomb.md §B.14 (in main since a47dbbf). "S2 §n" below
+// means research/tomb.md §B.n.
 //
 // Same form as the Nuketown arrival journal (_savequit_nuketown_schedule
 // event()): one `logprint` line per observation, the project's only log

@@ -26,4 +26,4 @@ round number does. No gametype setting is changed and no flag is cleared.
 
 After collecting logs/screenshots, stop the app and remove only the new
 `zzz_sq_gate.gsc`; restore the backed-up config if unrelated probes changed it.
-See research/round-gate-android.md for bounded conclusions.
+See research/resume.md (part G) for bounded conclusions.

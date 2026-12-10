@@ -9,8 +9,8 @@ as such. A table entry proves registration, not a working implementation.
 
 | Target | Architecture | SHA-256 |
 |---|---|---|
-| `/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf` | ELF32, AArch64 ILP32, symbolized Android guest | `6addeabea61ded13dc3b33a82197f287d29288e0a39549886530a50876925c71` |
-| `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe` | PE32, i386, stripped PC executable | `2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3` |
+| `<APK>/assets/guest/t6zm_guest.elf` | ELF32, AArch64 ILP32, symbolized Android guest | `6addeabea61ded13dc3b33a82197f287d29288e0a39549886530a50876925c71` |
+| `<PLUTONIUM>/games/t6zm.exe` | PE32, i386, stripped PC executable | `2aff340f22f0c68bf46511c7bbc6167e4bb84524817f54cae08e8f60e6f9afc3` |
 
 These are different builds. Guest addresses and layouts must not be transplanted
 into the PC executable. The guest's Wii U-related names do not establish PC
@@ -503,7 +503,7 @@ dispatch population and sink selector.
 ### BO3 reference: actual artifact attempt and blocker
 
 The installed BO3 Reforged beta reference was examined at
-`/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff`.
+`<STEAMAPPS>/workshop/content/311210/3694474709/zm_mod.ff`.
 Its SHA-256 is `7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030`;
 header bytes `[0,16)` are `54416666303030305102000000010000` (`TAff0000`).
 OAT Unlinker v0.34.0 was actually invoked with `--list` on that file and exited
@@ -523,7 +523,7 @@ established independently, not asserted equivalent to an unknown BO3 function.
 Recovered from superseded branch commits `3c1d6c9` and `4ab42db`; this section
 preserves native evidence and PC usermap attribution only. The stock PC cycle,
 save boundary design and conditional resume sequence are owned by
-[resume-sequence.md](resume-sequence.md). Its driver analysis does not establish
+[resume.md](resume.md#part-a-resume-sequence-in-the-pc-t6-round-driver). Its driver analysis does not establish
 Android parity or tested hook installation. No new decompilation or game run
 was performed for this documentary port. Target identities are listed above.
 The original native investigation returned no REA Evidence ID after its client
@@ -565,7 +565,7 @@ behavioral parity remain unconfirmed.
 ### PC Moon usermap: callback attribution
 
 Artifact digests, source root, exact log lines and bounded message absence are
-retained in [round-hook-attribution.md](round-hook-attribution.md).
+retained in [resume.md](resume.md#part-h-round-hook-attribution-verification-iteration-2).
 
 `scripts/zm/zzz_zm_moonsplash.gsc::moonsplash_watch` saves
 `level.round_think_func` in `level.moonsplash_orig` and replaces it with
@@ -597,7 +597,7 @@ BO3 primitive, and `c5d53663` for feasibility and implementation planning.
   the identified PC handler body with the guest store, then validate counter and
   spawn behavior in separately authorized PC and Android runs. The Moon log
   does not prove PROTOROUND execution or a working save/resume hook. Stock PC
-  integration experiments remain owned by `resume-sequence.md`.
+  integration experiments remain owned by `resume.md` (part A).
 
 The original broad checklist remains **partially answered**; the revised static
 scope keeps the following boundaries explicit:

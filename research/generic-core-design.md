@@ -63,14 +63,14 @@ Repository evidence (GSC source, not newly inferred engine behavior):
   Neither is an independent generic fallback today.
 
 Engine/measurement references remain owned by their existing reports:
-[round-gate-android.md](round-gate-android.md),
+[resume.md](resume.md#part-g-android-round-gate-town-runtime-probe),
 [integration-seams.md](integration-seams.md), and
-[save-lifecycle.md](save-lifecycle.md). They establish the existing stock route,
+[storage.md](storage.md#part-d-save-lifecycle-implementation-and-remaining-acceptance). They establish the existing stock route,
 not universal compatibility with a map replacing that driver.
 Android AArch64 guest lookup evidence is
-[getfunction-engine-semantics.md](getfunction-engine-semantics.md),
+[android-guest-gsc.md](android-guest-gsc.md#part-c-dynamic-function-lookup-and-function-equality),
 `scrpluto_getFunction` VA `0x90b540`: it searches loaded objects, does not load
-files. [android-getfunction-probe.md](android-getfunction-probe.md) measures
+files. [android-guest-gsc.md](android-guest-gsc.md#part-d-android-guest-dynamic-function-probe) measures
 successful lookup/equality only. PC PE32 x86 miss semantics remain unverified.
 No missing-module lookup is required by this design.
 
@@ -88,7 +88,7 @@ No missing-module lookup is required by this design.
 | Power observation and capability arbitration | Core best-effort model/version/data envelope; unknown observations never imply permission to mutate. |
 | Recognized ordinary one-way switch | Core provider only after its recognition predicate, action and readback are evidenced on both targets. Until then observation plus warning. |
 | TranZit switch construction, benches, carried pieces, deployed buildables, bus/transit | TranZit extension; reusable helpers may remain separate modules but are invoked only by their owner. |
-| Nuketown machine identities, randomized placements, landing state, PaP, delivery queue | Nuketown extension; includes PaP in the same machine model. See nuketown-queue-design.md. |
+| Nuketown machine identities, randomized placements, landing state, PaP, delivery queue | Nuketown extension; includes PaP in the same machine model. See nuketown.md (part C). |
 | Die Rise elevators, Buried Leroy/maze, private quest queues and one-shot milestones | Respective future extension. Absence produces named warnings. |
 | Character identity or inventory with private map semantics | Extension; core may carry an opaque observation but must not raw-write private fields. |
 
@@ -322,7 +322,7 @@ Next three concrete experiments, in order:
 
 Owner: forge, task 5549f632. This section supersedes power retention and the
 requirement to recognize a switch model before any generic power observation.
-Authority for engine behavior is `research/power-generic-visual-feasibility.md`
+Authority for engine behavior is `research/power.md` (part C)
 (PC 32-bit T6 recovered scripts; no new Android claim).
 
 `mod/_savequit_power.gsc::capture/plan/apply` implements the default capability;

@@ -27,13 +27,13 @@ re-checked in the build):
   `scripts/zm/<map>/` and under `mods/dlc5/mods.iwd` (`research/RECON.md` §2.7).
 - `gsc-tool -m comp -g t6 -s pc` output carries the same 8-byte header,
   `80 47 53 43 0d 0a 00 06`, as those files, which also decompile with `-s pc`
-  (`research/android-port.md`, "Compiled format confirmed locally").
+  (`research/t6requiem-port.md` (part F), "Compiled format confirmed locally").
 - On the port, source in the mod's IWD does **not** execute: the mod loaded and
   a HUD probe stayed silent; the same script compiled to `scripts/zm/` ran and
-  its `setdvar` landed in `players/config_zm.cfg` (`research/android-port.md`,
+  its `setdvar` landed in `players/config_zm.cfg` (`research/t6requiem-port.md` (part F),
   persistence section, steps 1-2).
 - A port developer answered that raw/decompiled GSC is not enabled yet and named
-  gsc-tool as the toolchain (`research/android-port.md`, "Answer from a Requiem
+  gsc-tool as the toolchain (`research/t6requiem-port.md` (part F), "Answer from a Requiem
   developer").
 
 The source route survives for PC because Plutonium resolves `#include` from raw:
@@ -244,13 +244,13 @@ rawfile, stringtable, soundbank, and localization assets.
 tools/dump_guest_symbols.sh \
   --filter 'G_LoadGame|VerifySaveGame' \
   --output build/t6zm-symbols.txt \
-  /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf
+  <APK>/assets/guest/t6zm_guest.elf
 ```
 
 Verification:
 
 ```sh
-sha256sum /tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf
+sha256sum <APK>/assets/guest/t6zm_guest.elf
 rg 'G_LoadGame|VerifySaveGame' build/t6zm-symbols.txt
 ```
 
@@ -279,7 +279,7 @@ read only; the repository contains no copied game assets.
   performed in this phase.
 - The compiled package's runtime acceptance on the port is still unproven: a
   loose compiled `scripts/zm/*.gsc` executed, but the same script inside a mod's
-  `mod.iwd` did not (`research/android-port.md`, persistence steps 1-2). Treat
+  `mod.iwd` did not (`research/t6requiem-port.md` (part F), persistence steps 1-2). Treat
   `<output>/scripts/` as the Android deliverable and the mod directory as the PC
   one until a device run says otherwise.
 - Whether the port errors on a compiled script whose `#include` target is absent

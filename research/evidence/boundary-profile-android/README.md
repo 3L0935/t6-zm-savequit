@@ -18,7 +18,7 @@ Config exists at `/sdcard/Emu/pluto_t6_full_game/players/config_zm.cfg`.
 1. Require explicit session authorization, a free unfolded phone with internal
    display ON, and forge's compiled artifact SHA-256 before deployment. Pull the
    whole `players` directory to a private host directory outside git, e.g.
-   `/home/elo/t6-decomp/boundary-profile-android/<session>/backup/players`.
+   `~/t6-decomp/boundary-profile-android/<session>/backup/players`.
    Hash original config and local backup and require equality; keep identity and
    profile files private. Back up every script targeted by deployment as well.
 2. Using the approved build, predeclare archived `sq_diag_*` dvars according to

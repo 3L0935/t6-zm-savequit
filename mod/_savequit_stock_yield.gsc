@@ -1,6 +1,6 @@
 // The mod's protection windows yield to the stock invulnerable sequences.
 //
-// Design and evidence: research/gate-release-stock-yield.md (task t_96e2f263),
+// Design and evidence: research/resume.md (task t_96e2f263),
 // §2 per map, §3.3 the sliding bound; elo's decisions of 2026-11-11: slide yes,
 // cap +15 s, Die Rise guarded now, the Mob residual stays overridden.
 //

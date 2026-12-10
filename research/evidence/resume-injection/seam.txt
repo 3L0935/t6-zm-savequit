@@ -5,13 +5,13 @@ git: 680d675
 No game launched, no install or profile written. PC x86 bytecode only.
 
 ## Tools
-fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23  /home/elo/.local/share/t6-savequit/tools/oat/Unlinker
+fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23  ~/.local/share/t6-savequit/tools/oat/Unlinker
   OpenAssetTools Unlinker v0.34.0
-0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2  /home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool
+0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2  ~/.local/share/t6-savequit/tools/gsc/gsc-tool
   GSC Tool 1.6.2.364 created by xensik
 
 ## Stock artifact identity
-f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47  /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff
+f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47  <BO2>/zone/all/patch_zm.ff
   tree: artifacts/gsc-sources
 eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce  artifacts/gsc-sources/source/patch_zm/maps/mp/zombies/_zm.gsc
 ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf  artifacts/gsc-sources/raw/patch_zm/maps/mp/zombies/_zm.gsc
@@ -21,7 +21,7 @@ ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f  artifacts/gsc-
 
 ## Invariants (tools/check_resume_seam.py --report)
 Resume injection point — stock seam check
-tree: /home/elo/github/t6-zm-savequit/.worktrees/t_8565ac16/artifacts/gsc-sources/source/patch_zm
+tree: .worktrees/t_8565ac16/artifacts/gsc-sources/source/patch_zm
 _zm.gsc sha256: eecd7660136b90c904ec25ae6dd4d01a1b96feb0e5aa1a497fe003d6e2e4f0ce
 extracted bytecode sha256: ae9fa4952fbd43353a91eb75236d403ac0454163460670dacb88d00456391ddf
 _zm.gscasm sha256: ad4c953113cf5ec1ab2f21d64f5ac929275b12e2630617e45d7ab69a209c106f

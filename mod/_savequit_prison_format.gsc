@@ -1,9 +1,9 @@
 // Mob of the Dead (zm_prison): the ONE declaration of the afterlife row, the
 // `perk` and `quest` parts of the `prison.world` power model, and the names
 // and player sentences of every Mob afterlife and quest refusal (the quest
-// part is at the end of this file, research/prison-quest.md §5).
+// part is at the end of this file, research/prison.md §C.5).
 //
-// Design (read in place, not restated): research/prison-afterlife.md (revision
+// Design (read in place, not restated): research/prison.md (revision
 // a4682f7, task t_7837a3b6), §5.2 (power data), §6 (names and sentences), §8
 // (row and model). Capture, validation, replay and the offline tests all go
 // through the builders and parsers below.
@@ -13,7 +13,7 @@
 //
 //   `perk` part of the power envelope `prison.world` v1, whose envelope and
 //   data keys {perk, craft} are _savequit_prison_world's (research/
-//   prison-craftables.md §9.1: this is AL §5's data, unchanged, renamed into
+//   prison.md §B.9.1: this is §A.5's data, unchanged, renamed into
 //   the shared Mob model):
 //     { "iteration": n >= 1,
 //       "boxes": { <the five perk ids, perk_ids() order>: 0|1 },
@@ -238,7 +238,7 @@ bad_afterlife(rule)
     return undefined;
 }
 
-// --- quest part (research/prison-quest.md §5) --------------------------------
+// --- quest part (research/prison.md §C.5) --------------------------------
 //
 //   `quest` part of prison.world v2 (_savequit_prison_world declares the
 //   envelope and its data keys {perk, craft, quest}):

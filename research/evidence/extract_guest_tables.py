@@ -1,6 +1,6 @@
 """Offline ELF32/AArch64 guest initialization reconstruction; never execute target."""
 import struct, pathlib, hashlib, json, csv, subprocess
-p=pathlib.Path('/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf'); b=p.read_bytes()
+p=pathlib.Path('<APK>/assets/guest/t6zm_guest.elf'); b=p.read_bytes()
 u=lambda data,off=0:struct.unpack_from('<I',data,off)[0]
 assert b[:6]==b'\x7fELF\x01\x01'
 shoff=u(b,32); ents,n=struct.unpack_from('<HH',b,46)

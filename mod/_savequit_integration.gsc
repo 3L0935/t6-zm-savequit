@@ -118,7 +118,7 @@ evaluate( rt )
 }
 
 // Platform selection. The port's host passes `+set t6r_modspath <path>`
-// (research/android-port.md:33); absent means the PC Plutonium client.
+// (research/t6requiem-port.md:2613); absent means the PC Plutonium client.
 detect_target()
 {
     value = getdvar( "t6r_modspath" );
@@ -150,7 +150,7 @@ available()
 }
 
 // Re-evaluate availability once sq_ready changed during the level (the R3
-// first-launch declaration, research/install-seamless.md §5). A runtime that is
+// first-launch declaration, research/release-packaging.md §A.5). A runtime that is
 // already available is kept as it is: refresh never downgrades a live session.
 // Called by the declare thread right after the flip, before the round gate.
 refresh()
@@ -208,7 +208,7 @@ intent_decidable()
     return !rt.entered;
 }
 
-// D2, gate-bypass guard (research/zombie-spawn-hold.md §4). The stock round
+// D2, gate-bypass guard (research/resume.md §D.4). The stock round
 // driver zeroes level.round_start_time at init (`_zm.gsc:840`) and stamps it
 // with gettime() at `_zm.gsc:3454`, right before it threads the spawner. A
 // positive value means the driver is past the gate: a choice opened now would
@@ -269,7 +269,7 @@ launch_identity()
 // uses it to notice a UI tuple that changed after a positive match. The asset
 // stays the level's resolved map (map_key is cached); only mode and location are
 // re-read, because those are the values a previous game can leave behind
-// (research/zone-discriminant.md C2/C4).
+// (research/restore.md C2/C4).
 live_launch()
 {
     asset = map_key();
@@ -351,7 +351,7 @@ active()
 // Called after level.round_number++ and before the next round's setup and
 // spawner: `_zm.gsc:3527-3528` (`round_over()` then `between_round_over`).
 // A `_zm.gsc` replacement adapter may call the same entry point synchronously
-// before 3527 to get the coherent hold described in resume-sequence.md.
+// before 3527 to get the coherent hold described in resume.md.
 // The first boundary write publishes a replacing run's new save.
 round_boundary()
 {
@@ -441,7 +441,7 @@ round_boundary()
 // --- seam 2: map start with a save ---------------------------------------
 
 // Called from the chained `level.initial_round_wait_func` (`_zm.gsc:3397-3401`),
-// the synchronous hold proven on the Android port (research/round-gate-android.md).
+// the synchronous hold proven on the Android port (research/resume.md).
 // Runs before round_spawning recomputes health/budget at `_zm.gsc:2919`.
 // Marks the gate as passed whatever the intent, so a later set_intent() is
 // refused rather than restoring into a running round.

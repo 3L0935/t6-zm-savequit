@@ -1,21 +1,21 @@
 """The shared `_zm_craftables` layer on Mob of the Dead: capture, plan, replay.
 
-Designs (read in place, not restated): research/craftables-shared.md §8 (the
-common test names) and research/prison-craftables.md §10 (PC T8, T9, T13, T14,
+Designs (read in place, not restated): research/buildables.md §C.8 (the
+common test names) and research/prison.md §B.10 (PC T8, T9, T13, T14,
 T19, T23, the Mob-only tests). The tests execute the real registry, the Mob
 adapter (mod/_savequit_prison.gsc), the layer (_savequit_craft*.gsc), the Mob
 hooks (_savequit_prison_craft.gsc) and the core restore through the offline
 runner, on tools/lib/craftables_stock_fixture.js, a Mob world that runs the
 EXTRACTED stock bodies of _zm_craftables.gsc and zm_alcatraz_craftables.gsc
 (player_take_piece, player_craft, the open prompt, onpickup_*, oncrafted_plane,
-onfullycrafted_*). They are not device acceptance: research/craftables-shared.md
-§9 lists the device experiments that remain.
+onfullycrafted_*). They are not device acceptance: research/buildables.md
+§C.9 lists the device experiments that remain.
 
 Every test runs on the Mob header row only: the Origins rows (drone, shield,
-gramophone) and the tests marked "Origins only" in craftables-shared.md §8
+gramophone) and the tests marked "Origins only" in buildables.md §C.8
 (`craft_precraft_validate_sets_pickup_trig`, `tomb_drone_*`,
 `tomb_gramophone_crafted_records_replayed`) arrive with the tomb table of the
-S2 card (research/tomb-staffs-s2.md §10), outside this card's scope (R8). The
+S2 card (research/tomb.md §B.10), outside this card's scope (R8). The
 Origins half of `craft_capture_refuses_not_shared` (a gem in
 `current_craftable_piece` must not refuse) is exercised here with a non-row
 piece held: the rule only reads row pieces.
@@ -24,10 +24,10 @@ Mutants (SQ_OFFLINE_MUTATION, CraftMutationTests) remove or invert one guard
 each and run the case it protects; each must turn red.
 
 The Mob adapter is one adapter for the craftables and the afterlife lane
-(research/prison-afterlife.md): every world here is the combined Mob world
+(research/prison.md): every world here is the combined Mob world
 (the craftables fixture plus the afterlife fixture `prison`, alive, every
 perk box off, the same iteration and cap), and every save carries
-`prison.world` v1 {perk, craft} (research/prison-craftables.md §9.1) and a v9
+`prison.world` v1 {perk, craft} (research/prison.md §B.9.1) and a v9
 `afterlife` row.
 """
 import json
@@ -120,7 +120,7 @@ PERK = {'iteration': 1, 'boxes': {p: 0 for p in ('sleight_on', 'electric_cherry_
 
 def world_node(pieces=FRESH, tables='--', keydoors=0, extra=None, perk=None, quest=None):
     """prison.world v1 {perk, craft}; v2 {perk, craft, quest} when `quest` is
-    given (research/prison-quest.md §5). The capture writes v2."""
+    given (research/prison.md §C.5). The capture writes v2."""
     data = {'perk': json.loads(json.dumps(perk or PERK)),
             'craft': {'pieces': pieces, 'tables': tables, 'keydoors': keydoors}}
     if quest is not None:
@@ -836,7 +836,7 @@ class MobCraftTests(CraftCase):
     def test_t23_late_mob_payload_size_reported(self):
         from savequit_contract import serialize, ROWS, BANK_CAPACITY, CAPACITY_ERROR
         worst = self.fmt(build={'pieces': 'CCCCCCHCCCCCHHHHF', 'tables': '21', 'ext': 31})
-        self.assertEqual(worst['size'], 58)  # craftables-shared.md §7.2: +0 vs PC
+        self.assertEqual(worst['size'], 58)  # buildables.md §C.7.2: +0 vs PC
         state = {k: json.loads(d) for k, s, t, d in ROWS}
         state.update(launch=dict(LAUNCH), map='zm_prison', round=38, timestamp=4294967, character='3',
                      points=154320, kills=4123, downs=3, headshots=1890, equipment=['alcatraz_shield_zm'],

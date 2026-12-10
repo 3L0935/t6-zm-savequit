@@ -1,7 +1,7 @@
 // Origins (zm_tomb) world replay: records, gramophone, chamber, crypt discs and
 // the Panzer cadence. The `restore_power` half of _savequit_tomb.
 //
-// Design: research/tomb-staffs-s2.md §4 (records, door, gramophone location,
+// Design: research/tomb.md §B.4 (records, door, gramophone location,
 // chamber zone, discs), §7 (Panzer cadence) and §9 step 5 (the pipeline). The
 // generators are replayed first by _savequit_tomb_power; this module runs after
 // them, inside the same core power slot, and before the core doors and debris.

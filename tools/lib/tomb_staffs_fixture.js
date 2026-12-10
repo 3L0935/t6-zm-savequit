@@ -3,7 +3,7 @@
 // capture (mod/_savequit_tomb_staffs.gsc) reads and the staff replay
 // (_savequit_tomb_staffs_replay.gsc, _savequit_tomb_staffs_charger.gsc) drives,
 // reduced to their observable effects. A model, not the stock code: every
-// branch cites the body it stands for. Map: research/tomb-save-points.md.
+// branch cites the body it stands for. Map: research/tomb.md.
 //
 // O/ = artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/, OZ/ = O/zombies/.
 //   pieces    stubs of elemental_staff_<e> (O/zm_tomb_craftables.gsc:222-326):
@@ -23,7 +23,7 @@
 //             update_staff_accessories (zm_tomb_utility.gsc:1639-1721),
 //             track_staff_weapon_respawn (craftables:1243-1331),
 //             watch_staff_usage on weapon_change (zm_tomb_utility.gsc:611-664).
-// Ammo defaults: the W/ dump of research/tomb-staffs-s2.md §8.
+// Ammo defaults: the W/ dump of research/tomb.md §B.8.
 //
 // Every stock contract a replay can break is recorded as a `violation` (a
 // later real event would dereference a deleted model, reward a piece twice,

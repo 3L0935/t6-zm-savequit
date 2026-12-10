@@ -2,17 +2,17 @@
   "scope": "PC stock FF extraction only; no Android runtime parity",
   "tools": {
     "unlinker": {
-      "path": "/home/elo/.local/share/t6-savequit/tools/oat/Unlinker",
+      "path": "~/.local/share/t6-savequit/tools/oat/Unlinker",
       "sha256": "fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23"
     },
     "gsc-tool": {
-      "path": "/home/elo/.local/share/t6-savequit/tools/gsc/gsc-tool",
+      "path": "~/.local/share/t6-savequit/tools/gsc/gsc-tool",
       "sha256": "0b6ea1d220a88eaf86d01a757e23fbf3ff3b15d6b6beba8ead75485856d57bf2"
     }
   },
   "zones": [
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit.ff",
+      "path": "<BO2>/zone/all/zm_transit.ff",
       "zone": "zm_transit",
       "sha256": "a77b22580d701c7206134003fc89468028e8f7f3ae520d5aa53b437aa2a7c38d",
       "sha256_after": "a77b22580d701c7206134003fc89468028e8f7f3ae520d5aa53b437aa2a7c38d",
@@ -22,7 +22,7 @@
       "listed_references_without_asset": []
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit_patch.ff",
+      "path": "<BO2>/zone/all/zm_transit_patch.ff",
       "zone": "zm_transit_patch",
       "sha256": "71668a58dd0aa278f6cf47a5a579588c92279b6d98e7d61dbc345c0dde1f4d5b",
       "sha256_after": "71668a58dd0aa278f6cf47a5a579588c92279b6d98e7d61dbc345c0dde1f4d5b",
@@ -39,7 +39,7 @@
       ]
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_highrise.ff",
+      "path": "<BO2>/zone/all/zm_highrise.ff",
       "zone": "zm_highrise",
       "sha256": "f054324d76d164cd73070f6fbe628de41dd018a81bcf874b78726409577fc01d",
       "sha256_after": "f054324d76d164cd73070f6fbe628de41dd018a81bcf874b78726409577fc01d",
@@ -49,7 +49,7 @@
       "listed_references_without_asset": []
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_highrise_patch.ff",
+      "path": "<BO2>/zone/all/zm_highrise_patch.ff",
       "zone": "zm_highrise_patch",
       "sha256": "30a5a6c8813dbc04f368cfc908ff8b4514efe2bcf73f87ca6517e9b84229079e",
       "sha256_after": "30a5a6c8813dbc04f368cfc908ff8b4514efe2bcf73f87ca6517e9b84229079e",
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_prison.ff",
+      "path": "<BO2>/zone/all/zm_prison.ff",
       "zone": "zm_prison",
       "sha256": "ebfd53156542bc61e842087879475c7515851ddcc6d4f0ae743099590177dcb1",
       "sha256_after": "ebfd53156542bc61e842087879475c7515851ddcc6d4f0ae743099590177dcb1",
@@ -74,7 +74,7 @@
       "listed_references_without_asset": []
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_prison_patch.ff",
+      "path": "<BO2>/zone/all/zm_prison_patch.ff",
       "zone": "zm_prison_patch",
       "sha256": "9406051d93926944167af3824ddb9ba2f11c6b40b16df9d752dcb832b48ba109",
       "sha256_after": "9406051d93926944167af3824ddb9ba2f11c6b40b16df9d752dcb832b48ba109",
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_buried.ff",
+      "path": "<BO2>/zone/all/zm_buried.ff",
       "zone": "zm_buried",
       "sha256": "3dab5fec484415b9d72098a581fa9cf59a5407612dc21b8bd89cc32bfd634e81",
       "sha256_after": "3dab5fec484415b9d72098a581fa9cf59a5407612dc21b8bd89cc32bfd634e81",
@@ -97,7 +97,7 @@
       "listed_references_without_asset": []
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_buried_patch.ff",
+      "path": "<BO2>/zone/all/zm_buried_patch.ff",
       "zone": "zm_buried_patch",
       "sha256": "c27f6666dbc61eb800e3350da60e63db163fbaf72d7f9c1d3efed46d2d6ebd13",
       "sha256_after": "c27f6666dbc61eb800e3350da60e63db163fbaf72d7f9c1d3efed46d2d6ebd13",
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_tomb.ff",
+      "path": "<BO2>/zone/all/zm_tomb.ff",
       "zone": "zm_tomb",
       "sha256": "663c2f6e275fb6a8a2844bcc0e31808abe681ce7c2a2ddc6f616ef98fc7cd0b5",
       "sha256_after": "663c2f6e275fb6a8a2844bcc0e31808abe681ce7c2a2ddc6f616ef98fc7cd0b5",
@@ -122,7 +122,7 @@
       "listed_references_without_asset": []
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_tomb_patch.ff",
+      "path": "<BO2>/zone/all/zm_tomb_patch.ff",
       "zone": "zm_tomb_patch",
       "sha256": "770d8a2c3558c9e4c981d8d6db6bd67698111f01e8be32423c66b71719b4c2ca",
       "sha256_after": "770d8a2c3558c9e4c981d8d6db6bd67698111f01e8be32423c66b71719b4c2ca",
@@ -139,15 +139,15 @@
     }
   ],
   "reported_errors": [
-    "extraction failed or inventory mismatch: /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_transit_patch.ff",
-    "extraction failed or inventory mismatch: /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_highrise_patch.ff",
-    "extraction failed or inventory mismatch: /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_prison_patch.ff",
-    "extraction failed or inventory mismatch: /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_buried_patch.ff",
-    "extraction failed or inventory mismatch: /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/zm_tomb_patch.ff",
-    "disasm failed: /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.disasm.txt",
-    "decomp failed: /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.decomp.txt",
-    "disasm failed: /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.disasm.txt",
-    "decomp failed: /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see /home/elo/.timon/worktrees/a6f69a53-1b50-4282-88c5-3510aaf631d1/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.decomp.txt"
+    "extraction failed or inventory mismatch: <BO2>/zone/all/zm_transit_patch.ff",
+    "extraction failed or inventory mismatch: <BO2>/zone/all/zm_highrise_patch.ff",
+    "extraction failed or inventory mismatch: <BO2>/zone/all/zm_prison_patch.ff",
+    "extraction failed or inventory mismatch: <BO2>/zone/all/zm_buried_patch.ff",
+    "extraction failed or inventory mismatch: <BO2>/zone/all/zm_tomb_patch.ff",
+    "disasm failed: <WORKTREE>/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see <WORKTREE>/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.disasm.txt",
+    "decomp failed: <WORKTREE>/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh; see <WORKTREE>/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zm_tomb_giant_robot.gsh.decomp.txt",
+    "disasm failed: <WORKTREE>/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see <WORKTREE>/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.disasm.txt",
+    "decomp failed: <WORKTREE>/artifacts/map-scripts/raw/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh; see <WORKTREE>/artifacts/map-scripts/logs/zm_tomb_patch/maps/mp/zombies/_zm_ai_mechz.gsh.decomp.txt"
   ],
   "generic_scripts": [
     {
@@ -1108,7 +1108,7 @@
   ],
   "core_zones": [
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/common_zm.ff",
+      "path": "<BO2>/zone/all/common_zm.ff",
       "sha256": "b0663e765b50a17e3e7a53e2675ca18a1eeca186e0356df74e9b2c615f09ce9e",
       "zone": "common_zm",
       "list_exit": 0,
@@ -1128,7 +1128,7 @@
       "sha256_after": "b0663e765b50a17e3e7a53e2675ca18a1eeca186e0356df74e9b2c615f09ce9e"
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff",
+      "path": "<BO2>/zone/all/patch_zm.ff",
       "sha256": "f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47",
       "zone": "patch_zm",
       "list_exit": 0,
@@ -1337,7 +1337,7 @@
       "sha256_after": "f5a27345a61de5fabd735f45f05b127e95ad9a488619bd7fbc96ac14c5ab4d47"
     },
     {
-      "path": "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/code_post_gfx_zm.ff",
+      "path": "<BO2>/zone/all/code_post_gfx_zm.ff",
       "sha256": "dc44f775074e010e37f3fbdf60fc21af1de2582634432cd6057d6eecd0099942",
       "zone": "code_post_gfx_zm",
       "list_exit": 0,

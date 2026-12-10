@@ -1,6 +1,6 @@
 """The mod's windows yield to the stock invulnerable sequences, executed offline.
 
-Design: research/gate-release-stock-yield.md (task t_96e2f263), §3.3 and §5;
+Design: research/resume.md (task t_96e2f263), §3.3 and §5;
 elo's decisions of 2026-11-11: the window's end slides while a tight per-map
 predicate holds, capped at +15 s; Die Rise guarded now; Moon has no guard; the
 Mob fake-death sub-phase and electric chair stay overridden.

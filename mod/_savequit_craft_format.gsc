@@ -1,5 +1,5 @@
 // The `craft` object: the ONE declaration, shared by every `_zm_craftables`
-// map. Design: research/craftables-shared.md §7.1.
+// map. Design: research/buildables.md §C.7.1.
 //
 //   { "pieces": "<one letter per row piece, table order>",
 //     "tables": "<one char per open row, table order>",

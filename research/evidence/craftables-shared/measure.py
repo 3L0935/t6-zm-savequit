@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'lib'))
 from savequit_contract import ROWS, serialize, dump, MAX_CHUNKS, CHUNK_SIZE, VERSION  # noqa: E402
 
-SCRATCH = '/home/elo/.hermes/profiles/researcher/cache/scratch'
+SCRATCH = '<AGENT_CACHE>/cache/scratch'
 ENTS = {
     'zm_prison': SCRATCH + '/prison-ents/maps/mp/zm_prison.d3dbsp.ents',
     'zm_tomb': SCRATCH + '/tomb-ents/maps/mp/zm_tomb.d3dbsp.ents',

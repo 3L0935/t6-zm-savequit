@@ -1,8 +1,8 @@
 // Mob of the Dead map-owned payload `prison.world`: the ONE declaration of
 // its envelope, version 2 written, versions 1 and 2 read.
 //
-// Designs: research/prison-craftables.md §9.1, research/craftables-shared.md
-// §7.1 (v1) and research/prison-quest.md §5 (v2). It rides in the existing
+// Designs: research/prison.md §B.9.1, research/buildables.md
+// §7.1 (v1) and research/prison.md §C.5 (v2). It rides in the existing
 // `power` map_state envelope, like highrise.world and tomb.world: no schema
 // row, no fingerprint change (the `power` row text is unchanged,
 // _savequit_schema.gsc).
@@ -66,7 +66,7 @@ carries(node, key)
 // True when the data object of a prison.world node carries `craft`. A save
 // without it (every v6-v8 Mob save, a prison.world without `craft`, any other
 // power model, the afterlife lane's model before this envelope) is refusal
-// #11, not a shape error (research/craftables-shared.md §6.1).
+// #11, not a shape error (research/buildables.md §C.6.1).
 has_craft(node) { return carries(node, "craft"); }
 
 // False on a pre-merge `{craft}` world.

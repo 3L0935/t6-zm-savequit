@@ -3,8 +3,8 @@
 // (_savequit_tomb_staffs_replay::readback), so what a save claims and what a
 // resume checks cannot drift apart.
 //
-// Map of the state and of every refusal below: research/tomb-save-points.md
-// (task t_e05f45cf). Design of the stages: research/tomb-staffs-s2.md §2.
+// Map of the state and of every refusal below: research/tomb.md
+// (task t_e05f45cf). Design of the stages: research/tomb.md §B.2.
 // O/ = artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/, OZ/ = O/zombies/.
 //
 // Read-only. Stock references go through getfunction elsewhere; this file
@@ -352,7 +352,7 @@ misses()
 // --- capture ----------------------------------------------------------------
 
 // "" when the four staffs sit in states the replay rebuilds, else the first
-// refusal label (research/tomb-save-points.md §3). Runs after
+// refusal label (research/tomb.md §A.3). Runs after
 // _savequit_tomb::staffs_error, which guarantees the registry it walks.
 refusal(player)
 {

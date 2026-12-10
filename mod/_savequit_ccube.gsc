@@ -1,7 +1,7 @@
 // zm_ccube_u_waw extension: power only, everything else is the core.
 //
 // Selected by the measured launch tuple zm_ccube_u_waw / zclassic / default
-// (device save of 2026-11-10, research/power-replay-generic.md). The map's
+// (device save of 2026-11-10, research/power.md). The map's
 // power is a private three-part build plus a lever (_savequit_ccube_power);
 // the generic switch only replayed the BO2 flag and left the build fresh.
 //

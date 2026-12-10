@@ -1,7 +1,7 @@
 """Origins (zm_tomb) elemental staffs: capture, strict parse, replay, readback.
 
-Map of the state and of every refusal: research/tomb-save-points.md (task
-t_e05f45cf); stage design: research/tomb-staffs-s2.md §2, §6-§8, §11. These
+Map of the state and of every refusal: research/tomb.md (task
+t_e05f45cf); stage design: research/tomb.md §B.2, §B.6-§B.8, §B.11. These
 tests run the real capture classifier (mod/_savequit_tomb_staffs.gsc), the
 format (_savequit_tomb_format.gsc), the replay (_savequit_tomb_staffs_replay.gsc,
 _savequit_tomb_staffs_charger.gsc) and the core restore through the offline

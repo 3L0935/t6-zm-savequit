@@ -1,4 +1,4 @@
-// Structural v7 validation of the `offhand` row (research/offhand-capture.md Q6).
+// Structural v7 validation of the `offhand` row (research/capture.md Q6).
 // Live feasibility (map registry, give route) belongs to _savequit_offhand::plan.
 #include scripts\zm\_savequit_json;
 

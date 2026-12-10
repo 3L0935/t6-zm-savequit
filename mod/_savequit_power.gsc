@@ -1,4 +1,4 @@
-// Generic switch capability. Evidence: research/power-generic-visual-feasibility.md.
+// Generic switch capability. Evidence: research/power.md.
 // No flag synthesis, polling, trigger impersonation or cosmetic replay.
 // No stock utility include: the flag table is read directly and the only stock
 // call is the qualified power primitive.
@@ -87,7 +87,7 @@ apply(plan)
 }
 
 // The generic ON: the stock primitive, then a readback of the flag it is meant
-// to set (research/power-replay-generic.md Q4, "Generic readback"). The report
+// to set (research/power.md Q4, "Generic readback"). The report
 // states the measured flag, never the map's own dressing: that is what
 // `power-visual-not-replayed` says. An extension that refused its own replay
 // may fall back to this with a saved ON.

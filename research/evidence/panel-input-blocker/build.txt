@@ -79,6 +79,6 @@ GSC Tool 1.6.2.364 created by xensik
 parsed t6/_savequit_transit_power.gsc
 GSC Tool 1.6.2.364 created by xensik
 parsed t6/main.gsc
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/github/t6-zm-savequit/build/panel-input-audit/mod.ff
-7aedc6d63f0e1180d8834846953e2f100e4aa86804d73f9c0df37e71db8e619c  /home/elo/github/t6-zm-savequit/build/panel-input-audit/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/github/t6-zm-savequit/build/panel-input-audit/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  build/panel-input-audit/mod.ff
+7aedc6d63f0e1180d8834846953e2f100e4aa86804d73f9c0df37e71db8e619c  build/panel-input-audit/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  build/panel-input-audit/mod.json

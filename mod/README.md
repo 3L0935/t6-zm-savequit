@@ -18,7 +18,7 @@ playable release. Android runtime acceptance is still required.
 | `_savequit_entry.gsc` | in-world use volume and confirmation |
 | `_savequit_provider.gsc` | HUD provider: map-start intent question, loadout summary, list |
 | `_savequit_status.gsc` | phase line and invulnerability indicator: pure decisions (LOADING until the gate returns, LOADED on `sq_map_start_complete`, the protection window and its bounds, `(invincible)` only while that window holds on a map the audit settled) |
-| `_savequit_stock_yield.gsc` | per-map stock invulnerable sequences a window yields to at its bound: the sliding end, capped at +15 s (research/gate-release-stock-yield.md) |
+| `_savequit_stock_yield.gsc` | per-map stock invulnerable sequences a window yields to at its bound: the sliding end, capped at +15 s (research/resume.md (part E)) |
 | `_savequit_players.gsc` | the shared player lookups (one definition for entry, resume, transit) |
 | `_savequit_capture.gsc` | live state capture at the round boundary |
 | `_savequit_nuketown.gsc` | Nuketown adapter: measured launch tuple, player state + perk machines, named world warnings |
@@ -42,11 +42,11 @@ The Saved Games panel is provided by `_savequit_index.gsc`,
 `_savequit_panel.gsc`, `_savequit_input.gsc` and `_savequit_hud.gsc`.
 The native pause Quit is unchanged; `end_game` with `host_ended_game` preserves
 the save. No script runs while the server frame is paused
-(`research/gsc-input-and-pause.md`).
+(`research/input-and-quit.md` (part A)).
 
 The replay library (`_savequit_restore.gsc`) and standalone probe hooks
 (`_savequit_resume.gsc`, `_savequit_boundary.gsc`) are retained. The Android
-synthetic-save proof in [restore-replay.md](../research/restore-replay.md)
+synthetic-save proof in [restore.md](../research/restore.md#part-a-restore-by-replay-implementation-and-android-proof)
 exercises those hooks, not the merged entry pipeline. The shipped entry uses
 `_savequit_main` and `_savequit_adapters::apply_restore` (validate, independent
 pre_restore snapshot, apply, rollback or terminal exit). TranZit registers
@@ -62,7 +62,7 @@ checked before construction. Missing prerequisites refuse before mutation.
 For TranZit, a foreign power model/version refuses the resume before mutation. Parsing and
 indexing still preserve opaque envelopes. A door already open is conforming,
 not a failure. Planning skips never block the rest of the restore. See
-[the limits and evidence](../research/restore-replay.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). A map without a registered extension now resumes through the generic core: the player state and recognized doors/debris are replayed, power is observed through the stock `power_on` flag (see "Generic switch power" below), and every other world capability it cannot prove is named and retained — `power` itself is no longer in the retained set. A reversible failure restores an independent snapshot;
+[the limits and evidence](../research/restore.md#review-correction-map-owned-power-and-skip-taxonomy-2026-10-30). A map without a registered extension now resumes through the generic core: the player state and recognized doors/debris are replayed, power is observed through the stock `power_on` flag (see "Generic switch power" below), and every other world capability it cannot prove is named and retained — `power` itself is no longer in the retained set. A reversible failure restores an independent snapshot;
 a failure after entering door/debris replay exits with the round gate held and
 forbids rollback/retry. This bridge has no PC or Android runtime acceptance. Do not install the
 standalone resume hook alongside the shipped gate.
@@ -83,7 +83,7 @@ quota is spent (`solo_lives_given >= 3` and flag `solo_revive`, the counters the
 core already saves), the stock turns the revive use trigger off for good and
 flies the machine away; that revive is read **arrived and disabled**, never as a
 delivery still due. Design and evidence:
-[nuketown-perk-arrival.md](../research/nuketown-perk-arrival.md).
+[nuketown.md](../research/nuketown.md#part-a-nuketown-perk-arrival-replay-the-fall-or-recall-the-machine-2026-11-05).
 
 - **Capture** refuses a missing, duplicate or unknown machine identity. A stock
   delivery in flight (lock `perk_vehicle_bringing_in_perk` raised, not by us) is
@@ -187,10 +187,10 @@ maps; it selects nothing. `b2w` rows (`zm_ccube_u_waw`, `zm_ccube_waw`,
 `zm_rancid_waw`) are inert: they record the waw2bo2 layer that ships in
 `sq_b2w`. The nine `dlc5` rows (Zombies Declassified) are refused only when the
 generic core runs on one of them (`refused:dlc5:<asset>`); their extension is
-the `dlc5` rows of `entries()` (research/dlc5-adapter.md). The `native-bo2-usermap` row (`zm_octagonal`), and any level the
+the `dlc5` rows of `entries()` (research/dlc5.md (part A)). The `native-bo2-usermap` row (`zm_octagonal`), and any level the
 `_zm_usermap` template marked (`level._usermap == 1`), is refused by name: the
 generic core adds `refused:native-bo2-usermap:<asset>` to the restore report
-and still restores only what it owns (research/family-bundles.md §3). The
+and still restores only what it owns (research/release-packaging.md §B.3). The
 measured map additionally names what sits outside every stock scan: the
 `doors-outside-stock-scan:script-spawned-debris` label and its count (15,
 `debris_triggers.gsc:20-34`) travel with the refusal; a label only, never
@@ -224,7 +224,7 @@ core alone:
   `hull`, `ground`, `ground-entity`, `settle`), `position-dryrun:pass`, and
   `restored: position` on a verified teleport. One line per resume goes to
   `sq_diag_position`. Design and evidence:
-  `research/position-restore-design.md`. The map adapters keep their measured
+  `research/restore.md` (part B). The map adapters keep their measured
   position replay through the shared `restore_position` clamp-and-report path.
 
 `level.sq_restore_report` carries `restored`, `skipped`, `unsupported` and
@@ -275,7 +275,7 @@ unchanged: overflow never replaces a committed save. Quest branches and exact
 part positions are outside this implementation.
 
 These are offline-tested code paths, not PC or Android device acceptance.
-See [the replay contract and evidence](../research/buildables.md).
+See [the replay contract and evidence](../research/buildables.md#part-a-buildables-pc-stock-evidence-and-remaining-work).
 
 ## Deployed equipment (schema v5)
 
@@ -310,7 +310,7 @@ refused the same way.
 Operational turbine health, decay phase, local power and EMP duration are not
 reconstructed: stock defaults and stock threads rebuild them. The transform
 staging and watcher handshake are unverified in game; the device protocol is in
-[research/buildables.md](../research/buildables.md).
+[research/buildables.md](../research/buildables.md#part-a-buildables-pc-stock-evidence-and-remaining-work).
 
 ## Offhand: lethal, tactical, placeable mine (schema v7)
 
@@ -362,7 +362,7 @@ the three stock classes:
   Losing grenades does not justify refusing every existing save.
 
 Planted claymores (world objects in `self.claymores`) are not saved. Design,
-binary and source evidence: [research/offhand-capture.md](../research/offhand-capture.md).
+binary and source evidence: [research/capture.md](../research/capture.md#part-b-offhand-capture-and-restore-lethal-tactical-placeable-mine).
 Offline-tested only; the in-game checks M1-M3 of that document are pending.
 
 ## Emulated perks (schema v8)
@@ -419,7 +419,7 @@ catches a renamed seam function. Method names are checked against the guest
 
 This is the guard that catches a PC-only stock helper such as `get_players()`
 before a phone run; the incident, limits and evidence are in
-[research/android-call-surface.md](../research/android-call-surface.md). It
+[research/android-guest-gsc.md](../research/android-guest-gsc.md#part-a-android-call-surface-the-get_players-entry-failure-and-the-generic-guard). It
 checks name existence in the **server** resolver only: a client-only name is out
 of scope (§5 of that document), and argument counts are not checked.
 
@@ -549,7 +549,7 @@ the run has not written and a save already exists for the map: that protects a
 save the player did not agree to replace, without gagging the run's own refresh
 on later boundaries (`rt.writes`).
 
-See `research/ask-before-restore.md` for source evidence and device checks.
+See `research/panel.md` (part G) for source evidence and device checks.
 
 ### HUD provider (`_savequit_provider.gsc`)
 
@@ -643,7 +643,7 @@ if (!isdefined(ok)) { /* level.sq_error; do not quit */ }
 `capture_state(player)` returns the validated tree and writes nothing.
 `capture_and_write(player, pending)` writes it and returns undefined with `level.sq_error` on any required-field failure;
 no key is written in that case. Read the field table, door identity and coverage
-limits in [research/state-capture.md](../research/state-capture.md). Highlights:
+limits in [research/capture.md](../research/capture.md#part-a-state-capture-at-the-inter-round-boundary). Highlights:
 
 - no per-map constants: map name, round, doors, craftables and equipment are
   discovered through stock level fields and `getentarray`;
@@ -728,7 +728,7 @@ does not hold the driver.
 **Measured VM constraint:** a plain array passed to a function is not shared on
 the T6Requiem build (structs are). Builders therefore take a struct and return
 the array; `tools/lib/gsc_offline.js` copies array arguments to catch this
-offline. See `research/restore-replay.md`.
+offline. See `research/restore.md` (part A).
 
 ## State API
 
@@ -846,7 +846,7 @@ Android `HudElem_UpdateClient` (`0xa2b7b4`, checks `0xa2b930..978`) copies only
 **31 elements per category per client**, shared with stock/global HUD. The stock
 occupancy N is unknown, so 12 deliberately leaves 19 places but does not prove
 N + 12 <= 31. Only in-game inventory can establish the actual margin. Evidence:
-`research/panel-hud-static-audit.md` and `research/evidence/guest-panel-engine.asm`.
+`research/panel.md` (part B) and `research/evidence/guest-panel-engine.asm`.
 
 Nothing hides the stock gameplay
 HUD, so the panel must outrank it: observed stock sorts in the local
@@ -931,7 +931,7 @@ instead of only registration:
 
 What that does **not** establish is which physical control each name is on the
 port, and whether `attack`/`frag` can be pressed at all: E3 on PC
-(`research/input-probes.md`) observed edges only for `use` (`+activate`/E),
+(`research/input-and-quit.md` (part B)) observed edges only for `use` (`+activate`/E),
 `melee` (Q) and `aim` (right mouse), and no Android input run exists yet
 (`notes/STATUS.md`). The mapping is therefore a design decision over a proven
 surface, not a measurement; replacing `bindings()` with a measured one changes
@@ -943,7 +943,7 @@ the localized glyphs the stock HUD uses.
 name has no conventional guest table row, but it is not a missing function: the
 guest VM dispatches `getdvar` as opcode `OP_GetDvar` (guest `0x57c8ac`, helper
 `Scr_GetDvar 0x4cfb50`) and resolves a missing dvar to the empty string
-(`research/panel-hud-static-audit.md`, "getdvar: present as VM opcode"). The
+(`research/panel.md` (part B), "getdvar: present as VM opcode"). The
 Android read-through is still an in-game check, not an offline guarantee.
 
 ## Pool and publication
@@ -962,7 +962,7 @@ logical counter greater than all retained committed/pending markers, so process
 uptime resets do not affect listing or eviction. Old v1 markers without this
 counter remain readable and rank before new writes, ordered by their old
 timestamps. The payload timestamp remains informational uptime. Counter overflow
-refuses the write. See [clock evidence](../research/restart-stable-clock.md).
+refuses the write. See [clock evidence](../research/storage.md#part-f-restart-stable-save-ordering).
 Pending-only slots stay reserved.
 All writers must be serialized; `plan`/`apply` contain no waits or threads.
 
@@ -979,7 +979,7 @@ GSC harness exercises every write cut for both publication cases.
 
 These guarantees cover interruptions **between key assignments**. They do not
 make whole-config rewrites atomic or acknowledge durable disk flush. See
-[storage evidence and remaining experiments](../research/storage-core-gsc.md).
+[storage evidence and remaining experiments](../research/storage.md#part-b-gsc-storage-core-offline-implementation-evidence).
 
 ## Generic switch power
 
@@ -1029,7 +1029,7 @@ Die Rise and Factory have trigger-only handlers: generic flag replay cannot
 replay their lever or full handler. The existing Die Rise player-only extension
 keeps its own profile and named omissions pending its power extension work.
 Nuketown deliberately owns an empty power envelope; TranZit keeps its provider.
-Evidence: [source feasibility](../research/power-generic-visual-feasibility.md).
+Evidence: [source feasibility](../research/power.md#part-c-generic-power-and-switch-visuals-source-feasibility).
 Offline tests execute the real GSC through `tools/test_roundtrip`; they do not
 establish PC or Android runtime acceptance. Build with
 `timeout 600 tools/build_mod.sh --compile-gsc`; deployment remains a separate,
@@ -1045,7 +1045,7 @@ a failed attempted craft/switch exits with the round gate held. Other craftables
 keep their existing unsupported warnings. The opaque power schema is unchanged.
 Build with `tools/build_mod.sh --compile-gsc`; use the deployment instructions
 above only for a planned test. Offline proof and the pending PC/Android runtime
-recipe: [transit-power-replay.md](../research/transit-power-replay.md).
+recipe: [power.md](../research/power.md#part-b-tranzit-power-replay).
 
 ## zm_ccube_u_waw power: `ccube.power` v1 (offline only)
 
@@ -1054,7 +1054,7 @@ Custom map (WaW conversion), registry row `zm_ccube_u_waw / zclassic / default`
 build (panel, handle, wire) plus a lever, which sets the WaW flag
 `electricity_on`; the map's own bridge then sets `power_on`. The generic switch
 only set `power_on` and left the build fresh. Design and map evidence:
-[power-replay-generic.md](../research/power-replay-generic.md) (Q2-Q4).
+[power.md](../research/power.md#part-a-generic-power-replay-why-zm_ccube_u_waw-came-back-unbuilt-and-what-to-save) (Q2-Q4).
 
 `_savequit_ccube.gsc` is the core adapter with two hooks: `capture_power`
 (`_savequit_ccube_power::capture`) and `plan_world`, which keeps the core-only
@@ -1113,7 +1113,7 @@ Origins, solo classic mode (`zm_tomb`), registry rows `tomb / zm_tomb /
 zclassic / *`: every location of the classic mode selects the extension. The
 payload and refusal contract is not restated here: [SPEC §5.4](../docs/SPEC-v1.md)
 holds `tomb.world` v1 in the power envelope and
-[tomb-generators-staffs.md](../research/tomb-generators-staffs.md) the design
+[tomb.md](../research/tomb.md#part-c-origins-zm_tomb-capture-and-replay-design-for-the-six-generators-and-the-staffs) the design
 and stock evidence (device status: research/RECON.md, "Origins generators
 implemented").
 
@@ -1159,8 +1159,8 @@ zm_prison / zclassic / prison` (one row, location measured at
 `zm_prison.gsc:78-79`). The contract (the `afterlife` row, the `prison.world`
 v2 `{perk, craft, quest}` power payload, every refusal and named omission) is
 [SPEC §5.5](../docs/SPEC-v1.md); the afterlife design and stock evidence are
-[prison-afterlife.md](../research/prison-afterlife.md), the quest part's
-[prison-quest.md](../research/prison-quest.md).
+[prison.md](../research/prison.md#part-a-mob-of-the-dead-afterlife-state-refusal-in-the-ghost-phase-perk-power), the quest part's
+[prison.md](../research/prison.md#part-c-mob-of-the-dead-quest-special-gates-flight-and-transport-at-the-inter-round-boundary).
 
 - A ghost is never saved. `_savequit_prison_afterlife::capture_refusal` (C9,
   then G) runs from the core capture before any row is read, on any level with
@@ -1196,8 +1196,8 @@ Device measurements 1-4 of the design §11 are still open, as is the load of
 
 ### Craftables layer files
 
-Designs: [craftables-shared.md](../research/craftables-shared.md) (one layer,
-one table) and [prison-craftables.md](../research/prison-craftables.md) (the
+Designs: [buildables.md](../research/buildables.md#part-c-craftables-on-mob-of-the-dead-and-origins-one-shared-layer-one-table-of-rows) (one layer,
+one table) and [prison.md](../research/prison.md#part-b-mob-of-the-dead-capture-and-replay-of-the-craftables-pieces-shared-inventory-crafted-tables) (the
 Mob hooks).
 
 | File | Concern |
@@ -1243,11 +1243,11 @@ on `tools/lib/craftables_stock_fixture.js`, which executes the extracted stock
 per guard (the trip reward, the step 9 readback common and Mob, every
 unknown-state refusal, the named omissions, the envelope version), each shown
 red (research/evidence/craft-layer/mutants.txt). Not
-device acceptance: research/craftables-shared.md §9 lists the experiments.
+device acceptance: research/buildables.md §C.9 lists the experiments.
 
 ### Quest part files
 
-Design: [prison-quest.md](../research/prison-quest.md) (§4 the savable /
+Design: [prison.md](../research/prison.md#part-c-mob-of-the-dead-quest-special-gates-flight-and-transport-at-the-inter-round-boundary) (§4 the savable /
 not savable table, §6 what Mob still does not save).
 
 | File | Concern |
@@ -1262,7 +1262,7 @@ Capture `refuse:prison-quest-unobservable`, `refuse:prison-brutus-alive`,
 `refuse:prison-quest-live-not-fresh`; terminal `restore: prison quest
 readback (<detail>)`. Offline proof: `tools/lib/prison_quest_tests.py`
 (`QuestMutationTests` holds the guard mutants). Not device acceptance:
-research/prison-quest.md §8 lists the experiments.
+research/prison.md §C.8 lists the experiments.
 
 ## Inter-round save window
 
@@ -1284,7 +1284,7 @@ The gate scans save availability once per resolved tuple and caches the result;
 `active()` and prompt arming never scan slots, markers or metadata. A successful
 write sets that cache to present; a successful game-over deletion clears it.
 Before availability is resolved, an unanswered intent remains inert.
-See [launch/prompt cache evidence](../research/launch-prompt-cache.md).
+See [launch/prompt cache evidence](../research/restore.md#part-d-initialized-launch-identity-and-inter-round-prompt-cache).
 
 Nothing else writes: expiry, a death (`isalive` false), a down
 (`player.laststand`, set at `_zm_laststand.gsc:172`, cleared at `:985`), an open
@@ -1336,7 +1336,7 @@ by the green `ROUND N SAVED` notice, delayed by the same `save_hold_ms()` so it
 arrives after the write and the stall that follows it. Neither line is drawn
 while the panel is open, and `end_game` drops the line for the rest of the
 level. Decisions: `_savequit_status.gsc`; design and evidence:
-`research/hud-status-accuracy.md`.
+`research/hud.md` (part B).
 
 The same element carries the invulnerability indicator: a second line
 `(invincible)` under the phase, or `INVINCIBLE` alone (light blue) when no
@@ -1344,7 +1344,7 @@ phase is live. The engine state is not readable on either build (no getter, no
 field; `isgodmode` is a release stub), so nothing can observe it: the mention is
 either made true by the mod or proved by the audit of every stock
 `disableinvulnerability` call, map by map
-([invulnerability-paths.md](../research/invulnerability-paths.md) §3,
+([hud.md](../research/hud.md) §C.3,
 task t_f917cc28). The rule is read once at the gate
 (`_savequit_main::sq_claim_rule_init`, `_savequit_status::claim_rule`):
 
@@ -1384,7 +1384,7 @@ through the real seams (`tools/lib/hud_status_tests.py`). Without an open
 window nothing is enforced or claimed.
 
 **The bound yields to a stock sequence** (`_savequit_stock_yield.gsc`,
-[gate-release-stock-yield.md](../research/gate-release-stock-yield.md) §3.3,
+[resume.md](../research/resume.md) §E.3.3,
 elo's decisions of 2026-11-11). A window that reaches its bound while a tight
 per-map predicate is true does not disable: its end moves one step (100 ms)
 ahead, re-checked every tick, never past the original bound + 15 s. The
@@ -1413,7 +1413,7 @@ Previous-bank recovery requires a complete readable bank to survive the config
 rewrite. Truncation can lose both banks; neither immediate quit safety nor loss
 limited to one round is guaranteed. The first save has no previous snapshot. The
 PC and Android screenshot, close/restart and restore acceptance remains open; see
-[save-confirmation.md](../research/save-confirmation.md).
+[storage.md](../research/storage.md#part-e-save-confirmation-bounded-publication-notice).
 
 ## Quick Revive (schema v3)
 
@@ -1424,7 +1424,7 @@ still decode and list, but resume is refused with an explicit missing-history
 message: those saves cannot supply a trustworthy Quick Revive allowance.
 No allowance is inferred from downs, perks or revive statistics. Undefined
 values remain null, including the distinction between absent and defined-zero
-free grants. See [v3 evidence and runtime checks](../research/quick-revive-restore-v3.md).
+free grants. See [v3 evidence and runtime checks](../research/quick-revive.md#part-a-quick-revive-restore-schema-v3).
 Offline checks and compilation do not prove machine FX or Android acceptance.
 
 ### Launch identity storage
@@ -1484,7 +1484,7 @@ adds power and the perk machine layout.
 
 ### Die Rise world: power and machine layout (step 2 lot 1, offline only)
 
-Design and stock evidence: [die-rise-step2-design.md](../research/die-rise-step2-design.md).
+Design and stock evidence: [die-rise.md](../research/die-rise.md#part-c-die-rise-step-2-power-switch-elevators-and-machines).
 The map-owned payload is declared once in `_savequit_highrise_format.gsc`:
 
 ```json
@@ -1601,7 +1601,7 @@ A saved Die Rise state therefore carries empty `craftables` and empty
 still resume.
 
 **The remaining limit is map progression, stage 4 ("Progression") of
-[the staged design](../research/die-rise-adapter-design.md).** As soon as the player
+[the staged design](../research/die-rise.md#part-b-die-rise-adapter-design).** As soon as the player
 has built one piece (a springpad, the Sliquifier, the keys) or carries a piece,
 or has deployed equipment, the boundary capture is refused fail-closed with
 `die-rise: map progression is not restorable in this version`. On Die Rise, Save
@@ -1614,4 +1614,4 @@ the run.
 Unsupported player state is refused before mutation. Platform, PaP and revive
 safety predicates belong to the future full map profile. This player-only
 profile has offline coverage only and is not device acceptance. See
-[the staged design](../research/die-rise-adapter-design.md).
+[the staged design](../research/die-rise.md#part-b-die-rise-adapter-design).

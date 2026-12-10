@@ -1,7 +1,7 @@
 // E3 input probe (task 1245b280): are the gameplay-button builtins readable
 // while the controls are frozen, and is a hold distinguishable from a tap?
 //
-// research/gsc-input-and-pause.md section 1.4: usebuttonpressed /
+// research/input-and-quit.md section 1.4: usebuttonpressed /
 // meleebuttonpressed / adsbuttonpressed OR the current and the previous button
 // word, so a reader sees "true" for at least one frame after the physical
 // release. This probe stamps every edge with a monotonic ms value and a frame

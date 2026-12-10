@@ -1,6 +1,6 @@
 # Panel text scale probe — six pages, one loose script
 
-The single probe specified by [`research/panel-text-scale.md` §5](../../../research/panel-text-scale.md).
+The single probe specified by [`research/panel.md` §C.5](../../../research/panel.md#part-c-panel-text-scale-anchors-and-residue-what-the-ports-hud-renderer-does).
 It settles the three questions that document leaves open — whether the port
 discards a sub-1.0 `fontscale` and why, whether `font` is a usable smaller-size
 lever, and whether `destroy()` reaches the client — because the guest ELF that
@@ -16,7 +16,7 @@ crash the port, see [../panel/README.md](../panel/README.md)).
 | --- | --- |
 | source `tools/probe/panel-scale/zzz_sq_scale.gsc` (283 lines) | `c23abc658772998fccac2de50386bddd06b5387974f33a33e42b5f59d953439f` |
 | compiled bytecode as shipped in `mod.iwd` (7 658 bytes) | `c183504dac070ae3d1918573b9d1b5fe57fc4ba918cdb74c4114af81cd84fe9d` |
-| listing as it sits in `research/panel-text-scale.md` §5.2 | same as the source, `c23abc65…` |
+| listing as it sits in `research/panel.md` §C.5.2 | same as the source, `c23abc65…` |
 
 Both values are the ones §5.2 of the document already recorded, reproduced here
 through the project pipeline (`tools/build_mod.sh --compile-gsc`, gsc-tool
@@ -103,7 +103,7 @@ that after any edit to either side — the two hashes in the first table must
 match:
 
 ```sh
-awk '/^```c$/{f=1;next} /^```$/{f=0} f' research/panel-text-scale.md | sha256sum
+awk '/^```c$/{f=1;next} /^```$/{f=0} f' research/panel.md (part C) | sha256sum
 sha256sum tools/probe/panel-scale/zzz_sq_scale.gsc
 ```
 
@@ -132,7 +132,7 @@ adb shell wm size > artifacts/panel-text-scale/wm-size.txt
 
 # 4. launch, then Zombies > Solo > Green Run > Town > Survival > Start Match
 adb shell am start -n com.t6requiem.bo2arm/org.wiiucoop.bo2android.MenuActivity
-# navigation coordinates (2448x1848), from research/round-gate-android.md
+# navigation coordinates (2448x1848), from research/resume.md (part G)
 # "Reproduction and safety":
 #   Zombies (1810,850)  Solo Play (960,770)  Green Run (1224,850)
 #   Town (1290,690)     Survival heading (1660,575)  Start Match (260,250)
@@ -151,7 +151,7 @@ adb shell "rm /sdcard/Emu/pluto_t6_full_game/scripts/zm/zzz_sq_scale.gsc"
 Notes the procedure relies on:
 
 - The port scans loose `scripts/zm/*.gsc` before the loaded zones and runs what
-  it finds (`research/android-port.md` §2, `scrcustom_load 0x90a2e4`), which is
+  it finds (`research/t6requiem-port.md` §F.2, `scrcustom_load 0x90a2e4`), which is
   how every `zzz_sq_*` probe has run so far. One file, one canonical path, no
   collision with a stock script.
 - Step 5's 35-frame burst is ≥ 70 s wall time (2 s sleep plus capture) against a

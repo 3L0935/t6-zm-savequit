@@ -29,7 +29,7 @@ valid(n)
         if (!isdefined(parent) || parent.kind != "string") return 0;
         if (parent.value != "world" && parent.value != "bus") return 0;
         // One stock owner slot per equipment: a duplicate would make the
-        // watcher delete the first model (research/buildables-deployed-replay.md).
+        // watcher delete the first model (research/buildables.md).
         for (j = 0; j < i; j++)
             if (at(items.items[j], "equipment").value == at(row, "equipment").value
                 && at(items.items[j], "owner").value == at(row, "owner").value) return 0;

@@ -1,4 +1,4 @@
-file: /home/elo/.hermes/profiles/researcher/cache/scratch/sbx/config_zm.cfg  bytes=74191  sha256=450bd6abb0ddbe3fbeef51901d84e3c49ce16ca9a5a9ad80138aa6064816f58c
+file: <AGENT_CACHE>/cache/scratch/sbx/config_zm.cfg  bytes=74191  sha256=450bd6abb0ddbe3fbeef51901d84e3c49ce16ca9a5a9ad80138aa6064816f58c
 seta lines: 801; longest line: 1043 chars
 sq_slot keys: 304 (16 slots, chunk index c0..c15), chunk keys: 256, non-empty chunk values: 50
 longest sq_slot value: 691 chars

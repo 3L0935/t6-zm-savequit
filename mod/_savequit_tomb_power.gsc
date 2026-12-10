@@ -1,6 +1,6 @@
 // Origins (zm_tomb) generator replay: the `restore_power` of _savequit_tomb.
 //
-// Design: research/tomb-generators-staffs.md §4.2-4.3. Order, inside the core
+// Design: research/tomb.md §C.4.2-C.4.3. Order, inside the core
 // power slot (before doors and debris, _savequit_restore::apply_core_world):
 //   1. `lost` first: flag generator_lost_to_recapture_zombies before the
 //      sixth generator completes, so pack_a_punch_enable never notifies
@@ -62,7 +62,7 @@ restore_power(player, power)
     rt.restore_irreversible = 1;
     // Staff parts, gems and crafts first: the church part's one-shot thread
     // must be defused before a replayed church capture reaches it
-    // (_savequit_tomb_staffs_replay, design §9 step 3 of tomb-staffs-s2.md).
+    // (_savequit_tomb_staffs_replay, design §9 step 3 of tomb.md).
     if (!scripts\zm\_savequit_tomb_staffs_replay::build(world, player)) return 0;
     if (world.lost)
     {

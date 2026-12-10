@@ -43,7 +43,7 @@
 
 compat_module() { return "maps/mp/waw/_waw2bo2_compat"; }
 
-// B1 marker of the waw2bo2 layer (research/adapter-families-b2w-sample.md §5):
+// B1 marker of the waw2bo2 layer (research/map-families.md §B.5):
 // set once by the compat init (U/waw/_waw2bo2_compat.gsc:16-19).
 b2w_live()
 {

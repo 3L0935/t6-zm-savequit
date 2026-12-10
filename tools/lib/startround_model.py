@@ -17,7 +17,7 @@ Two paths reach the same round number:
 
 `walked(round)` reproduces what the save boundary captures. `jump(round)` is
 what `startRound` alone reconstructs. The difference is exactly one step on
-both scalars at every round >= 2 -- see research/startround-gap.md.
+both scalars at every round >= 2 -- see research/resume.md.
 
 Not modelled here: the engine's own `randomintrange` width (35 or 36 integer
 values), the per-spawner timers, and anything a map script overrides before the

@@ -2,7 +2,7 @@
 // before its spawner, then hand control back to the stock round driver.
 //
 // Why not a notification: between_round_over arrives after the increment but the
-// driver is not held there (research/resume-sequence.md). A listener races the
+// driver is not held there (research/resume.md). A listener races the
 // next round's setup and spawner, so a write could land after the spawner had
 // already started with the wrong budget.
 //

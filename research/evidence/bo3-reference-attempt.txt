@@ -1,6 +1,6 @@
-argv: ["/home/elo/.local/share/t6-savequit/tools/oat/Unlinker", "--no-color", "--list", "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff"]
+argv: ["~/.local/share/t6-savequit/tools/oat/Unlinker", "--no-color", "--list", "<STEAMAPPS>/workshop/content/311210/3694474709/zm_mod.ff"]
 input_sha256: 7360287d0707fe9e99e62ba793cf7a46f27b789650514ccba24acb8729a7f030
 Unlinker_sha256: fe36b530f638b87410a3a651663217824c89c98209211ac4265e733b1409ea23
 exit: 1
 Failed with 0 warnings, 1 errors
-ERROR: Failed to load zone "/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210/3694474709/zm_mod.ff": Could not create factory for zone 'zm_mod'.
+ERROR: Failed to load zone "<STEAMAPPS>/workshop/content/311210/3694474709/zm_mod.ff": Could not create factory for zone 'zm_mod'.

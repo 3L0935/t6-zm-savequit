@@ -543,7 +543,7 @@ confirmation_clear(player)
 // as a second line "(invincible)" (or "INVINCIBLE" alone when no phase is
 // live). One element carries all of it: the decisions are in
 // _savequit_status.gsc, this adapter reads the engine facts and draws.
-// Design: research/hud-status-accuracy.md.
+// Design: research/hud.md.
 //
 // The freezes stop every script, so no rule can end or update the line during
 // one: the engine keeps drawing the last frame. The line is drawn at the call

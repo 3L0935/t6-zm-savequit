@@ -9,7 +9,7 @@
 
 `symbols` prints one lowercase `module::function` per line; the two forms must
 be identical (`diff <(... --source mod) <(... --release DIR)` is empty).
-See tools/lib/release_fusion.py for the rules and research/script-cap-fusion.md.
+See tools/lib/release_fusion.py for the rules and research/release-packaging.md.
 """
 import argparse
 from pathlib import Path

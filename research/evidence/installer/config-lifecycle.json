@@ -1,5 +1,5 @@
 {
-  "source": "/home/elo/HDD/jeux/Plutonium/drive_c/users/steamuser/AppData/Local/Plutonium/storage/t6/players/plutonium_zm.cfg",
+  "source": "<WINE_PREFIX>/drive_c/users/steamuser/AppData/Local/Plutonium/storage/t6/players/plutonium_zm.cfg",
   "source_sha256": "f4727cc60d1dd854f081604398ff9e2cc0189503775185f66d270eded52530d1",
   "source_bytes": 6478,
   "manifest_version": 2,

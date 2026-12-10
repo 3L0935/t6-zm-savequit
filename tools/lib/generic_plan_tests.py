@@ -348,7 +348,7 @@ class GenericPlanTests(GSCRunner):
         # at the boundary then resolves TranZit and registers its extension.
         # Retaking the snapshot there would lose an opened debris: its trigger
         # is already deleted, so the next save would write debris: [] and the
-        # resume would restore it closed (README.md, research/state-capture.md).
+        # resume would restore it closed (README.md, research/capture.md).
         out = self.run_gsc(
             op='capture', world=restore_world(),
             keys={'sq_ready': '1'},
@@ -479,7 +479,7 @@ class GenericPlanTests(GSCRunner):
         out = self.run_gsc(op='power_capability', world=value, power=power('on'))
         self.assertEqual(out['calls'].count(['generic_power_on']), 1, out)
 
-    # Map families (registry `families()`, research/family-bundles.md §3).
+    # Map families (registry `families()`, research/release-packaging.md §B.3).
     # The launch tuples below are fixtures: family rows are keyed by asset and
     # select nothing, so no measured tuple is needed for them.
     OCTAGONAL = {'asset': 'zm_octagonal', 'mode': 'zstandard', 'location': 'zm_octagonal'}
@@ -507,7 +507,7 @@ class GenericPlanTests(GSCRunner):
         self.assertEqual(out['after']['points'], self.saved()['points'])
 
     def test_octagonal_refusal_additionally_names_script_spawned_debris(self):
-        # research/adapter-families-b2w-sample.md §6: octagonal builds its 15
+        # research/map-families.md §B.6: octagonal builds its 15
         # debris obstacles by script (15 add_debris_trigger calls,
         # debris_triggers.gsc:20-34) outside every stock scan, so no scan covers
         # them; the label sits next to the family refusal, it does not replace it.

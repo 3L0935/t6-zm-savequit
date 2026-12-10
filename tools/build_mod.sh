@@ -31,18 +31,18 @@ Source layout:
   *.gsc              Packaged as scripts/zm/<filename>, unless bundles.json exists
   bundles.json       Fuse the *.gsc modules into the release files it declares
                      (tools/gsc_bundle.py); only those are packaged (64-script
-                     cap, research/script-cap-fusion.md)
+                     cap, research/release-packaging.md)
   iwd/**             Copied verbatim to the root of mod.iwd
   mod.json           Used verbatim instead of generating metadata
 
 Output: mod.ff, mod.iwd, mod.json, and scripts/ (the packaged scripts tree as
 it goes into the game root, the drop-in folder). A source tree that carries
 _savequit_declare.gsc also gets players/t6sq_declare.cfg, the drop-in save-key
-declarations (tools/render_declare_cfg.py, research/install-seamless.md).
+declarations (tools/render_declare_cfg.py, research/release-packaging.md).
 
 Compiled bytecode is the default because the Android port loads compiled scripts
 only: a plain-text .gsc on the phone is silently ignored (research/RECON.md
-§2.7, research/android-port.md). A compiled build fails closed when a packaged
+§2.7, research/t6requiem-port.md). A compiled build fails closed when a packaged
 script is not T6 bytecode, when two packaged scripts share a basename (gsc-tool
 flattens its output to compiled/t6/<basename>), or when an #include target is
 not shipped in the same package. Use --source-gsc for the Plutonium PC route.
@@ -129,7 +129,7 @@ if [[ -d "$source_dir/iwd" ]]; then
 fi
 
 # A source tree with bundles.json ships its fused release files (64-script cap,
-# research/script-cap-fusion.md), never its modules one by one.
+# research/release-packaging.md), never its modules one by one.
 package_dir=$source_dir
 if [[ -f "$source_dir/bundles.json" ]]; then
   python3 "$script_dir/gsc_bundle.py" build --source "$source_dir" --output "$work_dir/fused"
@@ -153,7 +153,7 @@ done < <(find "$work_dir/iwd" -type f -name '*.gsc' -print0 | sort -z)
 
 # Fail closed unless every packaged script really is T6 compiled bytecode. The
 # header is "GSC" + version word 0d0a0006, byte-identical to the compiled scripts
-# of the mobile DLC5 package (research/android-port.md §"Compiled format
+# of the mobile DLC5 package (research/t6requiem-port.md §"Compiled format
 # confirmed locally", research/RECON.md §2.7). Source text that reaches the phone
 # is silently ignored, so a half-compiled package must never be published.
 verify_compiled_tree() {
@@ -292,7 +292,7 @@ done
 rm -rf -- "$output_dir/scripts"
 cp -a -- "$work_dir/iwd/scripts" "$output_dir/scripts"
 chmod -R u=rwX,go=rX -- "$output_dir/scripts"
-# The drop-in declaration file (route R3, research/install-seamless.md §2):
+# The drop-in declaration file (route R3, research/release-packaging.md §A.2):
 # players/t6sq_declare.cfg, rendered from the storage contract, ships with any
 # source tree that carries the module issuing its one `exec`. Replaced as a
 # whole like scripts/, so a tree without that module leaves no stale file.

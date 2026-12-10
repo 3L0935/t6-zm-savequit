@@ -4,7 +4,7 @@
 Replays the stock round arithmetic (tools/lib/startround_model.py) and prints,
 per round, what a run that walked every round holds at the first spawn versus
 what a `startRound = N` launch rebuilds. Design and verdict:
-research/startround-gap.md.
+research/resume.md.
 
     tools/startround_gap.py                 # rounds 1..20, normal then easy
     tools/startround_gap.py --round 10      # one round, both difficulties

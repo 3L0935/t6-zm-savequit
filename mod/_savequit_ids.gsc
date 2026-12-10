@@ -7,7 +7,7 @@
 // position at centimetre precision; there is no per-map table.
 //
 // A GSC vector is an inline triple: `.size` on it raises a script error, so the
-// components are indexed only (see research/state-capture.md).
+// components are indexed only (see research/capture.md).
 entity_id(ent)
 {
     label = "";

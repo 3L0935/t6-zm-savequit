@@ -1,6 +1,6 @@
 // Die Rise perk machines: which perk rides which elevator.
 //
-// Stock facts (PC x86 GSC, research/die-rise-step2-design.md Q2/Q2bis):
+// Stock facts (PC x86 GSC, research/die-rise.md Q2/Q2bis):
 //   - init_elevator_perks draws the layout into level.random_perk_structs
 //     before the machines exist; index 0 is the forced Quick Revive struct, the
 //     green and blue anchors are shuffled within their own building

@@ -1,6 +1,6 @@
 """Schema v7 offhand row: codec, v6 migration, capture, plan, restore, readback.
 
-Design and evidence: research/offhand-capture.md. Every GSC assertion runs the
+Design and evidence: research/capture.md. Every GSC assertion runs the
 real mod sources through the offline oracle (gsc_offline.js); the stock
 helpers the restore calls are mocked from their read bodies.
 """

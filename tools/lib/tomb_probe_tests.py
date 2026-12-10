@@ -1,6 +1,6 @@
 """Origins device probe (mod/_savequit_tomb_probe.gsc) and its save fixtures.
 
-Owner document: research/tomb-device-probe.md. The probe is engine-only (its
+Owner document: research/tomb.md. The probe is engine-only (its
 loops need a VM, tools/lib/gsc_offline.js ENGINE_ONLY), so these tests are
 static over its source plus a read-back of the fixtures:
 - the probe calls no write builtin, every logprint line carries the sq_tomb_

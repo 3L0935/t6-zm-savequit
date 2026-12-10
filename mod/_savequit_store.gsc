@@ -3,7 +3,7 @@
 slots() { return 16; }
 chunks() { return 8; }
 
-// Bank layout 2 (research/save-bank-extension.md §4.2): a chunk is the base64url
+// Bank layout 2 (research/storage.md §A.4.2): a chunk is the base64url
 // of "<generation>:" + up to slice() raw payload bytes, so a bank holds
 // chunks() x slice() = 6016 bytes with the same 304 installer keys. Layout 1
 // (no "layout" in the marker, every save written before it) is a JSON pair

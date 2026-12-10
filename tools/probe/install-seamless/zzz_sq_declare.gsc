@@ -6,7 +6,7 @@
 // first launch; the file's `seta` lines create the keys with the archive bit
 // (Dvar_SetA_f, guest 2.3 0x9b0a68, ORs flag 1 at 0x9b0ae8); later setdvar
 // calls dirty them and the engine flushes the config itself
-// (CL_WriteUserConfigIfModified, research/android-port.md).
+// (CL_WriteUserConfigIfModified, research/t6requiem-port.md).
 //
 // Launch 1 (sq_dp_ready is ""): exec the file, wait for "d", write 320 values
 // (one of 1020 characters), then flip sq_dp_ready to "1" last.
@@ -18,7 +18,7 @@
 // finding that setdvar never archives an unknown name (GScr_SetDvar 0x79dc98).
 //
 // The key count, names and file name are pinned by tests.py against gen_cfg.py.
-// No PrintLine/println/iprintln (research/android-port.md): logprint only.
+// No PrintLine/println/iprintln (research/t6requiem-port.md): logprint only.
 
 main()
 {

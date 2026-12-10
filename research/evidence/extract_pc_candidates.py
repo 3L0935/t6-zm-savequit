@@ -1,5 +1,5 @@
 import pathlib,struct,json
-p=pathlib.Path('/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe');b=p.read_bytes();u=lambda o:struct.unpack_from('<I',b,o)[0]
+p=pathlib.Path('<PLUTONIUM>/games/t6zm.exe');b=p.read_bytes();u=lambda o:struct.unpack_from('<I',b,o)[0]
 pe=u(60);ns=struct.unpack_from('<H',b,pe+6)[0];os=struct.unpack_from('<H',b,pe+20)[0];base=u(pe+24+28);secs=[]
 for i in range(ns):
  o=pe+24+os+i*40;vs,va,sz,raw=struct.unpack_from('<IIII',b,o+8);secs.append((base+va,sz,raw))

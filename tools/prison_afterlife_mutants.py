@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kill check for the Mob of the Dead afterlife guards (card t_5e60cba3).
 
-Design: research/prison-afterlife.md §9. Applies each mutant fragment to mod/
+Design: research/prison.md §A.9. Applies each mutant fragment to mod/
 for real, runs the non-mutation prison suites (tools/lib/prison_afterlife_tests.py)
 against it, prints how many tests turn red and which, then restores the file.
 The first row, `none`, is the unmutated source: it must be 0 red. A mutant

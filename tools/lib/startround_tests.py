@@ -1,6 +1,6 @@
 """The `startRound` reconstruction gap, closed or measured, without the game.
 
-Design and verdict: research/startround-gap.md. The models live in
+Design and verdict: research/resume.md. The models live in
 tools/lib/startround_model.py; the CLI that prints the measurements is
 tools/startround_gap.py.
 
@@ -16,8 +16,8 @@ Two things are asserted here and nowhere else:
    them, following the convention of tools/lib/stock_yield_tests.py.
 
 What this cannot prove: that the restore lands before the spawner in a real
-process (that is the resume-injection experiment, research/resume-sequence.md
-§3), nor the engine's `randomintrange` width. Both are stated in the report.
+process (that is the resume-injection experiment, research/resume.md
+§A.3), nor the engine's `randomintrange` width. Both are stated in the report.
 """
 import re
 import unittest
@@ -118,14 +118,14 @@ class StartRoundModelTests(unittest.TestCase):
         self.assertEqual(round(model.delay_jump(2), 3), 1.805)
 
     def test_published_round_ten_values(self):
-        # research/resume-sequence.md §2 quoted these before this task existed;
+        # research/resume.md §A.2 quoted these before this task existed;
         # they are the contract this model has to reproduce.
         self.assertEqual(round(model.delay_walked(10), 6), 1.260499)
         self.assertEqual(round(model.delay_jump(10), 6), 1.197474)
 
     def test_health_and_budget_ignore_the_path(self):
         # Both are pure functions of the round number, which is why they are the
-        # two quantities startRound does reconstruct (research/resume-sequence.md).
+        # two quantities startRound does reconstruct (research/resume.md).
         self.assertEqual(model.health(10), 1045)
         self.assertEqual(model.health(2), 250)
         self.assertEqual(model.budget(10), 33)

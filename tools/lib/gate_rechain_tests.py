@@ -1,4 +1,4 @@
-"""Offline acceptance tests for the gate re-chain (research/script-cap-fusion.md §2.4).
+"""Offline acceptance tests for the gate re-chain (research/release-packaging.md §C.2.4).
 
 Freeing slots under the 64-script cap brings back DLC5's `zzz_protoround` on
 its nine maps. Its `init()` runs after ours and assigns

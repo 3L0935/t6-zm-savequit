@@ -12,8 +12,8 @@ import struct
 import subprocess
 
 OUT=Path(__file__).resolve().parent
-GUEST=Path('/tmp/opencode/t6/apk/assets/guest/t6zm_guest.elf')
-PC=Path('/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe')
+GUEST=Path('<APK>/assets/guest/t6zm_guest.elf')
+PC=Path('<PLUTONIUM>/games/t6zm.exe')
 symbols=[]
 for line in subprocess.check_output(['nm','-S','-C',str(GUEST)],text=True).splitlines():
     p=line.split(' ',3)

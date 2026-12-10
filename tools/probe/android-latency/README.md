@@ -248,7 +248,7 @@ script**, never about the engine's state or the player's playability.
   not time `map_start()` in isolation.
 - The probe never proves a wall-clock duration. `gettime()` is level-relative
   and its behaviour inside a single synchronous engine call is unverified
-  (`research/save-format-v1.md`, "Unverified"). `getrealtime` and
+  (`research/storage.md` (part C), "Unverified"). `getrealtime` and
   `getsystemtime` exist in the guest table only under `client_functions`, and
   the extracted stock tree calls them from client scripts (`.csc`) only, so a
   server-side probe cannot use them without its own validation first.

@@ -52,7 +52,7 @@ adapter (§5).
   after the notification.
 - **What it is not**: a notification has no synchronous hold. A capture taken
   here is post-increment and pre-round-setup, and the adapter must normalise
-  pending end-of-round effects itself (`research/resume-sequence.md` §3).
+  pending end-of-round effects itself (`research/resume.md` §A.3).
 - **Coherent variant**: a `_zm.gsc` replacement may call the same entry point
   synchronously before `_zm.gsc:3527`; nothing in the module changes, and the
   adapter receives `phase == "round_boundary"` either way.
@@ -73,7 +73,7 @@ adapter (§5).
   `level.round_number = 10` there yields HUD 10 and actor health 1045 but leaves
   `zombie_move_speed = 1` and `zombie_spawn_delay = 2`, i.e. the restore must also
   write the saved scalars before returning
-  (`research/round-gate-android.md`, `research/evidence/android-gate/markers.log`).
+  (`research/resume.md` (part G), `research/evidence/android-gate/markers.log`).
 - **Effect by intent**: `resume` reads the committed save and calls the adapter's
   restore; `new_replace` writes a pending marker when a committed save exists
   (old save untouched) and does not restore. One entry per level.
@@ -115,7 +115,7 @@ adapter (§5).
 
 ### 2.4 In-world save entry — `_savequit_entry.gsc`
 
-Arbitration of 2026-10-29 (`research/gsc-input-and-pause.md` §4, SPEC §3.3): the
+Arbitration of 2026-10-29 (`research/input-and-quit.md` §A.4, SPEC §3.3): the
 pause menu's Quit has **no** script hook, and server script time is frozen while
 the native pause is up, so the save entry is an in-world interaction instead.
 
@@ -141,14 +141,14 @@ the native pause is up, so the save entry is an in-world interaction instead.
   recorded origin. So the radius that gates the press is `entry_radius()`, not the
   spawn argument; the stock trigger prompt never appears and the volume's own
   `"trigger"` notification is unused. The press itself is a real gameplay-button
-  builtin (`research/gsc-input-and-pause.md` §1.1).
+  builtin (`research/input-and-quit.md` §A.1.1).
 - **When it is armed**: `round_boundary()` calls `entry::arm( map )` after a
   successful write, placing the volume where the player stands and remembering
   that origin. `arm()` is idempotent and removes the previous volume.
 - **Reading the press**: `entry::poll()` runs from `sq_watch_entry()` every 50 ms.
   It opens the confirmation once per press: the builtin OR-s the current and the
   previous button word, so a held button stays true for at least two frames
-  (`research/gsc-input-and-pause.md` §1.4) and the seam consumes a press only on
+  (`research/input-and-quit.md` §A.1.4) and the seam consumes a press only on
   the release edge. Out of the volume radius, or with no player, it does nothing.
 - **What it opens**: `integration::panel( 1 )` — the HUD provider owns the
   confirmation dialog (panel task). With no provider the entry returns 0.
@@ -272,7 +272,7 @@ executes `for (;;) wait 0.05;`. Even if the engine exit returns before teardown,
 this call cannot return to `map_start()` or `initial_round_wait_func`: the initial
 round driver stays held instead of starting a round in an unknown world.
 The engine leave call has PC x86 script evidence at `_zm.gsc:4709`; the synchronous
-gate has Android aarch64 evidence in `round-gate-android.md`. The new abort path
+gate has Android aarch64 evidence in `resume.md` (part G). The new abort path
 still needs runtime acceptance on both targets; offline source execution and
 compilation do not prove engine teardown. Atomic recovery of an arbitrary broken
 adapter is not promised: a double failure aborts the level.
@@ -322,10 +322,10 @@ i.e. `""`; `0x4cfd70` then tags the result as a string. The adjacent string at
 `0x11a6f20` is `getdvar* expecting string or hash, given %s`, which identifies
 the helper. Consequence: `isdefined( getdvar( "sq_slot00_id" ) )` is not a
 readiness test, and `setdvar` on an undeclared key stays in memory only (the port
-probe's `t6sq_ghost` never reached the config, `research/android-port.md`).
+probe's `t6sq_ghost` never reached the config, `research/t6requiem-port.md` (part F)).
 
-`getdvar` is absent from both dumped builtin inventories (`gsc-input-and-pause.md`
-§3.5), which is a property of the dumps, not of the language: the shipped bytecode
+`getdvar` is absent from both dumped builtin inventories (`input-and-quit.md`
+§A.3.5), which is a property of the dumps, not of the language: the shipped bytecode
 calls it at map start on both targets (§6.4). The `undefined` branch in
 `install()` is therefore a PC-style guard, exercised offline, not the readiness
 gate; `sq_ready` is the gate.
@@ -346,7 +346,7 @@ moment — `end_of_round` (`:3477`) is emitted when `round_wait_func` returns, i
 *before* the increment, and `start_of_round` (`:3460`) belongs to the next
 iteration's spawner, after the boundary. `initial_round_wait_func` is the only
 synchronous hold before the spawner (`_zm.gsc:3397-3401`, Android-run
-`research/round-gate-android.md`).
+`research/resume.md` (part G)).
 
 ### 6.4 The map key is read at map start by stock code
 
@@ -445,7 +445,7 @@ chains the map's previous wait callback.
   and whether the use prompt renders is unknown.
 - **`usebuttonpressed()` while controls are frozen or a HUD panel is up**: the
   builtin has a real body, but its behaviour in our panel context is experiment E3
-  in `gsc-input-and-pause.md`.
+  in `input-and-quit.md` (part A).
 - **Notification-based capture coherence**: `between_round_over` is not a
   synchronous hold. A truly atomic snapshot needs the `_zm.gsc` replacement
   variant of the same entry point.

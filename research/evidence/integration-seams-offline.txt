@@ -72,9 +72,9 @@ OK
 
 == tools/build_mod.sh --compile-gsc (tail) ==
 Finished with 0 warnings, 0 errors
-c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  /home/elo/.timon/worktrees/6378c689-ad9d-4665-8039-e921ebe07d19/build/mod/mod.ff
-5717b822c3f6ee1f7a2301aaa36c65b7986686f49ac0cfb0550537b61830cde1  /home/elo/.timon/worktrees/6378c689-ad9d-4665-8039-e921ebe07d19/build/mod/mod.iwd
-0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  /home/elo/.timon/worktrees/6378c689-ad9d-4665-8039-e921ebe07d19/build/mod/mod.json
+c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d  <WORKTREE>/build/mod/mod.ff
+5717b822c3f6ee1f7a2301aaa36c65b7986686f49ac0cfb0550537b61830cde1  <WORKTREE>/build/mod/mod.iwd
+0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da  <WORKTREE>/build/mod/mod.json
 
 == tools/test_build_mod.sh ==
 PASS: build fails closed for missing tools, collisions, and unparsed IWD scripts

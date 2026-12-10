@@ -58,7 +58,7 @@ warning(report)
     level.sq_restore_warning = message;
 }
 
-// One user-facing sentence per doors-outside-stock-scan omission (AF §6). The
+// One user-facing sentence per doors-outside-stock-scan omission (research/map-families.md §A.6). The
 // count is measured on the shipped map, not estimated: 15 `add_debris_trigger`
 // calls, debris_triggers.gsc:20-34 (artifacts/b2w-sample/zm_octagonal/
 // gsc/source/mod/scripts/zm/).

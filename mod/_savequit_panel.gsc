@@ -326,7 +326,7 @@ bounded(text, width, maxlines)
 // `delay` is how long the success notice waits before showing: the save phase
 // banner owns the screen until the write/flush stalls are over.
 // `reason` (optional) is the named capture refusal's sentence, appended to the
-// failure line on the same line (research/prison-afterlife.md §6, Q2).
+// failure line on the same line (research/prison.md §A.6, Q2).
 confirmation(ok, round, now, delay, reason)
 {
     if (!isdefined(delay)) delay = 1000;

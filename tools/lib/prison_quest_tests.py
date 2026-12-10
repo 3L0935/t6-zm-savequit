@@ -1,6 +1,6 @@
 """Mob of the Dead (zm_prison): the `quest` part of prison.world v2.
 
-Design (read in place, not restated): research/prison-quest.md §5 (format,
+Design (read in place, not restated): research/prison.md §C.5 (format,
 capture, replay, names) and §7 (tests). These tests run the real core capture,
 the prison adapter and its quest files (mod/_savequit_prison_quest.gsc,
 _savequit_prison_transport.gsc, _savequit_prison_brutus.gsc), the format
@@ -9,7 +9,7 @@ through the offline runner, on the quest fixture of tools/lib/gsc_offline.js
 (prisonQuestWorld): three generator panels and their stock threads, three soul
 catchers and their poll threads, the gondola and its two shockboxes, the
 Brutus tracker's ints. They are not device acceptance: the experiments of
-research/prison-quest.md §8 remain to be run.
+research/prison.md §C.8 remain to be run.
 
 Guarantees:
 - every field of the part round-trips: through its one builder and strict

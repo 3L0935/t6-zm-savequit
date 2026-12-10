@@ -1,4 +1,4 @@
-make: Entering directory '/tmp/opencode/dlc5-decompiler/gsc-source/build'
+make: Entering directory '<SCRATCH>/dlc5-decompiler/gsc-source/build'
 ==== Building xsk-utils (release_amd64) ====
 ==== Building xsk-arc (release_amd64) ====
 ==== Building xsk-gsc (release_amd64) ====
@@ -177,4 +177,4 @@ printer.cpp
 utils.cpp
 Linking xsk-tool
 Linking xsk-tests
-make: Leaving directory '/tmp/opencode/dlc5-decompiler/gsc-source/build'
+make: Leaving directory '<SCRATCH>/dlc5-decompiler/gsc-source/build'

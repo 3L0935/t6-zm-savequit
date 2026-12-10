@@ -1,6 +1,6 @@
 // Die Rise extension, selected by the exact launch tuple in the static registry.
 //
-// Step 2 lot 1 (research/die-rise-step2-design.md): the player profile, plus
+// Step 2 lot 1 (research/die-rise.md): the player profile, plus
 // the map-owned payload highrise.world v1 (_savequit_highrise_format) with
 // power, the perk machine layout and sliquifier.bought. Power is replayed by
 // _savequit_highrise_power through the stock switch; the saved layout is put
@@ -111,7 +111,7 @@ player_plan(state, player)
     return scripts\zm\_savequit_core::plan(copy, player);
 }
 
-// Stock elevator assignments: research/die-rise-adapter-design.md, section 1.
+// Stock elevator assignments: research/die-rise.md, section 1.
 highrise_perks()
 {
     out = [];

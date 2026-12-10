@@ -11,7 +11,7 @@ import struct
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-PC = Path('/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe')
+PC = Path('<PLUTONIUM>/games/t6zm.exe')
 data = PC.read_bytes()
 u32 = lambda p: struct.unpack_from('<I', data, p)[0]
 pe = u32(60)

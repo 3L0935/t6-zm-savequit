@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Hand-built Origins saves for the device experiments E2, E4 and E5.
 
-Protocol: research/tomb-device-probe.md (owner of these fixtures). Designs:
-research/tomb-generators-staffs.md §3.1 and §9 (tomb.world v1, E2) and
-research/tomb-staffs-s2.md §11 and §14 (tomb.world v2, E4, E5; in main since
+Protocol: research/tomb.md (owner of these fixtures). Designs:
+research/tomb.md §C.3.1 and §C.9 (tomb.world v1, E2) and
+research/tomb.md §B.11 and §B.14 ("S2 §n" below means §B.n) (tomb.world v2, E4, E5; in main since
 a47dbbf, blob identical to 95a6621).
 
 Every fixture is a complete current-schema save of `zm_tomb`, serialised and
@@ -48,7 +48,7 @@ NAMES = ('generator_start_bunker', 'generator_tank_trench', 'generator_mid_trenc
 
 # Player spawn: `initial_spawn_points` struct, script_int 1, of zm_tomb.d3dbsp.ents
 # (OAT 0.34.0 mapents dump of zone/all/zm_tomb.ff, ents sha256 3085e6c9c263fac2...69de9,
-# the `E/` artifact of research/tomb-staffs-s2.md). A spawn point passes the
+# the `E/` artifact of research/tomb.md). A spawn point passes the
 # position replay checks; if it did not, the core keeps the engine spawn and
 # names `position` (mod/_savequit_position.gsc header), nothing else changes.
 SPAWN_ORIGIN = [2752, 5504, -340]
@@ -177,7 +177,7 @@ def document(name, experiment, comment, state):
             'comment': comment,
             'experiment': experiment,
             'generator': 'tools/tomb_fixtures.py',
-            'protocol': 'research/tomb-device-probe.md',
+            'protocol': 'research/tomb.md',
             'spawn': {'ents_sha256': ENTS_SHA256, 'struct': 'initial_spawn_points script_int 1'},
         },
         'name': name,

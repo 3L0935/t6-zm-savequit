@@ -13,7 +13,7 @@ main()
 
 init()
 {
-    // Drop-in first launch (research/install-seamless.md §5): the save keys
+    // Drop-in first launch (research/release-packaging.md §A.5): the save keys
     // are declared by one exec before anything arms. An installed profile
     // (sq_ready "1") never takes this branch and arms in this frame as before.
     if (scripts\zm\_savequit_declare::declare_pending())
@@ -31,7 +31,7 @@ init()
         level thread sq_watch_diag_round();
     level thread sq_watch_end_game();
     level thread sq_watch_entry();
-    // Origins device probe (research/tomb-device-probe.md): returns at once
+    // Origins device probe (research/tomb.md): returns at once
     // off zm_tomb; read-only logprint journal otherwise.
     level thread scripts\zm\_savequit_tomb_probe::tp_start();
 }

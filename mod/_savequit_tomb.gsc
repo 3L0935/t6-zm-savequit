@@ -1,8 +1,8 @@
 // Origins (zm_tomb) extension: the six generators, the records, the gramophone,
 // the chamber and the Panzer cadence.
 //
-// Designs (read in place, not restated): research/tomb-generators-staffs.md
-// (generators, task t_f1614089) and research/tomb-staffs-s2.md (the staff lane,
+// Designs (read in place, not restated): research/tomb.md
+// (generators, task t_f1614089) and research/tomb.md (the staff lane,
 // task t_1426f1e7: §4 records/gramophone/chamber/discs, §7 Panzer cadence,
 // §12 refusals). The adapter is the mandatory core with Origins hooks:
 //   - capture_power writes `tomb.world` (_savequit_tomb_format, v2) into the
@@ -21,7 +21,7 @@
 //     reach the stock power primitive here (design §7 defect 1).
 // The staff state itself is read by _savequit_tomb_staffs (one classifier for
 // the capture and the replay readback); the map of what is saved and what is
-// refused is research/tomb-save-points.md (task t_e05f45cf).
+// refused is research/tomb.md (task t_e05f45cf).
 // Validation, restore, rollback, doors, debris and position are the core's.
 //
 // Stock references go through getfunction (string paths), never a qualified
@@ -48,7 +48,7 @@ register()
     a.capture_power = scripts\zm\_savequit_tomb::capture_power;
     a.restore_power = scripts\zm\_savequit_tomb_power::restore_power;
     // The tank, the robots and the Easter egg past its automatic steps stay
-    // refused or named (research/tomb-save-points.md); wonder_quest is
+    // refused or named (research/tomb.md); wonder_quest is
     // retained like the core does.
     a.core_only = 1;
     scripts\zm\_savequit_adapters::register_adapter(a);
@@ -150,7 +150,7 @@ staff_elements() { return scripts\zm\_savequit_tomb_format::elements(); }
 
 // The element of a staff weapon name, "revive" for staff_revive_zm, "" when
 // the name is not a staff. Base, upgraded and melee variants all carry
-// "staff_<element>" (W/ dump, design §5.1 of research/tomb-generators-staffs.md).
+// "staff_<element>" (W/ dump, design §5.1 of research/tomb.md).
 staff_element(name)
 {
     if (!isdefined(name) || !issubstr(name, "staff")) return "";
@@ -338,7 +338,7 @@ refusal(player)
     }
     if (isdefined(level.mechz_left_to_spawn) && level.mechz_left_to_spawn > 0) return "tomb-mechz-pending";
     // R8 is gone: staff progress is captured and replayed
-    // (_savequit_tomb_staffs, research/tomb-save-points.md). What remains
+    // (_savequit_tomb_staffs, research/tomb.md). What remains
     // refused are the staff states no stock channel rebuilds. The registry
     // gate first: the classifier reads it.
     detail = staffs_error();
@@ -555,7 +555,7 @@ plan_world(plan, state, player, adapter)
         return scripts\zm\_savequit_restore::restore_fail("origins: tomb-save-predates-generators");
     world = scripts\zm\_savequit_tomb_format::parse(power);
     if (!isdefined(world)) return undefined;
-    // Staffs (research/tomb-save-points.md): every refusal is decided here,
+    // Staffs (research/tomb.md): every refusal is decided here,
     // before the first mutation; then the staff slots leave the core's raw
     // weapon replay and come back through the stock pickups.
     label = scripts\zm\_savequit_tomb_staffs_replay::plan_error(world, plan);

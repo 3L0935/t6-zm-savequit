@@ -3,7 +3,7 @@
 Laboratory preparation only. **No device run, deployment or gameplay acceptance
 is claimed by this task.** The probe decides whether the Nuketown machine
 restore can intercept the stock delivery call before it runs
-(`research/replacefunc-android.md`, `research/nuketown-queue-design.md`). It
+(`research/android-guest-gsc.md` (part B), `research/nuketown.md` (part C)). It
 writes only declared `sq_rf_*` laboratory dvars; it never touches a save-pool
 key, the player, the round gate or the stock delivery arrays.
 
@@ -141,7 +141,7 @@ A detoured saved address re-enters twice (so `calls=3`) before the depth guard
 fires; that pattern is the delegation failure, not a successful delegation.
 
 The `missing` case sends `undefined` to `replacefunc`. Only the `getfunction`
-handler was read (`research/getfunction-engine-semantics.md`); the `replacefunc`
+handler was read (`research/android-guest-gsc.md` (part C)); the `replacefunc`
 handler body was not, so an `Scr_Error` that kills the run before any dvar is
 archived is a possible outcome, not a hypothetical to dismiss. Treat "no dvar
 written, process died" as an unresolved failure mode rather than as a logged

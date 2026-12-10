@@ -6,7 +6,7 @@
 // init(), so the flag exists before the first trace line.
 //
 // Do NOT deploy this file on the Android port: println() is the reported crash
-// candidate there (research/android-port.md section 3). On the port the probe's
+// candidate there (research/t6requiem-port.md section 3). On the port the probe's
 // own logprint() route is the one that works (games_mp.log).
 main()
 {

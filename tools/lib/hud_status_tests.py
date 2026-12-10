@@ -1,6 +1,6 @@
 """Phase banner accuracy and the invulnerability indicator, executed offline.
 
-Design: research/hud-status-accuracy.md (task t_29322312). One test per
+Design: research/hud.md (task t_29322312). One test per
 decision branch, all through the real sources (_savequit_status,
 _savequit_hud, _savequit_main, _savequit_provider) via tools/lib/gsc_offline.js:
 
@@ -8,7 +8,7 @@ _savequit_hud, _savequit_main, _savequit_provider) via tools/lib/gsc_offline.js:
 - LOADED is raised by level.sq_map_start_complete, not by a timer or a press;
 - "(invincible)" is only said while a mod window holds and nothing observable
   can have revoked it; every doubt mutes it;
-- the map rule of research/invulnerability-paths.md §3: a MENTION VRAIE or
+- the map rule of research/hud.md §C.3: a MENTION VRAIE or
   MENTION FAUSSE map claims the whole window (the enforcer re-asserts the
   protection on every tick of it, player moving or not: elo, 2026-11-11), an
   INCERTAIN or unknown map never;
@@ -128,7 +128,7 @@ def after_end_game():
             {'now': 100}, dict(LOADING, now=150)]
 
 
-# The audit's display rule (research/invulnerability-paths.md §3, t_f917cc28,
+# The audit's display rule (research/hud.md §C.3, t_f917cc28,
 # 7a5369c), one list per verdict. Every map name the audit settled is played.
 MENTION_VRAIE = ('zm_transit', 'zm_nuked', 'zm_pentagon', 'zm_prototype',
                  'zm_asylum', 'zm_sumpf', 'zm_factory', 'zm_theater')

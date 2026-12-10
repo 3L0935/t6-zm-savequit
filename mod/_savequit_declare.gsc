@@ -7,7 +7,7 @@
 // module issues ONE console command, `exec t6sq_declare`; the engine reads the file
 // from players/ (Cmd_Exec_f 0x655548 -> Cmd_ExecFromDisk 0x655900), its `seta`
 // lines create the keys with the archive bit (Dvar_SetA_f 0x9b0a68), and the
-// engine flushes them itself from then on. research/install-seamless.md §2, §5.
+// engine flushes them itself from then on. research/release-packaging.md §A.2, §A.5.
 //
 // Data-loss invariant: `seta k ""` overwrites a key, so the file is executed
 // only when sq_ready is neither "1" nor "d". Every store write needs

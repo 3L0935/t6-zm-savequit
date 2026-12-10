@@ -10,7 +10,7 @@ history (`git show 330bdb6:notes/HANDOFF.md`). The commits it cited
 
 ## Where `main` is
 
-- Repo `/home/elo/github/t6-zm-savequit`, remote `origin`
+- Repo `<repo>`, remote `origin`
   (`github.com:3L0935/t6-zm-savequit`). `main` = `680d675` + the three
   2026-11-16 integration passes (up to `d72a0f9`/`0258581`) + this hygiene
   pass (`b80e5ea`) + integration 4: Origins staffs `f92af80`, R3 seamless
@@ -39,8 +39,8 @@ history (`git show 330bdb6:notes/HANDOFF.md`). The commits it cited
   `tomb-portal-building`, `tomb-disc-rotating`, `tomb-player-teleporting`,
   `tomb-chamber-door-opening`, `tomb-gramophone-placement`,
   `tomb-record-respawn`, `tomb-staffs-unreadable`, `tomb-mechz-schedule-unread`;
-  the staffs add the `tomb-staff-*` labels of `research/tomb-save-points.md`
-  §4-§5, the Mob quest those of `research/prison-quest.md` §5.2-§5.3.
+  the staffs add the `tomb-staff-*` labels of `research/tomb.md`
+  §A.4-§A.5, the Mob quest those of `research/prison.md` §C.5.2-§C.5.3.
 
 ## Verify without the game
 
@@ -63,7 +63,7 @@ From the 2026-11-01 handoff, phone, build of that day: full resume (round,
 scoreboard, weapons, ammo, perks, equipment, position, spawn scalars) and the
 capture → resume → save loop surviving a full app close; `setdvar` on a
 declared archived dvar reaching the config during the match; `logprint` lands in
-`mods/DLC5/games_mp.log`. `research/android-persist-proof.md` §2 still lists
+`mods/DLC5/games_mp.log`. `research/storage.md` §G.2 still lists
 "a fresh process logging its own read-back" as unmeasured: its two-launch probe
 is the instrument that settles it.
 
@@ -77,10 +77,10 @@ is the instrument that settles it.
 
 - OAT + gsc-tool live in `~/.local/share/t6-savequit/tools/{oat,gsc}`;
   `build_mod.sh` finds them. Do not re-download into `/tmp`.
-- The Plutonium exe path in `AGENTS.md` (`/home/elo/HDD/...t6zm.exe`) is absent
+- The Plutonium exe path in `AGENTS.md` (`<PLUTONIUM_DISK>/...t6zm.exe`) is absent
   when the HDD is not mounted (2026-11-16): no PC reference run then.
 - The phone no longer trusts this host's adb key since 2026-11-14
-  (`research/android-persist-proof.md` §4): re-pairing needs a human. Before
+  (`research/storage.md` §G.4): re-pairing needs a human. Before
   any phone session: `adb shell dumpsys window | grep -E 'isKeyguardShowing|inputRestricted'`.
 - `artifacts/` is gitignored; a mass "offline runner exited" means a missing
   tree, not node. In a worktree, `ln -s ../../artifacts artifacts`.
@@ -98,7 +98,7 @@ generic core + per-map adapter.
 1. Android two-launch persistence probe, `tools/probe/android-persist/README.md`
    (needs elo + phone).
 2. One save → quit → relaunch → resume on TranZit on the phone with this build,
-   then the panel-scale frames of `research/panel-text-scale.md` §5.
+   then the panel-scale frames of `research/panel.md` §C.5.
 3. Device runs per extension (Nuketown, Die Rise, Mob, Origins, ccube, DLC5
    `zm_factory`). `main` is already pushed (`419b593`), so every run starts
    from `origin/main`.

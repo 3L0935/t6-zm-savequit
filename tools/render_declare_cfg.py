@@ -6,7 +6,7 @@
 line. The drop-in ships this file next to the scripts; on the first launch
 `_savequit_declare.gsc` runs ONE `cmdexec("exec t6sq_declare")`, the engine
 reads it from `players/` (Cmd_Exec_f 0x655548 -> Cmd_ExecFromDisk 0x655900)
-and executes it line by line. Design: research/install-seamless.md §2, §5.
+and executes it line by line. Design: research/release-packaging.md §A.2, §A.5.
 
 The file is the contract's `install_declarations()` (320 keys), one
 `seta <key> "<value>"` per key in the contract's order, except the readiness

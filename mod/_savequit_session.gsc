@@ -8,7 +8,7 @@
 //
 // Fail-closed: a builtin that answers nothing (undefined) refuses the session.
 // A guest handler can be a shared `nop; ret` stub that pushes no value (guest
-// 0x3941cc, research/gsc-input-and-pause.md:74-81); reading that as "false"
+// 0x3941cc, research/input-and-quit.md:88-95); reading that as "false"
 // would arm the mod on a session nobody checked. A solo player losing the mod
 // is a visible incident; the opposite is silent.
 //

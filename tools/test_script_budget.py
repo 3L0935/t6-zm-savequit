@@ -12,7 +12,7 @@
 
 The release checks then use the same model on the bundled tree.
 
-Since 2.4 the loader has no binding cap (research/t6requiem-2.4.1-delta.md §2):
+Since 2.4 the loader has no binding cap (research/t6requiem-port.md §A.2):
 the model keeps the collection order, checked here against the 2026-11-23 2.4
 log (excerpt research/evidence/script-cap/loader-log-2.4-2026-11-23-excerpt.txt),
 and the device log becomes the measurement (tools/lib/loader_log.py,
