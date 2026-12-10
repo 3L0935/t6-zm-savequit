@@ -27,7 +27,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-ZONE_DIR = Path('/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all')
+sys.path.insert(0, str(ROOT / 'tools' / 'lib'))
+from local_paths import game_zone_dir  # noqa: E402
+
+# <BO2>/zone/all of your own install: T6_GAME_DATA_ROOT (environment or .t6paths).
+ZONE_DIR = game_zone_dir()
 # (zone, output directory relative to the repo). The tree each test needs is
 # <output>/source/<zone>; keep in sync with tools/lib/gsc_testkit.py.
 ORACLES = (('patch_zm', 'artifacts/pc-round-source-recovered'),
@@ -81,6 +85,8 @@ def main():
             pending.append((zone, output))
     if not pending:
         return 0
+    if args.zone_dir is None:
+        sys.exit('error: no zone folder; set T6_GAME_DATA_ROOT (environment or .t6paths) or pass --zone-dir')
     unlinker = find_tool(args.unlinker, 'OAT_UNLINKER', 'Unlinker', 'oat')
     gsc_tool = find_tool(args.gsc_tool, 'GSC_TOOL', 'gsc-tool', 'gsc')
     for zone, output in pending:

@@ -17,6 +17,8 @@ import tempfile
 
 MAGIC = bytes.fromhex("804753430d0a0006")
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools' / 'lib'))
+from local_paths import game_zone_dir  # noqa: E402
 
 
 def digest(path):
@@ -105,8 +107,8 @@ def main():
         "No game launch, network access or dependency installation occurs."))
     parser.add_argument("fastfiles", nargs="*", type=Path,
                         help="FFs to process; default: three core Zombies FFs")
-    parser.add_argument("--zone-dir", type=Path, default=Path(
-        "/home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all"))
+    parser.add_argument("--zone-dir", type=Path, default=game_zone_dir(),
+                        help="default: <T6_GAME_DATA_ROOT>/zone/all (environment or .t6paths)")
     parser.add_argument("--output", type=Path, default=ROOT / "artifacts/gsc-sources")
     parser.add_argument("--unlinker", default=os.getenv("OAT_UNLINKER", "Unlinker"))
     parser.add_argument("--gsc-tool", default=os.getenv("GSC_TOOL", "gsc-tool"))
@@ -121,6 +123,8 @@ def main():
     output = guarded_output(args.output)
     if output.exists():
         parser.error("output already exists; choose a fresh directory")
+    if not args.fastfiles and args.zone_dir is None:
+        parser.error("no zone folder; set T6_GAME_DATA_ROOT (environment or .t6paths) or pass --zone-dir")
     fastfiles = [p.resolve(strict=True) for p in (args.fastfiles or [
         args.zone_dir / f"{name}.ff" for name in
         ("common_zm", "patch_zm", "code_post_gfx_zm")])]

@@ -12,6 +12,10 @@ import re
 import subprocess
 import struct
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
+from local_paths import local_path  # noqa: E402
 
 IDS = ('3694474709', '3035353403', '3667377161', '2942053577')
 PATTERN = re.compile(
@@ -45,8 +49,10 @@ def scan(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--workshop', type=Path, default=Path(
-        '/home/elo/SSD2TB/SteamLibrary/steamapps/workshop/content/311210'))
+    workshop = local_path('T6_BO3_WORKSHOP')
+    parser.add_argument('--workshop', type=Path, required=workshop is None,
+                        default=Path(workshop) if workshop else None,
+                        help='BO3 workshop content/311210 (or T6_BO3_WORKSHOP)')
     parser.add_argument('--tools', type=Path, default=Path.home() /
                         '.local/share/t6-savequit/tools')
     parser.add_argument('--output', type=Path, required=True)

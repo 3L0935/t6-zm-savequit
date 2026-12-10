@@ -16,8 +16,11 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'tools' / 'requiem_dump'
-ANALYZE = Path(os.environ.get('GHIDRA_HEADLESS', shutil.which('analyzeHeadless') or '/home/elo/.local/bin/analyzeHeadless'))
-JADX = Path(os.environ.get('JADX_BIN', '/home/elo/.local/share/t6-savequit/tools/jadx/bin/jadx'))
+sys.path.insert(0, str(ROOT / 'tools' / 'lib'))
+from local_paths import local_path  # noqa: E402
+
+ANALYZE = Path(local_path('GHIDRA_HEADLESS', shutil.which('analyzeHeadless') or 'analyzeHeadless'))
+JADX = Path(local_path('JADX_BIN', str(Path.home() / '.local/share/t6-savequit/tools/jadx/bin/jadx')))
 TARGETS = [
     'assets/guest/t6zm_guest.elf',
     'assets/guest/t6mp_guest.elf',

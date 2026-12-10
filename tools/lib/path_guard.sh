@@ -3,8 +3,11 @@
 # Shared fail-closed path checks for repository tooling. Callers must use the
 # canonical path returned by canonicalize_path after validating it.
 
-readonly DEFAULT_T6_GAME_DATA_ROOT=/home/elo/SSD2TB/Games/pluto_t6_full_game
-readonly DEFAULT_T6_PLUTONIUM_PREFIX=/home/elo/HDD/jeux/Plutonium
+# The protected roots come from the environment or the repo's .t6paths
+# (T6_GAME_DATA_ROOT, T6_PLUTONIUM_PREFIX, T6_STORAGE_ROOT). An unset root
+# protects nothing; there is no built-in host path.
+# shellcheck source=tools/lib/local_paths.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/local_paths.sh"
 
 canonicalize_path() {
   local path=${1:?path is required}
@@ -13,7 +16,8 @@ canonicalize_path() {
 
 path_is_within() {
   local path=${1:?path is required}
-  local root=${2:?root is required}
+  local root=${2-}
+  [[ -n $root ]] || return 1
   [[ "$path" == "$root" || "$path" == "$root/"* ]]
 }
 
@@ -23,9 +27,16 @@ load_protected_roots() {
     return 1
   }
 
-  T6_GAME_DATA_ROOT_CANON=$(canonicalize_path "${T6_GAME_DATA_ROOT:-$DEFAULT_T6_GAME_DATA_ROOT}")
-  T6_PLUTONIUM_PREFIX_CANON=$(canonicalize_path "${T6_PLUTONIUM_PREFIX:-$DEFAULT_T6_PLUTONIUM_PREFIX}")
-  T6_STORAGE_ROOT_CANON=$(canonicalize_path "${T6_STORAGE_ROOT:-${T6_PLUTONIUM_PREFIX_CANON}/storage/t6}")
+  T6_GAME_DATA_ROOT_CANON=
+  T6_PLUTONIUM_PREFIX_CANON=
+  T6_STORAGE_ROOT_CANON=
+  [[ -n ${T6_GAME_DATA_ROOT:-} ]] && T6_GAME_DATA_ROOT_CANON=$(canonicalize_path "$T6_GAME_DATA_ROOT")
+  [[ -n ${T6_PLUTONIUM_PREFIX:-} ]] && T6_PLUTONIUM_PREFIX_CANON=$(canonicalize_path "$T6_PLUTONIUM_PREFIX")
+  if [[ -n ${T6_STORAGE_ROOT:-} ]]; then
+    T6_STORAGE_ROOT_CANON=$(canonicalize_path "$T6_STORAGE_ROOT")
+  elif [[ -n $T6_PLUTONIUM_PREFIX_CANON ]]; then
+    T6_STORAGE_ROOT_CANON=$T6_PLUTONIUM_PREFIX_CANON/storage/t6
+  fi
   readonly T6_GAME_DATA_ROOT_CANON T6_PLUTONIUM_PREFIX_CANON T6_STORAGE_ROOT_CANON
 }
 

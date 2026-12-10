@@ -11,8 +11,10 @@ cd "$(dirname "$0")/.."
 
 tool_root=${T6_TOOLS:-$HOME/.local/share/t6-savequit/tools}
 unlinker=${OAT_UNLINKER:-$tool_root/oat/Unlinker}
-game=${T6_GAME:-/home/elo/SSD2TB/Games/pluto_t6_full_game}
-source_tree=${T6_STOCK_SOURCE:-$HOME/github/t6-zm-savequit/artifacts/pc-round-source-recovered/source}
+# shellcheck source=tools/lib/local_paths.sh
+source tools/lib/local_paths.sh
+game=${T6_GAME:-${T6_GAME_DATA_ROOT:?set T6_GAME_DATA_ROOT in the environment or .t6paths}}
+source_tree=${T6_STOCK_SOURCE:-$PWD/artifacts/pc-round-source-recovered/source}
 
 work=$(mktemp -d /tmp/sq-perks.XXXXXX) || exit 1
 trap 'rm -rf "$work"' EXIT

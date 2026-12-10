@@ -1,12 +1,12 @@
 {
   "source": {
-    "comment": "Real device save, zm_ccube_u_waw (B2W 0.2.14), schema v7, slot 05, pulled read-only from the phone on 2026-11-10 (research/power-replay-generic.md, EV/). keys = the sq_slot05_* dvars of players/config_zm.cfg, base64 tokens decoded with savequit_contract.decode_token; payload = the decoded JSON payload of that slot, byte for byte.",
+    "comment": "Real device save, zm_ccube_u_waw (B2W 0.2.14), schema v7, slot 05, pulled read-only from the phone on 2026-11-10 (research/power.md, EV/). keys = the sq_slot05_* dvars of players/config_zm.cfg, base64 tokens decoded with savequit_contract.decode_token; payload = the decoded JSON payload of that slot, byte for byte.",
     "config_zm.cfg": {
-      "path": "/home/elo/.hermes/evidence/t6-savequit-2026-11-10/config_zm.cfg",
+      "path": "<EVIDENCE>/t6-savequit-2026-11-10/config_zm.cfg",
       "sha256": "85aaed11e4e161ef55117a06cbd3b797affb0b1bdeb0a335e166ff3dcca8420c"
     },
     "evidence-save-slot05.json": {
-      "path": "/home/elo/.hermes/evidence/t6-savequit-2026-11-10/evidence-save-slot05.json",
+      "path": "<EVIDENCE>/t6-savequit-2026-11-10/evidence-save-slot05.json",
       "sha256": "9ccf37a9dadbdac208e411a1f4bc179f7ab80cab6e8b04833ef00af16a950c74"
     }
   },

@@ -1,8 +1,8 @@
 {
  "source": {
-  "comment": "Synthetic late Mob of the Dead solo save, schema v8: round 38, three upgraded weapons, five perks, shield, full offhand, all 19 zombie_door ids of the stock map, power generic.switch. Rebuilt with the generator of research/evidence/prison-craftables/measure.py (wt/t_9ffdb08e 0877950, research/prison-craftables.md \u00a79.2 \"v8 today\", 19 doors = 2240 bytes) from the re-extracted Mob mapents. It overflowed the 2048-byte layout-1 bank.",
+  "comment": "Synthetic late Mob of the Dead solo save, schema v8: round 38, three upgraded weapons, five perks, shield, full offhand, all 19 zombie_door ids of the stock map, power generic.switch. Rebuilt with the generator of research/evidence/prison-craftables/measure.py (wt/t_9ffdb08e 0877950, research/prison.md \u00a79.2 \"v8 today\", 19 doors = 2240 bytes) from the re-extracted Mob mapents. It overflowed the 2048-byte layout-1 bank.",
   "zm_prison.d3dbsp.ents": {
-   "path": "/home/elo/.hermes/profiles/researcher/cache/scratch/prison-ents/maps/mp/zm_prison.d3dbsp.ents",
+   "path": "<AGENT_CACHE>/cache/scratch/prison-ents/maps/mp/zm_prison.d3dbsp.ents",
    "sha256": "30a2a7f6d1fa055c916cecf4232e80c91df803c52fa615ddae8019672b72929b"
   }
  },

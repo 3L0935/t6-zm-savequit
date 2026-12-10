@@ -1,8 +1,8 @@
 {
  "source": {
-  "comment": "Six real phone saves (T6Requiem Beta 2.3, schemas v5/v6/v7), all written by the layout-1 bank writer (no \"layout\" in the marker). keys = every sq_slotNN_* dvar of the six live slots of players/config_zm.cfg, base64 tokens decoded with savequit_contract.decode_token (re-encoding each value gives the stored token back, checked when the fixture was cut). Pulled read-only from the phone on 2026-11-11 by card t_8a60606f (research/save-bank-extension.md \u00a72, wt/t_8a60606f 4298eac).",
+  "comment": "Six real phone saves (T6Requiem Beta 2.3, schemas v5/v6/v7), all written by the layout-1 bank writer (no \"layout\" in the marker). keys = every sq_slotNN_* dvar of the six live slots of players/config_zm.cfg, base64 tokens decoded with savequit_contract.decode_token (re-encoding each value gives the stored token back, checked when the fixture was cut). Pulled read-only from the phone on 2026-11-11 by card t_8a60606f (research/storage.md \u00a72, wt/t_8a60606f 4298eac).",
   "config_zm.cfg": {
-   "path": "/home/elo/.hermes/evidence/t6-savequit-2026-11-10-campagne/config_zm.cfg",
+   "path": "<EVIDENCE>/t6-savequit-2026-11-10-campagne/config_zm.cfg",
    "sha256": "450bd6abb0ddbe3fbeef51901d84e3c49ce16ca9a5a9ad80138aa6064816f58c",
    "bytes": 74191
   }

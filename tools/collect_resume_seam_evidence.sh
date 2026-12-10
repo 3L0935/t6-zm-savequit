@@ -10,9 +10,11 @@
 # The extraction itself is a separate, deliberate step (it needs the game data
 # read-only plus Unlinker/gsc-tool):
 #   OAT_UNLINKER=... GSC_TOOL=... tools/gsc_sources.py \
-#       /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff
+#       <BO2>/zone/all/patch_zm.ff
 set -u
 cd "$(dirname "$0")/.."
+# shellcheck source=tools/lib/local_paths.sh
+source tools/lib/local_paths.sh
 
 echo "# Stock seam evidence — resume injection point (task t_8565ac16)"
 echo
@@ -34,8 +36,9 @@ done
 echo
 
 echo "## Stock artifact identity"
-if [[ -f /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff ]]; then
-  sha256sum /home/elo/SSD2TB/Games/pluto_t6_full_game/zone/all/patch_zm.ff
+patch_ff=${T6_GAME_DATA_ROOT:-/nonexistent}/zone/all/patch_zm.ff
+if [[ -f $patch_ff ]]; then
+  sha256sum "$patch_ff"
 fi
 for tree in artifacts/pc-round-source-recovered artifacts/gsc-sources; do
   if [[ -d $tree ]]; then

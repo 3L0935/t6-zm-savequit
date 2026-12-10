@@ -17,13 +17,27 @@ Code, commits, docs in the repo: **English**. Reports to the user: **French**.
 `research/RECON.md` holds the verified paths, hashes and findings. Update it
 when you learn something factual; never let a claim live only in a chat message.
 
-- Game data (read-only): `/home/elo/SSD2TB/Games/pluto_t6_full_game`
-- Plutonium client exe (read-only): `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/games/t6zm.exe`
-  (sha256 `2aff340f…`, see `research/RECON.md` §1.1; the `.../SSD2TB/...`
-  Plutonium path does not exist on this host)
+Host paths are never written in the repo. Docs use placeholders; the real
+values live in the gitignored `.t6paths` at the repo root (keys listed in
+`.t6paths.example`, read by `tools/lib/local_paths.{sh,py}`):
+
+| Placeholder | Meaning | `.t6paths` key |
+|---|---|---|
+| `<BO2>` | game data folder (`zone/`, `players/`) | `T6_GAME_DATA_ROOT` |
+| `<WINE_PREFIX>` | Wine prefix holding Plutonium | `T6_PLUTONIUM_PREFIX` |
+| `<PLUTONIUM>` | `<WINE_PREFIX>/drive_c/users/<user>/AppData/Local/Plutonium` | `T6_MODS_DIR` is its `storage/t6/mods` |
+| `<APK>` | disposable T6Requiem APK extraction | `T6_APK_EXTRACT` |
+| `<EVIDENCE>`, `<AGENT_CACHE>`, `<WORKTREE>`, `<SCRATCH>`, `<T6_SCRATCH>`, `<REQUIEM_DLC5>`, `<STEAMAPPS>`, `<GAMES_DISK>`, `<PLUTONIUM_DISK>` | host-only folders cited by old reports | none |
+
+Evidence files whose sha256 is cited elsewhere keep their original bytes,
+host paths included: rewriting them would break the cited digest.
+
+- Game data (read-only): `<BO2>`
+- Plutonium client exe (read-only): `<PLUTONIUM>/games/t6zm.exe`
+  (sha256 `2aff340f…`, see `research/RECON.md` §1.1)
 - Prefix + mods + scripts (read-only for agents):
-  `/home/elo/HDD/jeux/Plutonium/drive_c/users/elo/AppData/Local/Plutonium/storage/t6`
-- Android port extraction: `/tmp/opencode/t6/apk` (disposable, re-extractable)
+  `<PLUTONIUM>/storage/t6`
+- Android port extraction: `<APK>` (disposable, re-extractable)
 
 Never write into the game install, the prefix, or `storage/t6` outside an
 explicitly planned test run. Work in this repo; copy assets in.

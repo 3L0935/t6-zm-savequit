@@ -11,7 +11,9 @@ set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 root=$(cd -- "$script_dir/../.." && pwd -P)
-mods_dir=${T6_MODS_DIR:-/home/elo/HDD/jeux/Plutonium/drive_c/users/steamuser/AppData/Local/Plutonium/storage/t6/mods}
+# shellcheck source=tools/lib/local_paths.sh
+source "$root/tools/lib/local_paths.sh"
+mods_dir=${T6_MODS_DIR:?set T6_MODS_DIR (Plutonium storage/t6/mods) in the environment or .t6paths}
 # The guard compares against ${Plutonium prefix}/storage/t6, which is not this
 # install's real storage root (it lives under the Wine drive_c). Point it at the
 # directory that actually contains mods/, so the check stays meaningful.

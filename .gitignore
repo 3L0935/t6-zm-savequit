@@ -11,3 +11,11 @@ disassembled/
 
 # local integration worktrees (dispatcher-owned, not part of the tree)
 .worktrees/
+
+# host-specific paths (see .t6paths.example)
+.t6paths
+
+# local copies of the Android port and other third-party binaries: never commit
+requiem app/
+*.zip
+*.obb

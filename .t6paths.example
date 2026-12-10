@@ -1,0 +1,16 @@
+# Copy to .t6paths (gitignored) and set what you have. KEY=VALUE, no quotes.
+# The environment overrides any line here.
+#
+# BO2 game folder (contains zone/ and players/); tools read it, never write it.
+T6_GAME_DATA_ROOT=/path/to/BO2
+# Wine prefix holding Plutonium (PC only); protected from writes.
+T6_PLUTONIUM_PREFIX=/path/to/wine/prefix
+# Plutonium storage/t6 and its mods/ folder, for the PC probe scripts.
+T6_STORAGE_ROOT=/path/to/Plutonium/storage/t6
+T6_MODS_DIR=/path/to/Plutonium/storage/t6/mods
+# Optional tooling.
+T6_MODTOOLS_DIR=~/.local/share/t6-savequit/tools
+GHIDRA_HEADLESS=/path/to/analyzeHeadless
+JADX_BIN=/path/to/jadx
+# BO3 Steam workshop content, for tools/probe_bo3_mods.py only.
+T6_BO3_WORKSHOP=/path/to/steamapps/workshop/content/311210
