@@ -3,7 +3,7 @@
   "comment": "tomb.world v1, the six generators held, lost=true, round 5: the replay must raise generator_lost_to_recapture_zombies before the sixth generator, so no all_zones_captured_none_lost notify (design \u00a74.2 step 3, \u00a79 E2 variant).",
   "experiment": "E2",
   "generator": "tools/tomb_fixtures.py",
-  "protocol": "research/tomb-device-probe.md",
+  "protocol": "research/tomb.md",
   "spawn": {
    "ents_sha256": "3085e6c9c263fac28335f5fee070da6b017f681ccf126ce57b3bc662a4069de9",
    "struct": "initial_spawn_points script_int 1"
@@ -97,18 +97,19 @@
    "mine": null
   },
   "emulated_perks": null,
-  "afterlife": null
+  "afterlife": null,
+  "pacing": null
  },
- "payload": "{\"version\":9,\"schema\":\"817de792f9f266e27dcad36275564100d34e4bec12de4d344753cb2be022ff33\",\"fields\":[[\"map\",\"zm_tomb\"],[\"round\",5],[\"timestamp\",300000],[\"character\",\"0\"],[\"points\",2500],[\"kills\",60],[\"downs\",0],[\"headshots\",12],[\"perks\",[]],[\"equipment\",[]],[\"weapons\",[{\"id\":\"c96_zm\",\"clip\":6,\"reserve\":40,\"upgrade\":0},{\"id\":\"mp40_stalker_zm\",\"clip\":32,\"reserve\":160,\"upgrade\":0},null]],[\"melee\",\"knife_zm\"],[\"origin\",[2752,5504,-340]],[\"angles\",[0,270,0]],[\"zone\",\"\"],[\"doors\",[]],[\"debris\",[]],[\"power\",{\"model\":\"tomb.world\",\"version\":1,\"data\":{\"generators\":[\"generator_start_bunker\",\"generator_tank_trench\",\"generator_mid_trench\",\"generator_nml_right\",\"generator_nml_left\",\"generator_church\"],\"lost\":true,\"staffs\":\"pristine\"}}],[\"craftables\",{}],[\"wonder_quest\",{}],[\"spawn_speed\",20],[\"spawn_delay\",1.629],[\"solo_lives\",0],[\"solo_lives_given\",0],[\"solo_free_quickrevive\",null],[\"buildables\",{\"tables\":[],\"carried\":[]}],[\"deployed\",{\"items\":[]}],[\"launch\",{\"asset\":\"zm_tomb\",\"mode\":\"zclassic\",\"location\":\"tomb\"}],[\"offhand\",{\"lethal\":{\"id\":\"frag_grenade_zm\",\"held\":true,\"clip\":2,\"reserve\":2},\"tactical\":null,\"mine\":null}],[\"emulated_perks\",null],[\"afterlife\",null]]}",
- "payload_bytes": 1168,
+ "payload": "{\"version\":10,\"schema\":\"2cf06e9f99640faa794e0c82a6cc215a637dc7bfcfc28ccbde7f584ac7492617\",\"fields\":[[\"map\",\"zm_tomb\"],[\"round\",5],[\"timestamp\",300000],[\"character\",\"0\"],[\"points\",2500],[\"kills\",60],[\"downs\",0],[\"headshots\",12],[\"perks\",[]],[\"equipment\",[]],[\"weapons\",[{\"id\":\"c96_zm\",\"clip\":6,\"reserve\":40,\"upgrade\":0},{\"id\":\"mp40_stalker_zm\",\"clip\":32,\"reserve\":160,\"upgrade\":0},null]],[\"melee\",\"knife_zm\"],[\"origin\",[2752,5504,-340]],[\"angles\",[0,270,0]],[\"zone\",\"\"],[\"doors\",[]],[\"debris\",[]],[\"power\",{\"model\":\"tomb.world\",\"version\":1,\"data\":{\"generators\":[\"generator_start_bunker\",\"generator_tank_trench\",\"generator_mid_trench\",\"generator_nml_right\",\"generator_nml_left\",\"generator_church\"],\"lost\":true,\"staffs\":\"pristine\"}}],[\"craftables\",{}],[\"wonder_quest\",{}],[\"spawn_speed\",20],[\"spawn_delay\",1.629],[\"solo_lives\",0],[\"solo_lives_given\",0],[\"solo_free_quickrevive\",null],[\"buildables\",{\"tables\":[],\"carried\":[]}],[\"deployed\",{\"items\":[]}],[\"launch\",{\"asset\":\"zm_tomb\",\"mode\":\"zclassic\",\"location\":\"tomb\"}],[\"offhand\",{\"lethal\":{\"id\":\"frag_grenade_zm\",\"held\":true,\"clip\":2,\"reserve\":2},\"tactical\":null,\"mine\":null}],[\"emulated_perks\",null],[\"afterlife\",null],[\"pacing\",null]]}",
+ "payload_bytes": 1185,
  "power_bytes": 224,
  "chunks": 2,
- "digest": "c21a817b23d197c7c2786ac09bd62c357a441555cb1ac4c1b315ee9ada5c2847",
+ "digest": "9c5663998d0983465da09fd16f442600820bc8acd35afaf3267f010c470bcd8d",
  "layout": 2,
- "schema_version": 9,
+ "schema_version": 10,
  "keys": {
-  "sq_slot00_c0": "1:{\"version\":9,\"schema\":\"817de792f9f266e27dcad36275564100d34e4bec12de4d344753cb2be022ff33\",\"fields\":[[\"map\",\"zm_tomb\"],[\"round\",5],[\"timestamp\",300000],[\"character\",\"0\"],[\"points\",2500],[\"kills\",60],[\"downs\",0],[\"headshots\",12],[\"perks\",[]],[\"equipment\",[]],[\"weapons\",[{\"id\":\"c96_zm\",\"clip\":6,\"reserve\":40,\"upgrade\":0},{\"id\":\"mp40_stalker_zm\",\"clip\":32,\"reserve\":160,\"upgrade\":0},null]],[\"melee\",\"knife_zm\"],[\"origin\",[2752,5504,-340]],[\"angles\",[0,270,0]],[\"zone\",\"\"],[\"doors\",[]],[\"debris\",[]],[\"power\",{\"model\":\"tomb.world\",\"version\":1,\"data\":{\"generators\":[\"generator_start_bunker\",\"generator_tank_trench\",\"generator_mid_trench\",\"generator_nml_right\",\"generator_nml_left\",\"generator_church\"],\"lost\":true,\"staffs\":\"pristine\"}}],[\"craftables\",{}],[\"wo",
-  "sq_slot00_c1": "1:nder_quest\",{}],[\"spawn_speed\",20],[\"spawn_delay\",1.629],[\"solo_lives\",0],[\"solo_lives_given\",0],[\"solo_free_quickrevive\",null],[\"buildables\",{\"tables\":[],\"carried\":[]}],[\"deployed\",{\"items\":[]}],[\"launch\",{\"asset\":\"zm_tomb\",\"mode\":\"zclassic\",\"location\":\"tomb\"}],[\"offhand\",{\"lethal\":{\"id\":\"frag_grenade_zm\",\"held\":true,\"clip\":2,\"reserve\":2},\"tactical\":null,\"mine\":null}],[\"emulated_perks\",null],[\"afterlife\",null]]}",
+  "sq_slot00_c0": "1:{\"version\":10,\"schema\":\"2cf06e9f99640faa794e0c82a6cc215a637dc7bfcfc28ccbde7f584ac7492617\",\"fields\":[[\"map\",\"zm_tomb\"],[\"round\",5],[\"timestamp\",300000],[\"character\",\"0\"],[\"points\",2500],[\"kills\",60],[\"downs\",0],[\"headshots\",12],[\"perks\",[]],[\"equipment\",[]],[\"weapons\",[{\"id\":\"c96_zm\",\"clip\":6,\"reserve\":40,\"upgrade\":0},{\"id\":\"mp40_stalker_zm\",\"clip\":32,\"reserve\":160,\"upgrade\":0},null]],[\"melee\",\"knife_zm\"],[\"origin\",[2752,5504,-340]],[\"angles\",[0,270,0]],[\"zone\",\"\"],[\"doors\",[]],[\"debris\",[]],[\"power\",{\"model\":\"tomb.world\",\"version\":1,\"data\":{\"generators\":[\"generator_start_bunker\",\"generator_tank_trench\",\"generator_mid_trench\",\"generator_nml_right\",\"generator_nml_left\",\"generator_church\"],\"lost\":true,\"staffs\":\"pristine\"}}],[\"craftables\",{}],[\"w",
+  "sq_slot00_c1": "1:onder_quest\",{}],[\"spawn_speed\",20],[\"spawn_delay\",1.629],[\"solo_lives\",0],[\"solo_lives_given\",0],[\"solo_free_quickrevive\",null],[\"buildables\",{\"tables\":[],\"carried\":[]}],[\"deployed\",{\"items\":[]}],[\"launch\",{\"asset\":\"zm_tomb\",\"mode\":\"zclassic\",\"location\":\"tomb\"}],[\"offhand\",{\"lethal\":{\"id\":\"frag_grenade_zm\",\"held\":true,\"clip\":2,\"reserve\":2},\"tactical\":null,\"mine\":null}],[\"emulated_perks\",null],[\"afterlife\",null],[\"pacing\",null]]}",
   "sq_slot00_c2": "",
   "sq_slot00_c3": "",
   "sq_slot00_c4": "",
@@ -117,11 +118,11 @@
   "sq_slot00_c7": "",
   "sq_slot00_id": "7_zm_tomb_8_zclassic_4_tomb",
   "sq_slot00_meta": "{\"0\":{\"map\":\"zm_tomb\",\"key\":\"7_zm_tomb_8_zclassic_4_tomb\",\"round\":5,\"timestamp\":300000,\"character\":\"0\",\"generation\":1}}",
-  "sq_slot00_gen": "{\"state\":\"committed\",\"version\":9,\"schema\":\"817de792f9f266e27dcad36275564100d34e4bec12de4d344753cb2be022ff33\",\"generation\":1,\"order\":1,\"bank\":0,\"count\":2,\"layout\":2,\"digest\":\"c21a817b23d197c7c2786ac09bd62c357a441555cb1ac4c1b315ee9ada5c2847\"}"
+  "sq_slot00_gen": "{\"state\":\"committed\",\"version\":10,\"schema\":\"2cf06e9f99640faa794e0c82a6cc215a637dc7bfcfc28ccbde7f584ac7492617\",\"generation\":1,\"order\":1,\"bank\":0,\"count\":2,\"layout\":2,\"digest\":\"9c5663998d0983465da09fd16f442600820bc8acd35afaf3267f010c470bcd8d\"}"
  },
  "tokens": {
-  "sq_slot00_c0": "MTp7InZlcnNpb24iOjksInNjaGVtYSI6IjgxN2RlNzkyZjlmMjY2ZTI3ZGNhZDM2Mjc1NTY0MTAwZDM0ZTRiZWMxMmRlNGQzNDQ3NTNjYjJiZTAyMmZmMzMiLCJmaWVsZHMiOltbIm1hcCIsInptX3RvbWIiXSxbInJvdW5kIiw1XSxbInRpbWVzdGFtcCIsMzAwMDAwXSxbImNoYXJhY3RlciIsIjAiXSxbInBvaW50cyIsMjUwMF0sWyJraWxscyIsNjBdLFsiZG93bnMiLDBdLFsiaGVhZHNob3RzIiwxMl0sWyJwZXJrcyIsW11dLFsiZXF1aXBtZW50IixbXV0sWyJ3ZWFwb25zIixbeyJpZCI6ImM5Nl96bSIsImNsaXAiOjYsInJlc2VydmUiOjQwLCJ1cGdyYWRlIjowfSx7ImlkIjoibXA0MF9zdGFsa2VyX3ptIiwiY2xpcCI6MzIsInJlc2VydmUiOjE2MCwidXBncmFkZSI6MH0sbnVsbF1dLFsibWVsZWUiLCJrbmlmZV96bSJdLFsib3JpZ2luIixbMjc1Miw1NTA0LC0zNDBdXSxbImFuZ2xlcyIsWzAsMjcwLDBdXSxbInpvbmUiLCIiXSxbImRvb3JzIixbXV0sWyJkZWJyaXMiLFtdXSxbInBvd2VyIix7Im1vZGVsIjoidG9tYi53b3JsZCIsInZlcnNpb24iOjEsImRhdGEiOnsiZ2VuZXJhdG9ycyI6WyJnZW5lcmF0b3Jfc3RhcnRfYnVua2VyIiwiZ2VuZXJhdG9yX3RhbmtfdHJlbmNoIiwiZ2VuZXJhdG9yX21pZF90cmVuY2giLCJnZW5lcmF0b3Jfbm1sX3JpZ2h0IiwiZ2VuZXJhdG9yX25tbF9sZWZ0IiwiZ2VuZXJhdG9yX2NodXJjaCJdLCJsb3N0Ijp0cnVlLCJzdGFmZnMiOiJwcmlzdGluZSJ9fV0sWyJjcmFmdGFibGVzIix7fV0sWyJ3bw",
-  "sq_slot00_c1": "MTpuZGVyX3F1ZXN0Iix7fV0sWyJzcGF3bl9zcGVlZCIsMjBdLFsic3Bhd25fZGVsYXkiLDEuNjI5XSxbInNvbG9fbGl2ZXMiLDBdLFsic29sb19saXZlc19naXZlbiIsMF0sWyJzb2xvX2ZyZWVfcXVpY2tyZXZpdmUiLG51bGxdLFsiYnVpbGRhYmxlcyIseyJ0YWJsZXMiOltdLCJjYXJyaWVkIjpbXX1dLFsiZGVwbG95ZWQiLHsiaXRlbXMiOltdfV0sWyJsYXVuY2giLHsiYXNzZXQiOiJ6bV90b21iIiwibW9kZSI6InpjbGFzc2ljIiwibG9jYXRpb24iOiJ0b21iIn1dLFsib2ZmaGFuZCIseyJsZXRoYWwiOnsiaWQiOiJmcmFnX2dyZW5hZGVfem0iLCJoZWxkIjp0cnVlLCJjbGlwIjoyLCJyZXNlcnZlIjoyfSwidGFjdGljYWwiOm51bGwsIm1pbmUiOm51bGx9XSxbImVtdWxhdGVkX3BlcmtzIixudWxsXSxbImFmdGVybGlmZSIsbnVsbF1dfQ",
+  "sq_slot00_c0": "MTp7InZlcnNpb24iOjEwLCJzY2hlbWEiOiIyY2YwNmU5Zjk5NjQwZmFhNzk0ZTBjODJhNmNjMjE1YTYzN2RjN2JmY2ZjMjhjY2JkZTdmNTg0YWM3NDkyNjE3IiwiZmllbGRzIjpbWyJtYXAiLCJ6bV90b21iIl0sWyJyb3VuZCIsNV0sWyJ0aW1lc3RhbXAiLDMwMDAwMF0sWyJjaGFyYWN0ZXIiLCIwIl0sWyJwb2ludHMiLDI1MDBdLFsia2lsbHMiLDYwXSxbImRvd25zIiwwXSxbImhlYWRzaG90cyIsMTJdLFsicGVya3MiLFtdXSxbImVxdWlwbWVudCIsW11dLFsid2VhcG9ucyIsW3siaWQiOiJjOTZfem0iLCJjbGlwIjo2LCJyZXNlcnZlIjo0MCwidXBncmFkZSI6MH0seyJpZCI6Im1wNDBfc3RhbGtlcl96bSIsImNsaXAiOjMyLCJyZXNlcnZlIjoxNjAsInVwZ3JhZGUiOjB9LG51bGxdXSxbIm1lbGVlIiwia25pZmVfem0iXSxbIm9yaWdpbiIsWzI3NTIsNTUwNCwtMzQwXV0sWyJhbmdsZXMiLFswLDI3MCwwXV0sWyJ6b25lIiwiIl0sWyJkb29ycyIsW11dLFsiZGVicmlzIixbXV0sWyJwb3dlciIseyJtb2RlbCI6InRvbWIud29ybGQiLCJ2ZXJzaW9uIjoxLCJkYXRhIjp7ImdlbmVyYXRvcnMiOlsiZ2VuZXJhdG9yX3N0YXJ0X2J1bmtlciIsImdlbmVyYXRvcl90YW5rX3RyZW5jaCIsImdlbmVyYXRvcl9taWRfdHJlbmNoIiwiZ2VuZXJhdG9yX25tbF9yaWdodCIsImdlbmVyYXRvcl9ubWxfbGVmdCIsImdlbmVyYXRvcl9jaHVyY2giXSwibG9zdCI6dHJ1ZSwic3RhZmZzIjoicHJpc3RpbmUifX1dLFsiY3JhZnRhYmxlcyIse31dLFsidw",
+  "sq_slot00_c1": "MTpvbmRlcl9xdWVzdCIse31dLFsic3Bhd25fc3BlZWQiLDIwXSxbInNwYXduX2RlbGF5IiwxLjYyOV0sWyJzb2xvX2xpdmVzIiwwXSxbInNvbG9fbGl2ZXNfZ2l2ZW4iLDBdLFsic29sb19mcmVlX3F1aWNrcmV2aXZlIixudWxsXSxbImJ1aWxkYWJsZXMiLHsidGFibGVzIjpbXSwiY2FycmllZCI6W119XSxbImRlcGxveWVkIix7Iml0ZW1zIjpbXX1dLFsibGF1bmNoIix7ImFzc2V0Ijoiem1fdG9tYiIsIm1vZGUiOiJ6Y2xhc3NpYyIsImxvY2F0aW9uIjoidG9tYiJ9XSxbIm9mZmhhbmQiLHsibGV0aGFsIjp7ImlkIjoiZnJhZ19ncmVuYWRlX3ptIiwiaGVsZCI6dHJ1ZSwiY2xpcCI6MiwicmVzZXJ2ZSI6Mn0sInRhY3RpY2FsIjpudWxsLCJtaW5lIjpudWxsfV0sWyJlbXVsYXRlZF9wZXJrcyIsbnVsbF0sWyJhZnRlcmxpZmUiLG51bGxdLFsicGFjaW5nIixudWxsXV19",
   "sq_slot00_c2": "",
   "sq_slot00_c3": "",
   "sq_slot00_c4": "",
@@ -130,6 +131,6 @@
   "sq_slot00_c7": "",
   "sq_slot00_id": "N196bV90b21iXzhfemNsYXNzaWNfNF90b21i",
   "sq_slot00_meta": "eyIwIjp7Im1hcCI6InptX3RvbWIiLCJrZXkiOiI3X3ptX3RvbWJfOF96Y2xhc3NpY180X3RvbWIiLCJyb3VuZCI6NSwidGltZXN0YW1wIjozMDAwMDAsImNoYXJhY3RlciI6IjAiLCJnZW5lcmF0aW9uIjoxfX0",
-  "sq_slot00_gen": "eyJzdGF0ZSI6ImNvbW1pdHRlZCIsInZlcnNpb24iOjksInNjaGVtYSI6IjgxN2RlNzkyZjlmMjY2ZTI3ZGNhZDM2Mjc1NTY0MTAwZDM0ZTRiZWMxMmRlNGQzNDQ3NTNjYjJiZTAyMmZmMzMiLCJnZW5lcmF0aW9uIjoxLCJvcmRlciI6MSwiYmFuayI6MCwiY291bnQiOjIsImxheW91dCI6MiwiZGlnZXN0IjoiYzIxYTgxN2IyM2QxOTdjN2MyNzg2YWMwOWJkNjJjMzU3YTQ0MTU1NWNiMWFjNGMxYjMxNWVlOWFkYTVjMjg0NyJ9"
+  "sq_slot00_gen": "eyJzdGF0ZSI6ImNvbW1pdHRlZCIsInZlcnNpb24iOjEwLCJzY2hlbWEiOiIyY2YwNmU5Zjk5NjQwZmFhNzk0ZTBjODJhNmNjMjE1YTYzN2RjN2JmY2ZjMjhjY2JkZTdmNTg0YWM3NDkyNjE3IiwiZ2VuZXJhdGlvbiI6MSwib3JkZXIiOjEsImJhbmsiOjAsImNvdW50IjoyLCJsYXlvdXQiOjIsImRpZ2VzdCI6IjljNTY2Mzk5OGQwOTgzNDY1ZGEwOWZkMTZmNDQyNjAwODIwYmM4YWNkMzVhZmFmMzI2N2YwMTBjNDcwYmNkOGQifQ"
  }
 }

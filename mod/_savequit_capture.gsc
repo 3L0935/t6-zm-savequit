@@ -6,7 +6,7 @@
 // fails loud (level.sq_error) instead of saving a half state. Door identities
 // that cannot be derived or that collide are skipped individually and counted in
 // level.sq_capture_skipped; restore owns the unknown-id skip.
-// See research/state-capture.md for evidence and coverage limits.
+// See research/capture.md for evidence and coverage limits.
 #include scripts\zm\_savequit_json;
 #include scripts\zm\_savequit_codec;
 #include scripts\zm\_savequit_store;
@@ -15,7 +15,7 @@
 capture_state(player)
 {
     if (!isdefined(player)) return fail("capture: no player");
-    // Refusals that must run before any row is read (research/prison-afterlife.md
+    // Refusals that must run before any row is read (research/prison.md
     // §6 order). First the Mob afterlife C9 and G, keyed on the level
     // discriminant, not on the selected adapter: a ghost-phase save is never
     // written, even by the core alone (design §2.3). Then the selected
@@ -97,6 +97,8 @@ capture_state(player)
     put(state, "spawn_speed", decimal_node(level.zombie_move_speed));
     if (!isdefined(level.zombie_vars) || !isdefined(level.zombie_vars["zombie_spawn_delay"])) return fail("capture: no spawn delay");
     put(state, "spawn_delay", decimal_node(level.zombie_vars["zombie_spawn_delay"]));
+    // Box, power-up and dog pacing (schema v10); each part null when unobserved.
+    put(state, "pacing", scripts\zm\_savequit_pacing::capture_row());
     if (!isdefined(scripts\zm\_savequit_codec::validate(state))) return undefined;
     return state;
 }

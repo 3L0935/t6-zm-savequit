@@ -1,6 +1,6 @@
 """Save bank layout 2: ceiling, engine bounds, named refusal and compatibility.
 
-Design and evidence: research/save-bank-extension.md (wt/t_8a60606f 4298eac).
+Design and evidence: research/storage.md (wt/t_8a60606f 4298eac).
 Every case runs through the real mod/*.gsc store and the Python contract, and
 compares the complete dvar tables when both write.
 """
@@ -99,7 +99,7 @@ class BankLayoutTests(BankCase):
     # --- layout and constants ------------------------------------------------
 
     def test_constants_match_the_report_and_add_no_key(self):
-        """Layout 2 of research/save-bank-extension.md §4.2-4.3, both sides."""
+        """Layout 2 of research/storage.md §A.4.2-A.4.3, both sides."""
         constants = self.bank({'op': 'constants'})[0]
         self.assertEqual(constants, {'slots': 16, 'chunks': 8, 'layout': 2, 'slice': 752,
                                      'legacy_slice': 256, 'capacity': 6016, 'value_cap': 1020,
@@ -304,18 +304,24 @@ class BankLayoutTests(BankCase):
         # The fixture is the v8 measurement (2240 bytes, generic.switch power).
         # A v9 capture of the same game adds the afterlife row and writes the
         # prison.perk_shockbox model instead of the switch
-        # (research/prison-afterlife.md §5.2, §8): the bridge-return case, all
+        # (research/prison.md §A.5.2, §A.8): the bridge-return case, all
         # five boxes lit, gondola and tower lit as `others`.
         self.assertEqual(fixture['payload_bytes'], 2240)
         value = dict(fixture['state'])
         value['afterlife'] = {'forever_solo': 1, 'round_offset': 2, 'deaths': 3}
+        # v10: a Mob box at its third location, a drop bag, no dog tracker.
+        value['pacing'] = {'box': {'chest': 'start_chest@120000_-80000_6400', 'moves': 2, 'accessed': 3,
+                                   'ray': 5, 'tesla': None},
+                           'drops': {'increment': 4887, 'index': 3,
+                                     'order': ['full_ammo', 'insta_kill', 'double_points', 'nuke', 'fire_sale']},
+                           'dogs': None, 'leapers': None}
         value['power'] = {'model': 'prison.perk_shockbox', 'version': 1, 'data': {
             'iteration': 2,
             'boxes': {'sleight_on': 1, 'electric_cherry_on': 1, 'deadshot_on': 1,
                       'doubletap_on': 1, 'juggernog_on': 1},
             'others': ['gondola_powered_on_roof', 'tower_trap_upgraded']}}
         payload = serialize(value)
-        self.assertEqual(len(payload), 2460)
+        self.assertEqual(len(payload), 2701)  # 2460 in v9, + the v10 pacing row
         self.assertGreater(len(payload), 8 * 256)  # the layout-1 bank refused it
         self.assertLess(len(payload), BANK_CAPACITY)
         self.assertEqual(len(value['doors']), 19)
@@ -332,9 +338,9 @@ class BankLayoutTests(BankCase):
         self.assertEqual(model.read(fixture['key']), value)
         head = json.loads(model.keys[slot_key(0, 'gen')])
         self.assertEqual((head['count'], head['layout']), (4, 2))
-        # Generation 1: 752 + 752 + 752 + 204 bytes, each behind "1:", base64url.
+        # Generation 1: 752 + 752 + 752 + 445 bytes, each behind "1:", base64url.
         stored = [len(v) for k, v in out['writes'] if re.search(r'_c\d+$', k) and v]
-        self.assertEqual(stored, [1006, 1006, 1006, 275])
+        self.assertEqual(stored, [1006, 1006, 1006, 596])
 
     # --- compatibility: layout 1 stays readable -------------------------------------
 
@@ -461,7 +467,9 @@ class BankLayoutTests(BankCase):
         good = dict(model.keys)
         cases = {
             'mixed generation': {c0: f'{g + 1}:' + payload[:CHUNK_SIZE]},
-            'missing/corrupt chunk': {c1: payload[CHUNK_SIZE:]},
+            # No generation prefix: colon-free bytes, else a ':' in the first
+            # 11 characters of the slice reads as a foreign generation.
+            'missing/corrupt chunk': {c1: payload[CHUNK_SIZE:].replace(':', ';')},
             # Same bytes, shifted boundary: the digest still matches, only the
             # full-slice rule catches the short middle chunk.
             'corrupt chunk': {c0: f'{g}:' + payload[:CHUNK_SIZE - 1], c1: f'{g}:' + payload[CHUNK_SIZE - 1:]},

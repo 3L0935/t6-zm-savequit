@@ -1,6 +1,6 @@
 """Mob of the Dead (zm_prison): afterlife refusal, afterlives HUD, perk shockboxes.
 
-Design (read in place, not restated): research/prison-afterlife.md (revision
+Design (read in place, not restated): research/prison.md (revision
 a4682f7, task t_7837a3b6), named tests of its §9.1 and §9.2. These tests run
 the real core capture, registry, prison adapter (mod/_savequit_prison.gsc),
 afterlife module (_savequit_prison_afterlife.gsc), machines module
@@ -28,8 +28,8 @@ tools/prison_afterlife_mutants.py prints the red count of each mutant):
 - schema v9 keeps v1-v8 readable and v6-v8 Mob saves through the load gate;
   the Mob adapter then refuses them by #11 (no craft part), and the one Mob
   power model is `prison.world` (v2 {perk, craft, quest} written, v1 {perk,
-  craft} read; research/prison-craftables.md §9.1, research/prison-quest.md
-  §5), whose slot replays the boxes before the craftables (PrisonSchemaTests,
+  craft} read; research/prison.md §B.9.1, research/prison.md
+  §C.5), whose slot replays the boxes before the craftables (PrisonSchemaTests,
   PrisonWorldTests; the quest part: tools/lib/prison_quest_tests.py).
 
 Every Mob world here is the combined one (gsc_offline.js makeWorld): the
@@ -46,7 +46,7 @@ import tempfile
 
 from gsc_testkit import GSCRunner, restore_state, restore_world, tokens, world as transit_world
 from savequit_contract import (CHUNK_SIZE, LEGACY_CHUNK_SIZE, MAX_CHUNKS, REPLAYABLE, ROWS, SCHEMA,
-                               V6_ROWS, V6_SCHEMA, V7_ROWS, V7_SCHEMA, V8_ROWS, V8_SCHEMA, VERSION,
+                               V6_ROWS, V6_SCHEMA, V7_ROWS, V7_SCHEMA, V8_ROWS, V8_SCHEMA, V9_ROWS, VERSION,
                                deserialize, dump, launch_key, layout1_chunk, layout2_chunk)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -128,7 +128,7 @@ GHOST_ROWS = {
 
 # The craft part of a fresh Mob world (craft_tests.FRESH): no piece taken.
 FRESH_CRAFT = {'pieces': 'FFFFFFFFFFFFNNNNN', 'tables': '--', 'keydoors': 0}
-# The craft part a save at iteration >= 2 must hold (V1, prison-craftables.md
+# The craft part a save at iteration >= 2 must hold (V1, prison.md
 # §5.2): the plane crafted (key held, door 5 open for the steering) and the
 # fuel stub spawned at the first post-flight reset, cans on the floor.
 FLOWN_CRAFT = {'pieces': 'FFFFFFHCCCCCFFFFF', 'tables': '--', 'keydoors': 16}
@@ -148,7 +148,7 @@ def perk(iteration=1, on=(), others=()):
 
 def power(iteration=1, on=(), others=(), craft=None, quest=None):
     """The Mob power envelope: prison.world v1 {perk, craft}, or v2 {perk,
-    craft, quest} when `quest` is given (research/prison-quest.md §5). The
+    craft, quest} when `quest` is given (research/prison.md §C.5). The
     default craft part is the one coherent with the iteration (V1)."""
     if craft is None and isinstance(iteration, (int, float)) and iteration >= 2:
         craft = FLOWN_CRAFT
@@ -160,7 +160,7 @@ def power(iteration=1, on=(), others=(), craft=None, quest=None):
             'data': {'perk': perk(iteration, on, others), 'craft': dict(craft or FRESH_CRAFT)}}
 
 
-# The quest part a fresh Mob world captures (research/prison-quest.md §5.1):
+# The quest part a fresh Mob world captures (research/prison.md §C.5.1):
 # no panel, no soul, gondola unpowered, the Brutus tracker's fixture draw.
 FRESH_QUEST = {'generator': 0, 'wolves': '000', 'gondola': 0, 'brutus': [0, 0, 5]}
 
@@ -771,13 +771,14 @@ class PrisonSchemaTests(PrisonCase):
         # The fingerprints of main a47dbbf (schema v8): v7 and v8 unchanged.
         self.assertEqual(V7_SCHEMA, 'cba161470b9f5e6c264c92624d352eb0ff72cceaa346e9c89628f0a541e82646')
         self.assertEqual(V8_SCHEMA, '135cc56b2695159236eac62f122590bb4fb09302f95917616aab4e16083dfde3')
-        self.assertEqual(VERSION, 9)
-        self.assertEqual(ROWS[:-1], V8_ROWS)
-        self.assertEqual(ROWS[-1][0], 'afterlife')
-        self.assertEqual(ROWS[-1][2:], ('optional_afterlife', 'null'))
+        self.assertEqual(VERSION, 10)
+        self.assertEqual(V9_ROWS[:-1], V8_ROWS)
+        self.assertEqual(V9_ROWS[-1][0], 'afterlife')
+        self.assertEqual(V9_ROWS[-1][2:], ('optional_afterlife', 'null'))
+        self.assertEqual(ROWS[:-1], V9_ROWS)
         power_row = [r for r in ROWS if r[0] == 'power'][0]
         self.assertEqual(power_row[1], 'map adapter: opaque model/version/data envelope; no global power semantics')
-        self.assertEqual(REPLAYABLE, (6, 7, 8, 9))
+        self.assertEqual(REPLAYABLE, (6, 7, 8, 9, 10))
 
     def test_v1_to_v8_payloads_still_decode_with_afterlife_unknown(self):
         base = saved_state(afterlife=None, power=generic_switch())
@@ -793,7 +794,7 @@ class PrisonSchemaTests(PrisonCase):
         self.assertIsNone(self.run_gsc(op='deserialize', payload=bad)['result'])
 
     def test_v6_v7_v8_mob_saves_decode_then_refused_without_craft(self):
-        # research/prison-craftables.md §9.1: a v6-v8 Mob save holds no craft
+        # research/prison.md §B.9.1: a v6-v8 Mob save holds no craft
         # part (generic.switch or {}), so a full run and an empty one are
         # indistinguishable: #11, before any mutation.
         for version, rows in ((8, V8_ROWS), (7, V7_ROWS), (6, V6_ROWS)):
@@ -839,7 +840,7 @@ class PrisonSchemaTests(PrisonCase):
                     self.assertEqual((len(payload), key), (fixture['payload_bytes'], fixture['key']))
                 out = self.sequence([{'op': 'read_restore', 'map': key}], tokens(keys))
                 self.assertEqual(out['result'][0]['error'], '', out['result'][0])
-                self.assertEqual(out['result'][0]['value'], dict(value, afterlife=None))
+                self.assertEqual(out['result'][0]['value'], dict(value, afterlife=None, pacing=None))
 
     def test_empty_power_envelope_is_refused_too(self):
         self.check_refused_restore(self.transaction(saved_state(afterlife=None, power={})), PREDATES)
@@ -852,7 +853,7 @@ class PrisonSchemaTests(PrisonCase):
         self.assertEqual(out['result'][0]['error'], '')
 
 
-# --- one Mob power model, one slot (research/prison-craftables.md §9.1) --------
+# --- one Mob power model, one slot (research/prison.md §B.9.1) --------
 
 WORLD = '_savequit_prison_world.gsc'
 # The key piece held: the craft replay takes it (event `take`).
@@ -988,7 +989,7 @@ class PrisonMutationTests(PrisonCase):
                 keys, key, _ = v8_keys(value, layout)
                 out = self.mutated(file, old, new, lambda: self.sequence(
                     [{'op': 'read_restore', 'map': key}], tokens(keys)))
-                self.assertIn('save revision 8 is not replayable by schema v9', out['result'][0]['error'], out)
+                self.assertIn('save revision 8 is not replayable by schema v10', out['result'][0]['error'], out)
 
     def test_resync_removed_bites(self):
         old = '    codesetplayerstateclientfield(player, "player_lives", plan.solo_lives);\n'

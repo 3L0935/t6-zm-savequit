@@ -78,7 +78,7 @@ bounded_decimal(s)
         while (i < s.size)
         {
             // Saturation is enough for a payload bounded to 6016 bytes (it
-            // stays exact below about 9960, research/save-bank-extension.md §5).
+            // stays exact below about 9960, research/storage.md §A.5).
             if (exponent < 10000) exponent = exponent * 10 + ord(getsubstr(s, i, i + 1)) - 48;
             i++;
         }
@@ -125,6 +125,8 @@ valid(kind, n)
     // (refuse:prison-afterlife-bad-shape) instead of corrupting the whole
     // save (_savequit_prison_format::parse_afterlife).
     if (kind == "optional_afterlife") return n.kind == "null" || n.kind == "object";
+    // null = a v6-v9 save; else the shape _savequit_pacing declares.
+    if (kind == "optional_pacing") return scripts\zm\_savequit_pacing::valid(n);
     if (kind == "ids")
     {
         if (n.kind != "array") return 0;
@@ -235,7 +237,7 @@ deserialize(payload)
         push(weapons, null_node());
     }
     // Every revision registry is a prefix of the current one: fields added
-    // after it (solo_*, buildables, deployed, launch, offhand, emulated_perks, afterlife) decode as unknown, never as an
+    // after it (solo_*, buildables, deployed, launch, offhand, emulated_perks, afterlife, pacing) decode as unknown, never as an
     // inferred empty value.
     current = scripts\zm\_savequit_schema::fields();
     for (i = rows.size; i < current.size; i++) put(state, current[i].key, null_node());
@@ -245,6 +247,6 @@ deserialize(payload)
 
 compatible(revision, schema)
 {
-    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != 5 && revision != 6 && revision != 7 && revision != 8 && revision != scripts\zm\_savequit_schema::version()) return 0;
+    if (revision != 1 && revision != 2 && revision != 3 && revision != 4 && revision != 5 && revision != 6 && revision != 7 && revision != 8 && revision != 9 && revision != scripts\zm\_savequit_schema::version()) return 0;
     return schema == fingerprint(revision);
 }

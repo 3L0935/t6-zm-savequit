@@ -448,6 +448,7 @@ from highrise_world_tests import HighriseWorldTests
 from nuketown_world_tests import (NuketownFormatTests, NuketownMachineTests, NuketownTransactionTests,
                                   NuketownGateRefusalMutationTests)
 from extension_tests import ExtensionMigrationTests, CoreHasNoMapDependencyTests
+from pacing_tests import PacingCodecTests, PacingCaptureTests, PacingRestoreTests
 from offhand_tests import (OffhandCodecTests, OffhandCaptureTests, OffhandRestoreTests,
                            OffhandReadbackTests, OffhandDoubleGrantTests, OffhandExtensionTests)
 from ccube_power_tests import (CcubePowerTests, GenericPowerReadbackTests,

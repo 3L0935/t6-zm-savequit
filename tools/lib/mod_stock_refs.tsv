@@ -57,3 +57,5 @@ maps\mp\zombies\_zm_unitrigger	run_visibility_function_for_all_triggers	Stock pr
 maps\mp\zombies\_zm_equipment	equipment_buy	Stock equipment grant of the craftable serve loop (_zm_craftables.gsc:2173-2210) for a held crafted shield (_savequit_craft_replay.gsc grant()).
 common_scripts\utility	getstruct	Stock struct lookup of the Mob key door trigger structs (P/zm_alcatraz_sq.gsc:472-488) (_savequit_prison_craft.gsc key_stub()).
 common_scripts\utility	getstructarray	Stock struct array lookup (common_scripts/utility.gsc:1234) of the Origins stargate structs (O/zm_tomb_main_quest.gsc:189-190) (_savequit_tomb.gsc stargates()).
+maps\mp\zombies\_zm_magicbox	hide_chest	Stock box removal without the fly-away when called with no argument (_zm_magicbox.gsc:304-331: unitrigger off, pandora light deleted, hidden=1, zbarrier state "away"); the pacing replay hides the chest drawn at load (_savequit_pacing.gsc apply_box).
+maps\mp\zombies\_zm_magicbox	show_chest	Stock box arrival (_zm_magicbox.gsc:284-295: zbarrier "arriving", pandora light, unitrigger, hidden=0), the end of treasure_chest_move (:772); the pacing replay shows the saved chest (_savequit_pacing.gsc apply_box).

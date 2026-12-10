@@ -23,7 +23,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from savequit_contract import (REPLAYABLE, ROWS, SCHEMA, V7_ROWS, V7_SCHEMA, V8_ROWS, V8_SCHEMA, VERSION, Store,
+from savequit_contract import (REPLAYABLE, ROWS, SCHEMA, V7_ROWS, V7_SCHEMA, V8_ROWS, V8_SCHEMA, V9_SCHEMA, VERSION, Store,
                                deserialize, dump, serialize)
 from gsc_testkit import GSCRunner, restore_state, restore_world, state, tokens
 
@@ -138,18 +138,19 @@ class B2WCase(GSCRunner):
 
 class EmulatedPerksCodecTests(GSCRunner):
     def test_v8_adds_one_optional_ids_row_last(self):
-        # v9 (research/prison-afterlife.md §8) appends `afterlife` after it.
-        self.assertEqual(VERSION, 9)
+        # v9 (research/prison.md §A.8) appends `afterlife`, v10 `pacing`.
+        self.assertEqual(VERSION, 10)
         self.assertEqual(V8_ROWS[-1][0], 'emulated_perks')
         self.assertEqual((V8_ROWS[-1][2], V8_ROWS[-1][3]), ('optional_ids', 'null'))
         self.assertEqual(V8_ROWS[:-1], V7_ROWS)
-        self.assertEqual(REPLAYABLE, (6, 7, 8, 9))
+        self.assertEqual(REPLAYABLE, (6, 7, 8, 9, 10))
 
     def test_v7_fingerprint_is_frozen_in_both_implementations(self):
         self.assertEqual(V7_SCHEMA, FROZEN_V7_SCHEMA)
         self.assertEqual(self.run_gsc(op='fingerprint', revision=7)['result'], FROZEN_V7_SCHEMA)
         self.assertEqual(self.run_gsc(op='fingerprint', revision=8)['result'], V8_SCHEMA)
-        self.assertEqual(self.run_gsc(op='fingerprint', revision=9)['result'], SCHEMA)
+        self.assertEqual(self.run_gsc(op='fingerprint', revision=9)['result'], V9_SCHEMA)
+        self.assertEqual(self.run_gsc(op='fingerprint', revision=10)['result'], SCHEMA)
         self.assertNotEqual(SCHEMA, FROZEN_V7_SCHEMA)
 
     def test_null_empty_and_ids_roundtrip_in_both_codecs(self):
@@ -179,6 +180,7 @@ class EmulatedPerksV7CompatibilityTests(GSCRunner):
         expected = dict((k, v) for k, v in json.loads(self.fixture['payload'])['fields'])
         expected['emulated_perks'] = None
         expected['afterlife'] = None  # v9 row, unknown on a v7 save
+        expected['pacing'] = None  # v10 row, unknown on a v7 save
         self.assertEqual(deserialize(self.fixture['payload']), expected)
         self.assertEqual(self.run_gsc(op='deserialize', payload=self.fixture['payload'])['result'], expected)
 

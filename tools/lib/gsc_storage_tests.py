@@ -119,7 +119,7 @@ class GSCStorageTests(GSCRunner):
 
     def test_loading_banner_survives_the_freeze_and_ends_with_loaded(self):
         # LOADED follows the gate's completion (level.sq_map_start_complete),
-        # not a deadline counted from the choice (research/hud-status-accuracy.md).
+        # not a deadline counted from the choice (research/hud.md).
         result = self.run_gsc(op='status', events=[
             {'text': 'LOADING...', 'kind': 'loading', 'until': 60000, 'now': 0},
             # The engine is frozen: game time does not advance, the banner stays.
@@ -341,7 +341,7 @@ class GSCStorageTests(GSCRunner):
         fixture = json.loads((ROOT / 'tools/lib/fixtures/save-v1-two-weapons.json').read_text())
         expected = copy.deepcopy(fixture['state'])
         expected['weapons'].append(None)
-        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed', 'launch', 'offhand', 'emulated_perks', 'afterlife')})
+        expected.update({r[0]: None for r in ROWS if r[0].startswith('solo_') or r[0] in ('buildables', 'deployed', 'launch', 'offhand', 'emulated_perks', 'afterlife', 'pacing')})
         model = Store(); model.keys = fixture['keys']
         self.assertEqual(model.read('zm_test'), expected)
         self.assertIn('zm_test', model.list_saves())
@@ -751,11 +751,11 @@ class GSCStorageTests(GSCRunner):
         self.assertNotIn('setdvar(', entry)
         self.assertNotIn('cmdexec(', entry)
         # Five watchers (prompt and diagnostic are exclusive) plus the one-shot
-        # gate re-chain after the init frame (research/script-cap-fusion.md §2.4),
+        # gate re-chain after the init frame (research/release-packaging.md §C.2.4),
         # plus the Origins device probe, which returns before its first wait off
-        # zm_tomb (research/tomb-device-probe.md; pinned by tomb_probe_tests),
+        # zm_tomb (research/tomb.md; pinned by tomb_probe_tests),
         # plus the drop-in declaration thread of a first launch, which arms
-        # through init() once done (research/install-seamless.md §5; pinned by
+        # through init() once done (research/release-packaging.md §A.5; pinned by
         # install_declare_tests).
         self.assertEqual(entry.count('level thread '), 8)
         self.assertEqual(entry.count('level thread sq_declare_then_init();'), 1)
@@ -831,7 +831,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(read['result'][0]['value'], state())
 
     def test_initialized_gate_refreshes_stale_launch_and_finds_choice(self):
-        # zm_factory now owns the dlc5 extension (research/dlc5-adapter.md);
+        # zm_factory now owns the dlc5 extension (research/dlc5.md);
         # this case needs a usermap identity outside every registry row.
         launch = {'asset': 'zm_custom_test', 'mode': 'zclassic', 'location': 'default'}
         saved = state('zm_custom_test', launch=launch)
@@ -851,7 +851,7 @@ class GSCStorageTests(GSCRunner):
             self.assertEqual(result['restored'], [saved])
 
     def test_map_start_itself_replaces_early_same_asset_tuple(self):
-        # zm_factory now owns the dlc5 extension (research/dlc5-adapter.md);
+        # zm_factory now owns the dlc5 extension (research/dlc5.md);
         # this case needs a usermap identity outside every registry row.
         launch = {'asset': 'zm_custom_test', 'mode': 'zclassic', 'location': 'default'}
         saved = state('zm_custom_test', launch=launch)
@@ -1373,7 +1373,7 @@ class GSCStorageTests(GSCRunner):
         self.assertEqual(read['result'][0]['error'], '')
         self.assertIsNone(read['result'][1]['value'])
         self.assertIn('revision 4', read['result'][1]['error'])
-        self.assertIn('schema v9', read['result'][1]['error'])
+        self.assertIn('schema v10', read['result'][1]['error'])
         self.assertIn('fresh run', read['result'][1]['error'])
         # The map-start gate refuses with zero mutations: no adapter snapshot, no
         # restore call, no store write and an unchanged world.
@@ -1390,7 +1390,7 @@ class GSCStorageTests(GSCRunner):
         keys = dict(tokens(frozen_v4_keys(revision=5)), sq_ready='1', sq_intent='resume', mapname='zm_test')
         result = self.sequence([{'op': 'read_restore', 'map': 'zm_test'}], keys)
         self.assertIsNone(result['result'][0]['value'])
-        self.assertIn('revision 5 is not replayable by schema v9', result['result'][0]['error'])
+        self.assertIn('revision 5 is not replayable by schema v10', result['result'][0]['error'])
         before = state()
         out = self.run_gsc(op='seams', keys=keys, actions=['map_start'], restore_world=before)
         self.assertEqual(out['result'][0], 0)

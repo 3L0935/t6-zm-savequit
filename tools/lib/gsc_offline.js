@@ -235,7 +235,7 @@ const ctx = {
   exitlevel: () => { exits.push('exitlevel'); },
   cmdexec: cmd => { flushes.push(cmd); },
   // The mock exposes only the builtin the mod actually calls: the Android guest
-  // has no `get_players` row (research/android-call-surface.md), so a stray
+  // has no `get_players` row (research/android-guest-gsc.md), so a stray
   // stock-helper call must fail here instead of passing offline.
   getplayers: () => players,
   distance: (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]),
@@ -277,7 +277,7 @@ ctx.getdvar = key => {
 // Engine setdvar copies the value through CleanDvarValue: at most 1023
 // characters are kept, the rest is dropped without an error, and `"` becomes
 // `'` (guest 2.3 0x64280c, loop bound 0x6428a4; PC 0x83cf3a;
-// research/save-bank-extension.md §1). `writes` records what the script asked
+// research/storage.md §A.1). `writes` records what the script asked
 // for, `keys` what the engine keeps: a too-long value reads back truncated.
 const ENGINE_VALUE_MAX = 1023;
 const cleanDvarValue = value => typeof value !== 'string' ? value
@@ -372,7 +372,7 @@ function probe(fn, ...args) { return call('_sq_input_edges', fn, ...args); }
 function tree(x) { return call('json','parse',JSON.stringify(x)); }
 function plain(x) { return x === undefined ? null : JSON.parse(call('json','encode',x)); }
 // Collision world for the generic position probe
-// (research/position-restore-design.md §4, §7). It models the design's
+// (research/restore.md §B.4, §B.7). It models the design's
 // HYPOTHESIS about T6 traces (axis-aligned solids, convex start-inside rule);
 // the suite tests the decision logic, not the engine. Spec fields:
 //   solids   [{min, max, entity?}]  world brushes, or brush models with `entity`
@@ -517,7 +517,7 @@ function makeWorld(input) {
       (w.player.ammo[name] ||= [0,0])[0] = n; },
     setweaponammostock: (name, n) => { log.push(['setweaponammostock', name, n]); (w.player.ammo[name] ||= [0,0])[1] = n; },
     switchtoweaponimmediate: (name) => log.push(['switchtoweaponimmediate', name]),
-    // Stock offhand helpers, bodies as read (research/offhand-capture.md Q2):
+    // Stock offhand helpers, bodies as read (research/capture.md Q2):
     // set_player_tactical_grenade (_zm_utility.gsc:3297-3301),
     // player_give_cymbal_monkey (_zm_weap_cymbal_monkey.gsc:31-36),
     // claymore_setup (_zm_weap_claymore.gsc:198-207, every map patch).
@@ -620,6 +620,12 @@ function makeWorld(input) {
       player.maps_mp_zombies__zm_utility__set_player_tactical_grenade(name);
       return 1;
     };
+  // Stock Mystery Box chests (_zm_magicbox.gsc hide_chest/show_chest): the
+  // pacing replay moves the box through these two calls only.
+  for (const chest of (out.level.chests || [])) {
+    chest.maps_mp_zombies__zm_magicbox__hide_chest = () => { log.push(['hide_chest', chest.script_noteworthy]); chest.hidden = 1; };
+    chest.maps_mp_zombies__zm_magicbox__show_chest = () => { log.push(['show_chest', chest.script_noteworthy]); chest.hidden = 0; };
+  }
   const entities = (list, kind) => (list || []).map(e => {
     const ent = e;
     ent.common_scripts_utility__trigger_off = () => {
@@ -716,7 +722,7 @@ function makeWorld(input) {
   if (w.craftables) require('./craftables_stock_fixture').world(out, w.craftables, log, {ctx, translate, modules, vm, root});
   // Mob afterlife and perk shockboxes. After the craftables: both worlds write
   // level.n_quest_iteration_count and level.is_forever_solo_game, which the
-  // perk part owns (research/prison-craftables.md §7), so a combined Mob
+  // perk part owns (research/prison.md §B.7), so a combined Mob
   // world takes them, and their `unset_level` removals, from the prison
   // fixture.
   if (w.prison) prisonWorld(out, w.prison, log);
@@ -813,7 +819,7 @@ function b2wWorld(out, cfg, log) {
 }
 
 // Stock-shaped Die Rise machine world (PC x86 GSC sources, see
-// research/die-rise-step2-design.md Q1/Q2). Positions are fixture values, not
+// research/die-rise.md Q1/Q2). Positions are fixture values, not
 // map claims: what the oracle checks is which anchor/elevator each machine
 // ends on, never a coordinate.
 const HIGHRISE_KEYS = ['bldg1b', 'bldg1c', 'bldg1d', 'bldg3', 'bldg3b', 'bldg3c', 'bldg3d'];
@@ -970,7 +976,7 @@ function highriseWorld(out, hr, log) {
   };
 }
 
-// Stock-shaped Nuketown machine world (PC x86 GSC, research/nuketown-perk-arrival.md;
+// Stock-shaped Nuketown machine world (PC x86 GSC, research/nuketown.md;
 // NP = zm_nuked_perks.gsc, ZP = _zm_perks.gsc). Ten location keys as measured in
 // the map entities (solo revive pool 1..4, the others 5..10). Coordinates are
 // fixture values derived from the key, so a summary can say which location an
@@ -1257,7 +1263,7 @@ function nuketownWorld(out, nk, log) {
 }
 // zm_ccube_u_waw power build, reduced to what the replay touches. Entity
 // names and the state each map step leaves come from the decompiled map
-// (research/power-replay-generic.md Q2: _power_build.gsc main 9-18,
+// (research/power.md Q2: _power_build.gsc main 9-18,
 // lets_build 20-40, build_part 63-115, power_ready 42-61; _waw2bo2_compat.gsc
 // power_bridge 176-205, power_bridge_bo2_to_waw 217-223). Coordinates are
 // fixture values. `cfg`:
@@ -1553,7 +1559,7 @@ function dlc5World(out, map, cfg, log) {
   });
 }
 // Origins (zm_tomb) generators, reduced to what the tomb adapter reads and the
-// one stock transition it calls (research/tomb-generators-staffs.md; O/ =
+// one stock transition it calls (research/tomb.md; O/ =
 // artifacts/map-compatibility/source/zm_tomb_patch/maps/mp/):
 // - registry level.zone_capture.zones keyed by script_noteworthy (:532), the
 //   five entity flags (:527-531), n_current_progress / n_last_progress, the
@@ -1596,7 +1602,7 @@ const TOMB_FLAGS = ['zone_capture_in_progress', 'recapture_event_in_progress', '
   'electric_puzzle_1_complete', 'electric_puzzle_2_complete', 'ice_puzzle_1_complete', 'ice_puzzle_2_complete',
   'staff_fire_zm_upgrade_unlocked', 'staff_air_zm_upgrade_unlocked',
   'staff_lightning_zm_upgrade_unlocked', 'staff_water_zm_upgrade_unlocked',
-  // The chamber half (research/tomb-staffs-s2.md §4): the crypt zone flag a
+  // The chamber half (research/tomb.md §B.4): the crypt zone flag a
   // portal asserts, the four teleporter builds and the disc rotation windows.
   'activate_zone_crypt', 'activate_zone_chamber', 'disc_rotation_active',
   'teleporter_building_1', 'teleporter_building_2', 'teleporter_building_3',
@@ -2056,7 +2062,7 @@ function tombWorld(out, cfg, log) {
 }
 // Mob of the Dead (zm_prison) afterlife and perk power, reduced to what the
 // prison modules read and the stock paths they drive
-// (research/prison-afterlife.md; P/ = artifacts/map-compatibility/source/
+// (research/prison.md; P/ = artifacts/map-compatibility/source/
 // zm_prison_patch/maps/mp/, E/ = zm_prison.d3dbsp.ents sha256 30a2a7f6...):
 // - the sixteen shockboxes of E/ with their targetname, script_noteworthy,
 //   script_string and model; a box hit by `attacker == level` notifies its
@@ -2201,7 +2207,7 @@ function prisonWorld(out, cfg, log) {
   });
   const questSummary = prisonQuestWorld(out, cfg.quest || {}, cfg, boxes, log);
 }
-// The quest part of a Mob world (research/prison-quest.md §3-§5), reduced to
+// The quest part of a Mob world (research/prison.md §C.3-§C.5), reduced to
 // what _savequit_prison_quest/_transport/_brutus read and the stock threads
 // their replay drives (P/ = artifacts/map-compatibility/source/
 // zm_prison_patch/maps/mp/):
@@ -2733,7 +2739,7 @@ function execute(input) {
       if (event.alive !== undefined) flags.alive = event.alive;
       if (event.downed !== undefined) player.laststand = event.downed ? 1 : undefined;
       if (event.panel !== undefined) player.sq_panel_open = event.panel;
-      // Mob of the Dead ghost phase (research/prison-afterlife.md §3.3): the
+      // Mob of the Dead ghost phase (research/prison.md §A.3.3): the
       // level discriminant and the player's afterlife flag.
       if (event.afterlife !== undefined) {
         ctx.level.zombiemode_using_afterlife = 1;
@@ -2775,7 +2781,7 @@ function execute(input) {
     // The real phase line and indicator (_savequit_hud status/status_tick over
     // _savequit_status), the real void latch (_savequit_main
     // sq_gate_release_tick) and mocked engine facts. The mod windows are set as
-    // the fields S1/S2/S3 write (research/hud-status-accuracy.md §5.1), with
+    // the fields S1/S2/S3 write (research/hud.md §B.5.1), with
     // the mock's invulnerable bit moved in the same event, so the invariant
     // "claim implies invulnerable" can be asserted on every step. The real
     // gate and boundary paths are covered by the provider and boundary_prompt
@@ -3023,7 +3029,7 @@ function execute(input) {
         value = call('integration', 'panel', 0);
       }
       // Round wait chain as the loader builds it on a DLC5 map
-      // (research/script-cap-fusion.md §2.4): the map's own callback exists
+      // (research/release-packaging.md §C.2.4): the map's own callback exists
       // before our init(); a third-party init() runs after ours and assigns the
       // field, either replacing it (zzz_protoround) or chaining it; the round
       // driver calls whatever is left (`_zm.gsc:3397-3401`).
@@ -3102,7 +3108,7 @@ function execute(input) {
         if (at < providerTime) throw new Error(`tick goes back in time: ${at} < ${providerTime}`);
         providerTime = at;
         if (action.move) player.origin = [player.origin[0] + 64, player.origin[1], player.origin[2]];
-        // Stock sequence state (research/gate-release-stock-yield.md §5):
+        // Stock sequence state (research/resume.md §E.5):
         // `fields` are player fields (null removes one), `flags` level.flag
         // entries, `laststand` downs or raises the player (_zm_laststand.gsc:172),
         // all applied before this tick's stock disable and release.
@@ -3620,7 +3626,7 @@ function execute(input) {
   }
   if (input.op === 'capture' || input.op === 'capture_write') {
     if (!world) throw new Error('capture requires a world');
-    // Init-time dvar readability on the port (research/zone-discriminant.md
+    // Init-time dvar readability on the port (research/restore.md
     // E1): arm() runs with the launch tuple unreadable, then the dvars resolve
     // before the first adapter use. The init debris snapshot therefore comes
     // from arm(), never from the capture that follows.
@@ -3893,7 +3899,7 @@ function execute(input) {
       }));
     }
     // Init-time dvar readability on the port is measured separately
-    // (research/zone-discriminant.md E1). This models a tuple that only becomes
+    // (research/restore.md E1). This models a tuple that only becomes
     // readable after arm(): the extension selection must retry, not stay lost.
     const absentAtArm = input.absent_at_arm || [];
     for (const key of absentAtArm) undefinedKeys.add(key);
@@ -4275,7 +4281,7 @@ function execute(input) {
     // readback an adapter calls. This is the code a generic adapter reaches, so
     // a per-map defect (a character-granted perk) must be caught here.
     // Mutant switch: drop the offhand identity-field writes, so a test can
-    // prove its assertion fails without them (research/offhand-capture.md Q7).
+    // prove its assertion fails without them (research/capture.md Q7).
     const writeField = ctx.offhand__write_field;
     if (input.mutant_no_offhand_fields) ctx.offhand__write_field = () => undefined;
     const plan = call('restore','plan_restore',tree(input.state),world.player,undefined);

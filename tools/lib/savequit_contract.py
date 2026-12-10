@@ -17,7 +17,9 @@ ROWS = [tuple(json.loads('"' + part + '"') for part in match)
         for match in re.findall(r'field\(rows, "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)"\);', SOURCE)]
 assert ROWS and len({r[0] for r in ROWS}) == len(ROWS)
 SCHEMA = hashlib.sha256(json.dumps(ROWS, separators=(',', ':')).encode()).hexdigest()
-V8_ROWS = [r for r in ROWS if r[0] != "afterlife"]
+V9_ROWS = [r for r in ROWS if r[0] != "pacing"]
+V9_SCHEMA = hashlib.sha256(json.dumps(V9_ROWS, separators=(',', ':')).encode()).hexdigest()
+V8_ROWS = [r for r in V9_ROWS if r[0] != "afterlife"]
 V8_SCHEMA = hashlib.sha256(json.dumps(V8_ROWS, separators=(',', ':')).encode()).hexdigest()
 V7_ROWS = [r for r in V8_ROWS if r[0] != "emulated_perks"]
 V7_SCHEMA = hashlib.sha256(json.dumps(V7_ROWS, separators=(',', ':')).encode()).hexdigest()
@@ -38,6 +40,7 @@ LEGACY_SCHEMA = hashlib.sha256(json.dumps(LEGACY_ROWS, separators=(',', ':')).en
 
 def compatible(version, schema):
     return type(version) is int and ((version == VERSION and schema == SCHEMA)
+                                       or (version == 9 and schema == V9_SCHEMA)
                                        or (version == 8 and schema == V8_SCHEMA)
                                        or (version == 7 and schema == V7_SCHEMA)
                                        or (version == 6 and schema == V6_SCHEMA)
@@ -49,12 +52,12 @@ def compatible(version, schema):
 
 
 # Revisions the load gate replays (_savequit_schema::replayable): v6 lacks the
-# offhand row, v7 the emulated_perks row and v8 the afterlife row; the restore
-# names them instead of refusing.
-REPLAYABLE = (6, 7, 8, VERSION)
+# offhand row, v7 the emulated_perks row, v8 the afterlife row and v9 the
+# pacing row; the restore names them instead of refusing.
+REPLAYABLE = (6, 7, 8, 9, VERSION)
 
 
-# Bank layout 2 (research/save-bank-extension.md §4.2, mod/_savequit_store.gsc):
+# Bank layout 2 (research/storage.md §A.4.2, mod/_savequit_store.gsc):
 # a chunk is "<generation>:" + up to CHUNK_SIZE raw payload bytes, base64url.
 LAYOUT = 2
 CHUNK_SIZE = 752
@@ -157,8 +160,10 @@ def valid(kind, value):
     if kind == 'optional_ids':
         return value is None or valid('ids', value)
     if kind == 'optional_afterlife':
-        # The exact shape is the Mob planner's (V3, research/prison-afterlife.md).
+        # The exact shape is the Mob planner's (V3, research/prison.md).
         return value is None or type(value) is dict
+    if kind == 'optional_pacing':
+        return value is None or valid_pacing(value)
     if kind == 'ids':
         return type(value) is list and all(text(x) and x for x in value) and len(set(value)) == len(value)
     if kind == 'vector3':
@@ -179,6 +184,32 @@ def valid(kind, value):
             and text(w['id']) and w['id'] and natural(w['clip'])
             and natural(w['reserve']) and natural(w['upgrade']) for w in value)
     raise ValueError('unknown schema type: ' + kind)
+
+
+def valid_pacing(value):
+    # Mirror of _savequit_pacing::valid: three parts, each null or exact.
+    if type(value) is not dict or set(value) != {'box', 'drops', 'dogs', 'leapers'}:
+        return False
+    box, drops = value['box'], value['drops']
+    if box is not None and not (
+            type(box) is dict and set(box) == {'chest', 'moves', 'accessed', 'ray', 'tesla'}
+            and valid('text', box['chest']) and box['chest'] and valid('natural', box['moves'])
+            and valid('natural', box['accessed']) and valid('optional_natural', box['ray'])
+            and valid('optional_natural', box['tesla'])):
+        return False
+    if drops is not None and not (
+            type(drops) is dict and set(drops) == {'increment', 'index', 'order'}
+            and valid('natural', drops['increment']) and valid('natural', drops['index'])
+            and valid('ids', drops['order']) and drops['order']
+            and drops['index'] < len(drops['order'])):
+        return False
+    for schedule in (value['dogs'], value['leapers']):
+        if schedule is not None and not (
+                type(schedule) is dict and set(schedule) == {'next', 'count'}
+                and valid('natural', schedule['next']) and schedule['next'] > 0
+                and valid('natural', schedule['count'])):
+            return False
+    return True
 
 
 def validate(state):
@@ -212,6 +243,7 @@ def deserialize(payload):
         if set(envelope) != {'version', 'schema', 'fields'} or not compatible(envelope['version'], envelope['schema']):
             raise ValueError('incompatible version/schema')
         rows = ROWS if envelope['version'] == VERSION else (
+            V9_ROWS if envelope['version'] == 9 else
             V8_ROWS if envelope['version'] == 8 else
             V7_ROWS if envelope['version'] == 7 else
             V6_ROWS if envelope['version'] == 6 else

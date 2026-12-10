@@ -5,7 +5,7 @@ This is the install procedure for the package produced by
 `scripts/zm/` plus the `mod.ff` / `mod.iwd` / `mod.json` containers. Compiled
 bytecode is the build default (`--compile-gsc` still names it explicitly); the
 build verifies every packaged script carries the T6 bytecode header before it
-publishes. It supersedes `research/script-cap-fusion.md` §5 for the **upgrade
+publishes. It supersedes `research/release-packaging.md` §C.5 for the **upgrade
 path** (finding M1: a live installer manifest cannot be overwritten by hand).
 
 Android (BO2 root, `/sdcard/Emu/pluto_t6_full_game`) is the acceptance target;
@@ -14,7 +14,7 @@ files are used on every map: the registry picks the map extension at runtime.
 
 ## 0. Default route: drop-in only (seamless) — in the build, not proven on a device
 
-Procedure, decided in `research/install-seamless.md` (route R3):
+Procedure, decided in `research/release-packaging.md` (part A) (route R3):
 
 1. Close the game and extract the drop-in ZIP into the BO2 folder. It adds the
    six `scripts/zm/sq_*.gsc` **and** `players/t6sq_declare.cfg`, a new file; it
@@ -61,38 +61,28 @@ into the game root.
 
 | file | bytes | sha256 |
 |---|---|---|
-| `scripts/zm/sq_runtime.gsc` | 39074 | `9f9cb0e5133f7eb8ccf3a6cbff0d18b69b8e880a05fca2312ba800aae6164d95` |
-| `scripts/zm/sq_storage.gsc` | 43478 | `fb220f0f014cbd97c81083c7f2b59cdb92ae5b67e0f402afefadbcc7dcf3c646` |
+| `scripts/zm/sq_runtime.gsc` | 39578 | `5d1a759e3b526765506c4dc5a996f99ce32bf21182d4710a3a01b0af542c90a4` |
+| `scripts/zm/sq_storage.gsc` | 43882 | `e22eb46c855dba1bf87abf4afb9f3fe9cc221fa9e17de5ec0ec28736d9da0212` |
 | `scripts/zm/sq_interface.gsc` | 34782 | `90778ca72d124272070b26f55ed06f06a5655e0a4331e89ac15459e894267ca2` |
-| `scripts/zm/sq_restore.gsc` | 51168 | `81384155e654a8e1a5798337e9aece4a60d8d7adf08a0eda18e8347b91c17bb3` |
+| `scripts/zm/sq_restore.gsc` | 58456 | `3366abd74237645731b212ce9a8389039a570f7be28116bf81f652967497c492` |
 | `scripts/zm/sq_maps.gsc` | 202039 | `46a0fc00693f21fd5b04ae4c4ea32faacf56de5d52ebc0c826345ac24e5a9f22` |
 | `scripts/zm/sq_b2w.gsc` | 22917 | `be2b0553f2b5d904ec4345655f97b1088e7160fd0881dbefc76deb871a7138fb` |
 | `players/t6sq_declare.cfg` | 6913 | `2f8156a04b79cd09788c0e5d978d9035f5fe4f948b10d5d468d9a36af7ddfa7a` |
 | `mod.ff` | 192 | `c7261de15b6faa3cc40ccc00f3b335736070c7ee9e711e809d80509b423ee69d` |
-| `mod.iwd` | 165116 | `40e82ba0a7229e7bb1e36b5dd28a87c5e19087e84cfcf75b89700b3862ff5adb` |
+| `mod.iwd` | 168732 | `6c7c0aeaee46a41c546c14267dc413720756c39c74c5394a60b347d3c6820bad` |
 | `mod.json` | 201 | `0367b0f94d44800344e8d2166a44fd07754bac3102421e9bb75c326fca02e6da` |
 
-The six files follow the map families (research/family-bundles.md,
+The six files follow the map families (research/release-packaging.md (part B),
 `mod/bundles.json`): `sq_maps` holds the stock BO2 extensions (TranZit and its
 buildables, Nuketown, Die Rise, Origins, Mob of the Dead and the shared
 `_zm_craftables` layer), `sq_b2w` the converted third-party packages (waw2bo2
-layer and the DLC5 adapter, research/dlc5-adapter.md). These values were measured on
-the `main` merge of the Mob quest lane (`f842971`, 2026-11-16), the last of
-three lane merges on top of `b80e5ea` (the hygiene pass). Only `sq_maps` and
-`mod.iwd` moved since the previous measurement (the R3 merge): `sq_maps` fuses
-`_savequit_prison_quest.gsc`, `_savequit_prison_transport.gsc` and
-`_savequit_prison_brutus.gsc` (`prison.world` v2, research/prison-quest.md),
-and `mod.iwd` carries the new `sq_maps`. The R3 merge (`76a2b1c`) before it
-moved `sq_runtime` and `mod.iwd` and added `players/t6sq_declare.cfg`:
-`sq_runtime` gained `_savequit_declare.gsc` and the `init()` branch that runs
-it, and the cfg holds 320 `seta` lines rendered from the contract (not a
-script). The staffs merge (`97c5f7f`) moved `sq_runtime`, `sq_maps` and
-`mod.iwd`: `sq_maps` fuses `_savequit_tomb_staffs.gsc`,
-`_savequit_tomb_staffs_replay.gsc` and `_savequit_tomb_staffs_charger.gsc`
-(staff capture and replay in `tomb.world` v2), and `sq_runtime` moved with no
-source change because the fusion renamed one cross-bundle call target
-(`sq_maps::ghost` becomes `sq_maps::prison_afterlife_ghost`: the staffs modules
-call the engine method `ghost()` in the same fused file).
+layer and the DLC5 adapter, research/dlc5.md (part A)). These values were measured on
+2026-12-10 on the working tree that adds schema v10 (the `pacing` row,
+`_savequit_pacing.gsc` fused into `sq_restore`) and the nine DLC5 `zstandard`
+registry rows (`sq_runtime`); `sq_storage` moved with the schema and codec.
+`sq_maps`, `sq_interface`, `sq_b2w` and the cfg are unchanged. The `mod.iwd`
+digest also depends on the host's zlib (§1, last list). Earlier provenance
+(the Mob quest, R3 and staffs merges) is in git history.
 The previous layout shipped `sq_transit.gsc` instead of `sq_b2w.gsc`; see §3
 step 2.
 
@@ -107,17 +97,17 @@ this document with the artifacts on disk, failing on drift.
   files sorted by path (`players/t6sq_declare.cfg`, then the six scripts). Only
   the seven drop-in paths resolve from the game root, which is what
   `--ignore-missing` skips the containers for. Digest of the manifest file:
-  `14dce47be680273c7deed2cf4e47edd00143091876744e0d0a32344a439f26da`.
+  `fe8ccf3071cf1a7fdc3cd528cc1f96a74b621abf35972e3f540c903b029da96e`.
 - `build/mod/mod.iwd.entries.sha256` — one line per IWD entry,
   `sha256   name   size   0x<crc32>` (three spaces, the CRC as `zipinfo -lv`
   prints it, size uncompressed, sha256 of the extracted bytes) for reading, not
   for `sha256sum -c`; digest:
-  `060f500d1889a8b8c2f1741340fdcbb009dcb55c6b3754139219feae43c3085a`.
+  `909c6c7361725181fc7b1a78a57781bda862284ffd450a5ae9cd22253a9fd1fa`.
 
 Convenience wrapper for the transfer, same bytes as `players/` and `scripts/`
 plus the manifest at its root (extract it over the game root, after §2):
-`build/mod/t6-savequit-drop-in.zip`, 167203 bytes,
-`572c754a7271633f952cc5b67e47ebbcb0e4655c1f9d00ac019e50c13edfb5d6`. The
+`build/mod/t6-savequit-drop-in.zip`, 178871 bytes,
+`c94fc2b1c75b70720ecb39fe2b59bfc20c8069a0a76016372dbd1f567f2f5e93`. The
 manifest, not the ZIP hash, is the authority: it is what covers the files that
 land in the game root, and the archive itself is written with fixed 1980-01-01
 timestamps, so regenerating it on the same tree reproduces the same bytes.

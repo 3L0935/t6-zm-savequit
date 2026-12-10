@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 # A current-registry save observed with no offhand identity at all. A missing
 # row (None) is a pre-v7 legacy payload, named `offhand` by the restore.
 EMPTY_OFFHAND = {'lethal': None, 'tactical': None, 'mine': None}
+# A v10 pacing row from a world that runs none of the three stock systems.
+EMPTY_PACING = {'box': None, 'drops': None, 'dogs': None, 'leapers': None}
 
 
 def state(map='zm_test', **changes):
@@ -145,7 +147,7 @@ def world():
 def expected_capture():
     result = {key: json.loads(default) for key, source, kind, default in ROWS}
     result.update(buildables={"tables": [], "carried": []})
-    result.update(deployed={"items": []}, offhand=dict(EMPTY_OFFHAND))
+    result.update(deployed={"items": []}, offhand=dict(EMPTY_OFFHAND), pacing=dict(EMPTY_PACING))
     result.update(solo_lives=0, solo_lives_given=0)
     result.update(
         launch={'asset': 'zm_transit', 'mode': 'zclassic', 'location': 'transit'},
@@ -182,7 +184,7 @@ def restore_state(**changes):
         power={'model': 'transit.switch', 'version': 1, 'data': {'state': 'unbuilt'}}, craftables={}, wonder_quest={},
         spawn_speed=1.15, spawn_delay=1.197474)
     result.update(solo_lives=0, solo_lives_given=0, deployed={"items": []},
-                  offhand=dict(EMPTY_OFFHAND))
+                  offhand=dict(EMPTY_OFFHAND), pacing=dict(EMPTY_PACING))
     result.update(changes)
     return result
 

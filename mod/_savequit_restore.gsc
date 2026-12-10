@@ -81,6 +81,8 @@ plan_restore(state, player, adapter)
     // mutation; every refusal is a named entry (research/emulated-perks.md).
     if (!isdefined(scripts\zm\_savequit_emulated_perks::plan(plan, state))) return undefined;
     scripts\zm\_savequit_hidden_perks::plan_retention(plan, state);
+    // Box, power-up and dog pacing (v10): decided here, named when it cannot apply.
+    if (!isdefined(scripts\zm\_savequit_pacing::plan(plan, state))) return undefined;
     character_node = at(state, "character");
     if (!isdefined(character_node) || character_node.kind != "string") return restore_fail("restore: bad character");
     plan.character = character_node.value;
@@ -196,7 +198,7 @@ map_power(plan, state)
     return 1;
 }
 
-// Shared craftable ownership rule (research/buildables.md:269): a v4 table id
+// Shared craftable ownership rule (research/buildables.md:282): a v4 table id
 // is "equipname@rounded_x_rounded_y_rounded_z", so the buildables.tables
 // payload owns a craftable's replay exactly when some id starts with
 // "<name>@"; otherwise the craftable is named unsupported and never applied.
@@ -241,7 +243,7 @@ apply_restore(plan, player, adapter)
     restore_equipment(plan, player);
     report_entry(report, "equipment");
     // After takeallweapons() and the equipment: the saved lethal, tactical and
-    // mine, with their identity fields (research/offhand-capture.md Q7).
+    // mine, with their identity fields (research/capture.md Q7).
     if (scripts\zm\_savequit_offhand::apply(plan, player)) report_entry(report, "offhand");
 
     // A core-only plan never relocates in the player phase (retain_position);
@@ -251,6 +253,7 @@ apply_restore(plan, player, adapter)
     level.zombie_move_speed = plan.spawn_speed;
     if (!isdefined(level.zombie_vars)) level.zombie_vars = spawnstruct();
     level.zombie_vars["zombie_spawn_delay"] = plan.spawn_delay;
+    scripts\zm\_savequit_pacing::apply(plan);
     return report;
 }
 

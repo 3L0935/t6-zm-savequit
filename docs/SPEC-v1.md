@@ -176,7 +176,7 @@ a separate app, and it must not need a mouse. The pause-menu list promised in
 §3.2 is deferred, see §3.5.
 
 **The GSC input surface is one-bit (measured 2026-10-29 on both targets,
-`research/gsc-input-and-pause.md` §1).** The T6 builtin table registers the same
+`research/input-and-quit.md` §A.1).** The T6 builtin table registers the same
 1 760 ids on PC and on the port, and none of them returns a direction, a dpad
 state, an analogue axis, a mouse delta or a keyboard key state; the generic
 `buttonpressed` returns `0` unconditionally. A panel is therefore driven by
@@ -262,22 +262,22 @@ game.
 
 ### 3.5 Entry surface: arbitration (2026-10-29)
 
-`research/gsc-input-and-pause.md` proves two blockers against the original §3.1 /
+`research/input-and-quit.md` (part A) proves two blockers against the original §3.1 /
 §3.3 wording, on PC (`t6zm.exe`, i386) and on the port (guest aarch64 ELF)
 separately:
 
 1. **No navigable HUD menu.** Neither builtin table has a direction, dpad, axis,
    mouse or key-state reader; `buttonpressed` is hard-wired to `0`
-   (`research/gsc-input-and-pause.md` §1.2, §1.5).
+   (`research/input-and-quit.md` §A.1.2, §A.1.5).
    The best pure-GSC surface is a one-bit selection driven by gameplay buttons.
 2. **No script hook on the pause menu's Quit.** The in-game menu is LUI and reaches
-   the engine through the session layer (`research/gsc-input-and-pause.md` §3.3,
-   §4.1). The only script-visible
+   the engine through the session layer (`research/input-and-quit.md` §A.3.3,
+   §A.4.1). The only script-visible
    voluntary quit, `menuresponse == "endround"` (`_zm_gametype.gsc:1661`), writes a
    death (`gamehistoryplayerquit`, `add_weighted_down`) and freezes the players
    *before* `level notify("end_game")`, so it cannot carry a clean save-and-quit.
    While the server frame is paused, no script thread resumes at all
-   (`research/gsc-input-and-pause.md` §3.1), so the write cannot happen from a
+   (`research/input-and-quit.md` §A.3.1), so the write cannot happen from a
    pause-menu click either.
 
 Decision, taken by the pilot:
@@ -320,7 +320,7 @@ States: `none` → `pending` → `committed` → destroyed.
 | **Game over** of the run (final death, match ended), any round | the save for that map is **destroyed** (see 4.1) |
 | Player downed, then revived (Quick Revive, self-revive) | nothing happens to the save |
 | Voluntary Save & Quit after a completed round | save kept, that is the point of the feature |
-| Voluntary end of the match (easter-egg completion: Origins in solo, Mob of the Dead in co-op) | treated exactly like a game over: save destroyed (`research/voluntary-end-paths.md`) |
+| Voluntary end of the match (easter-egg completion: Origins in solo, Mob of the Dead in co-op) | treated exactly like a game over: save destroyed (`research/input-and-quit.md` (part D)) |
 | "New game without saving" | no write, no delete; an existing save stays as is |
 
 The normal in-world confirmation is armed by a boundary write. The
@@ -486,7 +486,7 @@ normal usage, and the design has to survive it without special-casing.
   The delay is presentation timing only; it proves no flush or durability.
   PC queues `writeconfig`; Android uses its dirty-config route. Neither
   immediate quit safety nor loss limited to one round is guaranteed.
-  See [save-confirmation.md](../research/save-confirmation.md) for evidence and
+  See [storage.md](../research/storage.md#part-e-save-confirmation-bounded-publication-notice) for evidence and
   the outstanding PC/Android close/restart recipe.
 - **The mobile flow is the normal flow.** Relaunching the app and being asked
   "resume or new game" is the common path, not the exception, which is why the
@@ -547,7 +547,7 @@ Statics now settle the storage question, and the answer is narrower than hoped.
 
 ### 4.5 Save bank layout 2: 6016 bytes per save (2026-11-11)
 
-Design and evidence: `research/save-bank-extension.md` (card t_8a60606f, branch
+Design and evidence: `research/storage.md` (part A) (card t_8a60606f, branch
 `wt/t_8a60606f`, commit `4298eac`). Implemented in `mod/_savequit_store.gsc`,
 `_savequit_json.gsc`, `_savequit_codec.gsc`, mirrored by
 `tools/lib/savequit_contract.py`, tested by `tools/lib/bank_layout_tests.py`.
@@ -635,7 +635,7 @@ leaving grenades, tactical and mine to the map's defaults
 
 Verified in game to 2026-11-10 (elo campaign on the Android port, report
 consolidated in t_c9561423, evidence
-`/home/elo/.hermes/evidence/t6-savequit-2026-11-10-campagne/config_zm.cfg`):
+`<EVIDENCE>/t6-savequit-2026-11-10-campagne/config_zm.cfg`):
 basic lethal grenades only, with the HUD count identical before the save and
 after the resume on a v7 save. The TranZit save reloaded during that same
 campaign was pre-v7: `sq_diag_unsupported` carried `offhand` and the warning
@@ -710,14 +710,14 @@ Capture refuses, by name, every boundary that is not a stable checkpoint
 registry, Pack-a-Punch in use, Panzer alive or pending, any staff, gramophone
 or Easter-egg progress). Restore refuses an Origins save without this payload
 (R11 `tomb-save-predates-generators`) and a save holding a staff (R8).
-Design: research/tomb-generators-staffs.md; evidence: research/RECON.md
+Design: research/tomb.md (part C); evidence: research/RECON.md
 "Origins generators implemented".
 
 ### 5.5 Mob of the Dead: afterlife, perk power, craftables and quest part (schema v9, `prison.world` v2)
 
-Designs: research/prison-afterlife.md (revision a4682f7, the afterlife and
-the perk shockboxes), research/craftables-shared.md (the shared
-`_zm_craftables` layer) and research/prison-craftables.md (the Mob craft rows;
+Designs: research/prison.md (part A) (revision a4682f7, the afterlife and
+the perk shockboxes), research/buildables.md (part C) (the shared
+`_zm_craftables` layer) and research/prison.md (part B) (the Mob craft rows;
 §9.1 the one Mob power model). One registry row,
 `prison / zm_prison / zclassic / prison` (mode and location measured on the
 stock registration, `zm_alcatraz_gamemodes.gsc:17`, `zm_prison.gsc:78-79`),
@@ -769,7 +769,7 @@ part replays and its boxes are named `prison:machines-unobserved`. No key,
   `others` lists the lit non-perk, non-door boxes (gondola, laundry, tower,
   intro and cells, docks panel); they are named on resume, never replayed. At
   `iteration >= 2` (after the bridge return) the five boxes are saved at 1.
-- `craft` (`mod/_savequit_craft_format.gsc`, craftables-shared.md §7.1):
+- `craft` (`mod/_savequit_craft_format.gsc`, buildables.md §C.7.1):
   `{"pieces": <17 letters>, "tables": <2 chars>, "keydoors": <0..31>}`.
   `pieces` holds one letter per row piece in table order (`F` floor, `H` held
   in the shared inventory, `C` crafted, `N` not spawned, only on the late fuel
@@ -778,7 +778,7 @@ part replays and its boxes are named `prison:machines-unobserved`. No key,
   per open row (shield, acid kit): the index of its open table in origin order,
   or `-`. `keydoors` has bit n-1 set when key door n is open. The table is
   `mod/_savequit_craft_rows.gsc`.
-- `quest` (`mod/_savequit_prison_format.gsc`, research/prison-quest.md §5):
+- `quest` (`mod/_savequit_prison_format.gsc`, research/prison.md §C.5):
   `{"generator": 0..3, "wolves": <3 digits 0-6>, "gondola": 0|1|2,
   "brutus": [round_count, last_spawn_round, next_round]}`: the generator
   panels overloaded, the souls of each soul catcher in `level.soul_catchers`
@@ -811,7 +811,7 @@ and debris. Power comes before the world and the key doors:
    replayed before any hold (rule R0), so no held piece is consumed. Stats and
    voice are gated off and restored. A miss after the first mutation is
    terminal (`prison: craft-readback:<detail>`);
-3. the quest part (prison-quest.md §5.3): the first `generator` panels through
+3. the quest part (prison.md §C.5.3): the first `generator` panels through
    `notify("damage", 1, level)` 0.1 s apart (the stock panel and main threads
    count them and set `generator_challenge_completed`); each fed wolf's
    `souls_received` and its stock `first_zombie_killed_in_zone` notify (the
@@ -883,7 +883,7 @@ wolves charged: the room reopens, the tomahawk is picked up again),
 `prison:gondola-docks-resumed-at-roof`, `prison:brutus-round-deferred` (a
 Brutus round drawn for the saved round spawns one round later). Everything
 else Mob keeps (docks gates, dryer, nixie and final quests, Blundergat
-macguffins, spoon, Redeemer, cells; research/prison-quest.md §6) stays
+macguffins, spoon, Redeemer, cells; research/prison.md §C.6) stays
 `map-private-state-unobserved:zm_prison`.
 
 Deferred: `prison:brutus-lock:<table>` (PC §5.2, craftables-shared §5.1: a
@@ -901,9 +901,59 @@ Offline proof: `tools/lib/prison_afterlife_tests.py`,
 `tools/test_roundtrip`), the kill check
 `tools/prison_afterlife_mutants.py`, `CraftMutationTests` and
 `QuestMutationTests`. Not device
-acceptance: measurements 1-4 of prison-afterlife.md §11, the experiments of
-craftables-shared.md §9 and prison-quest.md §8 remain. Evidence: research/RECON.md "Mob afterlife
+acceptance: measurements 1-4 of prison.md §A.11, the experiments of
+buildables.md §C.9 and prison.md §C.8 remain. Evidence: research/RECON.md "Mob afterlife
 implemented", "Mob craftables implemented", "Mob prison.world {perk, craft}".
+
+### 5.6 Round pacing: Mystery Box, power-up drops, special rounds (schema v10)
+
+**Schema v10.** One new top-level row, `pacing`, type `optional_pacing`, declared
+in `mod/_savequit_pacing.gsc` (capture, format, plan, apply) and mirrored by
+`valid_pacing` in `tools/lib/savequit_contract.py`. It is `null` on every v1-v9
+save and otherwise exactly:
+
+    {"box":   null | {"chest": id, "moves": n, "accessed": n, "ray": n|null, "tesla": n|null},
+     "drops": null | {"increment": n, "index": n, "order": [ids]},
+     "dogs":  null | {"next": n>=1, "count": n},
+     "leapers": null | {"next": n>=1, "count": n}}
+
+- `box`: the active chest by its entity id (`_savequit_ids::entity_id`, the
+  door scheme), never `level.chest_index`: `treasure_chest_init` shuffles
+  `level.chests` at load (`_zm_magicbox.gsc:86-88`, again on a move at `:717`). Then `level.chest_moves`,
+  `level.chest_accessed` and the pity counters `pulls_since_last_ray_gun` /
+  `pulls_since_last_tesla_gun` (`:599-605`). `null` with fewer than two chests,
+  while `moving_chest_now` holds, or when two chests share the id.
+- `drops`: `zombie_vars["zombie_powerup_drop_increment"]` as a whole number
+  (start 2000, x1.14 per drop, `_zm_powerups.gsc:46,405`; `null` past 2e9) and
+  the bag `zombie_powerup_array` with `zombie_powerup_index`
+  (`get_next_powerup`, `:293-309`).
+- `dogs`: `level.next_dog_round` and `level.dog_round_count`
+  (`_zm_ai_dogs.gsc:311-347`), only where the tracker runs. `leapers`: the
+  same pair for Die Rise's tracker, `level.next_leaper_round` and
+  `level.leaper_round_count` (`zm_highrise_patch` `_zm_ai_leaper.gsc:540-565`,
+  extracted 2026-12-10 into `artifacts/maps-pacing`).
+
+**Replay** (`apply_restore`, after the spawn scalars, every extension): the
+drop increment always; the bag and index only when the saved set equals the
+map's registered set (else `pacing:drops-bag-differs`); each schedule only
+when its saved next round is after the restored round (else
+`pacing:dogs-pending` / `pacing:leapers-pending`: the tracker decides at
+`between_round_over`); the box
+by the stock pair `hide_chest()` on the chest drawn at load and `show_chest()`
+on the saved one (`_zm_magicbox.gsc:284-331`), then the counters. A box that cannot be resolved
+is named (`pacing:box-unresolved`, `-ambiguous`, `-absent`, `-not-stock`,
+`-moving`) and left where the game drew it. A v6-v9 save names `pacing`.
+Nothing here refuses a resume.
+
+**Known limit.** `watch_for_drop` computes its first `score_to_drop` at
+`begin_spawning`, in `round_start()`, before the resume seam (`_zm.gsc:3249`);
+the first drop after a resume follows the stock gap, the later ones the saved
+increment.
+
+v6 to v10 pass the load gate; the v9 fingerprint is frozen like v6-v8. Size:
+the late Mob save of §4.5 grows from 2460 to 2701 bytes with a box, a
+five-entry bag and no special-round tracker (`bank_layout_tests`), under the 6016-byte
+bank.
 
 ## 6. Non-goals for v1
 
@@ -921,8 +971,8 @@ implemented", "Mob craftables implemented", "Mob prison.world {perk, craft}".
    need the asset on the client; and no builtin on either target reads a
    direction, dpad or axis. v1 takes route D (§3.5). What remains open is the v2
    question: the cost and the update fragility of a native hook on the pause
-   menu's Quit. Detail in `research/frontend-menu.md` and
-   `research/gsc-input-and-pause.md`.
+   menu's Quit. Detail in `research/panel.md` (part H) and
+   `research/input-and-quit.md` (part A).
 2. **Map key for modded maps — candidate chosen, runtime acceptance open.** The
    candidate identity is `tolower(mapname)`. On the owned mobile DLC5 package
    its nine authored identities are fixed strings, not session IDs
@@ -943,7 +993,7 @@ implemented", "Mob craftables implemented", "Mob prison.world {perk, craft}".
    stock/DLC5 separation round trip; the ordered matrix then repeats for the
    other eight identities before catalogue-wide coverage is claimed. Procedure,
    probe source, expected values and the conditional fix estimate live in
-   `research/map-key-dlcs.md`.
+   `research/dlc5.md` (part G).
 3. **Cap / pruning** when many maps have saves. Proposal: keep all, prune
    oldest on write when above N (N=20). Needs a user decision later.
 4. **Save file location** on PC and on Android, once the write primitive is
