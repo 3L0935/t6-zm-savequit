@@ -1,9 +1,9 @@
 // DLC5 (Zombies Declassified, Logo2K/Fr0sty 2.0.5): the nine-row table.
 //
 // One row per map. The shared base of the nine (stock power primitive, stock
-// doors, no buildables: research/adapter-families.md §2.2, D1-D4) is the
+// doors, no buildables: research/map-families.md §A.2.2, D1-D4) is the
 // generic core; a row only says what that base misses on its own map. The
-// interpreter is _savequit_dlc5; design and evidence: research/dlc5-adapter.md.
+// interpreter is _savequit_dlc5; design and evidence: research/dlc5.md part A.
 //
 // Fields:
 //   power     how the map's own switch reaches `power_on`:
@@ -32,8 +32,8 @@
 //             sounds, voice): named once the power replay ran.
 //
 // Bodies are [pc-bc] gsc-tool decompiles of the package the phone loads
-// (byte-identical PC/device, research/dlc5-reextraction.md §1), cited by the
-// keys of research/adapter-families.md §2.2: D/<map>/ =
+// (byte-identical PC/device, research/dlc5.md §C.1), cited by the
+// keys of research/map-families.md §A.2.2: D/<map>/ =
 // artifacts/dlc5/extraction-probe/maps/zm_<map>-verified/source/maps/mp/,
 // A/ = artifacts/dlc5/. Line numbers are those of the cited file.
 

@@ -1,8 +1,8 @@
 """DLC5 (Zombies Declassified): one adapter, nine table rows.
 
-Design (read in place, not restated): research/dlc5-adapter.md; the per-map
+Design (read in place, not restated): research/dlc5.md; the per-map
 switch bodies are those cited by each row of mod/_savequit_dlc5_rows.gsc
-(research/adapter-families.md §2.2). These tests execute the real registry,
+(research/map-families.md §A.2.2). These tests execute the real registry,
 adapter, planner and power slot through the offline runner, on a fixture of
 each map's switch, listener chain and tail targets (tools/lib/gsc_offline.js,
 dlc5World). They are not device acceptance: the levers, the perk machines and
@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROWS_GSC = '_savequit_dlc5_rows.gsc'
 ADAPTER_GSC = '_savequit_dlc5.gsc'
 
-# research/adapter-families.md §1.2 rows 1-9.
+# research/map-families.md §A.1.2 rows 1-9.
 ASSETS = ('zm_prototype', 'zm_asylum', 'zm_sumpf', 'zm_factory', 'zm_theater',
           'zm_pentagon', 'zm_cosmodrome', 'zm_temple', 'zm_moon')
 AUTO = ('zm_prototype', 'zm_sumpf')
@@ -211,8 +211,12 @@ class Dlc5TableTests(Dlc5Case):
         source = code('_savequit_registry.gsc')
         routed = re.findall(r'entry\(rows, "dlc5", "([^"]+)", "zclassic", "([^"]+)", '
                             r'scripts\\zm\\_savequit_dlc5::register\);', source)
+        standard = re.findall(r'entry\(rows, "dlc5", "([^"]+)", "zstandard", "([^"]+)", '
+                              r'scripts\\zm\\_savequit_dlc5::register\);', source)
+        # T6Requiem 2.4+ launches DLC5 in zstandard: every asset, location open.
+        self.assertEqual(sorted(standard), sorted((a, '*') for a in ASSETS))
         self.assertEqual(sorted(a for a, _ in routed), sorted(ASSETS))
-        # Only the measured tuple pins its location (custom-map-generic-path.md).
+        # Only the measured tuple pins its location (dlc5.md).
         self.assertEqual([a for a, loc in routed if loc != '*'], ['zm_factory'])
         self.assertEqual(dict(routed)['zm_factory'], 'factory')
         family = re.findall(r'family\(rows, "dlc5", "([^"]+)", ([01])\);', source)
@@ -238,6 +242,15 @@ class Dlc5RowTests(Dlc5Case):
                 self.assertNotIn('map-extension-absent:' + asset, out['report']['unsupported'])
                 self.assertTrue(out['core_only'])
 
+    def test_each_dlc5_asset_in_zstandard_selects_the_one_extension(self):
+        for asset in ASSETS:
+            with self.subTest(asset=asset):
+                out = self.transaction(asset, saved=saved_state(asset, mode='zstandard', location='default'))
+                self.assertEqual((out['extension_selected'], out['extension_id']), (1, 'dlc5'), out)
+                self.assertEqual(out['extension_key'], asset + '/zstandard/*')
+                self.assertNotIn('map-extension-absent:' + asset, out['report']['unsupported'])
+                self.check(asset, out)
+
     def test_each_row_completes_its_map(self):
         for asset in ASSETS:
             with self.subTest(asset=asset):
@@ -245,7 +258,7 @@ class Dlc5RowTests(Dlc5Case):
 
     def test_switchless_maps_replay_nothing_in_either_order(self):
         # Stock order: their thread ran 2 s before the gate. Unmeasured order
-        # (research/adapter-families.md, Unverified): the gate comes first and
+        # (research/map-families.md, Unverified): the gate comes first and
         # the map's own call lands after the restore. One call either way.
         for asset in AUTO:
             for early in (False, True):
@@ -295,7 +308,7 @@ class Dlc5RefusalTests(Dlc5Case):
     def test_an_unmatched_tuple_falls_back_to_the_generic_core_and_is_named(self):
         for asset, tuple_ in (('zm_factory', dict(mode='zgrief')),
                               ('zm_factory', dict(location='other')),
-                              ('zm_moon', dict(mode='zstandard'))):
+                              ('zm_moon', dict(mode='zgrief'))):
             with self.subTest(asset=asset, tuple=tuple_):
                 out = self.transaction(asset, saved=saved_state(asset, **tuple_))
                 self.assertEqual(out['steps'][0], ['map_start', 1], out)

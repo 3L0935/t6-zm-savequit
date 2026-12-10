@@ -284,7 +284,7 @@ class CoreHasNoMapDependencyTests(GSCRunner):
         self.assertEqual(code.count('scripts\\zm\\_savequit_transit::register'), 4)
         self.assertEqual(code.count('scripts\\zm\\_savequit_nuketown::register'), 1)
         self.assertEqual(code.count('scripts\\zm\\_savequit_ccube::register'), 1)
-        self.assertEqual(code.count('scripts\\zm\\_savequit_dlc5::register'), 9)
+        self.assertEqual(code.count('scripts\\zm\\_savequit_dlc5::register'), 18)
 
     def test_transit_owns_its_world_replay(self):
         code = '\n'.join(self.code_lines('_savequit_transit.gsc'))

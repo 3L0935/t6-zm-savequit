@@ -19,7 +19,7 @@
 // that selection tuple-aware before it can be added.
 //
 // A second table, `families()`, names the map family of the known custom maps
-// (research/family-bundles.md). It never registers an extension: a `b2w` row
+// (research/release-packaging.md part B). It never registers an extension: a `b2w` row
 // only records that the map is a waw2bo2 conversion (bundle sq_b2w), and a
 // refusing row makes the generic core name the refusal in the restore report.
 
@@ -41,15 +41,15 @@ entries()
           scripts\zm\_savequit_nuketown::register);
     entry(rows, "highrise", "zm_highrise", "zclassic", "rooftop",
           scripts\zm\_savequit_highrise::register);
-    // Origins generators (research/tomb-generators-staffs.md). The mode is
+    // Origins generators (research/tomb.md part C). The mode is
     // exact; the location is open (`*`) until the device census E1 of that
     // design measures it: Origins has one start location and the extension
     // reads none.
     entry(rows, "tomb", "zm_tomb", "zclassic", "*",
           scripts\zm\_savequit_tomb::register);
     // Mob of the Dead: afterlife, perk power and the craftables
-    // (research/prison-afterlife.md, research/craftables-shared.md,
-    // research/prison-craftables.md). One row for the asset: mode and location
+    // (research/prison.md part A, research/buildables.md part C,
+    // research/prison.md part B). One row for the asset: mode and location
     // from the stock map registration, zm_alcatraz_gamemodes.gsc:17 (zclassic,
     // "prison") and zm_prison.gsc:78-79 (default start location "prison").
     // The ghost-phase refusal does not depend on this row: the core capture
@@ -57,12 +57,12 @@ entries()
     entry(rows, "prison", "zm_prison", "zclassic", "prison",
           scripts\zm\_savequit_prison::register);
     // Custom map (WaW conversion), tuple measured on the device save of
-    // 2026-11-10: research/power-replay-generic.md.
+    // 2026-11-10: research/power.md part A.
     entry(rows, "ccube", "zm_ccube_u_waw", "zclassic", "default",
           scripts\zm\_savequit_ccube::register);
     // DLC5 (Zombies Declassified): one extension, nine rows of
-    // _savequit_dlc5_rows (research/dlc5-adapter.md). Only zm_factory's tuple
-    // is measured (research/custom-map-generic-path.md, device run of
+    // _savequit_dlc5_rows (research/dlc5.md part A). Only zm_factory's tuple
+    // is measured (research/dlc5.md part H, device run of
     // 2026-11-05: zm_factory / zclassic / factory). The other eight keep the
     // mode exact and leave the location open (`*`): each map has one start
     // location and the extension reads none. Another gametype (the package's
@@ -77,6 +77,20 @@ entries()
     entry(rows, "dlc5", "zm_cosmodrome", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
     entry(rows, "dlc5", "zm_temple", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
     entry(rows, "dlc5", "zm_moon", "zclassic", "*", scripts\zm\_savequit_dlc5::register);
+    // T6Requiem 2.4+ launches the DLC5 maps in zstandard
+    // (research/t6requiem-port.md §B.3); the updated DLC5 package runs them
+    // there (owner report, 2026-12-10). Same extension and rows; the location
+    // is left open because no zstandard tuple is measured yet. A tail target
+    // the mode lacks skips the tail and keeps power (dlc5_tests).
+    entry(rows, "dlc5", "zm_factory", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_prototype", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_asylum", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_sumpf", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_theater", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_pentagon", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_cosmodrome", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_temple", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
+    entry(rows, "dlc5", "zm_moon", "zstandard", "*", scripts\zm\_savequit_dlc5::register);
     return rows.rows;
 }
 
@@ -119,7 +133,7 @@ register_for(launch)
 
 // Select the extension for this level, retrying until the launch tuple resolves
 // positively. `arm()` may run before `ui_gametype`/`ui_zm_mapstartlocation` are
-// observable on the port (research/zone-discriminant.md E1), or while they still
+// observable on the port (research/restore.md part C E1), or while they still
 // carry the previous game's values, so every seam that needs an adapter retries
 // through here and `live_launch()` re-reads them instead of trusting a cached
 // copy.
@@ -171,7 +185,7 @@ latched(rt)
 // these rows select nothing, so they need no measured launch tuple.
 //
 // - b2w: waw2bo2 conversions, one uniform converter layer
-//   (research/adapter-families-b2w-sample.md §5). zm_ccube_u_waw also owns the
+//   (research/map-families.md §B.5). zm_ccube_u_waw also owns the
 //   `ccube` extension row of `entries()`; the other two run the generic core.
 // - native-bo2-usermap: BO2 custom maps built on the community `_zm_usermap`
 //   template (§6): stock `_zm` stack, world objects spawned by script outside
@@ -227,7 +241,7 @@ family_for(asset)
 // Restore-report label of a refused family, or undefined. A map absent from
 // `families()` is still refused as a native usermap when the `_zm_usermap`
 // template marked the level (`level._usermap = 1`, set by
-// `_zm_usermap::setup_zombie_defaults`, research/family-bundles.md §3): that
+// `_zm_usermap::setup_zombie_defaults`, research/release-packaging.md §B.3): that
 // covers every map of this type, not only the listed ones.
 family_refusal(asset)
 {
@@ -250,7 +264,7 @@ family_refusal(asset)
 // `trigger_radius`, no `targetname`, no `zombie_debris` registration), so no
 // stock scan can ever see them. Measured: 15 `add_debris_trigger` calls
 // (debris_triggers.gsc:20-34 in artifacts/b2w-sample/zm_octagonal/gsc/source/
-// mod/scripts/zm/, research/adapter-families-b2w-sample.md §6). A label only:
+// mod/scripts/zm/, research/map-families.md §B.6). A label only:
 // no replay logic, no save field, no script slot.
 family_refusal_additional(asset)
 {

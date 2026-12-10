@@ -2,7 +2,7 @@
 // _savequit_dlc5_rows.
 //
 // The nine maps share the stock power primitive, stock doors and no buildables
-// (research/adapter-families.md §2.2, D1-D4), so the adapter is the mandatory
+// (research/map-families.md §A.2.2, D1-D4), so the adapter is the mandatory
 // core adapter with one hook swapped in: plan_world names what the row lists
 // and, when the save says ON, installs the power slot hook below instead of the
 // generic switch. Validation, capture (generic.switch v1, unchanged), restore,
@@ -18,7 +18,7 @@
 // What no row covers falls back to the generic core and is named there: a
 // DLC5 asset launched with a tuple no registry row matches (another gametype)
 // gets `refused:dlc5:<asset>` from the registry family table.
-// Design and evidence: research/dlc5-adapter.md.
+// Design and evidence: research/dlc5.md part A.
 
 register()
 {
